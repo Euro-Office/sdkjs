@@ -3006,6 +3006,7 @@
 			this.hyperlinkModel = null != obj ? obj : new AscCommonExcel.Hyperlink();
 			// Used only for passing outward and setting back
 			this.text = null;
+			this.isFromShape = false;
 
 			return this;
 		}
@@ -3015,6 +3016,7 @@
 
 			res.hyperlinkModel = this.hyperlinkModel && this.hyperlinkModel.clone();
 			res.text = this.text;
+			res.isFromShape = this.isFromShape;
 
 			return res;
 		};
@@ -3162,6 +3164,12 @@
 		};
 		asc_CHyperlink.prototype.asc_setText = function (val) {
 			this.text = val;
+		};
+		asc_CHyperlink.prototype.asc_getIsFromShape = function () {
+			return this.isFromShape;
+		};
+		asc_CHyperlink.prototype.asc_setIsFromShape = function (val) {
+			this.isFromShape = val;
 		};
 
 		function CPagePrint() {
@@ -4265,6 +4273,8 @@
 		prot["asc_setSheet"] = prot.asc_setSheet;
 		prot["asc_setRange"] = prot.asc_setRange;
 		prot["asc_setText"] = prot.asc_setText;
+		prot["asc_getIsFromShape"] = prot.asc_getIsFromShape;
+		prot["asc_setIsFromShape"] = prot.asc_setIsFromShape;
 
 		window["AscCommonExcel"].CPagePrint = CPagePrint;
 		window["AscCommonExcel"].CPrintPagesData = CPrintPagesData;
