@@ -14082,8 +14082,10 @@ Paragraph.prototype.Concat = function(Para, isUseConcatedStyle)
 {
 	this.DeleteCommentOnRemove = false;
 	Para.DeleteCommentOnRemove = false;
-	
+
 	let complexFields = this.GetComplexFieldsByPos(this.GetEndPos());
+	Para.GetAllComplexFields(complexFields);
+	
 	for (let iField = 0, nFields = complexFields.length; iField < nFields; ++iField)
 		complexFields[iField].StartCharsUpdate();
 
@@ -14138,8 +14140,9 @@ Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 {
 	this.DeleteCommentOnRemove = false;
 	oPara.DeleteCommentOnRemove = false;
-	
+
 	let complexFields = this.GetComplexFieldsByPos(this.GetStartPos());
+	oPara.GetAllComplexFields(complexFields);
 	for (let iField = 0, nFields = complexFields.length; iField < nFields; ++iField)
 		complexFields[iField].StartCharsUpdate();
 
@@ -18242,6 +18245,18 @@ Paragraph.prototype.GetAllFields = function(isUseSelection, arrFields)
 	}
 
 	return arrFields;
+};
+Paragraph.prototype.GetAllComplexFields = function(fields)
+{
+	let allFields = this.GetAllFields();
+	fields = fields ? fields : [];
+	for (let i = 0; i < allFields.length; ++i)
+	{
+		let f = allFields[i];
+		if ((f instanceof AscWord.ComplexField) && -1 === fields.indexOf(f))
+			fields.push(f);
+	}
+	return fields;
 };
 /**
  * Are narrowed-width spaces between words used?
