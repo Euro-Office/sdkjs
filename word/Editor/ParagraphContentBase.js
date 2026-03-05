@@ -857,6 +857,25 @@ CParagraphContentBase.prototype.GetParentContentControls = function()
 	return arrContentControls;
 };
 /**
+ * Get all tables that contain this object
+ * @returns {Array}
+ */
+CParagraphContentBase.prototype.GetParentTables = function(tables)
+{
+	let docPos = this.GetDocumentPositionFromObject();
+	docPos.push({Class : this, Pos : 0});
+	
+	tables = tables ? tables : [];
+	for (let i = 0, count = docPos.length; i < count; ++i)
+	{
+		let obj = docPos[i].Class;
+		if (obj instanceof AscWord.Table)
+			tables.push(obj);
+	}
+	
+	return tables;
+};
+/**
  * Check whether there is a selection inside the object
  * @returns {boolean}
  */
