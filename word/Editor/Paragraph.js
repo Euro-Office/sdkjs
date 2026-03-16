@@ -11134,9 +11134,6 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 
 		// Read the properties for the current style
 		var Pr = Styles.Get_Pr(StyleId, styletype_Paragraph, TableStyle, ShapeStyle);
-
-		Pr.ParaPr.CheckBorderSpaces();
-
 		// If numbering was set in the style, save this in a special field
 		if (undefined != Pr.ParaPr.NumPr)
 			Pr.ParaPr.StyleNumPr = Pr.ParaPr.NumPr.Copy();
@@ -11218,7 +11215,8 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 
 		// Copy the direct paragraph settings.
 		Pr.ParaPr.Merge(this.Pr);
-
+		Pr.ParaPr.CheckBorderSpaces();
+		
 		if (this.IsInFixedForm())
 		{
 			let oForm = this.GetInnerForm();
