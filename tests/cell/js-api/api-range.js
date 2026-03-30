@@ -75,24 +75,24 @@ $(function () {
         // r1: (1,1,1,2,2,2)
         // r2: (a,c,d,a,b,z)
         // r3: (4,2,1,5,3,2)
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1", "Row1 A1");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "1", "Row1 B1");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "1", "Row1 C1");
-        assert.strictEqual(ws.GetRange("D1").GetValue(), "2", "Row1 D1");
-        assert.strictEqual(ws.GetRange("E1").GetValue(), "2", "Row1 E1");
-        assert.strictEqual(ws.GetRange("F1").GetValue(), "2", "Row1 F1");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1, "Row1 A1");
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 1, "Row1 B1");
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 1, "Row1 C1");
+        assert.strictEqual(ws.GetRange("D1").GetValue(), 2, "Row1 D1");
+        assert.strictEqual(ws.GetRange("E1").GetValue(), 2, "Row1 E1");
+        assert.strictEqual(ws.GetRange("F1").GetValue(), 2, "Row1 F1");
         assert.strictEqual(ws.GetRange("A2").GetValue(), "a", "Row2 A1");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "c", "Row2 B1");
         assert.strictEqual(ws.GetRange("C2").GetValue(), "d", "Row2 C1");
         assert.strictEqual(ws.GetRange("D2").GetValue(), "a", "Row2 D1");
         assert.strictEqual(ws.GetRange("E2").GetValue(), "b", "Row2 E1");
         assert.strictEqual(ws.GetRange("F2").GetValue(), "z", "Row2 F1");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "4", "Row3 A1");
-        assert.strictEqual(ws.GetRange("B3").GetValue(), "2", "Row3 B1");
-        assert.strictEqual(ws.GetRange("C3").GetValue(), "1", "Row3 C1");
-        assert.strictEqual(ws.GetRange("D3").GetValue(), "5", "Row3 D1");
-        assert.strictEqual(ws.GetRange("E3").GetValue(), "3", "Row3 E1");
-        assert.strictEqual(ws.GetRange("F3").GetValue(), "2", "Row3 F1");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 4, "Row3 A1");
+        assert.strictEqual(ws.GetRange("B3").GetValue(), 2, "Row3 B1");
+        assert.strictEqual(ws.GetRange("C3").GetValue(), 1, "Row3 C1");
+        assert.strictEqual(ws.GetRange("D3").GetValue(), 5, "Row3 D1");
+        assert.strictEqual(ws.GetRange("E3").GetValue(), 3, "Row3 E1");
+        assert.strictEqual(ws.GetRange("F3").GetValue(), 2, "Row3 F1");
     });
 
     QUnit.test("SetSort: handles empty cells (row)", function (assert) {
@@ -101,8 +101,8 @@ $(function () {
         ws.GetRange("C1").SetValue("");
         ws.GetRange("D1").SetValue("1");
         ws.GetRange("A1:D1").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortRows");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 2);
         assert.strictEqual(ws.GetRange("C1").GetValue(), "");
         assert.strictEqual(ws.GetRange("D1").GetValue(), "");
     });
@@ -113,10 +113,10 @@ $(function () {
         ws.GetRange("C1").SetValue("1");
         ws.GetRange("D1").SetValue("1");
         ws.GetRange("A1:D1").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortRows");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("D1").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("D1").GetValue(), 2);
     });
 
     QUnit.test("SetSort: handles mixed types (row)", function (assert) {
@@ -126,8 +126,8 @@ $(function () {
         ws.GetRange("D1").SetValue("banana");
         ws.GetRange("A1:D1").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortRows");
         // Numbers before strings
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 2);
         assert.strictEqual(ws.GetRange("C1").GetValue(), "apple");
         assert.strictEqual(ws.GetRange("D1").GetValue(), "banana");
     });
@@ -135,7 +135,7 @@ $(function () {
     QUnit.test("SetSort: handles single column (row)", function (assert) {
         ws.GetRange("A1").SetValue("5");
         ws.GetRange("A1:A1").SetSort("A1", "xlDescending", null, null, null, null, "xlNo", "xlSortRows");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "5");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 5);
     });
 
     QUnit.test("SetSort: handles all identical values (row)", function (assert) {
@@ -156,9 +156,9 @@ $(function () {
         ws.GetRange("C1").SetValue("3");
         ws.GetRange("A1:C1").SetSort("A5", "xlAscending", null, null, null, null, "xlNo", "xlSortRows");
         // Should not crash, order unchanged
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "3");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 3);
     });
 
     QUnit.test("SetSort: with header column (row)", function (assert) {
@@ -169,9 +169,9 @@ $(function () {
         ws.GetRange("A1:D1").SetSort("B1", "xlAscending", null, null, null, null, "xlYes", "xlSortRows");
         // Header should remain at left
         assert.strictEqual(ws.GetRange("A1").GetValue(), "Header");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("D1").GetValue(), "3");
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("D1").GetValue(), 3);
     });
 
     QUnit.test("SetSort: handles empty cells", function (assert) {
@@ -180,8 +180,8 @@ $(function () {
         ws.GetRange("A3").SetValue("");
         ws.GetRange("A4").SetValue("1");
         ws.GetRange("A1:A4").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 2);
         assert.strictEqual(ws.GetRange("A3").GetValue(), "");
         assert.strictEqual(ws.GetRange("A4").GetValue(), "");
     });
@@ -192,10 +192,10 @@ $(function () {
         ws.GetRange("A3").SetValue("1");
         ws.GetRange("A4").SetValue("1");
         ws.GetRange("A1:A4").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 2);
     });
 
     QUnit.test("SetSort: handles mixed types", function (assert) {
@@ -206,8 +206,8 @@ $(function () {
         ws.GetRange("A1:A4").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
 
         // Numbers before strings
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 2);
         assert.strictEqual(ws.GetRange("A3").GetValue(), "apple");
         assert.strictEqual(ws.GetRange("A4").GetValue(), "banana");
     });
@@ -215,7 +215,7 @@ $(function () {
     QUnit.test("SetSort: handles single row", function (assert) {
         ws.GetRange("A1").SetValue("5");
         ws.GetRange("A1:A1").SetSort("A1", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "5");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 5);
     });
 
     QUnit.test("SetSort: handles all identical values", function (assert) {
@@ -236,9 +236,9 @@ $(function () {
         ws.GetRange("A3").SetValue("3");
         ws.GetRange("A1:A3").SetSort("Z1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
         // Should not crash, order unchanged
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "3");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 3);
     });
 
     QUnit.test("SetSort: with header row", function (assert) {
@@ -249,9 +249,9 @@ $(function () {
         ws.GetRange("A1:A4").SetSort("A2", "xlAscending", null, null, null, null, "xlYes", "xlSortColumns");
         // Header should remain at top
         assert.strictEqual(ws.GetRange("A1").GetValue(), "Header");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "3");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 3);
     });
 
     QUnit.test("SetSort: orientation row (sort by row)", function (assert) {
@@ -259,9 +259,9 @@ $(function () {
         ws.GetRange("B1").SetValue("3");
         ws.GetRange("C1").SetValue("2");
         ws.GetRange("A1:C1").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortRows");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "3");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 3);
     });
 
     QUnit.test("Test asc_sortRanges", function (assert) {
@@ -279,18 +279,18 @@ $(function () {
         ws.GetRange("C4").SetValue("2");
         // ApiRange
         ws.GetRange("A1:C4").SetSort("A1", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "4", "Check A1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "3", "Check A2");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "2", "Check A3");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "1", "Check A4");
-        assert.strictEqual(ws.GetRange("B1").GetValue(), "1", "Check B1");
-        assert.strictEqual(ws.GetRange("B2").GetValue(), "2", "Check B2");
-        assert.strictEqual(ws.GetRange("B3").GetValue(), "3", "Check B3");
-        assert.strictEqual(ws.GetRange("B4").GetValue(), "4", "Check B4");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "2", "Check C1");
-        assert.strictEqual(ws.GetRange("C2").GetValue(), "1", "Check C2");
-        assert.strictEqual(ws.GetRange("C3").GetValue(), "4", "Check C3");
-        assert.strictEqual(ws.GetRange("C4").GetValue(), "3", "Check C4");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 4, "Check A1");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 3, "Check A2");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 2, "Check A3");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 1, "Check A4");
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 1, "Check B1");
+        assert.strictEqual(ws.GetRange("B2").GetValue(), 2, "Check B2");
+        assert.strictEqual(ws.GetRange("B3").GetValue(), 3, "Check B3");
+        assert.strictEqual(ws.GetRange("B4").GetValue(), 4, "Check B4");
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 2, "Check C1");
+        assert.strictEqual(ws.GetRange("C2").GetValue(), 1, "Check C2");
+        assert.strictEqual(ws.GetRange("C3").GetValue(), 4, "Check C3");
+        assert.strictEqual(ws.GetRange("C4").GetValue(), 3, "Check C4");
     });
 
     QUnit.test("One column range sorting (A1:A5) asc/desc", function (assert) {
@@ -303,29 +303,29 @@ $(function () {
 
         // Ascending by A
         ws.GetRange("A1:A5").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1", "Asc A1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "2", "Asc A2");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "3", "Asc A3");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "4", "Asc A4");
-        assert.strictEqual(ws.GetRange("A5").GetValue(), "5", "Asc A5");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1, "Asc A1");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 2, "Asc A2");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 3, "Asc A3");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 4, "Asc A4");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), 5, "Asc A5");
 
         // Descending by A (same range)
         ws.GetRange("A1:A5").SetSort("A1", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
 
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "5", "Desc A1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "4", "Desc A2");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "3", "Desc A3");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "2", "Desc A4");
-        assert.strictEqual(ws.GetRange("A5").GetValue(), "1", "Desc A5");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 5, "Desc A1");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 4, "Desc A2");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 3, "Desc A3");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 2, "Desc A4");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), 1, "Desc A5");
 
         // Ascending by A
         ws.GetRange("B1").SetSort("A1", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
 
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "5", "Asc A1");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "4", "Asc A2");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "3", "Asc A3");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "2", "Asc A4");
-        assert.strictEqual(ws.GetRange("A5").GetValue(), "1", "Asc A5");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 5, "Asc A1");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 4, "Asc A2");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 3, "Asc A3");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 2, "Asc A4");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), 1, "Asc A5");
     });
 
     QUnit.test("Two-column range sorting by first key (A)", function (assert) {
@@ -343,13 +343,13 @@ $(function () {
         // Sort A1:B4 by column A ascending
         ws.GetRange("A1:B4").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
         // Expect rows ordered by A: (1,c), (2,b), (3,a), (4,d)
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1", "Row1 A");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1, "Row1 A");
         assert.strictEqual(ws.GetRange("B1").GetValue(), "c", "Row1 B");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "2", "Row2 A");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 2, "Row2 A");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "b", "Row2 B");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "3", "Row3 A");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 3, "Row3 A");
         assert.strictEqual(ws.GetRange("B3").GetValue(), "a", "Row3 B");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "4", "Row4 A");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 4, "Row4 A");
         assert.strictEqual(ws.GetRange("B4").GetValue(), "d", "Row4 B");
     });
 
@@ -369,13 +369,13 @@ $(function () {
         ws.GetRange("A1:B4").SetSort("B1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
 
         // Expect rows ordered by B: a,b,c,d with A moved accordingly -> (3,a),(2,b),(1,c),(4,d)
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "3", "Row1 A (a)");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 3, "Row1 A (a)");
         assert.strictEqual(ws.GetRange("B1").GetValue(), "a", "Row1 B (a)");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "2", "Row2 A (b)");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 2, "Row2 A (b)");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "b", "Row2 B (b)");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "1", "Row3 A (c)");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 1, "Row3 A (c)");
         assert.strictEqual(ws.GetRange("B3").GetValue(), "c", "Row3 B (c)");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "4", "Row4 A (d)");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 4, "Row4 A (d)");
         assert.strictEqual(ws.GetRange("B4").GetValue(), "d", "Row4 B (d)");
     });
 
@@ -385,7 +385,7 @@ $(function () {
         ws.GetRange("A1").SetValue("42");
         // Sorting a single cell can't reorder anything
         ws.GetRange("A1:A1").SetSort("A1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "42", "Single cell remains unchanged");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 42, "Single cell remains unchanged");
     });
 
     // 5) Sorting works only when sorting key and range intersect
@@ -410,13 +410,13 @@ $(function () {
         ws.GetRange("A1:B4").SetSort("C1", "xlAscending", null, null, null, null, "xlNo", "xlSortColumns");
 
         // Expect NO changes in A/B
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "5", "A1 unchanged");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 5, "A1 unchanged");
         assert.strictEqual(ws.GetRange("B1").GetValue(), "w", "B1 unchanged");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "3", "A2 unchanged");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 3, "A2 unchanged");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "y", "B2 unchanged");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "4", "A3 unchanged");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 4, "A3 unchanged");
         assert.strictEqual(ws.GetRange("B3").GetValue(), "x", "B3 unchanged");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "1", "A4 unchanged");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 1, "A4 unchanged");
         assert.strictEqual(ws.GetRange("B4").GetValue(), "z", "B4 unchanged");
     });
 
@@ -452,15 +452,15 @@ $(function () {
         );
 
         // Expected: (1,d), (1,c), (2,b), (2,a), (3,e)
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1", "Row1 A");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1, "Row1 A");
         assert.strictEqual(ws.GetRange("B1").GetValue(), "d", "Row1 B");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "1", "Row2 A");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 1, "Row2 A");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "c", "Row2 B");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "2", "Row3 A");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 2, "Row3 A");
         assert.strictEqual(ws.GetRange("B3").GetValue(), "b", "Row3 B");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "2", "Row4 A");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 2, "Row4 A");
         assert.strictEqual(ws.GetRange("B4").GetValue(), "a", "Row4 B");
-        assert.strictEqual(ws.GetRange("A5").GetValue(), "3", "Row5 A");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), 3, "Row5 A");
         assert.strictEqual(ws.GetRange("B5").GetValue(), "e", "Row5 B");
     });
 
@@ -508,44 +508,44 @@ $(function () {
         // (3,e,9)
 
         // Row 1
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1", "R1 A");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1, "R1 A");
         assert.strictEqual(ws.GetRange("B1").GetValue(), "c", "R1 B");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "2", "R1 C");
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 2, "R1 C");
 
         // Row 2
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "1", "R2 A");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 1, "R2 A");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "c", "R2 B");
-        assert.strictEqual(ws.GetRange("C2").GetValue(), "1", "R2 C");
+        assert.strictEqual(ws.GetRange("C2").GetValue(), 1, "R2 C");
 
         // Row 3
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "1", "R3 A");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 1, "R3 A");
         assert.strictEqual(ws.GetRange("B3").GetValue(), "d", "R3 B");
-        assert.strictEqual(ws.GetRange("C3").GetValue(), "1", "R3 C");
+        assert.strictEqual(ws.GetRange("C3").GetValue(), 1, "R3 C");
 
         // Row 4
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "2", "R4 A");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 2, "R4 A");
         assert.strictEqual(ws.GetRange("B4").GetValue(), "a", "R4 B");
-        assert.strictEqual(ws.GetRange("C4").GetValue(), "5", "R4 C");
+        assert.strictEqual(ws.GetRange("C4").GetValue(), 5, "R4 C");
 
         // Row 5
-        assert.strictEqual(ws.GetRange("A5").GetValue(), "2", "R5 A");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), 2, "R5 A");
         assert.strictEqual(ws.GetRange("B5").GetValue(), "a", "R5 B");
-        assert.strictEqual(ws.GetRange("C5").GetValue(), "1", "R5 C");
+        assert.strictEqual(ws.GetRange("C5").GetValue(), 1, "R5 C");
 
         // Row 6
-        assert.strictEqual(ws.GetRange("A6").GetValue(), "2", "R6 A");
+        assert.strictEqual(ws.GetRange("A6").GetValue(), 2, "R6 A");
         assert.strictEqual(ws.GetRange("B6").GetValue(), "b", "R6 B");
-        assert.strictEqual(ws.GetRange("C6").GetValue(), "3", "R6 C");
+        assert.strictEqual(ws.GetRange("C6").GetValue(), 3, "R6 C");
 
         // Row 7
-        assert.strictEqual(ws.GetRange("A7").GetValue(), "2", "R7 A");
+        assert.strictEqual(ws.GetRange("A7").GetValue(), 2, "R7 A");
         assert.strictEqual(ws.GetRange("B7").GetValue(), "b", "R7 B");
-        assert.strictEqual(ws.GetRange("C7").GetValue(), "2", "R7 C");
+        assert.strictEqual(ws.GetRange("C7").GetValue(), 2, "R7 C");
 
         // Row 8
-        assert.strictEqual(ws.GetRange("A8").GetValue(), "3", "R8 A");
+        assert.strictEqual(ws.GetRange("A8").GetValue(), 3, "R8 A");
         assert.strictEqual(ws.GetRange("B8").GetValue(), "e", "R8 B");
-        assert.strictEqual(ws.GetRange("C8").GetValue(), "9", "R8 C");
+        assert.strictEqual(ws.GetRange("C8").GetValue(), 9, "R8 C");
     });
 
     QUnit.test("Multi-key sorting by A then C (A asc, C desc) with key2=null", function (assert) {
@@ -582,34 +582,34 @@ $(function () {
         // (1, a, 4), (1, c, 2), (1, d, 1), (2, a, 5), (2, b, 3), (2, z, 2)
 
         // Row 1
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "1", "R1 A");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 1, "R1 A");
         assert.strictEqual(ws.GetRange("B1").GetValue(), "a", "R1 B");
-        assert.strictEqual(ws.GetRange("C1").GetValue(), "4", "R1 C");
+        assert.strictEqual(ws.GetRange("C1").GetValue(), 4, "R1 C");
 
         // Row 2
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "1", "R2 A");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 1, "R2 A");
         assert.strictEqual(ws.GetRange("B2").GetValue(), "c", "R2 B");
-        assert.strictEqual(ws.GetRange("C2").GetValue(), "2", "R2 C");
+        assert.strictEqual(ws.GetRange("C2").GetValue(), 2, "R2 C");
 
         // Row 3
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "1", "R3 A");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 1, "R3 A");
         assert.strictEqual(ws.GetRange("B3").GetValue(), "d", "R3 B");
-        assert.strictEqual(ws.GetRange("C3").GetValue(), "1", "R3 C");
+        assert.strictEqual(ws.GetRange("C3").GetValue(), 1, "R3 C");
 
         // Row 4
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "2", "R4 A");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 2, "R4 A");
         assert.strictEqual(ws.GetRange("B4").GetValue(), "a", "R4 B");
-        assert.strictEqual(ws.GetRange("C4").GetValue(), "5", "R4 C");
+        assert.strictEqual(ws.GetRange("C4").GetValue(), 5, "R4 C");
 
         // Row 5
-        assert.strictEqual(ws.GetRange("A5").GetValue(), "2", "R5 A");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), 2, "R5 A");
         assert.strictEqual(ws.GetRange("B5").GetValue(), "b", "R5 B");
-        assert.strictEqual(ws.GetRange("C5").GetValue(), "3", "R5 C");
+        assert.strictEqual(ws.GetRange("C5").GetValue(), 3, "R5 C");
 
         // Row 6
-        assert.strictEqual(ws.GetRange("A6").GetValue(), "2", "R6 A");
+        assert.strictEqual(ws.GetRange("A6").GetValue(), 2, "R6 A");
         assert.strictEqual(ws.GetRange("B6").GetValue(), "z", "R6 B");
-        assert.strictEqual(ws.GetRange("C6").GetValue(), "2", "R6 C");
+        assert.strictEqual(ws.GetRange("C6").GetValue(), 2, "R6 C");
     });
 
     QUnit.test("SetSort: A1:C4, sort by 'super' defined name, headers no, orientation column, should sort by A", function(assert) {
@@ -627,10 +627,10 @@ $(function () {
         ws.GetRange("A1:C4").SetSort("super", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
 
         // sort by A Column
-        assert.strictEqual(ws.GetRange("A1").GetValue(), "4"); assert.strictEqual(ws.GetRange("B1").GetValue(), "1"); assert.strictEqual(ws.GetRange("C1").GetValue(), "2");
-        assert.strictEqual(ws.GetRange("A2").GetValue(), "3"); assert.strictEqual(ws.GetRange("B2").GetValue(), "2"); assert.strictEqual(ws.GetRange("C2").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("A3").GetValue(), "2"); assert.strictEqual(ws.GetRange("B3").GetValue(), "3"); assert.strictEqual(ws.GetRange("C3").GetValue(), "4");
-        assert.strictEqual(ws.GetRange("A4").GetValue(), "1"); assert.strictEqual(ws.GetRange("B4").GetValue(), "4"); assert.strictEqual(ws.GetRange("C4").GetValue(), "3");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 4); assert.strictEqual(ws.GetRange("B1").GetValue(), 1); assert.strictEqual(ws.GetRange("C1").GetValue(), 2);
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 3); assert.strictEqual(ws.GetRange("B2").GetValue(), 2); assert.strictEqual(ws.GetRange("C2").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 2); assert.strictEqual(ws.GetRange("B3").GetValue(), 3); assert.strictEqual(ws.GetRange("C3").GetValue(), 4);
+        assert.strictEqual(ws.GetRange("A4").GetValue(), 1); assert.strictEqual(ws.GetRange("B4").GetValue(), 4); assert.strictEqual(ws.GetRange("C4").GetValue(), 3);
     });
 
     QUnit.test("SetSort: negativeIndexColumn", function(assert) {
@@ -641,10 +641,10 @@ $(function () {
 
         ws.GetRange("G8:H11").SetSort("negativeIndexColumn", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
         // should be no changes at all
-        assert.strictEqual(ws.GetRange("F8").GetValue(), "1"); assert.strictEqual(ws.GetRange('G8').GetValue(), "4"); assert.strictEqual(ws.GetRange("H8").GetValue(), "3");
-        assert.strictEqual(ws.GetRange("F9").GetValue(), "2"); assert.strictEqual(ws.GetRange('G9').GetValue(), "3"); assert.strictEqual(ws.GetRange("H9").GetValue(), "4");
-        assert.strictEqual(ws.GetRange("F10").GetValue(), "3"); assert.strictEqual(ws.GetRange('G10').GetValue(), "2"); assert.strictEqual(ws.GetRange("H10").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("F11").GetValue(), "4"); assert.strictEqual(ws.GetRange('G11').GetValue(), "1"); assert.strictEqual(ws.GetRange("H11").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("F8").GetValue(), 1); assert.strictEqual(ws.GetRange('G8').GetValue(), 4); assert.strictEqual(ws.GetRange("H8").GetValue(), 3);
+        assert.strictEqual(ws.GetRange("F9").GetValue(), 2); assert.strictEqual(ws.GetRange('G9').GetValue(), 3); assert.strictEqual(ws.GetRange("H9").GetValue(), 4);
+        assert.strictEqual(ws.GetRange("F10").GetValue(), 3); assert.strictEqual(ws.GetRange('G10').GetValue(), 2); assert.strictEqual(ws.GetRange("H10").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("F11").GetValue(), 4); assert.strictEqual(ws.GetRange('G11').GetValue(), 1); assert.strictEqual(ws.GetRange("H11").GetValue(), 2);
     });
 
     QUnit.test("SetSort: negativeIndexRow", function(assert) {
@@ -655,10 +655,10 @@ $(function () {
 
         ws.GetRange("F9:H11").SetSort("negativeIndexRow", "xlDescending", null, null, null, null, "xlNo", "xlSortRows");
         // should be no changes at all
-        assert.strictEqual(ws.GetRange("F8").GetValue(), "1"); assert.strictEqual(ws.GetRange('G8').GetValue(), "4"); assert.strictEqual(ws.GetRange("H8").GetValue(), "3");
-        assert.strictEqual(ws.GetRange("F9").GetValue(), "2"); assert.strictEqual(ws.GetRange('G9').GetValue(), "3"); assert.strictEqual(ws.GetRange("H9").GetValue(), "4");
-        assert.strictEqual(ws.GetRange("F10").GetValue(), "3"); assert.strictEqual(ws.GetRange('G10').GetValue(), "2"); assert.strictEqual(ws.GetRange("H10").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("F11").GetValue(), "4"); assert.strictEqual(ws.GetRange('G11').GetValue(), "1"); assert.strictEqual(ws.GetRange("H11").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("F8").GetValue(), 1); assert.strictEqual(ws.GetRange('G8').GetValue(), 4); assert.strictEqual(ws.GetRange("H8").GetValue(), 3);
+        assert.strictEqual(ws.GetRange("F9").GetValue(), 2); assert.strictEqual(ws.GetRange('G9').GetValue(), 3); assert.strictEqual(ws.GetRange("H9").GetValue(), 4);
+        assert.strictEqual(ws.GetRange("F10").GetValue(), 3); assert.strictEqual(ws.GetRange('G10').GetValue(), 2); assert.strictEqual(ws.GetRange("H10").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("F11").GetValue(), 4); assert.strictEqual(ws.GetRange('G11').GetValue(), 1); assert.strictEqual(ws.GetRange("H11").GetValue(), 2);
     });
 
     QUnit.test("SetSort: outOfRangeColumn", function(assert) {
@@ -669,10 +669,10 @@ $(function () {
 
         ws.GetRange("F8:G11").SetSort("outOfRangeColumn", "xlDescending", null, null, null, null, "xlNo", "xlSortColumns");
         // should be no changes at all
-        assert.strictEqual(ws.GetRange("F8").GetValue(), "1"); assert.strictEqual(ws.GetRange('G8').GetValue(), "4"); assert.strictEqual(ws.GetRange("H8").GetValue(), "3");
-        assert.strictEqual(ws.GetRange("F9").GetValue(), "2"); assert.strictEqual(ws.GetRange('G9').GetValue(), "3"); assert.strictEqual(ws.GetRange("H9").GetValue(), "4");
-        assert.strictEqual(ws.GetRange("F10").GetValue(), "3"); assert.strictEqual(ws.GetRange('G10').GetValue(), "2"); assert.strictEqual(ws.GetRange("H10").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("F11").GetValue(), "4"); assert.strictEqual(ws.GetRange('G11').GetValue(), "1"); assert.strictEqual(ws.GetRange("H11").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("F8").GetValue(), 1); assert.strictEqual(ws.GetRange('G8').GetValue(), 4); assert.strictEqual(ws.GetRange("H8").GetValue(), 3);
+        assert.strictEqual(ws.GetRange("F9").GetValue(), 2); assert.strictEqual(ws.GetRange('G9').GetValue(), 3); assert.strictEqual(ws.GetRange("H9").GetValue(), 4);
+        assert.strictEqual(ws.GetRange("F10").GetValue(), 3); assert.strictEqual(ws.GetRange('G10').GetValue(), 2); assert.strictEqual(ws.GetRange("H10").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("F11").GetValue(), 4); assert.strictEqual(ws.GetRange('G11').GetValue(), 1); assert.strictEqual(ws.GetRange("H11").GetValue(), 2);
     });
 
     QUnit.test("SetSort: outOfRangeRow", function(assert) {
@@ -683,10 +683,56 @@ $(function () {
 
         ws.GetRange("F8:H10").SetSort("outOfRangeRow", "xlDescending", null, null, null, null, "xlNo", "xlSortRows");
         // should be no changes at all
-        assert.strictEqual(ws.GetRange("F8").GetValue(), "1"); assert.strictEqual(ws.GetRange('G8').GetValue(), "4"); assert.strictEqual(ws.GetRange("H8").GetValue(), "3");
-        assert.strictEqual(ws.GetRange("F9").GetValue(), "2"); assert.strictEqual(ws.GetRange('G9').GetValue(), "3"); assert.strictEqual(ws.GetRange("H9").GetValue(), "4");
-        assert.strictEqual(ws.GetRange("F10").GetValue(), "3"); assert.strictEqual(ws.GetRange('G10').GetValue(), "2"); assert.strictEqual(ws.GetRange("H10").GetValue(), "1");
-        assert.strictEqual(ws.GetRange("F11").GetValue(), "4"); assert.strictEqual(ws.GetRange('G11').GetValue(), "1"); assert.strictEqual(ws.GetRange("H11").GetValue(), "2");
+        assert.strictEqual(ws.GetRange("F8").GetValue(), 1); assert.strictEqual(ws.GetRange('G8').GetValue(), 4); assert.strictEqual(ws.GetRange("H8").GetValue(), 3);
+        assert.strictEqual(ws.GetRange("F9").GetValue(), 2); assert.strictEqual(ws.GetRange('G9').GetValue(), 3); assert.strictEqual(ws.GetRange("H9").GetValue(), 4);
+        assert.strictEqual(ws.GetRange("F10").GetValue(), 3); assert.strictEqual(ws.GetRange('G10').GetValue(), 2); assert.strictEqual(ws.GetRange("H10").GetValue(), 1);
+        assert.strictEqual(ws.GetRange("F11").GetValue(), 4); assert.strictEqual(ws.GetRange('G11').GetValue(), 1); assert.strictEqual(ws.GetRange("H11").GetValue(), 2);
+    });
+
+    QUnit.module("GetValue typed return values");
+
+    QUnit.test("GetValue: single cell returns correct JS type", function (assert) {
+        // integer number
+        ws.GetRange("A1").SetValue("42");
+        assert.strictEqual(ws.GetRange("A1").GetValue(), 42, "integer → number");
+        assert.strictEqual(typeof ws.GetRange("A1").GetValue(), "number", "integer typeof number");
+
+        // fractional number
+        ws.GetRange("A2").SetValue("3.14");
+        assert.strictEqual(ws.GetRange("A2").GetValue(), 3.14, "float → number");
+        assert.strictEqual(typeof ws.GetRange("A2").GetValue(), "number", "float typeof number");
+
+        // boolean true via formula
+        ws.GetRange("A3").SetValue("=TRUE()");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), true, "TRUE() → boolean true");
+        assert.strictEqual(typeof ws.GetRange("A3").GetValue(), "boolean", "TRUE() typeof boolean");
+
+        // boolean false via formula
+        ws.GetRange("A4").SetValue("=FALSE()");
+        assert.strictEqual(ws.GetRange("A4").GetValue(), false, "FALSE() → boolean false");
+        assert.strictEqual(typeof ws.GetRange("A4").GetValue(), "boolean", "FALSE() typeof boolean");
+
+        // string
+        ws.GetRange("A5").SetValue("hello");
+        assert.strictEqual(ws.GetRange("A5").GetValue(), "hello", "text → string");
+        assert.strictEqual(typeof ws.GetRange("A5").GetValue(), "string", "text typeof string");
+
+        // empty cell
+        ws.GetRange("A6").SetValue("");
+        assert.strictEqual(ws.GetRange("A6").GetValue(), "", "empty → empty string");
+    });
+
+    QUnit.test("GetValue: multi-cell range returns 2D array with correct types", function (assert) {
+        ws.GetRange("B1").SetValue("10");
+        ws.GetRange("B2").SetValue("=TRUE()");
+        ws.GetRange("B3").SetValue("text");
+
+        var result = ws.GetRange("B1:B3").GetValue();
+
+        assert.ok(Array.isArray(result), "result is array");
+        assert.strictEqual(result[0][0], 10, "[0][0] integer");
+        assert.strictEqual(result[1][0], true, "[1][0] boolean true");
+        assert.strictEqual(result[2][0], "text", "[2][0] string");
     });
 
     QUnit.module("Test api range find for all editors");
