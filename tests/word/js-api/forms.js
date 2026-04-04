@@ -37,4 +37,13 @@ $(function()
 {
 	AscTest.JsApi.CreateTextForm      = AscBuilder.Word.Api.CreateTextForm.bind(AscTest.Editor);
 	AscTest.JsApi.CreateSignatureForm = AscBuilder.Word.Api.CreateSignatureForm.bind(AscTest.Editor);
+	
+	// Use this method anytime we need to test roles
+	AscTest.InitFormRoles = function()
+	{
+		let logicDocument = AscTest.GetLogicDocument();
+		let oform = logicDocument.GetOFormDocument();
+		oform.removeAllRoles();
+		oform.onEndLoad();
+	};
 });
