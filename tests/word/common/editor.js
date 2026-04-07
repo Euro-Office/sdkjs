@@ -104,6 +104,7 @@
 	editor.asc_OnChangeContentControl = function(){};
 	editor.sync_OnAllRequiredFormsFilled = function(){};
 	editor.sync_OnChangeSdtGlobalSettings = function(){};
+	editor.sync_OnChangeSpecialFormsGlobalSettings = function(){};
 	editor.asc_OnFocusContentControl = function(){};
 	editor.asc_OnBlurContentControl = function(){};
 	editor.sync_CanUndoCallback = function(){};
