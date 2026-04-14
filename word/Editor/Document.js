@@ -1567,6 +1567,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 	this.PreventPreDelete          = false; // Stub for the case when objects being deleted are not deleted but moved
 	this.ClearNotesOnPreDelete     = true;  // Whether to clear footnotes on deletion (turned off when splitting a paragraph) // TODO: Merge with PreventPreDelete
 	this.ForceScrollToSelectionEnd = false; // For some actions (arrow navigation), we need to move to the end of the select, even if part of the select is visible
+	this.UpdateTargetOnRecalculate = true;
 
 	this.DrawTableMode = {
 		Start  : false,
@@ -14751,6 +14752,15 @@ CDocument.prototype.Viewer_OnChangePosition = function()
 	this.TrackRevisionsManager.UpdateSelectedChangesPosition(this.Api);
 	this.MathTrackHandler.OnChangePosition();
 };
+CDocument.prototype.OnUserScroll = function()
+{
+	if (this.Api.isGroupActions())
+	{
+		this.NeedUpdateTarget = false;
+		this.UpdateTargetOnRecalculate = false;
+		this.Api.groupActionsPr.userScroll = true;
+	}
+};
 //----------------------------------------------------------------------------------------------------------------------
 // Functions for working with sections
 //----------------------------------------------------------------------------------------------------------------------
@@ -15280,7 +15290,7 @@ CDocument.prototype._isSelectionVisible = function()
 };
 CDocument.prototype.UpdateCursorOnRecalculate = function()
 {
-	let isLockScroll = false;
+	let isLockScroll = !this.UpdateTargetOnRecalculate;
 	if ((this.FullRecalc.Id && !this.FullRecalc.ScrollToTarget) || this.ViewPosition)
 		isLockScroll = true;
 	
