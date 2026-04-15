@@ -14756,9 +14756,17 @@ CDocument.prototype.OnUserScroll = function()
 {
 	if (this.Api.isGroupActions())
 	{
-		this.NeedUpdateTarget = false;
-		this.UpdateTargetOnRecalculate = false;
-		this.Api.groupActionsPr.userScroll = true;
+		if (this.DrawingDocument.IsTargetOnScreen())
+		{
+			this.UpdateTargetOnRecalculate     = true;
+			this.Api.groupActionsPr.userScroll = false;
+		}
+		else
+		{
+			this.NeedUpdateTarget              = false;
+			this.UpdateTargetOnRecalculate     = false;
+			this.Api.groupActionsPr.userScroll = true;
+		}
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
