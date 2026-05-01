@@ -9270,9 +9270,7 @@
 			} else {
 				private_SetCoords(oChart, this.worksheet, nExtX, nExtY, nFromCol, nColOffset, nFromRow, nRowOffset);
 			}
-			if (AscFormat.isRealNumber(nStyleIndex)) {
-				oChart.setStyle(nStyleIndex);
-			}
+			AscFormat.applyChartStyle(oChart, nStyleIndex);
 			oChart.recalculateReferences();
 			return new ApiChart(oChart);
 		};
