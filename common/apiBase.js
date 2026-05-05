@@ -6194,6 +6194,9 @@
 		if (!this.isGroupActions())
 			return;
 
+		if (pr && pr["cancel"])
+			return this.cancelGroupActions(pr);
+
 		--this.groupActionsCounter;
 		AscCommon.History.endGroupPoints();
 
