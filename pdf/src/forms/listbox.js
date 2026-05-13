@@ -33,6 +33,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+"use strict";
+
 (function(){
     let LISTBOX_SELECTED_COLOR = {
         r: 153,

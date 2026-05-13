@@ -34,6 +34,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+"use strict";
+
 (function(){
 
     let FREE_TEXT_INTENT_TYPE = {
