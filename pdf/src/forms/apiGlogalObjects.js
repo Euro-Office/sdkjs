@@ -33,6 +33,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+"use strict";
+
 (function(){
     // please use copy of this object
     // let DEFAULT_SPAN = {

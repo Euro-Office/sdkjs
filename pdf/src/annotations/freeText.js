@@ -39,6 +39,8 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+"use strict";
+
 (function(){
 
     let FREE_TEXT_INTENT_TYPE = {
