@@ -38,6 +38,8 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+"use strict";
+
 (function(){
 
 	function CCacheManager()
