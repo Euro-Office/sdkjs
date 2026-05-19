@@ -7212,14 +7212,6 @@
 							end: oTempStartPos
 						}
 					}
-					else if (oEndPos.GetType() === MathLiterals.divide.id)
-					{
-						oEndPos.IncreasePosition();
-						return {
-							start: oEndPos,
-							end: oTempStartPos
-						}
-					}
 					else if (oEndPos.GetType() === MathLiterals.subSup.id && !isNary) // if _ or ^, then we interrupt
 					{
 						if (isSubSup)
