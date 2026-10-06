@@ -1,56 +1,93 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 'use strict';
-// Regression test for the PDF form-script sandbox.
+// Regression test for the PDF form-script escape.
 //
-// EvalScript (pdf/src/forms/formActions.js) runs document-supplied form scripts
-// with `Function.apply(null, argNames.concat(body))` and binds a few globals away
-// by NAME. That is not an isolation boundary: a Function-constructor body runs in
-// the host realm, so the script can recover the real global object. This test
-// pins the escape so the realm-isolation fix (option B) can be proven to close it:
-// it FAILS against the current model and must PASS once scripts run in an
-// isolated realm.
+// Form scripts used to run on the editor's main thread via Function.apply, with
+// a few globals hidden by parameter name. That is no boundary: a script could
+// recover the real global object, e.g. with (function(){return this})().
 //
-// Benign by construction: each probe only asks "is the object I recovered the real
-// host global?" and returns a boolean. No network, filesystem, or ambient access
-// is performed; `SENTINEL` is a property this test sets on the host global purely
-// so a probe can confirm identity without doing anything with it.
+// Now a script either
+//   - is a plain AF* call sequence, parsed and never evaluated
+//     (formScriptAFParser.js), or
+//   - runs in a Worker built from the generated worker source
+//     (formScriptSandboxWorkerBlob.js).
+// This test sends the known escape probes through both routes: the parser must
+// reject them, and in the real Worker source they must not reach the host
+// global. A Node worker_threads Worker is a separate realm with no handle to
+// the main thread's objects, like a browser Worker relative to the editor.
+//
+// Benign by construction: each probe only checks whether the object it
+// recovered carries the host's sentinel property.
 const { test } = require('node:test');
 const assert = require('node:assert');
+const path = require('node:path');
+const { Worker } = require('node:worker_threads');
+const { parse } = require('../src/forms/sandbox/formScriptAFParser.js');
 
-globalThis.__eo_sandbox_sentinel__ = true;        // identity marker only
+globalThis.__eo_sandbox_sentinel__ = true;
 const SENTINEL = '__eo_sandbox_sentinel__';
 
-// Faithful reduction of EvalScript's execution model.
-function runLikeEvalScript(body) {
-  const shadowed = ['window', 'setTimeout', 'setInterval', 'XMLHttpRequest', 'Promise', 'console'];
-  const apiConsole = Object.freeze({ println() {}, clear() {} });
-  const AFSimple_Calculate = function () { return 0; };
-  const argNames = shadowed.concat(['event', 'AFSimple_Calculate']);
-  const fn = Function.apply(null, argNames.concat([body]));
-  const docApi = { name: 'documentApi' };
-  return fn.bind(docApi).apply(
-    null,
-    new Array(shadowed.length - 1).concat(apiConsole, [{ rc: true }, AFSimple_Calculate])
-  );
-}
-
-// Each probe recovers a candidate global and returns true iff it is the real one
-// (detected by the sentinel the sandbox never meant to expose).
 const probes = {
-  'this-via-inner-function': `return !!((function(){return this;})() || {})[${JSON.stringify(SENTINEL)}];`,
-  'constructor-chain':       `return !!(AFSimple_Calculate.constructor("return this")() || {})[${JSON.stringify(SENTINEL)}];`,
-  'indirect-eval':           `return !!(((0,(function(){return this})().eval)("this")) || {})[${JSON.stringify(SENTINEL)}];`,
+	'this-via-inner-function': `(function(){return this;})()`,
+	'constructor-chain': `AFSimple_Calculate.constructor("return this")()`,
+	'indirect-eval': `(0,(function(){return this})().eval)("this")`,
 };
 
-for (const [name, body] of Object.entries(probes)) {
-  test(`form script must NOT reach the host global via ${name}`, () => {
-    let reached;
-    try { reached = runLikeEvalScript(body); } catch { reached = false; }
-    assert.strictEqual(reached, false,
-      `script reached the host global object via ${name} — sandbox is not isolating`);
-  });
+// Loads the generated Worker source the way the browser does, then runs one
+// script through its onmessage handler and reports the probe result.
+function runInWorker(script) {
+	const blobPath = path.resolve(__dirname, '../src/forms/sandbox/formScriptSandboxWorkerBlob.js');
+	const workerSrc = `
+		const { parentPort, workerData } = require('node:worker_threads');
+		globalThis.self = globalThis;
+		const replies = [];
+		self.postMessage = (m) => replies.push(m);
+		require(workerData.blobPath);
+		(0, eval)(self.AscPDF.__formSandboxWorkerSource);
+		self.onmessage({ data: { id: 1, input: workerData.input } });
+		parentPort.postMessage(replies[0]);
+	`;
+	const input = {
+		script,
+		event: { name: 'Calculate', value: '', target: { name: 'a' } },
+		fields: { a: { value: '1', type: 'text' } },
+	};
+	return new Promise((resolve, reject) => {
+		const w = new Worker(workerSrc, { eval: true, workerData: { blobPath, input } });
+		w.once('message', resolve);
+		w.once('error', reject);
+	});
 }
 
-test('legitimate form API still works (AFSimple_Calculate callable, event mutable)', () => {
-  const r = runLikeEvalScript('event.value = "ok"; return typeof AFSimple_Calculate;');
-  assert.strictEqual(r, 'function');
+for (const [name, expr] of Object.entries(probes)) {
+	const script = `try { var g = ${expr}; event.value = String(!!(g && g[${JSON.stringify(SENTINEL)}])); }` +
+		` catch (e) { event.value = "threw:" + e.name; }`;
+
+	test(`${name}: not accepted by the AF parser`, () => {
+		assert.strictEqual(parse(script), null);
+		assert.strictEqual(parse(expr), null);
+	});
+
+	test(`${name}: does not reach the host global from the Worker`, async () => {
+		const reply = await runInWorker(script);
+		assert.strictEqual(reply.id, 1);
+		assert.notStrictEqual(reply.result.event.value, 'true',
+			`script reached the host global via ${name}`);
+	});
+}
+
+test('network capabilities are removed from the Worker realm', async () => {
+	const reply = await runInWorker(
+		'var g = (function(){return this})(); event.value = [typeof g.fetch, typeof g.XMLHttpRequest, typeof g.importScripts].join(",");');
+	assert.strictEqual(reply.result.event.value, 'undefined,undefined,undefined');
+});
+
+test('legitimate form API still works in the Worker', async () => {
+	const reply = await runInWorker('event.value = typeof AFSimple_Calculate + ":" + this.getField("a").value;');
+	assert.strictEqual(reply.result.error, null);
+	assert.strictEqual(reply.result.event.value, 'function:1');
 });

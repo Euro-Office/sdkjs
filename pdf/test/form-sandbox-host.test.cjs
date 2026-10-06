@@ -1,53 +1,87 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 'use strict';
-// Tests for the host runner (pdf/src/forms/sandbox/formScriptHost.js):
-// pure snapshot/plan building and the async Worker orchestration, exercised
-// against a mock Worker that runs the real sandbox core.
+// Tests for the host runner (pdf/src/forms/sandbox/formScriptHost.js): snapshot
+// building, validation of untrusted Worker replies, and the per-call Worker
+// lifecycle, exercised against a mock Worker that runs the real sandbox core.
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { buildSnapshot, planFromResult, FormScriptRunner } = require('../src/forms/sandbox/formScriptHost.js');
 const { runFormScript } = require('../src/forms/sandbox/formScriptSandbox.js');
 
-// A mock Worker that behaves like a real one: async postMessage -> onmessage,
-// running the actual sandbox core in-process.
-function makeMockWorker() {
+// Behaves like a real Worker: async postMessage -> onmessage.
+function makeMockWorker(log) {
 	const w = {
-		onmessage: null, onerror: null,
+		onmessage: null, onerror: null, terminated: false,
 		postMessage(msg) {
 			const result = runFormScript(msg.input);
-			setTimeout(() => { if (w.onmessage) w.onmessage({ data: { id: msg.id, result } }); }, 0);
+			setTimeout(() => { if (!w.terminated && w.onmessage) w.onmessage({ data: { id: msg.id, result } }); }, 0);
 		},
-		terminate() {},
+		terminate() { w.terminated = true; },
 	};
+	if (log) log.push(w);
 	return w;
 }
 
-test('buildSnapshot dedupes by fullName and keeps type/readOnly', () => {
+test('buildSnapshot dedupes by fullName', () => {
 	const snap = buildSnapshot([
-		{ fullName: 'a', value: '1', type: 'text', readOnly: false },
-		{ fullName: 'b', value: 'x', type: 'text', readOnly: true },
-		{ fullName: 'a', value: 'DUP', type: 'text' }, // duplicate name ignored
+		{ fullName: 'a', value: '1', type: 'text' },
+		{ fullName: 'b', value: 'x', type: 'text' },
+		{ fullName: 'a', value: 'DUP', type: 'text' },
 		{ fullName: null, value: 'skip' },
 	]);
 	assert.deepStrictEqual(snap, {
-		a: { value: '1', type: 'text', readOnly: false },
-		b: { value: 'x', type: 'text', readOnly: true },
+		a: { value: '1', type: 'text' },
+		b: { value: 'x', type: 'text' },
 	});
 });
 
-test('planFromResult turns writes + apiCalls into an ordered plan', () => {
+test('planFromResult keeps what a legitimate script can produce', () => {
 	const plan = planFromResult({
-		event: { value: 'v' },
-		writes: { total: '17.5' },
-		apiCalls: [{ fn: 'AFNumber_Format', args: [2, 0] }],
+		event: { rc: false, value: 'v', change: 'c' },
+		writes: { total: 17.5 },
+		apiCalls: [{ fn: 'AFNumber_Format', args: [2, 0, 0, 0, '$', true] }],
+		error: null,
+	}, { total: { value: '' } });
+	assert.deepStrictEqual(plan, {
+		writes: [{ name: 'total', value: '17.5' }],
+		event: { rc: false, value: 'v', change: 'c' },
+		replays: [{ fn: 'AFNumber_Format', args: [2, 0, 0, 0, '$', true] }],
 		error: null,
 	});
-	assert.deepStrictEqual(plan.writes, [{ name: 'total', value: '17.5' }]);
-	assert.deepStrictEqual(plan.replays, [{ fn: 'AFNumber_Format', args: [2, 0] }]);
-	assert.deepStrictEqual(plan.event, { value: 'v' });
+});
+
+test('planFromResult drops what a forged reply adds', () => {
+	const plan = planFromResult({
+		event: { rc: 'yes', value: { toString() { return 'x'; } }, change: 1 },
+		writes: { known: 'ok', unknown: 'x', obj: { a: 1 }, __proto__: 'p' },
+		apiCalls: [
+			{ fn: 'constructor', args: [] },
+			{ fn: 'toString', args: [] },
+			{ fn: 'AFSimple_Calculate', args: ['SUM', ['a']] },
+			{ fn: 'AFRange_Validate', args: [{ evil: true }] },
+			{ fn: 'AFRange_Validate', args: [true, 0, true, [['nested']]] },
+			{ fn: 'AFRange_Validate', args: [true, 0, true, 100] },
+		],
+	}, { known: { value: '' }, obj: { value: '' } });
+	assert.deepStrictEqual(plan.writes, [{ name: 'known', value: 'ok' }]);
+	assert.deepStrictEqual(plan.event, {});
+	assert.deepStrictEqual(plan.replays, [{ fn: 'AFRange_Validate', args: [true, 0, true, 100] }]);
+});
+
+test('planFromResult tolerates garbage', () => {
+	for (const garbage of [undefined, null, 42, 'x', { writes: 'x', apiCalls: 'y', event: 5 }]) {
+		const plan = planFromResult(garbage, {});
+		assert.deepStrictEqual(plan.writes, []);
+		assert.deepStrictEqual(plan.replays, []);
+	}
 });
 
 test('async round-trip: calculate script yields a write plan', async () => {
-	const runner = new FormScriptRunner({ createWorker: makeMockWorker });
+	const runner = new FormScriptRunner({ createWorker: () => makeMockWorker() });
 	const fields = buildSnapshot([
 		{ fullName: 'a', value: '10', type: 'text' },
 		{ fullName: 'b', value: '5', type: 'text' },
@@ -60,21 +94,63 @@ test('async round-trip: calculate script yields a write plan', async () => {
 });
 
 test('async round-trip: format script yields a replay plan (no write)', async () => {
-	const runner = new FormScriptRunner({ createWorker: makeMockWorker });
+	const runner = new FormScriptRunner({ createWorker: () => makeMockWorker() });
 	const fields = buildSnapshot([{ fullName: 'a', value: '12', type: 'text' }]);
-	const plan = await runner.evaluate(fields, 'AFNumber_Format(2, 0, 0, 0, "$", true);',
+	const plan = await runner.evaluate(fields, 'if (true) AFNumber_Format(2, 0, 0, 0, "$", true);',
 		{ name: 'Format', value: '12', target: { name: 'a' } });
 	assert.strictEqual(plan.error, null);
 	assert.strictEqual(plan.writes.length, 0);
 	assert.deepStrictEqual(plan.replays, [{ fn: 'AFNumber_Format', args: [2, 0, 0, 0, '$', true] }]);
 });
 
-test('timeout fails closed (no fallback to unsafe eval)', async () => {
-	// A worker that never replies.
-	const deadWorker = { onmessage: null, onerror: null, postMessage() {}, terminate() {} };
-	const runner = new FormScriptRunner({ createWorker: () => deadWorker, timeoutMs: 50 });
-	await assert.rejects(
-		runner.evaluate({}, 'event.value = 1;', { name: 'x' }),
-		/form-sandbox timeout/
-	);
+test('every call gets its own Worker, terminated after the reply', async () => {
+	const workers = [];
+	const runner = new FormScriptRunner({ createWorker: () => makeMockWorker(workers) });
+	await runner.evaluate({}, 'event.value = 1;', { name: 'x' });
+	await runner.evaluate({}, 'event.value = 2;', { name: 'x' });
+	assert.strictEqual(workers.length, 2);
+	assert.ok(workers.every((w) => w.terminated));
+});
+
+test('timeout fails closed and only terminates its own Worker', async () => {
+	const dead = { onmessage: null, onerror: null, terminated: false, postMessage() {}, terminate() { dead.terminated = true; } };
+	const workers = [];
+	let n = 0;
+	const runner = new FormScriptRunner({
+		createWorker: () => (n++ === 0 ? dead : makeMockWorker(workers)),
+		timeoutMs: 50,
+	});
+	const stuck = runner.evaluate({}, 'while (true) {}', { name: 'x' });
+	const healthy = runner.evaluate({}, 'event.value = "ok";', { name: 'x' });
+	assert.deepStrictEqual((await healthy).event, { rc: true, value: 'ok' });
+	await assert.rejects(stuck, /form-sandbox timeout/);
+	assert.ok(dead.terminated);
+	assert.strictEqual(workers.length, 1);
+});
+
+test('a Worker error rejects the call and terminates the Worker', async () => {
+	const w = {
+		onmessage: null, onerror: null, terminated: false,
+		postMessage() { setTimeout(() => w.onerror({ message: 'boom' }), 0); },
+		terminate() { w.terminated = true; },
+	};
+	const runner = new FormScriptRunner({ createWorker: () => w });
+	await assert.rejects(runner.evaluate({}, '', { name: 'x' }), /worker error: boom/);
+	assert.ok(w.terminated);
+});
+
+test('a reply with the wrong id is ignored', async () => {
+	const w = {
+		onmessage: null, onerror: null,
+		postMessage(msg) {
+			setTimeout(() => {
+				w.onmessage({ data: { id: msg.id + 1, result: { writes: { a: 'forged' } } } });
+				w.onmessage({ data: { id: msg.id, result: { writes: { a: 'real' } } } });
+			}, 0);
+		},
+		terminate() {},
+	};
+	const runner = new FormScriptRunner({ createWorker: () => w });
+	const plan = await runner.evaluate({ a: { value: '' } }, '', { name: 'x' });
+	assert.deepStrictEqual(plan.writes, [{ name: 'a', value: 'real' }]);
 });
