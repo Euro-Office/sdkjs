@@ -191,6 +191,9 @@ Conventions to follow:
 - **Indentation: tabs.**
 - Never hand-edit generated artifacts: `deploy/.../sdk-all*.js` and
   `develop/sdkjs/*/scripts.js` are build output.
+  `pdf/src/forms/sandbox/formScriptSandboxWorkerBlob.js` is generated and committed: after
+  changing `formScriptSandbox.js` or `formScriptSandbox.worker.js`, run
+  `npm run gen:form-sandbox` in `build/` (a build test fails if it is stale).
 
 ## Architecture notes
 
