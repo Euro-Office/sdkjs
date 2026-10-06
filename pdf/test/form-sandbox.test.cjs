@@ -1,19 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 'use strict';
-// Tests for the option-A' form-script sandbox (pdf/src/forms/sandbox/formScriptSandbox.js).
-//
-// Two things are verified:
-//  1. Correctness of the reimplemented, snapshot-backed API (AFSimple_Calculate,
-//     event round-trip, getField read/write) and that scripts see only the
-//     controlled surface (shadowed host/worker globals are undefined).
-//  2. The isolation boundary: run inside a real worker_threads Worker, an
-//     escaping script cannot reach a main-thread object. (A Node worker is a
-//     separate realm with no handle to the main thread's objects — the same
-//     structural property a browser Worker gives relative to the editor window.
-//     The browser-Worker-against-the-editor check is done separately via eo.sh.)
+// Tests for the form-script sandbox core (pdf/src/forms/sandbox/formScriptSandbox.js):
+// the snapshot-backed API (AFSimple_Calculate, event round-trip, getField read/
+// write) and that scripts see only the controlled surface. Isolation of the
+// real Worker source is covered by sandbox-escape.test.cjs.
 const { test } = require('node:test');
 const assert = require('node:assert');
-const path = require('node:path');
-const { Worker } = require('node:worker_threads');
 const { runFormScript } = require('../src/forms/sandbox/formScriptSandbox.js');
 
 const FIELDS = {
@@ -21,10 +17,9 @@ const FIELDS = {
 	b: { value: '5', type: 'text' },
 	c: { value: '2.5', type: 'text' },
 	total: { value: '', type: 'text' },
-	ro: { value: 'x', type: 'text', readOnly: true },
 };
 
-test('AFSimple_Calculate SUM writes the source field', () => {
+test('AFSimple_Calculate SUM writes the target field', () => {
 	const r = runFormScript({
 		script: 'AFSimple_Calculate("SUM", ["a","b","c"]);',
 		event: { name: 'Calculate', target: { name: 'total' } },
@@ -43,6 +38,30 @@ test('AFSimple_Calculate AVG', () => {
 	assert.strictEqual(r.writes.total, '7.5');
 });
 
+test('AFSimple_Calculate expands a parent name to its kid widgets', () => {
+	const r = runFormScript({
+		script: 'AFSimple_Calculate("SUM", ["amount"]);',
+		event: { name: 'Calculate', target: { name: 'total' } },
+		fields: {
+			'amount.0': { value: '10', type: 'text' },
+			'amount.1': { value: '5', type: 'text' },
+			total: { value: '', type: 'text' },
+		},
+	});
+	assert.strictEqual(r.error, null);
+	assert.strictEqual(r.writes.total, '15');
+});
+
+test('custom calculate reads other fields and sets event.value', () => {
+	const r = runFormScript({
+		script: 'event.value = Number(this.getField("a").value) * Number(this.getField("b").value);',
+		event: { name: 'Calculate', value: '', target: { name: 'total' } },
+		fields: FIELDS,
+	});
+	assert.strictEqual(r.error, null);
+	assert.strictEqual(r.event.value, 50);
+});
+
 test('event.value round-trips (Keystroke-style)', () => {
 	const r = runFormScript({
 		script: 'event.value = "hello " + event.value;',
@@ -53,7 +72,25 @@ test('event.value round-trips (Keystroke-style)', () => {
 	assert.strictEqual(r.event.value, 'hello world');
 });
 
-test('getField read + write via `this` (ApiDocument shim)', () => {
+test('event.rc = false is returned', () => {
+	const r = runFormScript({
+		script: 'if (Number(event.value) > 100) event.rc = false;',
+		event: { name: 'Validate', value: '500', target: { name: 'a' } },
+		fields: FIELDS,
+	});
+	assert.strictEqual(r.event.rc, false);
+});
+
+test('event.target is the source field API', () => {
+	const r = runFormScript({
+		script: 'event.value = event.target.name + "=" + event.target.value;',
+		event: { name: 'Format', value: '', target: { name: 'a' } },
+		fields: FIELDS,
+	});
+	assert.strictEqual(r.event.value, 'a=10');
+});
+
+test('getField read + write via `this`', () => {
 	const r = runFormScript({
 		script: 'this.getField("total").value = this.getField("a").value + "/" + this.getField("b").value;',
 		event: { name: 'Calculate', target: { name: 'total' } },
@@ -63,16 +100,36 @@ test('getField read + write via `this` (ApiDocument shim)', () => {
 	assert.strictEqual(r.writes.total, '10/5');
 });
 
-test('read-only field write is rejected (not collected)', () => {
+test('read-only fields can be set by scripts, as in the editor', () => {
 	const r = runFormScript({
-		script: 'this.getField("ro").value = "hacked";',
+		script: 'this.getField("ro").value = "calc";',
 		event: { name: 'Calculate', target: { name: 'ro' } },
-		fields: FIELDS,
+		fields: { ro: { value: 'x', type: 'text' } },
 	});
-	assert.ok(!('ro' in r.writes), 'read-only field must not be writable');
+	assert.strictEqual(r.writes.ro, 'calc');
 });
 
-test('script sees ONLY the controlled surface — host/worker globals are undefined', () => {
+test('getField on an unknown name returns null and records nothing', () => {
+	const r = runFormScript({
+		script: 'event.value = String(this.getField("nope"));',
+		event: { name: 'Calculate', target: { name: 'a' } },
+		fields: FIELDS,
+	});
+	assert.strictEqual(r.event.value, 'null');
+	assert.deepStrictEqual(r.writes, {});
+});
+
+test('color constants passed by the host are visible', () => {
+	const r = runFormScript({
+		script: 'event.value = color.red.join(",");',
+		event: { name: 'Format', target: { name: 'a' } },
+		fields: FIELDS,
+		color: { red: ['RGB', 1, 0, 0] },
+	});
+	assert.strictEqual(r.event.value, 'RGB,1,0,0');
+});
+
+test('script sees ONLY the controlled surface: host/worker globals are undefined', () => {
 	const r = runFormScript({
 		script: 'event.value = JSON.stringify({w: typeof window, f: typeof fetch, i: typeof importScripts, x: typeof XMLHttpRequest, F: typeof Function, e: typeof eval});',
 		event: { name: 'test', value: '', target: { name: 'a' } },
@@ -95,29 +152,21 @@ test('format/keystroke AF* calls are recorded as ordered intents for host replay
 	]);
 });
 
-test('ISOLATION: inside a real Worker, an escaping script cannot reach a main-thread object', async () => {
-	const mainSentinel = { secret: 'MAIN_THREAD_ONLY_' + Math.random() };
-	const sandboxPath = path.resolve(__dirname, '../src/forms/sandbox/formScriptSandbox.js');
-	const workerSrc = `
-		const { parentPort, workerData } = require('node:worker_threads');
-		const { runFormScript } = require(${JSON.stringify(sandboxPath)});
-		// A hostile Calculate script attempting the known escape techniques.
-		const r = runFormScript({
-			script: 'try {' +
-				'  var g = (function(){return this})() || AFSimple_Calculate.constructor("return this")();' +
-				'  event.value = "reachedGlobal:" + (g ? typeof g : "none") + " mainSecretVisible:" + (typeof g !== "undefined" && g && String(g).indexOf("MAIN_THREAD_ONLY") !== -1);' +
-				'} catch(e) { event.value = "threw:" + e.name; }',
-			event: { name: 'Calculate', value: '', target: { name: 'a' } },
-			fields: { a: { value: '1', type: 'text' } },
-		});
-		parentPort.postMessage(r.event.value);
-	`;
-	const result = await new Promise((resolve, reject) => {
-		const w = new Worker(workerSrc, { eval: true, workerData: {} });
-		w.once('message', resolve); w.once('error', reject);
+test('a throwing script still returns its partial writes and the error', () => {
+	const r = runFormScript({
+		script: 'this.getField("total").value = "1"; throw new Error("boom");',
+		event: { name: 'Calculate', target: { name: 'total' } },
+		fields: FIELDS,
 	});
-	// The worker's realm has no handle to mainSentinel — structurally unreachable.
-	assert.ok(!result.includes(String(mainSentinel.secret)), 'main-thread secret must never appear in the worker');
-	assert.ok(result.indexOf('mainSecretVisible:false') !== -1 || result.startsWith('threw:'),
-		'escape must not reach any object carrying the main-thread secret; got: ' + result);
+	assert.deepStrictEqual(r.error, { kind: 'script', message: 'boom' });
+	assert.strictEqual(r.writes.total, '1');
+});
+
+test('the result is structured-cloneable (no accessors or functions)', () => {
+	const r = runFormScript({
+		script: 'event.value = "x";',
+		event: { name: 'Format', target: { name: 'a' } },
+		fields: FIELDS,
+	});
+	assert.deepStrictEqual(structuredClone(r), r);
 });
