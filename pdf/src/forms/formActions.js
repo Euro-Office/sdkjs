@@ -737,92 +737,33 @@
         memory.WriteString(this.script);
     };
 	
+    // Form scripts come from the document and are untrusted; they never run in
+    // the editor's realm.
+    // - A script that is only AF* calls with literal arguments (what the Acrobat
+    //   wizards generate) is parsed, not evaluated, and the trusted AF functions
+    //   run synchronously, so callers read oEvent["rc"] etc. as before.
+    // - Any other script runs in a sandbox Worker (formScriptBridge.js); its
+    //   result is applied asynchronously.
     function EvalScript(str, oParentDoc, oEvent) {
-        let aArgsNamesToDelete = [
-            "window",
-            "setTimeout",
-            "setInterval",
-            "XMLHttpRequest",
-            "Promise",
-            "console"
-        ];
-    
-        let oApiConsole = {
-            "println": function(value) {
-                console.log(value);
-            },
-            "clear": function() {
-                console.clear();
-            },
-            "hide": function() {
-                return false;
-            },
-            "show": function() {
-                return false;
-            }
-        };
-        Object.freeze(oApiConsole);
-    
-        let oApiObjects = AscPDF.Api.Types;
-        let aArgsNamesPdfApi = [
-            "event",
-            "color",
-
-            "AFNumber_Format",
-            "AFNumber_Keystroke",
-            "AFPercent_Format",
-            "AFPercent_Keystroke",
-            "AFDate_Format",
-            "AFDate_Keystroke",
-            "AFDate_FormatEx",
-            "AFDate_KeystrokeEx",
-            "AFTime_Format",
-            "AFTime_Keystroke",
-            "AFTime_FormatEx",
-            "AFTime_KeystrokeEx",
-            "AFSpecial_Format",
-            "AFSpecial_Keystroke",
-            "AFSpecial_KeystrokeEx",
-            "AFSimple_Calculate",
-            "AFRange_Validate",
-        ];
-    
-        if (!oParentDoc.globalEventStack) {
-            oParentDoc.globalEventStack = [];    
+        let aCalls = AscPDF.FormScriptAF.parse(str);
+        if (aCalls) {
+            RunAFCalls(aCalls, oParentDoc, oEvent);
+            return;
         }
 
-        oParentDoc.globalEventStack.push(oParentDoc.event);
-        oParentDoc.event = oEvent;
+        AscPDF.FormScriptBridge.runScriptIsolated(oParentDoc, str, oEvent)
+            .catch(function(err) {
+                console.log("form script sandbox:", err);
+            });
+    }
 
+    function RunAFCalls(aCalls, oParentDoc, oEvent) {
         let oApiFunc = AscPDF.Api.Functions;
-        let aArgsPdfApi = [
-            oEvent,
-            oApiObjects["color"],
 
-            oApiFunc["AFNumber_Format"],
-            oApiFunc["AFNumber_Keystroke"],
-            oApiFunc["AFPercent_Format"],
-            oApiFunc["AFPercent_Keystroke"],
-            oApiFunc["AFDate_Format"],
-            oApiFunc["AFDate_Keystroke"],
-            oApiFunc["AFDate_FormatEx"],
-            oApiFunc["AFDate_KeystrokeEx"],
-            oApiFunc["AFTime_Format"],
-            oApiFunc["AFTime_Keystroke"],
-            oApiFunc["AFTime_FormatEx"],
-            oApiFunc["AFTime_KeystrokeEx"],
-            oApiFunc["AFSpecial_Format"],
-            oApiFunc["AFSpecial_Keystroke"],
-            oApiFunc["AFSpecial_KeystrokeEx"],
-            oApiFunc["AFSimple_Calculate"],
-            oApiFunc["AFRange_Validate"]
-        ];
-    
-        let funcArgs = aArgsNamesToDelete.concat(aArgsNamesPdfApi);
-        funcArgs.push(str);
-    
-        let func = Function.apply(null, funcArgs);
-        func.bind(oParentDoc.GetDocumentApi()).apply(null, new Array(aArgsNamesToDelete.length - 1).concat(oApiConsole, aArgsPdfApi));
+        oParentDoc.event = oEvent;
+        for (let i = 0; i < aCalls.length; i++) {
+            oApiFunc[aCalls[i].fn].apply(null, aCalls[i].args);
+        }
     }
     
 
