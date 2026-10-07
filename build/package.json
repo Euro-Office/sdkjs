@@ -31,6 +31,6 @@
     "watch:visio": "cross-env NODE_ENV=development webpack --config webpack.visio.mjs --watch",
     "develop": "node scripts/build-develop.cjs",
     "gen:form-sandbox": "node scripts/gen-form-sandbox-worker.cjs",
-    "test": "node --test test/ ../pdf/test/*.test.cjs"
+    "test": "node --test test/*.test.cjs ../pdf/test/*.test.cjs"
   }
 }
