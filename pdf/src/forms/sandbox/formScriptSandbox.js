@@ -108,6 +108,8 @@
 			var aValues = [];
 			names.forEach(function (nm) {
 				model.resolveNames(nm).forEach(function (rn) {
+					// like the real AFSimple_Calculate: buttons carry no value
+					if (model.get(rn).type === 'button') return;
 					var v = model.readValue(rn);
 					if (Array.isArray(v)) { aValues = aValues.concat(v); return; }
 					aValues.push((v !== 'Off' && v !== '' && v != undefined) ? v : '0');

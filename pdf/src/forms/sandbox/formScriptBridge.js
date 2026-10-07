@@ -35,6 +35,8 @@
 	var _runner = null;
 	var _queue = Promise.resolve();
 	var _nReverting = 0;
+	// Latest commit-check group per field name (see joinCommitGroup).
+	var _commitGroups = {};
 
 	function getRunner() {
 		if (_runner)
@@ -71,6 +73,19 @@
 		}
 	}
 
+	// The field type as its AscPDF.FIELD_TYPES name ("text", "button", ...), so
+	// the sandbox does not depend on the numeric ids.
+	function fieldTypeName(nType) {
+		var oTypes = AscPDF.FIELD_TYPES;
+		if (oTypes) {
+			for (var sName in oTypes) {
+				if (Object.prototype.hasOwnProperty.call(oTypes, sName) && oTypes[sName] === nType)
+					return sName;
+			}
+		}
+		return nType;
+	}
+
 	function snapshotDoc(oDoc) {
 		var aWidgets = (oDoc.GetAllWidgets && oDoc.GetAllWidgets()) || [];
 		var aAdapters = [];
@@ -80,7 +95,7 @@
 				aAdapters.push({
 					fullName: oWidget.GetFullName(),
 					value: readApiValue(oWidget),
-					type: oWidget.GetType ? oWidget.GetType() : undefined
+					type: oWidget.GetType ? fieldTypeName(oWidget.GetType()) : undefined
 				});
 			}
 			catch (e) {
@@ -187,13 +202,47 @@
 			rejectValue(oDoc, oEvent, oCtx);
 	}
 
+	// Commit checks (Validate, and Keystroke with willCommit) of one commit are
+	// started in the same synchronous call (IsCanCommit); a later commit of the
+	// field starts a new group, chained to the previous one. Replies arrive in
+	// queue order, so a rejection can tell whether the field has been committed
+	// again since.
+	function joinCommitGroup(sName, prevValue) {
+		var oLast = _commitGroups[sName];
+		if (oLast && oLast.open)
+			return oLast;
+		var oGroup = { open: true, revertTo: prevValue, next: null, rejected: false };
+		if (oLast)
+			oLast.next = oGroup;
+		_commitGroups[sName] = oGroup;
+		Promise.resolve().then(function () { oGroup.open = false; });
+		return oGroup;
+	}
+
 	// The caller committed a value the script rejects: restore the previous one.
 	function rejectValue(oDoc, oEvent, oCtx) {
+		var oGroup = oCtx.commitGroup;
+		var revertTo = oCtx.prevValue;
+		if (oGroup) {
+			// another check of the same commit already rejected and restored it
+			if (oGroup.rejected)
+				return;
+			oGroup.rejected = true;
+			if (oGroup.next) {
+				// The field was committed again before this reply arrived. Keep
+				// the newer value; its own check decides, and if it rejects, it
+				// restores the last value that was not rejected.
+				oGroup.next.revertTo = oGroup.revertTo;
+				return;
+			}
+			revertTo = oGroup.revertTo;
+		}
+
 		var oTargetApi = oEvent["target"];
 		_nReverting++;
 		try {
 			if (oTargetApi)
-				oTargetApi["value"] = oCtx.prevValue;
+				oTargetApi["value"] = revertTo;
 		}
 		catch (e) {}
 		finally {
@@ -228,6 +277,9 @@
 		if (sEventName === 'Validate' || sEventName === 'Keystroke') {
 			try { oCtx.prevValue = oTargetApi["value"]; } catch (e) {}
 		}
+		var isCommitCheck = sEventName === 'Validate' || (sEventName === 'Keystroke' && oCtx.sentEvent.willCommit);
+		if (isCommitCheck && !oCtx.noRevert && sTargetName != null && oCtx.prevValue !== undefined)
+			oCtx.commitGroup = joinCommitGroup(sTargetName, oCtx.prevValue);
 
 		function run() {
 			return getRunner().evaluate(snapshotDoc(oDoc), sScript, oCtx.sentEvent, serializeColor())
@@ -248,6 +300,6 @@
 		serializeEvent: serializeEvent,
 		applyPlan: applyPlan,
 		// tests only
-		_setRunner: function (oRunner) { _runner = oRunner; _queue = Promise.resolve(); }
+		_setRunner: function (oRunner) { _runner = oRunner; _queue = Promise.resolve(); _commitGroups = {}; }
 	};
 })(typeof window !== 'undefined' ? window : self);

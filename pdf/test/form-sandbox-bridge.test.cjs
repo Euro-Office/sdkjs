@@ -240,3 +240,82 @@ test('color constants are passed to the script', async () => {
 		event({ name: 'Mouse Up', target: doc.api('a') }));
 	assert.strictEqual(doc.values.a, 'RGB,1,0,0');
 });
+
+test('the snapshot names field types, so buttons are skipped end to end', async () => {
+	globalThis.AscPDF.FIELD_TYPES = { button: 27, text: 30 };
+	try {
+		doc = makeDoc({ 'row.0': '3', 'row.1': '4', 'row.btn': '', total: '' });
+		for (const w of doc.GetAllWidgets())
+			w.GetType = () => (w.GetFullName() === 'row.btn' ? 27 : 30);
+		await Bridge.runScriptIsolated(doc, 'AFSimple_Calculate("PRD", ["row"]);',
+			event({ name: 'Calculate', target: doc.api('total') }));
+		assert.deepStrictEqual(doc.sets, [['total', '12']]);
+	}
+	finally {
+		delete globalThis.AscPDF.FIELD_TYPES;
+	}
+});
+
+// Holds every run until release(), so a second commit can be made while the
+// first one's check is still pending.
+function gatedRunner() {
+	let release;
+	const gate = new Promise((r) => { release = r; });
+	Bridge._setRunner({
+		evaluate: async (fields, script, evt, color) => {
+			await gate;
+			return Host.planFromResult(runFormScript({ script, event: evt, fields, color }), fields);
+		},
+	});
+	return () => release();
+}
+
+const nextTask = () => new Promise((r) => setImmediate(r));
+
+test('a late rejection does not overwrite a newer commit; the newer one restores the last good value', async () => {
+	doc = makeDoc({ a: 'P' });
+	const release = gatedRunner();
+	const job1 = Bridge.runScriptIsolated(doc, 'event.rc = false;',
+		event({ name: 'Validate', value: 'A', target: doc.api('a') }));
+	doc.values.a = 'A'; // committed optimistically
+	await nextTask();   // the user commits again later
+	const job2 = Bridge.runScriptIsolated(doc, 'event.rc = false;',
+		event({ name: 'Validate', value: 'B', target: doc.api('a') }));
+	doc.values.a = 'B';
+	release();
+	await job1;
+	await job2;
+	// "A" was rejected too, so "P" is the last value that was not
+	assert.strictEqual(doc.values.a, 'P');
+	assert.strictEqual(sent.length, 1);
+});
+
+test('a late rejection keeps a newer commit that passes', async () => {
+	doc = makeDoc({ a: 'P' });
+	const release = gatedRunner();
+	const script = 'event.rc = event.value !== "A";';
+	const job1 = Bridge.runScriptIsolated(doc, script, event({ name: 'Validate', value: 'A', target: doc.api('a') }));
+	doc.values.a = 'A';
+	await nextTask();
+	const job2 = Bridge.runScriptIsolated(doc, script, event({ name: 'Validate', value: 'B', target: doc.api('a') }));
+	doc.values.a = 'B';
+	release();
+	await job1;
+	await job2;
+	assert.strictEqual(doc.values.a, 'B');
+	assert.strictEqual(sent.length, 0);
+});
+
+test('Keystroke and Validate rejecting the same commit restore and report once', async () => {
+	doc = makeDoc({ a: '7' });
+	const job1 = Bridge.runScriptIsolated(doc, 'event.rc = false;',
+		event({ name: 'Keystroke', willCommit: true, value: '500', change: '', target: doc.api('a') }));
+	const job2 = Bridge.runScriptIsolated(doc, 'event.rc = false;',
+		event({ name: 'Validate', value: '500', target: doc.api('a') }));
+	doc.values.a = '500';
+	await job1;
+	await job2;
+	assert.strictEqual(doc.values.a, '7');
+	assert.deepStrictEqual(doc.sets, [['a', '7']]);
+	assert.strictEqual(sent.length, 1);
+});
