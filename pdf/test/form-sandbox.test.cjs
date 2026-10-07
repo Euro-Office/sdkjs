@@ -52,6 +52,20 @@ test('AFSimple_Calculate expands a parent name to its kid widgets', () => {
 	assert.strictEqual(r.writes.total, '15');
 });
 
+test('AFSimple_Calculate skips button fields, like the editor', () => {
+	const r = runFormScript({
+		script: 'AFSimple_Calculate("PRD", ["row"]);',
+		event: { name: 'Calculate', target: { name: 'total' } },
+		fields: {
+			'row.0': { value: '3', type: 'text' },
+			'row.1': { value: '4', type: 'text' },
+			'row.btn': { value: '', type: 'button' },
+			total: { value: '', type: 'text' },
+		},
+	});
+	assert.strictEqual(r.writes.total, '12');
+});
+
 test('custom calculate reads other fields and sets event.value', () => {
 	const r = runFormScript({
 		script: 'event.value = Number(this.getField("a").value) * Number(this.getField("b").value);',
