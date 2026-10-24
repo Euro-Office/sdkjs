@@ -35,8 +35,11 @@
 	var _runner = null;
 	var _queue = Promise.resolve();
 	var _nReverting = 0;
-	// Latest commit-check group per field name (see joinCommitGroup).
-	var _commitGroups = {};
+	// Latest commit-check group per field name (see joinCommitGroup). Keyed by
+	// document-supplied field names, so it has a null prototype: a field named
+	// "__proto__" or "constructor" must be an ordinary key, never a write to
+	// Object.prototype.
+	var _commitGroups = Object.create(null);
 
 	function getRunner() {
 		if (_runner)
@@ -156,6 +159,16 @@
 		// popped; make it this script's event again while applying.
 		var oPrevEvent = oDoc.event;
 		oDoc.event = oEvent;
+
+		// A Calculate result is applied after DoCalculateFields has already
+		// finished (IsInProgress is false again), so each field write below would
+		// start a fresh calculation through the field setters. Flagging the doc
+		// lets DoCalculateFields bound those async-driven rounds: convergent
+		// scripts still settle, a non-convergent one stops instead of looping.
+		var bCalc = (sName === 'Calculate');
+		var bPrevApplying = oDoc.sandboxCalcApplying;
+		if (bCalc)
+			oDoc.sandboxCalcApplying = true;
 		try {
 			// 1) field writes. A Validate script could not write fields in the
 			// editor (the setter throws while isOnValidate), nor could a Calculate
@@ -193,6 +206,8 @@
 		}
 		finally {
 			oDoc.event = oPrevEvent;
+			if (bCalc)
+				oDoc.sandboxCalcApplying = bPrevApplying;
 		}
 
 		if (sName === 'Format' || plan.replays.length)
@@ -300,6 +315,6 @@
 		serializeEvent: serializeEvent,
 		applyPlan: applyPlan,
 		// tests only
-		_setRunner: function (oRunner) { _runner = oRunner; _queue = Promise.resolve(); _commitGroups = {}; }
+		_setRunner: function (oRunner) { _runner = oRunner; _queue = Promise.resolve(); _commitGroups = Object.create(null); }
 	};
 })(typeof window !== 'undefined' ? window : self);

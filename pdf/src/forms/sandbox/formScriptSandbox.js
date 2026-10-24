@@ -120,8 +120,25 @@
 				case 'SUM': nResult = aValues.reduce(function (s, c) { return roundedOp(s + extractNumber(c), s, extractNumber(c)); }, 0); break;
 				case 'PRD': nResult = aValues.reduce(function (s, c) { return roundedOp(s * extractNumber(c), s, extractNumber(c)); }, 1); break;
 				case 'AVG': nResult = aValues.reduce(function (s, c) { return roundedOp(s + extractNumber(c), s, extractNumber(c)); }, 0) / aValues.length; break;
-				case 'MIN': nResult = aValues.reduce(function (m, c, i) { return i === 0 ? extractNumber(c) : Math.min(m, extractNumber(c)); }, 0); break;
-				case 'MAX': nResult = aValues.reduce(function (m, c, i) { return i === 0 ? extractNumber(c) : Math.max(m, extractNumber(c)); }, 0); break;
+				// MIN/MAX keep the editor's exact result: seed with the parsed first
+				// value, then carry the raw field value of any later extreme, so a
+				// value like "2.0" is written back unchanged, as apiFunctions.js does.
+				case 'MIN': {
+					nResult = extractNumber(aValues[0]);
+					for (var iMin = 1; iMin < aValues.length; iMin++) {
+						if (extractNumber(aValues[iMin]) < nResult)
+							nResult = aValues[iMin];
+					}
+					break;
+				}
+				case 'MAX': {
+					nResult = extractNumber(aValues[0]);
+					for (var iMax = 1; iMax < aValues.length; iMax++) {
+						if (extractNumber(aValues[iMax]) > nResult)
+							nResult = aValues[iMax];
+					}
+					break;
+				}
 			}
 			// like the real AFSimple_Calculate: write to the field the action is on
 			if (event.target) event.target.value = String(nResult);

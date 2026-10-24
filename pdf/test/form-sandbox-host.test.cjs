@@ -33,10 +33,32 @@ test('buildSnapshot dedupes by fullName', () => {
 		{ fullName: 'a', value: 'DUP', type: 'text' },
 		{ fullName: null, value: 'skip' },
 	]);
-	assert.deepStrictEqual(snap, {
+	// The snapshot map has a null prototype (so a "__proto__" field is a plain key).
+	assert.deepStrictEqual(snap, Object.assign(Object.create(null), {
 		a: { value: '1', type: 'text' },
 		b: { value: 'x', type: 'text' },
-	});
+	}));
+});
+
+test('buildSnapshot keeps a field literally named __proto__', () => {
+	const snap = buildSnapshot([
+		{ fullName: '__proto__', value: 'secret', type: 'text' },
+		{ fullName: 'a', value: '1', type: 'text' },
+	]);
+	// Stored as an ordinary key, not folded into the map's prototype.
+	assert.ok(Object.prototype.hasOwnProperty.call(snap, '__proto__'));
+	assert.deepStrictEqual(snap['__proto__'], { value: 'secret', type: 'text' });
+	assert.strictEqual(Object.getPrototypeOf(snap), null);
+});
+
+test('planFromResult accepts the numeric event.rc idiom (0/1)', () => {
+	const reject = planFromResult({ event: { rc: 0 } }, {});
+	assert.strictEqual(reject.event.rc, false);
+	const accept = planFromResult({ event: { rc: 1 } }, {});
+	assert.strictEqual(accept.event.rc, true);
+	// a non-boolean, non-number rc is still dropped
+	const bogus = planFromResult({ event: { rc: 'yes' } }, {});
+	assert.ok(!('rc' in bogus.event));
 });
 
 test('planFromResult keeps what a legitimate script can produce', () => {

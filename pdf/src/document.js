@@ -3037,9 +3037,27 @@ var CPresentation = CPresentation || function(){};
         return this.warningInfo;
     };
 
+    // Upper bound on calculation rounds driven by applying a sandboxed Calculate
+    // result (see formScriptBridge.applyPlan). A dependency chain converges in a
+    // few rounds; this only stops a custom script whose output never settles
+    // (e.g. event.value = Number(event.value) + 1) from recalculating forever.
+    const SANDBOX_CALC_MAX_ROUNDS = 100;
+
     CPDFDoc.prototype.DoCalculateFields = function(oSourceField) {
         // при изменении любого поля (с коммитом) вызывается calculate у всех
         let oThis = this;
+
+        // When a sandboxed Calculate result is being applied, a field write can
+        // re-enter here through the setters. Bound those rounds; a user-initiated
+        // calculation (the flag is not set) resets the counter.
+        if (this.sandboxCalcApplying) {
+            if ((this.sandboxCalcRounds || 0) >= SANDBOX_CALC_MAX_ROUNDS)
+                return;
+            this.sandboxCalcRounds = (this.sandboxCalcRounds || 0) + 1;
+        }
+        else {
+            this.sandboxCalcRounds = 0;
+        }
 
         this.calculateInfo.SetIsInProgress(true);
         this.calculateInfo.SetSourceField(oSourceField);

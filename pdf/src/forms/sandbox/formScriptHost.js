@@ -64,7 +64,10 @@
 	// --- Pure: build the field snapshot from a list of widget adapters ---------
 	// Each adapter provides fullName, value and type.
 	function buildSnapshot(aWidgets) {
-		var fields = {};
+		// Keyed by document-supplied field names: a null prototype keeps a field
+		// named "__proto__" an ordinary key instead of reassigning the map's
+		// prototype and dropping the value.
+		var fields = Object.create(null);
 		for (var i = 0; i < aWidgets.length; i++) {
 			var w = aWidgets[i];
 			if (!w || w.fullName == null) continue;
@@ -99,8 +102,13 @@
 		var ev = result.event;
 		if (ev && typeof ev === 'object') {
 			plan.event = {};
+			// event.rc rejects a value when falsy. Acrobat scripts also use the
+			// numeric idiom event.rc = 0 / 1, so coerce a number to a boolean; the
+			// bridge reverts on a strict === false.
 			if (typeof ev.rc === 'boolean')
 				plan.event.rc = ev.rc;
+			else if (typeof ev.rc === 'number')
+				plan.event.rc = (ev.rc !== 0);
 			if (typeof ev.value === 'string' || (typeof ev.value === 'number' && isFinite(ev.value)))
 				plan.event.value = ev.value;
 			if (typeof ev.change === 'string')
