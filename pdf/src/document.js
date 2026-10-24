@@ -3054,6 +3054,10 @@ var CPresentation = CPresentation || function(){};
             if ((this.sandboxCalcRounds || 0) >= SANDBOX_CALC_MAX_ROUNDS)
                 return;
             this.sandboxCalcRounds = (this.sandboxCalcRounds || 0) + 1;
+            // Warn once per cascade when the bound is reached: a custom Calculate
+            // script did not converge and dependent fields may stay stale.
+            if (this.sandboxCalcRounds === SANDBOX_CALC_MAX_ROUNDS)
+                console.warn("form sandbox: a Calculate script did not settle after " + SANDBOX_CALC_MAX_ROUNDS + " rounds; stopping. Dependent fields may be stale until the next edit.");
         }
         else {
             this.sandboxCalcRounds = 0;
