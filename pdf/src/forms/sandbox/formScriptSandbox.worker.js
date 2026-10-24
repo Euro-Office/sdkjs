@@ -60,11 +60,17 @@
 			}
 			try { delete self[k]; } catch (e) {}
 		}
-		// navigator.sendBeacon can POST to any URL; navigator itself is not
-		// removable, so neutralize the method on the instance (shadows the proto).
+		// navigator.sendBeacon can POST to any URL; navigator.storage reaches the
+		// origin private file system (getDirectory) from a dedicated Worker.
+		// navigator itself is not removable, so neutralize these on the instance
+		// (shadows the proto).
 		try {
-			if (self.navigator && self.navigator.sendBeacon)
-				neutralize(self.navigator, 'sendBeacon');
+			if (self.navigator) {
+				if (self.navigator.sendBeacon)
+					neutralize(self.navigator, 'sendBeacon');
+				if (self.navigator.storage)
+					neutralize(self.navigator, 'storage');
+			}
 		} catch (e) {}
 	})();
 
