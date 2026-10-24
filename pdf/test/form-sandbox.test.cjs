@@ -29,6 +29,27 @@ test('AFSimple_Calculate SUM writes the target field', () => {
 	assert.strictEqual(r.writes.total, '17.5');
 });
 
+test('AFSimple_Calculate MIN/MAX keep the raw field value, like the editor', () => {
+	const fields = {
+		a: { value: '5', type: 'text' },
+		b: { value: '2.0', type: 'text' },
+		total: { value: '', type: 'text' },
+	};
+	const min = runFormScript({
+		script: 'AFSimple_Calculate("MIN", ["a","b"]);',
+		event: { name: 'Calculate', target: { name: 'total' } },
+		fields,
+	});
+	// "2.0" is the smaller value and is written back unchanged (not "2").
+	assert.strictEqual(min.writes.total, '2.0');
+	const max = runFormScript({
+		script: 'AFSimple_Calculate("MAX", ["a","b"]);',
+		event: { name: 'Calculate', target: { name: 'total' } },
+		fields,
+	});
+	assert.strictEqual(max.writes.total, '5');
+});
+
 test('AFSimple_Calculate AVG', () => {
 	const r = runFormScript({
 		script: 'AFSimple_Calculate("AVG", "a,b");',

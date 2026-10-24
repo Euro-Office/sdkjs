@@ -22,6 +22,9 @@ let sent;
 let replayed;
 
 function makeDoc(values) {
+	// Null-prototype maps so a field literally named "__proto__" is an ordinary
+	// key in the harness too, not a write to the map's prototype.
+	values = Object.assign(Object.create(null), values);
 	const d = {
 		event: 'previous-event',
 		isOnValidate: false,
@@ -32,7 +35,7 @@ function makeDoc(values) {
 		redrawn: [],
 		onSet: null,
 	};
-	const widgets = {};
+	const widgets = Object.create(null);
 	function api(name) {
 		return {
 			field: widgets[name],
@@ -318,4 +321,20 @@ test('Keystroke and Validate rejecting the same commit restore and report once',
 	assert.strictEqual(doc.values.a, '7');
 	assert.deepStrictEqual(doc.sets, [['a', '7']]);
 	assert.strictEqual(sent.length, 1);
+});
+
+test('a field named __proto__ does not pollute Object.prototype', async () => {
+	const before = Object.getOwnPropertyNames(Object.prototype).slice().sort();
+	doc = makeDoc({ __proto__: 'P' });
+	// Two commit checks on the same field exercise the per-field group chaining
+	// in joinCommitGroup (oLast.next = oGroup) that used to write onto the
+	// _commitGroups prototype when the key was "__proto__".
+	await Bridge.runScriptIsolated(doc, 'event.rc = false;',
+		event({ name: 'Validate', value: 'x', target: doc.api('__proto__') }));
+	await Bridge.runScriptIsolated(doc, 'event.rc = false;',
+		event({ name: 'Validate', value: 'y', target: doc.api('__proto__') }));
+	assert.deepStrictEqual(Object.getOwnPropertyNames(Object.prototype).slice().sort(), before);
+	assert.ok(!('next' in {}));
+	assert.ok(!('open' in {}));
+	assert.ok(!('revertTo' in {}));
 });
