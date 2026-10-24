@@ -868,6 +868,12 @@
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
 
+                        // Unchanged value: skip the write (and the recalculation it
+                        // would trigger) so applying a Calculate result that writes
+                        // this field does not start another calculation round.
+                        if (String(this.field.GetParentValue()) === value)
+                            return;
+
                         let aFields = this.field.GetDocument().GetAllWidgets(this.field.GetFullName());
                         aFields.forEach(function(field) {
                             field.SetValue(value);
@@ -949,8 +955,13 @@
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');;
-    
-                        
+
+                        // Unchanged value: skip the write (and the recalculation it
+                        // would trigger) so applying a Calculate result that writes
+                        // this field does not start another calculation round.
+                        if (String(this["value"]) === sValue)
+                            return;
+
                         let sApiValueToSet = sValue;
                         let aOpt = this.field.GetOptions();
                         if (aOpt) {
