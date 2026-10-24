@@ -868,10 +868,11 @@
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
 
-                        // Unchanged value: skip the write (and the recalculation it
-                        // would trigger) so applying a Calculate result that writes
-                        // this field does not start another calculation round.
-                        if (String(this.field.GetParentValue()) === value)
+                        // While a sandboxed Calculate result is being applied, skip a
+                        // write that would not change the value, so it does not start
+                        // another calculation round. Normal API writes keep their old
+                        // behaviour (re-sync the widgets even for an equal value).
+                        if (oDoc.sandboxCalcApplying && String(this.field.GetParentValue()) === value)
                             return;
 
                         let aFields = this.field.GetDocument().GetAllWidgets(this.field.GetFullName());
@@ -956,10 +957,11 @@
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');;
 
-                        // Unchanged value: skip the write (and the recalculation it
-                        // would trigger) so applying a Calculate result that writes
-                        // this field does not start another calculation round.
-                        if (String(this["value"]) === sValue)
+                        // While a sandboxed Calculate result is being applied, skip a
+                        // write that would not change the value, so it does not start
+                        // another calculation round. Normal API writes keep their old
+                        // behaviour (re-sync the widgets even for an equal value).
+                        if (oDoc.sandboxCalcApplying && String(this["value"]) === sValue)
                             return;
 
                         let sApiValueToSet = sValue;
