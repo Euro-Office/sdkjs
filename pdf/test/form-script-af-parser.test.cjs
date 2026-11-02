@@ -46,8 +46,45 @@ test('several calls, whitespace, newlines and stray semicolons', () => {
 });
 
 test('string escapes', () => {
-	assert.deepStrictEqual(parse('AFDate_FormatEx("a\\"b\\\\c\\n")'),
-		[{ fn: 'AFDate_FormatEx', args: ['a"b\\c\n'] }]);
+	assert.deepStrictEqual(parse('AFDate_FormatEx("dd\\/mm\\/yy\\\\")'),
+		[{ fn: 'AFDate_FormatEx', args: ['dd/mm/yy\\'] }]);
+	// an escape can still not smuggle in a character the type rejects
+	assert.strictEqual(parse('AFDate_FormatEx("a\\"b")'), null);
+	assert.strictEqual(parse('AFDate_FormatEx("a\\nb")'), null);
+});
+
+test('arguments are checked against the function signature', () => {
+	// numeric strings, format indexes and 0/1 flags as some generators write them
+	assert.deepStrictEqual(parse('AFRange_Validate(1, "10", 0, "0")'),
+		[{ fn: 'AFRange_Validate', args: [1, '10', 0, '0'] }]);
+	assert.deepStrictEqual(parse('AFDate_Format(2)'), [{ fn: 'AFDate_Format', args: [2] }]);
+	assert.deepStrictEqual(parse('AFNumber_Format(2)'), [{ fn: 'AFNumber_Format', args: [2] }]);
+
+	const rejected = [
+		// markup in a string that ends up in an editor alert
+		'AFRange_Validate(true, "<img src=x onerror=alert(1)>", false, 0);',
+		'AFRange_Validate(true, 0, true, "<b>1</b>");',
+		'AFSpecial_KeystrokeEx("<img src=x onerror=alert(1)>");',
+		'AFDate_KeystrokeEx("dd\' onmouseover=\'x");',
+		'AFDate_Keystroke("&lt;");',
+		'AFNumber_Format(2, 0, 0, 0, "<svg onload=alert(1)>", true);',
+		'AFTime_FormatEx("HH:MM`");',
+		// wrong types
+		'AFRange_Validate("yes", 0, false, 0);',
+		'AFRange_Validate(true, [1], false, 0);',
+		'AFRange_Validate(true, "1; alert(1)", false, 0);',
+		'AFSpecial_Format("zip");',
+		'AFNumber_Format("2", 0, 0, 0, 5, true);',
+		'AFSimple_Calculate("EVAL", ["a"]);',
+		'AFSimple_Calculate("SUM", "a, b");',
+		'AFSimple_Calculate("SUM", [1, 2]);',
+		// too many arguments
+		'AFPercent_Format(2, 0, 1);',
+		'AFRange_Validate(true, 0, true, 100, "x");',
+		'AFDate_FormatEx("' + 'd'.repeat(300) + '");',
+	];
+	for (const s of rejected)
+		assert.strictEqual(parse(s), null, 'should reject: ' + s.slice(0, 60));
 });
 
 test('anything that is not a pure AF literal call is rejected', () => {

@@ -94,6 +94,41 @@ test('planFromResult drops what a forged reply adds', () => {
 	assert.deepStrictEqual(plan.replays, [{ fn: 'AFRange_Validate', args: [true, 0, true, 100] }]);
 });
 
+test('planFromResult only replays AF calls whose arguments match the signature', () => {
+	const plan = planFromResult({
+		apiCalls: [
+			// strings that reach the validate/format alerts as markup
+			{ fn: 'AFRange_Validate', args: [true, '<img src=x onerror=alert(1)>', false, 0] },
+			{ fn: 'AFSpecial_KeystrokeEx', args: ['<b>x</b>'] },
+			{ fn: 'AFDate_FormatEx', args: ['" onmouseover="x'] },
+			{ fn: 'AFNumber_Format', args: [2, 0, 0, 0, '<svg>', true] },
+			{ fn: 'AFRange_Validate', args: [true, 0, true, 100, 'extra'] },
+			// valid
+			{ fn: 'AFRange_Validate', args: [true, '10', false, null] },
+			{ fn: 'AFSpecial_KeystrokeEx', args: ['999-99-9999'] },
+		],
+	}, {});
+	assert.deepStrictEqual(plan.replays, [
+		{ fn: 'AFRange_Validate', args: [true, '10', false, null] },
+		{ fn: 'AFSpecial_KeystrokeEx', args: ['999-99-9999'] },
+	]);
+});
+
+test('planFromResult caps event.value, event.change and the error', () => {
+	const big = 'x'.repeat(65537);
+	const plan = planFromResult({
+		event: { value: big, change: big },
+		error: { kind: 'script', message: big },
+	}, {});
+	assert.deepStrictEqual(plan.event, {});
+	assert.strictEqual(plan.error.kind, 'script');
+	assert.strictEqual(plan.error.message.length, 1024);
+
+	const ok = planFromResult({ event: { value: 'x'.repeat(65536), change: 'c' } }, {});
+	assert.strictEqual(ok.event.value.length, 65536);
+	assert.strictEqual(ok.event.change, 'c');
+});
+
 test('planFromResult tolerates garbage', () => {
 	for (const garbage of [undefined, null, 42, 'x', { writes: 'x', apiCalls: 'y', event: 5 }]) {
 		const plan = planFromResult(garbage, {});

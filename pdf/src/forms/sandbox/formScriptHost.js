@@ -17,9 +17,9 @@
  * applying the plan to the live document is in formScriptBridge.js.
  */
 (function (root, factory) {
-	if (typeof module === 'object' && module.exports) module.exports = factory();
-	else { root.AscPDF = root.AscPDF || {}; root.AscPDF.FormScriptHost = factory(); }
-}(typeof self !== 'undefined' ? self : this, function () {
+	if (typeof module === 'object' && module.exports) module.exports = factory(require('./formScriptAFParser.js'));
+	else { root.AscPDF = root.AscPDF || {}; root.AscPDF.FormScriptHost = factory(root.AscPDF.FormScriptAF); }
+}(typeof self !== 'undefined' ? self : this, function (FormScriptAF) {
 	'use strict';
 
 	// AF* functions the Worker records for replay. AFSimple_Calculate is missing
@@ -33,7 +33,6 @@
 		'AFRange_Validate'
 	];
 	var MAX_REPLAYS = 32;
-	var MAX_ARGS = 16;
 	var MAX_STRING = 65536;
 
 	function hasOwn(obj, key) {
@@ -45,20 +44,6 @@
 			typeof v === 'boolean' ||
 			(typeof v === 'number' && isFinite(v)) ||
 			(typeof v === 'string' && v.length <= MAX_STRING);
-	}
-
-	// An AF argument: a scalar or a flat array of scalars (AFSimple_Calculate
-	// style field lists).
-	function isAFArg(v) {
-		if (isScalar(v))
-			return true;
-		if (!Array.isArray(v) || v.length > 256)
-			return false;
-		for (var i = 0; i < v.length; i++) {
-			if (!isScalar(v[i]))
-				return false;
-		}
-		return true;
 	}
 
 	// --- Pure: build the field snapshot from a list of widget adapters ---------
@@ -81,8 +66,10 @@
 	// Returns { writes:[{name,value}], event:{rc?,value?,change?}|null,
 	//           replays:[{fn,args}], error }.
 	// Anything a real script could not have produced is dropped: writes to
-	// fields that are not in the snapshot, non-scalar values, unknown or
-	// inherited function names, and non-literal arguments.
+	// fields that are not in the snapshot, non-scalar or oversized values,
+	// unknown or inherited function names, and arguments that do not match the
+	// function's types (FormScriptAF.checkArgs, the same check the parser
+	// applies to scripts run on the main thread).
 	function planFromResult(result, snapshotFields) {
 		result = (result && typeof result === 'object') ? result : {};
 		snapshotFields = snapshotFields || {};
@@ -109,9 +96,9 @@
 				plan.event.rc = ev.rc;
 			else if (typeof ev.rc === 'number')
 				plan.event.rc = (ev.rc !== 0);
-			if (typeof ev.value === 'string' || (typeof ev.value === 'number' && isFinite(ev.value)))
+			if ((typeof ev.value === 'string' && ev.value.length <= MAX_STRING) || (typeof ev.value === 'number' && isFinite(ev.value)))
 				plan.event.value = ev.value;
-			if (typeof ev.change === 'string')
+			if (typeof ev.change === 'string' && ev.change.length <= MAX_STRING)
 				plan.event.change = ev.change;
 		}
 
@@ -121,13 +108,13 @@
 			if (!call || typeof call.fn !== 'string' || REPLAYABLE.indexOf(call.fn) === -1)
 				continue;
 			var args = Array.isArray(call.args) ? call.args : [];
-			if (args.length > MAX_ARGS || !args.every(isAFArg))
+			if (!FormScriptAF.checkArgs(call.fn, args))
 				continue;
-			plan.replays.push({ fn: call.fn, args: args });
+			plan.replays.push({ fn: call.fn, args: args.slice() });
 		}
 
 		if (result.error && typeof result.error === 'object')
-			plan.error = { kind: String(result.error.kind), message: String(result.error.message) };
+			plan.error = { kind: String(result.error.kind).slice(0, 64), message: String(result.error.message).slice(0, 1024) };
 
 		return plan;
 	}
