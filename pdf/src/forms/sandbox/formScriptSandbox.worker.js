@@ -8,8 +8,9 @@
  *
  * Not loaded on its own: build/scripts/gen-form-sandbox-worker.cjs concatenates
  * formScriptSandbox.js and this file into formScriptSandboxWorkerBlob.js, and
- * the bridge starts the Worker from that source as a Blob URL. So
- * self.AscPDFFormSandbox is already defined when this runs.
+ * formScriptSandboxFrame.js starts the Worker from that source as a Blob URL,
+ * inside its opaque-origin frame. So self.AscPDFFormSandbox is already defined
+ * when this runs.
  *
  * The host starts a fresh Worker for every script and terminates it after the
  * reply, so nothing a script does to this realm outlives that script.
@@ -23,54 +24,52 @@
 	'use strict';
 	var sandbox = self.AscPDFFormSandbox;
 
-	// Defense in depth: the Worker is same-origin with the document server, so a
-	// script that escapes the controlled argument scope would otherwise keep this
-	// realm's network and storage reach. Take it away here.
+	// Defense in depth. The boundary that keeps field values in is where the
+	// Worker is started (formScriptSandboxFrame.js): an opaque-origin frame
+	// whose own CSP is default-src 'none', which the Worker inherits, so it has
+	// no network and no storage whatever API a script finds. This list removes
+	// the known capabilities on top, in case a host starts the Worker without
+	// that frame or a browser does not apply the frame's policy to it.
 	//
-	// This runs inside the realm, so it needs no cooperation from the page that
-	// started the Worker and holds even when that page sets no policy of its own.
-	// Two things it cannot cover, both handled elsewhere: dynamic import() is
-	// syntax and cannot be deleted, and new platform APIs appear over time. A
-	// Blob Worker inherits the starting document's script-src, so an editor page
-	// that pins script-src to 'self' blob: already stops cross-origin import()
-	// from here; that is the editor's own CSP and is independent of this list.
+	// A denylist cannot be complete: dynamic import() is syntax and cannot be
+	// deleted, and new platform APIs appear over time. Do not rely on it alone.
 	//
-	// Remove each capability on whichever object in the realm's prototype chain
-	// actually owns it, not only on `self`: many of these (caches, indexedDB,
-	// fonts, ...) are inherited getters, and shadowing `self` alone leaves the
-	// getter reachable by walking the prototype. Redefining the owning property
-	// as a non-writable `undefined` closes both the bareword and the prototype
-	// walk. Each step is wrapped: a non-configurable or absent entry is skipped.
+	// Remove each capability on whichever object in the prototype chain actually
+	// owns it, not only on `self` or `navigator`: most of these are inherited
+	// getters (caches, indexedDB, WorkerNavigator.prototype.storage, ...), and
+	// shadowing the instance alone leaves the getter one `delete` away. The
+	// owning property becomes a non-writable, non-configurable `undefined`, so
+	// neither the bareword, a prototype walk nor a delete gets it back. Each step
+	// is wrapped: an absent or already non-configurable entry is skipped.
 	(function hardenRealm() {
 		var caps = [
-			'XMLHttpRequest', 'fetch', 'WebSocket', 'EventSource',
+			'XMLHttpRequest', 'fetch', 'WebSocket', 'WebSocketStream', 'EventSource',
 			'importScripts', 'Worker', 'SharedWorker',
 			'caches', 'indexedDB', 'FontFace', 'fonts', 'BroadcastChannel',
-			'WebTransport', 'RTCPeerConnection', 'webkitRTCPeerConnection'
+			'WebTransport', 'RTCPeerConnection', 'webkitRTCPeerConnection',
+			'webkitRequestFileSystem', 'webkitRequestFileSystemSync',
+			'webkitResolveLocalFileSystemURL', 'webkitResolveLocalFileSystemSyncURL'
 		];
+		// sendBeacon can POST to any URL; storage reaches the origin private file
+		// system; storageBuckets opens buckets with their own caches (and so
+		// caches.add(url)); serviceWorker registers scripts.
+		var navCaps = ['sendBeacon', 'storage', 'storageBuckets', 'serviceWorker'];
 		function neutralize(obj, k) {
-			try { Object.defineProperty(obj, k, { value: undefined, writable: false, configurable: true }); }
+			try { Object.defineProperty(obj, k, { value: undefined, writable: false, configurable: false }); }
 			catch (e) {}
 		}
-		for (var i = 0; i < caps.length; i++) {
-			var k = caps[i];
-			for (var o = self; o; o = Object.getPrototypeOf(o)) {
-				if (Object.getOwnPropertyDescriptor(o, k))
-					neutralize(o, k);
+		function neutralizeChain(start, list) {
+			for (var i = 0; i < list.length; i++) {
+				for (var o = start; o; o = Object.getPrototypeOf(o)) {
+					if (Object.getOwnPropertyDescriptor(o, list[i]))
+						neutralize(o, list[i]);
+				}
 			}
-			try { delete self[k]; } catch (e) {}
 		}
-		// navigator.sendBeacon can POST to any URL; navigator.storage reaches the
-		// origin private file system (getDirectory) from a dedicated Worker.
-		// navigator itself is not removable, so neutralize these on the instance
-		// (shadows the proto).
+		neutralizeChain(self, caps);
 		try {
-			if (self.navigator) {
-				if (self.navigator.sendBeacon)
-					neutralize(self.navigator, 'sendBeacon');
-				if (self.navigator.storage)
-					neutralize(self.navigator, 'storage');
-			}
+			if (self.navigator)
+				neutralizeChain(self.navigator, navCaps);
 		} catch (e) {}
 	})();
 
