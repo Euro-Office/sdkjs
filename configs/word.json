@@ -377,6 +377,7 @@
 			"pdf/src/previews.js",
 			"pdf/src/forms/sandbox/formScriptAFParser.js",
 			"pdf/src/forms/sandbox/formScriptSandboxWorkerBlob.js",
+			"pdf/src/forms/sandbox/formScriptSandboxFrame.js",
 			"pdf/src/forms/sandbox/formScriptHost.js",
 			"pdf/src/forms/sandbox/formScriptBridge.js",
 			"pdf/src/forms/formActions.js",
