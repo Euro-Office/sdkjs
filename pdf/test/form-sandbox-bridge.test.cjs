@@ -338,3 +338,29 @@ test('a field named __proto__ does not pollute Object.prototype', async () => {
 	assert.ok(!('open' in {}));
 	assert.ok(!('revertTo' in {}));
 });
+
+test('a script error is logged, and what the script did before it is still applied', async () => {
+	doc = makeDoc({ a: '1', total: '' });
+	const logged = [];
+	const origLog = console.log;
+	console.log = (...args) => logged.push(args.join(' '));
+	try {
+		await Bridge.runScriptIsolated(doc, 'this.getField("total").value = "2"; null.boom;',
+			event({ name: 'Calculate', target: doc.api('total') }));
+	}
+	finally {
+		console.log = origLog;
+	}
+	assert.deepStrictEqual(doc.sets, [['total', '2']]);
+	assert.strictEqual(logged.length, 1);
+	assert.match(logged[0], /^form script error \(Calculate, total\): /);
+});
+
+test('a sandboxed AFRange_Validate with markup bounds is not replayed', async () => {
+	doc = makeDoc({ a: '9' });
+	await Bridge.runScriptIsolated(doc,
+		'var z = 1; AFRange_Validate(true, "<img src=x onerror=alert(1)>", false, 0);',
+		event({ name: 'Validate', value: '9', target: doc.api('a') }));
+	assert.deepStrictEqual(replayed, []);
+	assert.deepStrictEqual(sent, []);
+});
