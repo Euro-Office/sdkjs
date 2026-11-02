@@ -48,10 +48,11 @@
 		var sSource = AscPDF.__formSandboxWorkerSource;
 		if (!sSource)
 			throw new Error('form-sandbox: worker source missing');
-		var sUrl = URL.createObjectURL(new Blob([sSource], { type: 'application/javascript' }));
 
+		// The Workers start inside an opaque-origin frame without network access
+		// (formScriptSandboxFrame.js), never from the editor page itself.
 		_runner = new AscPDF.FormScriptHost.FormScriptRunner({
-			createWorker: function () { return new Worker(sUrl); },
+			createWorker: AscPDF.FormScriptSandboxFrame.createFrameWorkerFactory(window.document, sSource),
 			timeoutMs: 4000
 		});
 		return _runner;
