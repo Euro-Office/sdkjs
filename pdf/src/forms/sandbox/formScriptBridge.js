@@ -26,15 +26,40 @@
  *
  * Runs are queued, and each takes its snapshot when it starts, so a script sees
  * the results of the scripts queued before it (chained calculations).
+ *
+ * Recalculation. In the editor realm a script ran inside whatever started it,
+ * so a field write made during a calculation did not start another one
+ * (CalculateInfo.IsInProgress). Here results are applied later, after that
+ * calculation has finished, so every write would start a new one, and the
+ * Calculate scripts of that one would start more. Instead, each run remembers
+ * whether it was started inside a calculation (inCalc):
+ *   - writes applied from an inCalc run do not recalculate, as before;
+ *   - writes from any other run (a MouseUp, Blur or user-commit script) ask for
+ *     one calculation round, coalesced per document: requests made before the
+ *     round runs share it, and the round runs after the queued scripts, so it
+ *     sees their results. Everything a round starts is inCalc.
+ * So a cascade is at most one round deep, and one edit runs each Calculate
+ * script once. MAX_RECALC_ROUNDS is a backstop on top.
  */
 (function (window, undefined) {
 	'use strict';
 
 	var AscPDF = window["AscPDF"] = window.AscPDF = window.AscPDF || {};
 
+	// Upper bound on queued calculation rounds while the queue is busy; reset
+	// once it drains.
+	var MAX_RECALC_ROUNDS = 16;
+
 	var _runner = null;
 	var _queue = Promise.resolve();
+	var _nQueued = 0;
+	// incremented whenever the queue drains: a new cascade starts
+	var _nPeriod = 0;
 	var _nReverting = 0;
+	// What is being applied or run right now: { inCalc }. null outside.
+	var _scope = null;
+	// Per-document state of the queued calculation round.
+	var _recalc = new WeakMap();
 	// Latest commit-check group per field name (see joinCommitGroup). Keyed by
 	// document-supplied field names, so it has a null prototype: a field named
 	// "__proto__" or "constructor" must be an ordinary key, never a write to
@@ -156,66 +181,141 @@
 		if (isCommitCheck && oDoc.SetWarningInfo)
 			oDoc.SetWarningInfo(null);
 
-		// The real AF functions read oDoc.event, which the caller has already
-		// popped; make it this script's event again while applying.
-		var oPrevEvent = oDoc.event;
-		oDoc.event = oEvent;
-
-		// A Calculate result is applied after DoCalculateFields has already
-		// finished (IsInProgress is false again), so each field write below would
-		// start a fresh calculation through the field setters. Flagging the doc
-		// lets DoCalculateFields bound those async-driven rounds: convergent
-		// scripts still settle, a non-convergent one stops instead of looping.
-		var bCalc = (sName === 'Calculate');
-		var bPrevApplying = oDoc.sandboxCalcApplying;
-		if (bCalc)
-			oDoc.sandboxCalcApplying = true;
+		// Field writes below reach DoCalculateFields through the field setters,
+		// which hands them to requestCalculate while oDoc.sandboxApplying is set
+		// (see the header comment). The setters also skip a write that would not
+		// change the value while it is set.
+		var oPrevScope = _scope;
+		var bPrevApplying = oDoc.sandboxApplying;
+		_scope = { inCalc: oCtx.inCalc || sName === 'Calculate' };
+		oDoc.sandboxApplying = true;
 		try {
-			// 1) field writes. A Validate script could not write fields in the
-			// editor (the setter throws while isOnValidate), nor could a Calculate
-			// script write the field whose change triggered the calculation.
-			if (sName !== 'Validate') {
-				plan.writes.forEach(function (oWrite) {
-					if (sName === 'Calculate' && oWrite.name === oCtx.calcSourceName)
+			// The real AF functions read oDoc.event, which the caller has already
+			// popped; make it this script's event again while applying.
+			var oPrevEvent = oDoc.event;
+			oDoc.event = oEvent;
+			try {
+				// 1) field writes. A Validate script could not write fields in the
+				// editor (the setter throws while isOnValidate), nor could a
+				// Calculate script write the field whose change triggered the
+				// calculation.
+				if (sName !== 'Validate') {
+					plan.writes.forEach(function (oWrite) {
+						if (sName === 'Calculate' && oWrite.name === oCtx.calcSourceName)
+							return;
+						var oFieldApi = oDocApi.getField(oWrite.name);
+						if (!oFieldApi)
+							return;
+						try { oFieldApi["value"] = oWrite.value; } catch (e) {}
+					});
+				}
+
+				// 2) event changes
+				if (plan.event) {
+					if ('rc' in plan.event)
+						oEvent["rc"] = plan.event.rc;
+					// for Calculate and Format, event.value is an accessor that
+					// writes the field value / format value
+					if ('value' in plan.event && plan.event.value !== oCtx.sentEvent.value) {
+						try { oEvent["value"] = plan.event.value; } catch (e) {}
+					}
+				}
+
+				// 3) replay recorded AF* calls through the real functions
+				var oFuncs = AscPDF.Api && AscPDF.Api.Functions;
+				plan.replays.forEach(function (oCall) {
+					var fn = oFuncs && Object.prototype.hasOwnProperty.call(oFuncs, oCall.fn) ? oFuncs[oCall.fn] : null;
+					if (typeof fn !== 'function')
 						return;
-					var oFieldApi = oDocApi.getField(oWrite.name);
-					if (!oFieldApi)
-						return;
-					try { oFieldApi["value"] = oWrite.value; } catch (e) {}
+					try { fn.apply(null, oCall.args); } catch (e) {}
 				});
 			}
-
-			// 2) event changes
-			if (plan.event) {
-				if ('rc' in plan.event)
-					oEvent["rc"] = plan.event.rc;
-				// for Calculate and Format, event.value is an accessor that writes
-				// the field value / format value
-				if ('value' in plan.event && plan.event.value !== oCtx.sentEvent.value) {
-					try { oEvent["value"] = plan.event.value; } catch (e) {}
-				}
+			finally {
+				oDoc.event = oPrevEvent;
 			}
 
-			// 3) replay recorded AF* calls through the real functions
-			var oFuncs = AscPDF.Api && AscPDF.Api.Functions;
-			plan.replays.forEach(function (oCall) {
-				var fn = oFuncs && Object.prototype.hasOwnProperty.call(oFuncs, oCall.fn) ? oFuncs[oCall.fn] : null;
-				if (typeof fn !== 'function')
-					return;
-				try { fn.apply(null, oCall.args); } catch (e) {}
-			});
+			if (sName === 'Format' || plan.replays.length)
+				redrawField(oDoc, oCtx.targetName);
+
+			if (isCommitCheck && oEvent["rc"] === false && !oCtx.noRevert && oCtx.prevValue !== undefined)
+				rejectValue(oDoc, oEvent, oCtx);
 		}
 		finally {
-			oDoc.event = oPrevEvent;
-			if (bCalc)
-				oDoc.sandboxCalcApplying = bPrevApplying;
+			oDoc.sandboxApplying = bPrevApplying;
+			_scope = oPrevScope;
 		}
+	}
 
-		if (sName === 'Format' || plan.replays.length)
-			redrawField(oDoc, oCtx.targetName);
+	function getRecalcState(oDoc) {
+		var oState = _recalc.get(oDoc);
+		if (!oState) {
+			oState = { period: _nPeriod, rounds: 0, pending: false, source: null, warned: false };
+			_recalc.set(oDoc, oState);
+		}
+		if (oState.period !== _nPeriod && !oState.pending) {
+			oState.period = _nPeriod;
+			oState.rounds = 0;
+			oState.warned = false;
+		}
+		return oState;
+	}
 
-		if (isCommitCheck && oEvent["rc"] === false && !oCtx.noRevert && oCtx.prevValue !== undefined)
-			rejectValue(oDoc, oEvent, oCtx);
+	// Called by CPDFDoc.DoCalculateFields instead of calculating, for a field
+	// write made while a result is being applied (oDoc.sandboxApplying).
+	function requestCalculate(oDoc, oSourceField) {
+		// a write made by a calculation does not start another one
+		if (!_scope || _scope.inCalc)
+			return;
+
+		var oState = getRecalcState(oDoc);
+		if (oState.pending) {
+			// coalesced into the round that is already queued; with writes to
+			// different fields it has no single source
+			if (oState.source !== oSourceField)
+				oState.source = null;
+			return;
+		}
+		if (oState.rounds >= MAX_RECALC_ROUNDS) {
+			if (!oState.warned) {
+				oState.warned = true;
+				console.warn("form sandbox: stopped recalculating after " + MAX_RECALC_ROUNDS + " rounds; dependent fields may be stale until the next edit.");
+			}
+			return;
+		}
+		oState.pending = true;
+		oState.source = oSourceField || null;
+		oState.rounds++;
+		enqueue(function () {
+			var oSource = oState.source;
+			oState.pending = false;
+			oState.source = null;
+			runCalculateRound(oDoc, oSource);
+		});
+	}
+
+	// One calculation round, as private_CommitField runs it after a commit.
+	// Everything it starts is inside the calculation.
+	function runCalculateRound(oDoc, oSourceField) {
+		var oPrevScope = _scope;
+		_scope = { inCalc: true };
+		try {
+			oDoc.DoCalculateFields(oSourceField);
+			if (oDoc.CommitFields)
+				oDoc.CommitFields();
+		}
+		finally {
+			_scope = oPrevScope;
+		}
+	}
+
+	function enqueue(fnJob) {
+		_nQueued++;
+		var oJob = _queue.then(fnJob);
+		_queue = oJob["catch"](function () {}).then(function () {
+			if (--_nQueued === 0)
+				_nPeriod++;
+		});
+		return oJob;
 	}
 
 	// Commit checks (Validate, and Keystroke with willCommit) of one commit are
@@ -280,11 +380,15 @@
 		var sEventName = oEvent["name"];
 		var oCalcInfo = oDoc.GetCalculateInfo && oDoc.GetCalculateInfo();
 
+		var bCalcInProgress = !!(oCalcInfo && oCalcInfo.IsInProgress());
+
 		var oCtx = {
 			eventName: sEventName,
 			targetName: sTargetName,
 			sentEvent: serializeEvent(oEvent, sTargetName),
-			calcSourceName: oCalcInfo && oCalcInfo.IsInProgress() ? getFieldName(oCalcInfo.GetSourceField()) : undefined,
+			calcSourceName: bCalcInProgress ? getFieldName(oCalcInfo.GetSourceField()) : undefined,
+			// started by a calculation, or by applying or running one
+			inCalc: bCalcInProgress || !!(_scope && _scope.inCalc),
 			// a validation triggered by restoring a rejected value must not
 			// trigger another restore
 			noRevert: _nReverting > 0,
@@ -300,22 +404,37 @@
 		function run() {
 			return getRunner().evaluate(snapshotDoc(oDoc), sScript, oCtx.sentEvent, serializeColor())
 				.then(function (plan) {
+					// the editor realm logged a throwing script (RunScript)
+					if (plan.error)
+						console.log("form script error (" + sEventName + (sTargetName != null ? ", " + sTargetName : "") + "): " + plan.error.message);
 					applyPlan(oDoc, oEvent, plan, oCtx);
 					return plan;
 				});
 		}
 
-		var oJob = _queue.then(run);
-		_queue = oJob["catch"](function () {});
-		return oJob;
+		return enqueue(run);
 	}
 
 	AscPDF.FormScriptBridge = {
 		runScriptIsolated: runScriptIsolated,
+		requestCalculate: requestCalculate,
 		snapshotDoc: snapshotDoc,
 		serializeEvent: serializeEvent,
 		applyPlan: applyPlan,
+		MAX_RECALC_ROUNDS: MAX_RECALC_ROUNDS,
 		// tests only
-		_setRunner: function (oRunner) { _runner = oRunner; _queue = Promise.resolve(); _commitGroups = Object.create(null); }
+		_setRunner: function (oRunner) {
+			_runner = oRunner;
+			_queue = Promise.resolve();
+			_nQueued = 0;
+			_scope = null;
+			_recalc = new WeakMap();
+			_commitGroups = Object.create(null);
+		},
+		_whenIdle: function () {
+			// resolves once every queued job, including ones queued meanwhile, ran
+			var q = _queue;
+			return q.then(function () { return q === _queue ? undefined : AscPDF.FormScriptBridge._whenIdle(); });
+		}
 	};
 })(typeof window !== 'undefined' ? window : self);

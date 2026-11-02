@@ -3037,30 +3037,17 @@ var CPresentation = CPresentation || function(){};
         return this.warningInfo;
     };
 
-    // Upper bound on calculation rounds driven by applying a sandboxed Calculate
-    // result (see formScriptBridge.applyPlan). A dependency chain converges in a
-    // few rounds; this only stops a custom script whose output never settles
-    // (e.g. event.value = Number(event.value) + 1) from recalculating forever.
-    const SANDBOX_CALC_MAX_ROUNDS = 100;
-
     CPDFDoc.prototype.DoCalculateFields = function(oSourceField) {
         // при изменении любого поля (с коммитом) вызывается calculate у всех
         let oThis = this;
 
-        // When a sandboxed Calculate result is being applied, a field write can
-        // re-enter here through the setters. Bound those rounds; a user-initiated
-        // calculation (the flag is not set) resets the counter.
-        if (this.sandboxCalcApplying) {
-            if ((this.sandboxCalcRounds || 0) >= SANDBOX_CALC_MAX_ROUNDS)
-                return;
-            this.sandboxCalcRounds = (this.sandboxCalcRounds || 0) + 1;
-            // Warn once per cascade when the bound is reached: a custom Calculate
-            // script did not converge and dependent fields may stay stale.
-            if (this.sandboxCalcRounds === SANDBOX_CALC_MAX_ROUNDS)
-                console.warn("form sandbox: a Calculate script did not settle after " + SANDBOX_CALC_MAX_ROUNDS + " rounds; stopping. Dependent fields may be stale until the next edit.");
-        }
-        else {
-            this.sandboxCalcRounds = 0;
+        // A field write made while a sandboxed form-script result is applied
+        // reaches here through the field setters, after the calculation that
+        // started the script has finished. The bridge decides whether it starts
+        // another one (formScriptBridge.js requestCalculate).
+        if (this.sandboxApplying && AscPDF.FormScriptBridge) {
+            AscPDF.FormScriptBridge.requestCalculate(this, oSourceField);
+            return;
         }
 
         this.calculateInfo.SetIsInProgress(true);
