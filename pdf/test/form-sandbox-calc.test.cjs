@@ -4,180 +4,275 @@
  */
 
 'use strict';
-// Integration test for applying a sandboxed Calculate result (formScriptBridge
-// applyPlan) through field setters that recalculate dependents, the way the real
-// editor does. The existing bridge mock does not recalculate from its setters,
-// so it cannot show the runaway-recalculation bug or its bound.
+// Integration test for recalculation driven by applying sandboxed results
+// (formScriptBridge.js) through field setters that recalculate dependents, the
+// way the editor does.
 //
-// The mock DoCalculateFields below mirrors CPDFDoc.prototype.DoCalculateFields in
-// pdf/src/document.js: a round driven by applying a Calculate result (the bridge
-// sets oDoc.sandboxCalcApplying) is counted and capped; a user-initiated round
-// resets the counter. The real bridge is what sets that flag, so if the bridge
-// stopped setting it these tests would loop until the macrotask budget runs out.
+// DoCalculateFields is not mirrored here: the test loads the real
+// CPDFDoc.prototype.DoCalculateFields out of pdf/src/document.js and runs it
+// against a mock document. The field setters and RunScript follow
+// ApiTextField / ApiCheckBoxField "value" (apiPDF.js), CTextField.Commit
+// (text.js), CPDFDoc.private_CommitField / CreateEvent (document.js) and
+// CActionRunScript.RunScript (formActions.js): a setter commits the field,
+// which runs its Format script, and outside a calculation it calls
+// DoCalculateFields and CommitFields, which commits (and formats) again.
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const { runFormScript } = require('../src/forms/sandbox/formScriptSandbox.js');
 const Host = require('../src/forms/sandbox/formScriptHost.js');
 
 globalThis.window = globalThis;
-globalThis.AscPDF = { FormScriptHost: Host, Api: { Types: {}, Functions: {} } };
+globalThis.AscPDF = {
+	FormScriptHost: Host,
+	Api: { Types: {}, Functions: {} },
+	PDF_TRIGGERS_TYPES: { Calculate: 'Calculate', Format: 'Format' },
+};
 require('../src/forms/sandbox/formScriptBridge.js');
 const Bridge = globalThis.AscPDF.FormScriptBridge;
 
-// Keep in sync with SANDBOX_CALC_MAX_ROUNDS in pdf/src/document.js.
-const MAX_ROUNDS = 100;
+// The real DoCalculateFields, evaluated with this file's AscPDF.
+function loadDoCalculateFields() {
+	const src = fs.readFileSync(path.resolve(__dirname, '../src/document.js'), 'utf8');
+	const start = src.indexOf('CPDFDoc.prototype.DoCalculateFields = function');
+	const end = src.indexOf('CPDFDoc.prototype.IsCalcFieldsLocked', start);
+	assert.ok(start !== -1 && end !== -1, 'DoCalculateFields not found in document.js');
+	const body = src.slice(start, end).replace('CPDFDoc.prototype.DoCalculateFields = ', '').trim().replace(/;$/, '');
+	// eslint-disable-next-line no-new-func
+	return new Function('AscPDF', 'return (' + body + ');')(globalThis.AscPDF);
+}
+const DoCalculateFields = loadDoCalculateFields();
 
-// A document that recalculates from its field setters, like the editor.
-// fields: { name: { value, type?, calc? } }; calc is a script string run for
-// that field on every calculation pass.
+// fields: { name: { value, type?, calc?, format? } } in calculation order;
+// calc / format are custom scripts (run in the sandbox).
 function makeCalcDoc(fields) {
-	fields = Object.assign(Object.create(null), fields);
+	const names = Object.keys(fields);
 	const values = Object.create(null);
-	const types = Object.create(null);
-	const calcs = [];
-	for (const name of Object.keys(fields)) {
-		values[name] = String(fields[name].value);
-		types[name] = fields[name].type || 'text';
-		if (fields[name].calc) calcs.push({ name, script: fields[name].calc });
-	}
-
+	const widgets = Object.create(null);
 	const doc = {
 		event: 'previous-event',
+		eventsStack: [],
 		isOnValidate: false,
-		sandboxCalcApplying: false,
-		sandboxCalcRounds: 0,
-		calcInProgress: false,
-		calcSource: null,
-		calcCalls: 0,
-		maxRoundsSeen: 0,
+		fieldsToCommit: [],
 		values,
-		redrawn: [],
+		calcRuns: 0,
+		formatRuns: 0,
 	};
 
-	const widgets = Object.create(null);
+	let bInProgress = false;
+	let oSource = null;
+	doc.calculateInfo = {
+		ids: names.filter((n) => fields[n].calc),
+		SetIsInProgress(b) { bInProgress = b; },
+		IsInProgress() { return bInProgress; },
+		SetSourceField(f) { oSource = f; },
+		GetSourceField() { return oSource; },
+	};
+
+	// CreateEvent: Calculate's event.value writes the field, Format's sets the
+	// format value only.
+	function createEvent(sName, sField) {
+		const ev = { name: sName, target: api(sField), rc: true };
+		if (sName === 'Calculate')
+			Object.defineProperty(ev, 'value', { get() { return api(sField).value; }, set(v) { api(sField).value = v; } });
+		else if (sName === 'Format')
+			Object.defineProperty(ev, 'value', { get() { return api(sField).value; }, set() {} });
+		return ev;
+	}
+	function runScript(sName, sField) {
+		doc.eventsStack.push(doc.event);
+		const ev = createEvent(sName, sField);
+		doc.event = ev;
+		try {
+			Bridge.runScriptIsolated(doc, fields[sField][sName === 'Calculate' ? 'calc' : 'format'], ev)
+				.catch(() => {});
+		}
+		finally {
+			doc.event = doc.eventsStack.pop();
+		}
+	}
+
 	function api(name) {
+		const type = fields[name].type || 'text';
 		return {
 			field: widgets[name],
 			get value() { return values[name]; },
 			set value(v) {
-				if (doc.isOnValidate) throw new Error('InvalidSetError');
 				v = String(v);
-				// equality guard, like the real text/checkbox/radio setters: an
-				// unchanged write neither commits nor recalculates.
-				if (values[name] === v) return;
-				values[name] = v;
-				if (!doc.calcInProgress)
+				if (bInProgress && oSource && oSource.GetFullName() === name)
+					throw new Error('InvalidSetError');
+				if (doc.isOnValidate)
+					throw new Error('InvalidSetError');
+				if (type === 'text') {
+					if (values[name] == v)
+						return;
+					values[name] = v;
+					widgets[name].Commit();
+				}
+				else {
+					// checkbox: the equality guard only while applying a result
+					if (doc.sandboxApplying && values[name] === v)
+						return;
+					values[name] = v;
+				}
+				if (!bInProgress && doc.IsNeedDoCalculate()) {
 					doc.DoCalculateFields(widgets[name]);
+					doc.AddFieldToCommit(widgets[name]);
+					doc.CommitFields();
+				}
 			},
 		};
 	}
-	for (const name of Object.keys(fields)) {
+
+	for (const name of names) {
+		const oTrigger = fields[name].calc ? { GetActions: () => [{ RunScript: () => runScript('Calculate', name) }] } : null;
 		widgets[name] = {
 			GetFullName: () => name,
-			GetType: () => types[name],
+			GetType: () => fields[name].type || 'text',
 			GetFormApi: () => api(name),
-			SetNeedRecalc: () => doc.redrawn.push(name),
+			GetTrigger: (t) => (t === 'Calculate' ? oTrigger : null),
+			IsWidget: () => true,
+			IsNeedCommit: () => false,
+			SetNeedRecalc() {},
+			// CTextField.Commit runs the Format action first
+			Commit() {
+				if (fields[name].format)
+					runScript('Format', name);
+			},
 		};
+		values[name] = String(fields[name].value);
 	}
 
-	// Mirror of CPDFDoc.prototype.DoCalculateFields (pdf/src/document.js).
-	doc.DoCalculateFields = function (oSourceField) {
-		if (doc.sandboxCalcApplying) {
-			if ((doc.sandboxCalcRounds || 0) >= MAX_ROUNDS)
-				return;
-			doc.sandboxCalcRounds = (doc.sandboxCalcRounds || 0) + 1;
-		}
-		else {
-			doc.sandboxCalcRounds = 0;
-		}
-		doc.calcCalls++;
-		if (doc.sandboxCalcRounds > doc.maxRoundsSeen)
-			doc.maxRoundsSeen = doc.sandboxCalcRounds;
-
-		doc.calcInProgress = true;
-		doc.calcSource = oSourceField;
-		for (const cf of calcs) {
-			const ev = { name: 'Calculate', target: api(cf.name), rc: true };
-			Object.defineProperty(ev, 'value', {
-				get() { return values[cf.name]; },
-				set(v) { api(cf.name).value = v; },
-			});
-			Bridge.runScriptIsolated(doc, cf.script, ev);
-		}
-		doc.calcInProgress = false;
-		doc.calcSource = null;
+	doc.DoCalculateFields = DoCalculateFields;
+	doc.GetFieldByApIdx = (id) => widgets[id];
+	doc.AddFieldToCommit = (f) => doc.fieldsToCommit.push(f);
+	doc.CommitFields = function () {
+		const a = doc.fieldsToCommit;
+		doc.fieldsToCommit = [];
+		a.forEach((f) => f.Commit());
 	};
-	doc.CommitFields = function () {};
+	doc.IsNeedDoCalculate = () => doc.calculateInfo.ids.length > 0;
+	doc.GetCalculateInfo = () => doc.calculateInfo;
 	doc.GetDocumentApi = () => ({ getField: (n) => (widgets[n] ? api(n) : null) });
-	doc.GetCalculateInfo = () => ({ IsInProgress: () => doc.calcInProgress, GetSourceField: () => doc.calcSource });
-	doc.IsNeedDoCalculate = () => calcs.length > 0;
 	doc.GetWarningInfo = () => null;
 	doc.SetWarningInfo = () => {};
 	doc.GetAllWidgets = (n) => Object.values(widgets).filter((w) => !n || w.GetFullName() === n);
+
+	// A user edit: CPDFDoc.private_CommitField.
+	doc.userCommit = function (name, value) {
+		values[name] = String(value);
+		widgets[name].Commit();
+		doc.DoCalculateFields(widgets[name]);
+		doc.AddFieldToCommit(widgets[name]);
+		doc.CommitFields();
+	};
 	doc.api = api;
 	return doc;
 }
 
-// Drain queued Worker replies until the calculation stops producing new rounds.
-async function settle(doc) {
-	let last = -1;
-	let stable = 0;
-	for (let i = 0; i < MAX_ROUNDS * 6 && stable < 3; i++) {
-		await new Promise((r) => setImmediate(r));
-		if (doc.calcCalls === last) stable++;
-		else { stable = 0; last = doc.calcCalls; }
-	}
-}
-
+let workers;
 beforeEach(() => {
 	globalThis.Asc = { editor: { sendEvent: () => {} } };
+	workers = 0;
 	Bridge._setRunner({
-		evaluate: async (fields, script, evt, color) =>
-			Host.planFromResult(runFormScript({ script, event: evt, fields, color }), fields),
+		evaluate: async (fieldsSnap, script, evt, color) => {
+			workers++;
+			if (workers > 10000)
+				throw new Error('runaway');
+			return Host.planFromResult(runFormScript({ script, event: evt, fields: fieldsSnap, color }), fieldsSnap);
+		},
 	});
 });
 
-test('a Calculate script writing two checkboxes settles instead of looping', async () => {
+test('a Format script that writes a field read by a Calculate script does not loop (review repro 4)', async () => {
+	const doc = makeCalcDoc({
+		A: { value: '1' },
+		F: { value: '0' },
+		C1: {
+			value: '0',
+			calc: 'event.value = Number(this.getField("A").value) + Number(this.getField("F").value);',
+			format: 'var f = this.getField("F"); f.value = Number(f.value) + 1;',
+		},
+	});
+	doc.userCommit('A', '5');
+	await Bridge._whenIdle();
+	// one Calculate run, plus the Format runs of the commits it caused
+	assert.ok(workers <= 4, 'workers=' + workers);
+	assert.strictEqual(doc.values.C1, '5');
+	const nSettled = workers;
+	await new Promise((r) => setTimeout(r, 20));
+	assert.strictEqual(workers, nSettled, 'still starting Workers after the queue drained');
+});
+
+test('a calculation chain runs each Calculate script once per edit', async () => {
+	const N = 10;
+	const fields = { A: { value: '0' } };
+	for (let i = 1; i <= N; i++) {
+		const prev = i === 1 ? 'A' : 'C' + (i - 1);
+		fields['C' + i] = { value: '0', calc: 'event.value = Number(this.getField("' + prev + '").value) + 1;' };
+	}
+	const doc = makeCalcDoc(fields);
+	doc.userCommit('A', '1');
+	await Bridge._whenIdle();
+	assert.strictEqual(workers, N);
+	for (let i = 1; i <= N; i++)
+		assert.strictEqual(doc.values['C' + i], String(1 + i));
+});
+
+test('a non-convergent Calculate script runs once per edit, as in the editor realm', async () => {
+	const doc = makeCalcDoc({
+		A: { value: '0' },
+		counter: { value: '0', calc: 'event.value = Number(event.value) + 1;' },
+	});
+	doc.userCommit('A', '1');
+	await Bridge._whenIdle();
+	assert.strictEqual(workers, 1);
+	assert.strictEqual(doc.values.counter, '1');
+	doc.userCommit('A', '2');
+	await Bridge._whenIdle();
+	assert.strictEqual(workers, 2);
+	assert.strictEqual(doc.values.counter, '2');
+});
+
+test('a Calculate script writing two checkboxes settles after one run', async () => {
 	const doc = makeCalcDoc({
 		src: { value: '1' },
 		c1: { value: 'Off', type: 'checkbox' },
 		c2: { value: 'Off', type: 'checkbox' },
-		driver: {
-			value: '',
-			calc: 'this.getField("c1").value = "Yes"; this.getField("c2").value = "Yes";',
-		},
+		driver: { value: '', calc: 'this.getField("c1").value = "Yes"; this.getField("c2").value = "Yes";' },
 	});
-	doc.DoCalculateFields(null); // user-initiated first pass
-	await settle(doc);
+	doc.userCommit('src', '2');
+	await Bridge._whenIdle();
 	assert.strictEqual(doc.values.c1, 'Yes');
 	assert.strictEqual(doc.values.c2, 'Yes');
-	// Converges in a handful of rounds, nowhere near the cap.
-	assert.ok(doc.maxRoundsSeen < 10, 'rounds=' + doc.maxRoundsSeen);
+	assert.strictEqual(workers, 1);
 });
 
-test('a non-convergent Calculate script is stopped at the round cap', async () => {
+test('writes from a script outside a calculation are coalesced into one round', async () => {
 	const doc = makeCalcDoc({
-		src: { value: '1' },
-		counter: { value: '0', calc: 'event.value = Number(event.value) + 1;' },
+		a: { value: '0' },
+		b: { value: '0' },
+		sum: { value: '0', calc: 'event.value = Number(this.getField("a").value) + Number(this.getField("b").value);' },
 	});
-	doc.DoCalculateFields(null);
-	await settle(doc);
-	// The cap engaged (which requires the bridge to flag the apply); without it
-	// this would run until the macrotask budget ran out.
-	assert.strictEqual(doc.maxRoundsSeen, MAX_ROUNDS);
-	assert.ok(doc.calcCalls <= MAX_ROUNDS + 2, 'calcCalls=' + doc.calcCalls);
+	// e.g. a button's MouseUp script: not started by a calculation
+	const ev = { name: 'MouseUp', target: doc.api('a'), rc: true, value: '' };
+	await Bridge.runScriptIsolated(doc, 'this.getField("a").value = 2; this.getField("b").value = 3;', ev);
+	await Bridge._whenIdle();
+	// the MouseUp run, then one round for both writes
+	assert.strictEqual(workers, 2);
+	assert.strictEqual(doc.values.sum, '5');
 });
 
-test('a dependent calculation chain converges to the correct values', async () => {
+test('rounds keep being available after the queue drains', async () => {
 	const doc = makeCalcDoc({
-		a: { value: '1' },
-		b: { value: '2' },
-		c: { value: '0', calc: 'event.value = Number(this.getField("a").value) + Number(this.getField("b").value);' },
-		d: { value: '0', calc: 'event.value = Number(this.getField("c").value) * 10;' },
+		a: { value: '0' },
+		dbl: { value: '0', calc: 'event.value = Number(this.getField("a").value) * 2;' },
 	});
-	doc.DoCalculateFields(null);
-	await settle(doc);
-	assert.strictEqual(doc.values.c, '3');
-	assert.strictEqual(doc.values.d, '30');
-	assert.ok(doc.maxRoundsSeen < 10, 'rounds=' + doc.maxRoundsSeen);
+	for (let i = 1; i <= Bridge.MAX_RECALC_ROUNDS + 4; i++) {
+		const ev = { name: 'MouseUp', target: doc.api('a'), rc: true, value: '' };
+		await Bridge.runScriptIsolated(doc, 'this.getField("a").value = ' + i + ';', ev);
+		await Bridge._whenIdle();
+		assert.strictEqual(doc.values.dbl, String(2 * i));
+	}
 });
