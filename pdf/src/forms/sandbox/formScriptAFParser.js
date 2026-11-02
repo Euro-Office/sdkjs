@@ -13,8 +13,9 @@
  *
  * Such a script is parsed here, never evaluated, so it can run synchronously on
  * the main thread by calling the trusted AF functions directly. Anything else
- * (identifiers, member access, operators, comments, unknown functions) makes
- * parse() return null and the script is run in the sandbox Worker instead.
+ * (identifiers, member access, operators, comments, unknown functions, or
+ * arguments that do not match the function's AF_ARGS types) makes parse()
+ * return null and the script is run in the sandbox Worker instead.
  */
 (function (root, factory) {
 	if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -22,19 +23,90 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	var AF_NAMES = [
-		'AFNumber_Format', 'AFNumber_Keystroke',
-		'AFPercent_Format', 'AFPercent_Keystroke',
-		'AFDate_Format', 'AFDate_Keystroke', 'AFDate_FormatEx', 'AFDate_KeystrokeEx',
-		'AFTime_Format', 'AFTime_Keystroke', 'AFTime_FormatEx', 'AFTime_KeystrokeEx',
-		'AFSpecial_Format', 'AFSpecial_Keystroke', 'AFSpecial_KeystrokeEx',
-		'AFSimple_Calculate', 'AFRange_Validate'
-	];
+	// Argument types of each AF* function, from the signatures in
+	// apiFunctions.js. Some arguments reach the editor UI as they are:
+	// AFRange_Validate's bounds and the date/time formats and masks are put into
+	// the warning info that the validate/format error alerts display. So a
+	// script controls only values of the expected type:
+	//   num   - a finite number, or a string holding one
+	//   flag  - a boolean, or a number used as one (0 / 1)
+	//   text  - a short format string (currency, date format, mask) without
+	//           markup or quote characters
+	//   nort  - num or text (AFDate_Format takes a format index or a string)
+	//   calc  - one of the AFSimple_Calculate operations
+	//   names - an array of field names
+	// A missing or null argument is allowed (the function sees undefined/null,
+	// as before); extra arguments and any other value reject the call.
+	var AF_ARGS = {
+		'AFNumber_Format':       ['num', 'num', 'num', 'num', 'text', 'flag'],
+		'AFNumber_Keystroke':    ['num', 'num', 'num', 'num', 'text', 'flag'],
+		'AFPercent_Format':      ['num', 'num'],
+		'AFPercent_Keystroke':   ['num', 'num'],
+		'AFDate_Format':         ['nort'],
+		'AFDate_Keystroke':      ['nort'],
+		'AFDate_FormatEx':       ['text'],
+		'AFDate_KeystrokeEx':    ['text'],
+		'AFTime_Format':         ['num'],
+		'AFTime_Keystroke':      ['num'],
+		'AFTime_FormatEx':       ['text'],
+		'AFTime_KeystrokeEx':    ['text'],
+		'AFSpecial_Format':      ['num'],
+		'AFSpecial_Keystroke':   ['num'],
+		'AFSpecial_KeystrokeEx': ['text'],
+		'AFSimple_Calculate':    ['calc', 'names'],
+		'AFRange_Validate':      ['flag', 'num', 'flag', 'num']
+	};
+	var AF_NAMES = Object.keys(AF_ARGS);
+	var CALC_OPS = ['SUM', 'PRD', 'AVG', 'MIN', 'MAX'];
 	var MAX_SCRIPT_LENGTH = 4096;
 	var MAX_ARRAY_DEPTH = 1;
+	var MAX_TEXT_LENGTH = 256;
+	var MAX_NAMES = 256;
+	var MAX_NAME_LENGTH = 65536;
+	var NUMERIC_RE = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
+	var UNSAFE_TEXT_RE = /[<>&"'`\u0000-\u001f\u007f]/;
 
 	function isAFName(sName) {
-		return AF_NAMES.indexOf(sName) !== -1;
+		return Object.prototype.hasOwnProperty.call(AF_ARGS, sName);
+	}
+
+	function isArgOfType(v, sType) {
+		switch (sType) {
+			case 'num':
+				return (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && NUMERIC_RE.test(v));
+			case 'flag':
+				return typeof v === 'boolean' || (typeof v === 'number' && isFinite(v));
+			case 'text':
+				return typeof v === 'string' && v.length <= MAX_TEXT_LENGTH && !UNSAFE_TEXT_RE.test(v);
+			case 'nort':
+				return isArgOfType(v, 'num') || isArgOfType(v, 'text');
+			case 'calc':
+				return typeof v === 'string' && CALC_OPS.indexOf(v) !== -1;
+			case 'names':
+				if (!Array.isArray(v) || v.length > MAX_NAMES)
+					return false;
+				for (var i = 0; i < v.length; i++) {
+					if (typeof v[i] !== 'string' || v[i].length > MAX_NAME_LENGTH)
+						return false;
+				}
+				return true;
+		}
+		return false;
+	}
+
+	// True if args is a valid argument list for the AF* function sName. Used for
+	// parsed scripts here and for replayed Worker calls (formScriptHost.js).
+	function checkArgs(sName, args) {
+		if (!isAFName(sName) || !Array.isArray(args))
+			return false;
+		var aTypes = AF_ARGS[sName];
+		if (args.length > aTypes.length)
+			return false;
+		for (var i = 0; i < args.length; i++) {
+			if (args[i] != null && !isArgOfType(args[i], aTypes[i]))
+				return false;
+		}
+		return true;
 	}
 
 	function Parser(sSrc) {
@@ -152,7 +224,10 @@
 				if (!isAFName(sName))
 					return null;
 				p.expect('(');
-				aCalls.push({ fn: sName, args: p.list(')', 0) });
+				var aArgs = p.list(')', 0);
+				if (!checkArgs(sName, aArgs))
+					return null;
+				aCalls.push({ fn: sName, args: aArgs });
 			}
 		}
 		catch (e) {
@@ -164,6 +239,7 @@
 	return {
 		parse: parse,
 		isAFName: isAFName,
+		checkArgs: checkArgs,
 		AF_NAMES: AF_NAMES
 	};
 }));
