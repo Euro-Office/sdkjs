@@ -72,6 +72,7 @@ test('planFromResult keeps what a legitimate script can produce', () => {
 		writes: [{ name: 'total', value: '17.5' }],
 		event: { rc: false, value: 'v', change: 'c' },
 		replays: [{ fn: 'AFNumber_Format', args: [2, 0, 0, 0, '$', true] }],
+		skipped: [],
 		error: null,
 	});
 });
@@ -103,6 +104,8 @@ test('planFromResult only replays AF calls whose arguments match the signature',
 			{ fn: 'AFDate_FormatEx', args: ['" onmouseover="x'] },
 			{ fn: 'AFNumber_Format', args: [2, 0, 0, 0, '<svg>', true] },
 			{ fn: 'AFRange_Validate', args: [true, 0, true, 100, 'extra'] },
+			// decimal places the number format would repeat a billion times
+			{ fn: 'AFNumber_Format', args: [1e9, 0, 0, 0, '', true] },
 			// valid
 			{ fn: 'AFRange_Validate', args: [true, '10', false, null] },
 			{ fn: 'AFSpecial_KeystrokeEx', args: ['999-99-9999'] },
@@ -112,6 +115,8 @@ test('planFromResult only replays AF calls whose arguments match the signature',
 		{ fn: 'AFRange_Validate', args: [true, '10', false, null] },
 		{ fn: 'AFSpecial_KeystrokeEx', args: ['999-99-9999'] },
 	]);
+	assert.deepStrictEqual(plan.skipped, ['AFRange_Validate', 'AFSpecial_KeystrokeEx', 'AFDate_FormatEx',
+		'AFNumber_Format', 'AFRange_Validate', 'AFNumber_Format']);
 });
 
 test('planFromResult caps event.value, event.change and the error', () => {

@@ -163,9 +163,11 @@ function makeCalcDoc(fields) {
 	doc.userCommit = function (name, value) {
 		values[name] = String(value);
 		widgets[name].Commit();
-		doc.DoCalculateFields(widgets[name]);
-		doc.AddFieldToCommit(widgets[name]);
-		doc.CommitFields();
+		if (doc.IsNeedDoCalculate()) {
+			doc.DoCalculateFields(widgets[name]);
+			doc.AddFieldToCommit(widgets[name]);
+			doc.CommitFields();
+		}
 	};
 	doc.api = api;
 	return doc;
@@ -197,9 +199,12 @@ test('a Format script that writes a field read by a Calculate script does not lo
 	});
 	doc.userCommit('A', '5');
 	await Bridge._whenIdle();
-	// one Calculate run, plus the Format runs of the commits it caused
-	assert.ok(workers <= 4, 'workers=' + workers);
+	// C1's Calculate run, then its Format run once, as in the editor realm:
+	// C1's value is written as if the calculation were still in progress, so
+	// the setter commits (and formats) it once and does not recalculate
+	assert.strictEqual(workers, 2);
 	assert.strictEqual(doc.values.C1, '5');
+	assert.strictEqual(doc.values.F, '1');
 	const nSettled = workers;
 	await new Promise((r) => setTimeout(r, 20));
 	assert.strictEqual(workers, nSettled, 'still starting Workers after the queue drained');
@@ -275,4 +280,84 @@ test('rounds keep being available after the queue drains', async () => {
 		await Bridge._whenIdle();
 		assert.strictEqual(doc.values.dbl, String(2 * i));
 	}
+});
+
+// Collects console.warn while fn runs.
+async function captureWarnings(fn) {
+	const aWarnings = [];
+	const fnWarn = console.warn;
+	console.warn = (m) => aWarnings.push(String(m));
+	try {
+		await fn();
+	}
+	finally {
+		console.warn = fnWarn;
+	}
+	return aWarnings;
+}
+
+async function assertSettled() {
+	const nSettled = workers;
+	await new Promise((r) => setTimeout(r, 20));
+	await Bridge._whenIdle();
+	assert.strictEqual(workers, nSettled, 'still starting Workers after the queue drained');
+}
+
+test('two Format scripts that write each other stop at the depth bound (review 2026-11-10)', async () => {
+	const doc = makeCalcDoc({
+		P: { value: '0', format: 'var q = this.getField("Q"); q.value = Number(q.value) + 1;' },
+		Q: { value: '0', format: 'var p = this.getField("P"); p.value = Number(p.value) + 1;' },
+	});
+	const aWarnings = await captureWarnings(async () => {
+		doc.userCommit('P', '1');
+		await Bridge._whenIdle();
+	});
+	// P's Format (depth 0), then MAX_SCRIPT_DEPTH nested runs
+	assert.strictEqual(workers, Bridge.MAX_SCRIPT_DEPTH + 1);
+	assert.strictEqual(aWarnings.length, 1);
+	assert.match(aWarnings[0], /deeper than 8 levels/);
+	await assertSettled();
+
+	// the next edit gets the full depth again
+	workers = 0;
+	await captureWarnings(async () => {
+		doc.userCommit('P', '100');
+		await Bridge._whenIdle();
+	});
+	assert.strictEqual(workers, Bridge.MAX_SCRIPT_DEPTH + 1);
+});
+
+test('mutual Format writes stay bounded when each write also recalculates', async () => {
+	// with a calculated field, a write outside a calculation commits (and
+	// formats) the field twice, so the cascade fans out
+	const doc = makeCalcDoc({
+		P: { value: '0', format: 'var q = this.getField("Q"); q.value = Number(q.value) + 1;' },
+		Q: { value: '0', format: 'var p = this.getField("P"); p.value = Number(p.value) + 1;' },
+		S: { value: '0', calc: 'event.value = Number(this.getField("P").value) + Number(this.getField("Q").value);' },
+	});
+	const aWarnings = await captureWarnings(async () => {
+		doc.userCommit('P', '1');
+		await Bridge._whenIdle();
+	});
+	// the user's commit formats P twice and calculates S once (depth 0); the
+	// nested runs stop at the budget
+	assert.ok(workers <= Bridge.MAX_CASCADE_RUNS + 3, 'workers=' + workers);
+	assert.strictEqual(aWarnings.length, 1);
+	await assertSettled();
+});
+
+test('a short chain of Format scripts writing other fields still runs to the end', async () => {
+	const doc = makeCalcDoc({
+		P: { value: '0', format: 'this.getField("Q").value = "from P";' },
+		Q: { value: '0', format: 'this.getField("R").value = "from Q";' },
+		R: { value: '0' },
+	});
+	const aWarnings = await captureWarnings(async () => {
+		doc.userCommit('P', '1');
+		await Bridge._whenIdle();
+	});
+	assert.strictEqual(workers, 2);
+	assert.strictEqual(doc.values.Q, 'from P');
+	assert.strictEqual(doc.values.R, 'from Q');
+	assert.deepStrictEqual(aWarnings, []);
 });
