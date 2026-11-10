@@ -64,7 +64,10 @@
 
 	// --- Pure: validate a Worker reply into an apply plan ----------------------
 	// Returns { writes:[{name,value}], event:{rc?,value?,change?}|null,
-	//           replays:[{fn,args}], error }.
+	//           replays:[{fn,args}], skipped:[fn], error }.
+	// skipped names the AF* calls not replayed because their arguments did not
+	// match, so the bridge can log them: a skipped AFRange_Validate leaves the
+	// value unvalidated, like a script that throws.
 	// Anything a real script could not have produced is dropped: writes to
 	// fields that are not in the snapshot, non-scalar or oversized values,
 	// unknown or inherited function names, and arguments that do not match the
@@ -74,7 +77,7 @@
 		result = (result && typeof result === 'object') ? result : {};
 		snapshotFields = snapshotFields || {};
 
-		var plan = { writes: [], event: null, replays: [], error: null };
+		var plan = { writes: [], event: null, replays: [], skipped: [], error: null };
 
 		var writes = (result.writes && typeof result.writes === 'object') ? result.writes : {};
 		for (var name in writes) {
@@ -108,8 +111,10 @@
 			if (!call || typeof call.fn !== 'string' || REPLAYABLE.indexOf(call.fn) === -1)
 				continue;
 			var args = Array.isArray(call.args) ? call.args : [];
-			if (!FormScriptAF.checkArgs(call.fn, args))
+			if (!FormScriptAF.checkArgs(call.fn, args)) {
+				plan.skipped.push(call.fn);
 				continue;
+			}
 			plan.replays.push({ fn: call.fn, args: args.slice() });
 		}
 

@@ -62,7 +62,12 @@ function makeDoc(values) {
 	d.api = api;
 	d.GetAllWidgets = (n) => Object.values(widgets).filter((w) => !n || w.GetFullName() === n);
 	d.GetDocumentApi = () => ({ getField: (n) => (widgets[n] ? api(n) : null) });
-	d.GetCalculateInfo = () => ({ IsInProgress: () => d.calcInProgress, GetSourceField: () => d.calcSource });
+	d.GetCalculateInfo = () => ({
+		IsInProgress: () => !!d.calcInProgress,
+		GetSourceField: () => d.calcSource,
+		SetIsInProgress: (b) => { d.calcInProgress = b; },
+		SetSourceField: (f) => { d.calcSource = f; },
+	});
 	d.GetWarningInfo = () => d.warning;
 	d.SetWarningInfo = (info) => { d.warning = info; };
 	return d;

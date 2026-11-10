@@ -59,6 +59,9 @@ test('arguments are checked against the function signature', () => {
 		[{ fn: 'AFRange_Validate', args: [1, '10', 0, '0'] }]);
 	assert.deepStrictEqual(parse('AFDate_Format(2)'), [{ fn: 'AFDate_Format', args: [2] }]);
 	assert.deepStrictEqual(parse('AFNumber_Format(2)'), [{ fn: 'AFNumber_Format', args: [2] }]);
+	// decimal places up to Excel's limit of 30
+	assert.deepStrictEqual(parse('AFNumber_Format(30, 0, 0, 0, "", true)'), [{ fn: 'AFNumber_Format', args: [30, 0, 0, 0, '', true] }]);
+	assert.deepStrictEqual(parse('AFPercent_Format("0", 0)'), [{ fn: 'AFPercent_Format', args: ['0', 0] }]);
 
 	const rejected = [
 		// markup in a string that ends up in an editor alert
@@ -78,6 +81,11 @@ test('arguments are checked against the function signature', () => {
 		'AFSimple_Calculate("EVAL", ["a"]);',
 		'AFSimple_Calculate("SUM", "a, b");',
 		'AFSimple_Calculate("SUM", [1, 2]);',
+		// decimal places the number formats would repeat that many times
+		'AFNumber_Format(1e9, 0, 0, 0, "", true);',
+		'AFNumber_Keystroke(31, 0, 0, 0, "", true);',
+		'AFPercent_Format("100000000", 0);',
+		'AFPercent_Keystroke(1e300, 0);',
 		// too many arguments
 		'AFPercent_Format(2, 0, 1);',
 		'AFRange_Validate(true, 0, true, 100, "x");',
