@@ -40,6 +40,24 @@
  *     sees their results. Everything a round starts is inCalc.
  * So a cascade is at most one round deep, and one edit runs each Calculate
  * script once. MAX_RECALC_ROUNDS is a backstop on top.
+ *
+ * While the result of an inCalc run is applied, the document's CalculateInfo
+ * is marked in progress again (with the source field of that calculation), so
+ * the field setters behave as they did for a write made during the
+ * calculation: they do not recalculate, and they commit (and format) the
+ * field once.
+ *
+ * Script cascades. Applying a result can start other scripts directly: a write
+ * commits the field, which runs its Format script (and the setter's commit
+ * checks run Validate). In the editor realm these nested synchronously, and
+ * two fields whose Format scripts write each other ended on a stack overflow.
+ * Here each would be a new queued run, so every run carries a depth: 0 when
+ * started by the user, one more than the run whose result was being applied
+ * when it was started (a calculation round carries the depth of the run that
+ * asked for it). Runs deeper than MAX_SCRIPT_DEPTH are not started. A write
+ * outside a calculation commits the field twice (the setter's own commit and
+ * the one after DoCalculateFields), so a cascade can also fan out;
+ * MAX_CASCADE_RUNS bounds the nested runs started while the queue is busy.
  */
 (function (window, undefined) {
 	'use strict';
@@ -49,6 +67,11 @@
 	// Upper bound on queued calculation rounds while the queue is busy; reset
 	// once it drains.
 	var MAX_RECALC_ROUNDS = 16;
+	// Deepest chain of scripts started by applying another script's result.
+	var MAX_SCRIPT_DEPTH = 8;
+	// Upper bound on nested runs (depth > 0) while the queue is busy; reset
+	// once it drains.
+	var MAX_CASCADE_RUNS = 256;
 
 	var _runner = null;
 	var _queue = Promise.resolve();
@@ -56,8 +79,10 @@
 	// incremented whenever the queue drains: a new cascade starts
 	var _nPeriod = 0;
 	var _nReverting = 0;
-	// What is being applied or run right now: { inCalc }. null outside.
+	// What is being applied or run right now: { inCalc, depth }. null outside.
 	var _scope = null;
+	// Nested runs started in the current busy period (see admitRun).
+	var _cascade = { period: -1, runs: 0, warned: false };
 	// Per-document state of the queued calculation round.
 	var _recalc = new WeakMap();
 	// Latest commit-check group per field name (see joinCommitGroup). Keyed by
@@ -187,8 +212,17 @@
 		// change the value while it is set.
 		var oPrevScope = _scope;
 		var bPrevApplying = oDoc.sandboxApplying;
-		_scope = { inCalc: oCtx.inCalc || sName === 'Calculate' };
+		var bInCalc = oCtx.inCalc || sName === 'Calculate';
+		_scope = { inCalc: bInCalc, depth: oCtx.depth || 0 };
 		oDoc.sandboxApplying = true;
+		// A result of a run started by a calculation is applied as if that
+		// calculation were still in progress (see the header comment).
+		var oCalcInfo = bInCalc && oDoc.GetCalculateInfo ? oDoc.GetCalculateInfo() : null;
+		var bSetInProgress = !!(oCalcInfo && !oCalcInfo.IsInProgress());
+		if (bSetInProgress) {
+			oCalcInfo.SetIsInProgress(true);
+			oCalcInfo.SetSourceField(oCtx.calcSourceField || null);
+		}
 		try {
 			// The real AF functions read oDoc.event, which the caller has already
 			// popped; make it this script's event again while applying.
@@ -241,6 +275,10 @@
 				rejectValue(oDoc, oEvent, oCtx);
 		}
 		finally {
+			if (bSetInProgress) {
+				oCalcInfo.SetIsInProgress(false);
+				oCalcInfo.SetSourceField(null);
+			}
 			oDoc.sandboxApplying = bPrevApplying;
 			_scope = oPrevScope;
 		}
@@ -249,7 +287,7 @@
 	function getRecalcState(oDoc) {
 		var oState = _recalc.get(oDoc);
 		if (!oState) {
-			oState = { period: _nPeriod, rounds: 0, pending: false, source: null, warned: false };
+			oState = { period: _nPeriod, rounds: 0, pending: false, source: null, depth: 0, warned: false };
 			_recalc.set(oDoc, oState);
 		}
 		if (oState.period !== _nPeriod && !oState.pending) {
@@ -273,6 +311,7 @@
 			// different fields it has no single source
 			if (oState.source !== oSourceField)
 				oState.source = null;
+			oState.depth = Math.max(oState.depth, _scope.depth);
 			return;
 		}
 		if (oState.rounds >= MAX_RECALC_ROUNDS) {
@@ -284,20 +323,24 @@
 		}
 		oState.pending = true;
 		oState.source = oSourceField || null;
+		oState.depth = _scope.depth;
 		oState.rounds++;
 		enqueue(function () {
 			var oSource = oState.source;
+			var nDepth = oState.depth;
 			oState.pending = false;
 			oState.source = null;
-			runCalculateRound(oDoc, oSource);
+			oState.depth = 0;
+			runCalculateRound(oDoc, oSource, nDepth);
 		});
 	}
 
 	// One calculation round, as private_CommitField runs it after a commit.
-	// Everything it starts is inside the calculation.
-	function runCalculateRound(oDoc, oSourceField) {
+	// Everything it starts is inside the calculation, one level below the run
+	// that asked for it.
+	function runCalculateRound(oDoc, oSourceField, nDepth) {
 		var oPrevScope = _scope;
-		_scope = { inCalc: true };
+		_scope = { inCalc: true, depth: nDepth };
 		try {
 			oDoc.DoCalculateFields(oSourceField);
 			if (oDoc.CommitFields)
@@ -372,8 +415,29 @@
 			Asc.editor.sendEvent("asc_onValidateErrorPdfForm", oWarningInfo);
 	}
 
+	// Whether a run at this depth may start (see the header comment). Runs the
+	// user started (depth 0) always may.
+	function admitRun(nDepth, sEventName, sTargetName) {
+		if (nDepth === 0)
+			return true;
+		if (_cascade.period !== _nPeriod)
+			_cascade = { period: _nPeriod, runs: 0, warned: false };
+		if (nDepth <= MAX_SCRIPT_DEPTH && _cascade.runs < MAX_CASCADE_RUNS) {
+			_cascade.runs++;
+			return true;
+		}
+		if (!_cascade.warned) {
+			_cascade.warned = true;
+			console.warn("form sandbox: not running the " + sEventName + " script" + (sTargetName != null ? " of " + sTargetName : "") +
+				": scripts started by other scripts went " + (nDepth > MAX_SCRIPT_DEPTH ? "deeper than " + MAX_SCRIPT_DEPTH + " levels" : "past " + MAX_CASCADE_RUNS + " runs") +
+				"; fields may be stale until the next edit.");
+		}
+		return false;
+	}
+
 	// Entry point for EvalScript. Captures what must be read synchronously,
-	// queues the run, and resolves once the result has been applied.
+	// queues the run, and resolves once the result has been applied (with null
+	// if the run was not started).
 	function runScriptIsolated(oDoc, sScript, oEvent) {
 		var oTargetApi = oEvent["target"];
 		var sTargetName = getFieldName(oTargetApi && oTargetApi.field);
@@ -381,17 +445,23 @@
 		var oCalcInfo = oDoc.GetCalculateInfo && oDoc.GetCalculateInfo();
 
 		var bCalcInProgress = !!(oCalcInfo && oCalcInfo.IsInProgress());
+		var oCalcSource = bCalcInProgress ? oCalcInfo.GetSourceField() : null;
+		var nDepth = _scope ? _scope.depth + 1 : 0;
+		if (!admitRun(nDepth, sEventName, sTargetName))
+			return Promise.resolve(null);
 
 		var oCtx = {
 			eventName: sEventName,
 			targetName: sTargetName,
 			sentEvent: serializeEvent(oEvent, sTargetName),
-			calcSourceName: bCalcInProgress ? getFieldName(oCalcInfo.GetSourceField()) : undefined,
+			calcSourceField: oCalcSource || undefined,
+			calcSourceName: bCalcInProgress ? getFieldName(oCalcSource) : undefined,
 			// started by a calculation, or by applying or running one
 			inCalc: bCalcInProgress || !!(_scope && _scope.inCalc),
 			// a validation triggered by restoring a rejected value must not
 			// trigger another restore
 			noRevert: _nReverting > 0,
+			depth: nDepth,
 			prevValue: undefined
 		};
 		if (sEventName === 'Validate' || sEventName === 'Keystroke') {
@@ -405,8 +475,12 @@
 			return getRunner().evaluate(snapshotDoc(oDoc), sScript, oCtx.sentEvent, serializeColor())
 				.then(function (plan) {
 					// the editor realm logged a throwing script (RunScript)
+					var sWhere = sEventName + (sTargetName != null ? ", " + sTargetName : "");
 					if (plan.error)
-						console.log("form script error (" + sEventName + (sTargetName != null ? ", " + sTargetName : "") + "): " + plan.error.message);
+						console.log("form script error (" + sWhere + "): " + plan.error.message);
+					// a skipped AFRange_Validate leaves the value unvalidated
+					if (plan.skipped && plan.skipped.length)
+						console.log("form script (" + sWhere + "): skipped " + plan.skipped.join(", ") + ": arguments of the wrong type");
 					applyPlan(oDoc, oEvent, plan, oCtx);
 					return plan;
 				});
@@ -422,6 +496,8 @@
 		serializeEvent: serializeEvent,
 		applyPlan: applyPlan,
 		MAX_RECALC_ROUNDS: MAX_RECALC_ROUNDS,
+		MAX_SCRIPT_DEPTH: MAX_SCRIPT_DEPTH,
+		MAX_CASCADE_RUNS: MAX_CASCADE_RUNS,
 		// tests only
 		_setRunner: function (oRunner) {
 			_runner = oRunner;
@@ -430,6 +506,7 @@
 			_scope = null;
 			_recalc = new WeakMap();
 			_commitGroups = Object.create(null);
+			_cascade = { period: -1, runs: 0, warned: false };
 		},
 		_whenIdle: function () {
 			// resolves once every queued job, including ones queued meanwhile, ran

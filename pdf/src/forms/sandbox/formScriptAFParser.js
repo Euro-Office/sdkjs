@@ -29,6 +29,8 @@
 	// the warning info that the validate/format error alerts display. So a
 	// script controls only values of the expected type:
 	//   num   - a finite number, or a string holding one
+	//   dec   - a num of at most MAX_DECIMALS: a count of decimal places,
+	//           which the number formats repeat as that many '0' characters
 	//   flag  - a boolean, or a number used as one (0 / 1)
 	//   text  - a short format string (currency, date format, mask) without
 	//           markup or quote characters
@@ -38,10 +40,10 @@
 	// A missing or null argument is allowed (the function sees undefined/null,
 	// as before); extra arguments and any other value reject the call.
 	var AF_ARGS = {
-		'AFNumber_Format':       ['num', 'num', 'num', 'num', 'text', 'flag'],
-		'AFNumber_Keystroke':    ['num', 'num', 'num', 'num', 'text', 'flag'],
-		'AFPercent_Format':      ['num', 'num'],
-		'AFPercent_Keystroke':   ['num', 'num'],
+		'AFNumber_Format':       ['dec', 'num', 'num', 'num', 'text', 'flag'],
+		'AFNumber_Keystroke':    ['dec', 'num', 'num', 'num', 'text', 'flag'],
+		'AFPercent_Format':      ['dec', 'num'],
+		'AFPercent_Keystroke':   ['dec', 'num'],
 		'AFDate_Format':         ['nort'],
 		'AFDate_Keystroke':      ['nort'],
 		'AFDate_FormatEx':       ['text'],
@@ -61,6 +63,8 @@
 	var MAX_SCRIPT_LENGTH = 4096;
 	var MAX_ARRAY_DEPTH = 1;
 	var MAX_TEXT_LENGTH = 256;
+	// Excel's limit for decimal places in a number format
+	var MAX_DECIMALS = 30;
 	var MAX_NAMES = 256;
 	var MAX_NAME_LENGTH = 65536;
 	var NUMERIC_RE = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
@@ -74,6 +78,8 @@
 		switch (sType) {
 			case 'num':
 				return (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && NUMERIC_RE.test(v));
+			case 'dec':
+				return isArgOfType(v, 'num') && Number(v) <= MAX_DECIMALS;
 			case 'flag':
 				return typeof v === 'boolean' || (typeof v === 'number' && isFinite(v));
 			case 'text':
