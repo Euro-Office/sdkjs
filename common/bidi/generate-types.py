@@ -8,35 +8,38 @@ data = open("UnicodeData.txt", "rt")
 out = open("unicode-data.js", "wt")
 
 header = "/*\n\
- * (c) Copyright Ascensio System SIA 2010-2024\n\
+ * Copyright (C) Ascensio System SIA, 2009-2026\n\
  *\n\
  * This program is a free software product. You can redistribute it and/or\n\
  * modify it under the terms of the GNU Affero General Public License (AGPL)\n\
- * version 3 as published by the Free Software Foundation. In accordance with\n\
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect\n\
- * that Ascensio System SIA expressly excludes the warranty of non-infringement\n\
- * of any third-party rights.\n\
+ * version 3 as published by the Free Software Foundation, together with the\n\
+ * additional terms provided in the LICENSE file.\n\
  *\n\
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied\n\
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For\n\
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html\n\
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For\n\
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html\n\
  *\n\
- * You can contact Ascensio System SIA at 20A-6 Ernesta Birznieka-Upish\n\
- * street, Riga, Latvia, EU, LV-1050.\n\
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com\n\
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,\n\
+ * LV-1050, Latvia, European Union.\n\
  *\n\
- * The  interactive user interfaces in modified source and object code versions\n\
- * of the Program must display Appropriate Legal Notices, as required under\n\
+ * The interactive user interfaces in modified versions of the Program\n\
+ * are required to display Appropriate Legal Notices in accordance with\n\
  * Section 5 of the GNU AGPL version 3.\n\
  *\n\
- * Pursuant to Section 7(b) of the License you must retain the original Product\n\
- * logo when distributing the program. Pursuant to Section 7(e) we decline to\n\
- * grant you any rights under trademark law for use of our trademarks.\n\
+ * No trademark rights are granted under this License.\n\
  *\n\
- * All the Product's GUI elements, including illustrations and icon sets, as\n\
- * well as technical writing content are licensed under the terms of the\n\
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License\n\
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode\n\
+ * All non-code elements of the Product, including illustrations,\n\
+ * icon sets, and technical writing content, are licensed under the\n\
+ * Creative Commons Attribution-ShareAlike 4.0 International License:\n\
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode\n\
  *\n\
+ * This license applies only to such non-code elements and does not\n\
+ * modify or replace the licensing terms applicable to the Program's\n\
+ * source code, which remains licensed under the GNU Affero General\n\
+ * Public License v3.\n\
+ *\n\
+ * SPDX-License-Identifier: AGPL-3.0-only\n\
  */\n\
 \n\
 \"use strict\";\n\
