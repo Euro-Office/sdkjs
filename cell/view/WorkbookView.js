@@ -3967,7 +3967,7 @@
 		  if (0 === printPagesData.arrPages.length) {
 			  // Printing an empty page
 			  ws = t.getWorksheet();
-			  ws.drawForPrint(pdfPrinter, null);
+			  ws.drawForPrint(pdfPrinter, null, 0, null, true);
 		  } else {
 			  var indexWorksheet = -1;
 			  var indexWorksheetTmp = -1;
