@@ -21,3 +21,4 @@ package-lock.json
 !tests/package-lock.json
 connector
 .claude/
+build/.eslintcache
