@@ -119,6 +119,8 @@ const allTests = [
 	'word/comments/navigation.html',
 	'word/table-gridlines/table-gridlines.html',
 	'word/indent-shift/indent-shift.html',
+	'word/fit-table/fit-table.html',
+	'word/split-table/split-table.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
