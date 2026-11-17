@@ -766,6 +766,10 @@
 		this.outlinePageColor = "#000000";
 
 		this.betweenPages = 20;
+		// page by page: a wheel step or PgUp/PgDn goes to the next page instead of scrolling on;
+		// a page higher than the window is scrolled through first
+		this.isPageByPage = false;
+		this.pageByPageTime = 0;
 
 		this.moduleState = ModuleState.None;
 
@@ -1736,6 +1740,90 @@
 			this.m_oScrollVerApi.scrollToY(posY);
 			this.m_oScrollHorApi.scrollToX(posX);
 		};
+		this.setPageByPage = function(isOn)
+		{
+			this.isPageByPage = !!isOn;
+			if (this.isPageByPage && this.file && this.file.isValid())
+			{
+				let index = this.getPageByPageIndex();
+				if (index !== -1)
+					this.navigateToPage(index);
+			}
+		};
+		// the page at the top of the window
+		this.getPageByPageIndex = function()
+		{
+			for (let i = 0, count = this.drawingPages.length; i < count; i++)
+			{
+				if (this.drawingPages[i].Y + this.getPageByPageHeight(i) > this.scrollY)
+					return i;
+			}
+			return this.drawingPages.length - 1;
+		};
+		this.getPageByPageHeight = function(index)
+		{
+			// the same as the page layout: a page turned by 90 or 270 degrees is as high as it is wide
+			let page = this.drawingPages[index];
+			let angle = this.getPageRotate(index);
+			return (90 === angle || 270 === angle) ? page.W : page.H;
+		};
+		// delta > 0 goes down. A wheel gives many events for one turn on a touchpad (with its inertia often for a
+		// second or more), so after a jump to another page wheel events are ignored until they pause for a moment;
+		// each ignored event starts the pause again. Keys always jump.
+		this.scrollPageByPage = function(delta, isKey)
+		{
+			let index = this.getPageByPageIndex();
+			if (index === -1 || !delta)
+				return false;
+
+			let now = Date.now();
+			let page = this.drawingPages[index];
+			let pageTop = page.Y - this.betweenPages;
+			let pageBottom = page.Y + this.getPageByPageHeight(index) + this.betweenPages;
+			let viewBottom = this.scrollY + this.height;
+
+			let isPageInWindow = pageBottom - pageTop <= this.height;
+			if (delta > 0 && pageBottom > viewBottom + 1 && !isPageInWindow)
+			{
+				this.m_oScrollVerApi.scrollByY(Math.min(delta, pageBottom - viewBottom), false);
+			}
+			else if (delta < 0 && this.scrollY > pageTop + 1 && !isPageInWindow)
+			{
+				this.m_oScrollVerApi.scrollByY(-Math.min(-delta, this.scrollY - pageTop), false);
+			}
+			else if (delta < 0 && this.scrollY > pageTop + 1)
+			{
+				// at the end of the document the last page cannot go to the top of the window, so the page above
+				// counts as the current one: first show it from its top
+				if (!isKey && now - this.pageByPageTime < 250)
+				{
+					this.pageByPageTime = now;
+					return true;
+				}
+				this.pageByPageTime = now;
+				this.m_oScrollVerApi.scrollToY(pageTop);
+			}
+			else
+			{
+				let target = delta > 0 ? index + 1 : index - 1;
+				if (target < 0 || target >= this.drawingPages.length)
+					return false;
+				if (!isKey && now - this.pageByPageTime < 250)
+				{
+					this.pageByPageTime = now;
+					return true;
+				}
+				this.pageByPageTime = now;
+
+				let targetHeight = this.getPageByPageHeight(target) + 2 * this.betweenPages;
+				if (delta < 0 && targetHeight > this.height)
+					this.m_oScrollVerApi.scrollToY(this.drawingPages[target].Y - this.betweenPages + targetHeight - this.height);
+				else
+					this.navigateToPage(target);
+			}
+			this.timerSync();
+			return true;
+		};
 		this.scrollToXY = function(posY, posX) {
 			let oDoc		= this.getPDFDoc();
 			let oActiveObj	= oDoc.GetActiveObject();
@@ -2578,7 +2666,8 @@
 
 			if (!scrollField) {
 				if (values.x) oThis.m_oScrollHorApi.scrollBy(values.x, 0, false);
-				if (values.y) oThis.m_oScrollVerApi.scrollBy(0, values.y, false);
+				if (values.y && oThis.isPageByPage) oThis.scrollPageByPage(values.y, false);
+				else if (values.y) oThis.m_oScrollVerApi.scrollBy(0, values.y, false);
 			}
 
 			// here - we simulate mouse move ---------------------------
@@ -3742,6 +3831,9 @@
 					if (nextPage >= 0)
 						this.navigateToPage(nextPage);
 				}
+				else if (this.isPageByPage) {
+					this.scrollPageByPage(-this.height, true);
+				}
 				else {
 					this.m_oScrollVerApi.scrollByY(-this.height, false);
 					this.timerSync();
@@ -3766,6 +3858,9 @@
 
 					if (nextPage < pagesCount)
 						this.navigateToPage(nextPage);
+				}
+				else if (this.isPageByPage) {
+					this.scrollPageByPage(this.height, true);
 				}
 				else {
 					this.m_oScrollVerApi.scrollByY(this.height, false);
