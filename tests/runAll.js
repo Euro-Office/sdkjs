@@ -109,6 +109,8 @@ const allTests = [
 
 	'pdf/watermark/watermark.html',
 
+	'pdf/personal-information/personal-information.html',
+
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
 	'word/drawings/selectionPane.html',
