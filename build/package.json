@@ -19,7 +19,8 @@
   },
   "devDependencies": {
     "cross-env": "^10.0.0",
-    "eslint": "10.17.0"
+    "eslint": "10.17.0",
+    "jsdoc": "4.0.5"
   },
   "scripts": {
     "build": "node scripts/build-pipeline.cjs",
