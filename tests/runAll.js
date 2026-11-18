@@ -117,6 +117,8 @@ const allTests = [
 	'word/copypaste/copy-paste-tests.html',
 	'word/split-cell/split-cell.html',
 
+	'pdf/viewer/autoScroll.html',
+
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
