@@ -3841,9 +3841,8 @@
                 }
 				var macros = this.wb.oApi.macros && this.wb.oApi.macros.GetData();
                 let customFunctions = this.wb.oApi["pluginMethod_GetCustomFunctions"] && this.wb.oApi["pluginMethod_GetCustomFunctions"]();
-                if (customFunctions) {
-                    customFunctions = AscCommonExcel.mergeCustomFunctions(customFunctions, true);
-                }
+                // the document keeps its own functions, also when they are not loaded
+                customFunctions = AscCommonExcel.mergeCustomFunctions(customFunctions || null, true);
                 if (customFunctions) {
                     if (macros) {
                         let _macros = AscCommonExcel.safeJsonParse(macros);

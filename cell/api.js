@@ -1858,6 +1858,9 @@ var editor;
 		AscCommon.g_oDocumentUrls.Clear();
 		this.isApplyChangesOnOpenEnabled = true;
 		this.isDocumentLoadComplete = false;
+		// a reopened file (refresh, version history) asks for its macros again
+		this.documentCustomFunctionsAllowed = false;
+		this.documentMacrosAsked = false;
 		this.FontLoadWaitComplete = false;
         this.turnOffSpecialModes();
 
@@ -10050,11 +10053,40 @@ var editor;
 			let obj = JSON.parse(jsonString);
 			AscCommon.setLocalStorageItem(AscCommon.customFunctionsStorageId, obj);
 
-			this.wb && this.wb.model && this.wb.model.clearFileCustomFunctions();
+			// with consent the document's functions were part of jsonString and are now in
+			// the user's library; without it they stay the document's and stay unloaded
+			if (this.isDocumentCustomFunctionsAllowed()) {
+				this.wb && this.wb.model && this.wb.model.clearFileCustomFunctions();
+			}
 			this.registerCustomFunctionsLibrary(obj);
 		}
 		catch (err) {
 			console.log("SetCustomFunctions method error! Please check your code...");
+		}
+	};
+
+	/**
+	 * Takes custom functions that came with a change from another editor (or with the changes
+	 * replayed when the document opens). They become functions of the document: they are not
+	 * written into this user's own library, and they are evaluated only if the user allowed
+	 * the macros of this document.
+	 * @param {string} jsonString
+	 */
+	spreadsheet_api.prototype.SetDocumentCustomFunctions = function(jsonString) {
+		if (!this.wbModel) {
+			return;
+		}
+
+		let obj = AscCommonExcel.safeJsonParse(jsonString);
+		this.wbModel.fileCustomFunctions = (obj && "object" === typeof obj) ? obj : null;
+
+		if (this.isDocumentCustomFunctionsAllowed()) {
+			this.registerCustomFunctionsLibrary();
+		} else if (this.isDocumentLoadComplete && !this.documentMacrosAsked && !this.disableAutostartMacros
+			&& this.macros && this.hasDocumentCustomFunctions()) {
+			// ask once, as for a document that is opened with custom functions
+			this.documentMacrosAsked = true;
+			this.sendEvent("asc_onRunAutostartMacroses");
 		}
 	};
 
