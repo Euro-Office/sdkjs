@@ -184,10 +184,21 @@
 		if (undefined === obj)
 			obj = AscCommon.getLocalStorageItem(customFunctionsStorageId);
 
-		obj = AscCommonExcel.mergeCustomFunctions(obj, true);
+		// The functions a document carries are code from the document. They load
+		// only after the user allowed its macros; the user's own library loads
+		// either way.
+		if (this.isDocumentCustomFunctionsAllowed())
+			obj = AscCommonExcel.mergeCustomFunctions(obj, true);
+		else
+			obj = AscCommonExcel.safeJsonParse(obj);
 
 		if (!obj)
+		{
+			// nothing to load: drop what an earlier call registered
+			if (this.clearCustomFunctions())
+				this.recalculateCustomFunctions(isNotUpdate);
 			return;
+		}
 
 		this.clearCustomFunctions();
 
@@ -201,6 +212,33 @@
 		}
 
 		this.recalculateCustomFunctions(isNotUpdate);
+	};
+
+	Api.prototype.hasDocumentCustomFunctions = function()
+	{
+		let obj = this.wbModel && AscCommonExcel.safeJsonParse(this.wbModel.fileCustomFunctions);
+		let arr = obj && obj["macrosArray"];
+		return !!(arr && arr.length > 0);
+	};
+	Api.prototype.isDocumentCustomFunctionsAllowed = function()
+	{
+		// never in the converter
+		if (window["NATIVE_EDITOR_ENJINE"])
+			return false;
+
+		return true === this.documentCustomFunctionsAllowed;
+	};
+	/**
+	 * The user allowed the macros of this document (see baseEditorsApi.asc_runAutostartMacroses).
+	 */
+	Api.prototype.onDocumentMacrosAllowed = function()
+	{
+		if (this.documentCustomFunctionsAllowed)
+			return;
+
+		this.documentCustomFunctionsAllowed = true;
+		if (this.hasDocumentCustomFunctions())
+			this.registerCustomFunctionsLibrary();
 	};
 
 	Api.prototype.addCustomFunctionsLibrary = function(sName, Func)
@@ -269,7 +307,10 @@
 		try
 		{
 			let res = window.localStorage.getItem(customFunctionsStorageId);
-			res = AscCommonExcel.mergeCustomFunctions(res);
+			// a document's functions are shown (and so can be saved into the user's
+			// library) only after the user allowed the macros of this document
+			if (this.isDocumentCustomFunctionsAllowed())
+				res = AscCommonExcel.mergeCustomFunctions(res);
 			if (!res) res = "";
 			return res;
 		}

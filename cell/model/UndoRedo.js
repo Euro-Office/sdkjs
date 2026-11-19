@@ -3209,7 +3209,12 @@ function (window, undefined) {
 		} else if (AscCH.historyitem_Workbook_ShowHorizontalScroll === Type) {
 			wb.setShowHorizontalScroll(bUndo ? Data.from : Data.to);
 		} else if (AscCH.historyitem_Workbook_SetCustomFunctions === Type) {
-			wb.oApi.SetCustomFunctions(bUndo ? Data.from : Data.to);
+			if (wb.bCollaborativeChanges) {
+				// someone else's functions: they belong to the document, not to this user's library
+				wb.oApi.SetDocumentCustomFunctions(bUndo ? Data.from : Data.to);
+			} else {
+				wb.oApi.SetCustomFunctions(bUndo ? Data.from : Data.to);
+			}
 		} else if (AscCH.historyitem_Workbook_Metadata === Type) {
 			wb.metadata = bUndo ? (Data.from ? Data.from.clone(): null) : (Data.to ? Data.to.clone(): null);
 		} else if (AscCH.historyitem_Workbook_RichValueStructures === Type) {
