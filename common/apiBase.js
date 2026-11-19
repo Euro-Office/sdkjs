@@ -1629,8 +1629,12 @@
 		if (this.DocInfo)
 			this["pluginMethod_SetProperties"](this.DocInfo.asc_getOptions());
 
-		if (this.macros && !this.disableAutostartMacros && this.macros.isExistAuto())
+		// Custom functions of a spreadsheet are document code like its macros, so they ask the same way.
+		if (this.macros && !this.disableAutostartMacros && (this.macros.isExistAuto() || this.hasDocumentCustomFunctions()))
+		{
+			this.documentMacrosAsked = true;
 			this.sendEvent("asc_onRunAutostartMacroses");
+		}
 
 		if (window["AscDesktopEditor"] && window["AscDesktopEditor"]["onDocumentContentReady"])
             window["AscDesktopEditor"]["onDocumentContentReady"]();
@@ -4791,6 +4795,13 @@
 	};
 
 
+	baseEditorsApi.prototype.hasDocumentCustomFunctions = function()
+	{
+		return false;
+	};
+	baseEditorsApi.prototype.onDocumentMacrosAllowed = function()
+	{
+	};
 	baseEditorsApi.prototype.asc_runAutostartMacroses = function()
     {
     	if (!this.macros || this.disableAutostartMacros)
@@ -4801,6 +4812,8 @@
 
 		if (window["AscDesktopEditor"] && window["AscDesktopEditor"]["isSupportMacroses"] && !window["AscDesktopEditor"]["isSupportMacroses"]())
 			return;
+
+		this.onDocumentMacrosAllowed();
 
 		if (!this.canRunBuilderScript())
 			return;
