@@ -144,7 +144,7 @@ not:
 3. use LF line endings (no CRLF), and
 4. end with a trailing newline.
 
-The `LV-1050` check (`check_file_without_latvian_address`) is commented out in `main()`, so
+The `LV-1050` check (`check_file_without_latvian_address`) is commented out in `check_code_style()`, so
 it is dormant: upstream's 9.4 headers carry the address, but our new files carry only the SPDX
 pair. Don't uncomment it.
 
