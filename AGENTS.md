@@ -140,18 +140,36 @@ not:
 
 1. contain either the AGPL header string `Copyright Ascensio System` **or** an
    `SPDX-License-Identifier` header (the new build-tooling files use SPDX headers only),
-2. contain the literal `LV-1050`,
+2. contain the literal `LV-1050` (dormant, see below),
 3. use LF line endings (no CRLF), and
 4. end with a trailing newline.
 
-⚠️ **Known divergence:** the Euro-Office fork removed the `LV-1050` Latvian address from *every*
-header. `check.py`'s Latvian-address check (`check_file_without_latvian_address`) still exists
-in the script but its call in `main()` is commented out, so **`check.py` does not fail on a
-clean checkout** — the address requirement is dormant, not enforced. Don't "fix" this by
-re-adding `LV-1050` to files; match the existing header (which omits it), and don't
-uncomment the call either, since that would fail every file in the repo.
+The `LV-1050` check (`check_file_without_latvian_address`) is commented out in `main()`, so
+it is dormant: upstream's 9.4 headers carry the address, but our new files carry only the SPDX
+pair. Don't uncomment it.
 
-Every source file starts with the AGPL block (copy an existing file's header verbatim), then:
+Licence headers (the 9.4 additional terms require keeping upstream's notices):
+
+- **New files** get only the SPDX pair, never Ascensio's header:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * SPDX-License-Identifier: AGPL-3.0-only
+   */
+  ```
+
+- **Changed upstream files** keep upstream's header exactly as it is (don't remove, reword or
+  re-date it) and get our block right after it, once:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+   */
+  ```
+
+The module body then follows:
 
 ```js
 "use strict";
