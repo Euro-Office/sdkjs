@@ -122,6 +122,7 @@ const allTests = [
 	'word/comments/navigation.html',
 	'word/table-gridlines/table-gridlines.html',
 	'word/indent-shift/indent-shift.html',
+	'word/table-border-move/table-border-move.html',
 	'word/fit-table/fit-table.html',
 	'word/split-table/split-table.html',
 	'word/content-control/block-level/cursorAndSelection.html',
