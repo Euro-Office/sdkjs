@@ -115,6 +115,7 @@ const allTests = [
 	'word/drawings/selectionPane.html',
 	'word/unit-tests/fieldInstructionParser.html',
 	'word/paragraph-borders/paragraph-borders.html',
+	'word/section-margins/section-margins.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
 	'word/table-gridlines/table-gridlines.html',
