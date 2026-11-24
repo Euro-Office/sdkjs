@@ -14473,12 +14473,6 @@ CDocument.prototype.GetSelectionAnchorPos = function()
 	return {X0 : Coords0.X, X1 : Coords1.X, Y : Coords0.Y};
 };
 /**
- * Get all comments by the given parameters
- * @param isMine {boolean} delete only all of one's own comments
- * @param isCurrent {boolean} delete only all comments located at the current position
- * @returns {Array.string}
- */
-/**
  * Replaces the author of every comment, reply and tracked change with one name and removes the document properties,
  * custom properties included, and the company, manager and hyperlink base, like the document inspector of Word.
  * The dates of comments and changes and the template are kept.
@@ -14547,7 +14541,8 @@ CDocument.prototype.RemovePersonalInformation = function(sName)
 		oParagraph.CheckRunContent(function(oRun)
 		{
 			if (reviewtype_Common !== oRun.GetReviewType())
-				oRun.SetReviewTypeWithInfo(oRun.GetReviewType(), anonymizeReviewInfo(oRun.GetReviewInfo()));
+				// false: the mark of the last paragraph of the document or of a table cell has its own author too
+				oRun.SetReviewTypeWithInfo(oRun.GetReviewType(), anonymizeReviewInfo(oRun.GetReviewInfo()), false);
 
 			if (oRun.HavePrChange())
 				oRun.SetPrChange(oRun.Pr.PrChange, anonymizeReviewInfo(oRun.Pr.ReviewInfo));
@@ -14635,6 +14630,12 @@ CDocument.prototype.RemovePersonalInformation = function(sName)
 
 	return arrCommentIds;
 };
+/**
+ * Get all comments by the given parameters
+ * @param isMine {boolean} delete only all of one's own comments
+ * @param isCurrent {boolean} delete only all comments located at the current position
+ * @returns {Array.string}
+ */
 CDocument.prototype.GetAllComments = function(isMine, isCurrent)
 {
 	var arrCommentsId = [];
