@@ -73,6 +73,8 @@
 		this.GutterAtTop     = false;
 		this.MirrorMargins   = false;
 		this.TrackRevisions  = false; // Track changes flag that is stored in the file itself
+		// w:revisionView w:insDel: false = saved without the markup of tracked insertions and deletions
+		this.RevisionViewInsDel = undefined;
 
 		// Compatibility
 		this.SplitPageBreakAndParaMark        = false;
