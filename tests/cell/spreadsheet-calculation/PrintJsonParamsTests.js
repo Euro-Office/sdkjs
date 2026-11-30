@@ -361,8 +361,8 @@ $(function () {
 				"ODS, pages without the sheets of the job (not from calcPagesPrint): no ODF numbering");
 			assert.deepEqual(numbering([null, 5, null], [0, 0, 2, 2], [0, 2]), [[0, 1], [1, 1], [2, 1], [3, 1]],
 				"ODS, sheets 1 and 3 printed: the numbered sheet between them is not in the job and passes nothing on");
-			assert.deepEqual(numbering([null, 5, null], [0, 2], [0, 2]), [[0, 1], [1, 1]],
-				"ODS, whole workbook with a hidden numbered sheet 2 (calcPagesPrint leaves it out of jobSheets): sheet 3 continues from sheet 1");
+			assert.deepEqual(numbering([null, 5, null], [0, 0, 2, 2], [0, 1, 2]), [[0, 1], [1, 1], [0, 5], [1, 5]],
+				"ODS, whole workbook with a hidden numbered sheet 2 (in jobSheets, no pages): sheet 3 takes its number, as in LibreOffice");
 			assert.deepEqual(numbering([5, null, null], [2, 2, 0, 0], [2, 0]), [[0, 1], [1, 1], [0, 5], [1, 5]],
 				"ODS, selected tabs in the order 3, 1: numbered in print order, sheet 3 takes no number from sheet 1 printed after it");
 			wb.sourceFileType = Asc.c_oAscFileType.FODS;
@@ -630,11 +630,11 @@ $(function () {
 			assert.deepEqual(jobSheets(Asc.c_oAscPrintType.ActiveSheets), [[2], [2]], "active sheet");
 			assert.deepEqual(jobSheets(Asc.c_oAscPrintType.Selection), [[2], [2]], "selection of the active sheet");
 			hidden = [1];
-			assert.deepEqual(jobSheets(Asc.c_oAscPrintType.EntireWorkbook), [[0, 2], [0, 2]],
-				"whole workbook: a hidden sheet is not printed and not one of the sheets of the job");
+			assert.deepEqual(jobSheets(Asc.c_oAscPrintType.EntireWorkbook), [[0, 1, 2], [0, 2]],
+				"whole workbook: a hidden sheet is not printed but stays one of the sheets of the job (it passes on its first page number)");
 			hidden = [0];
-			assert.deepEqual(jobSheets(Asc.c_oAscPrintType.EntireWorkbook), [[1, 2], [2]],
-				"whole workbook: a hidden first sheet is left out, the sheet without pages stays");
+			assert.deepEqual(jobSheets(Asc.c_oAscPrintType.EntireWorkbook), [[0, 1, 2], [2]],
+				"whole workbook: a hidden first sheet prints no pages but stays one of the sheets of the job");
 		} finally {
 			delete wbView.model.getWorksheet;
 			delete wbView.getWorksheet;

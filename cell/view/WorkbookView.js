@@ -4213,10 +4213,10 @@
       	if(adjustPrint.isOnlyFirstPage && i !== 0) {
       		break;
 		}
-      	// hidden sheets are not printed, so they take no part in the page numbers either
-      	if (this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint, skipEmptyPages)) {
-      		jobSheets.push(i);
-      	}
+      	this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint, skipEmptyPages);
+      	// every sheet, hidden ones too: a hidden sheet prints no pages but passes on its first page number, as in
+      	// LibreOffice (printing the document selects every sheet, a hidden one counts no pages)
+      	jobSheets.push(i);
       }
     } else if (printType === Asc.c_oAscPrintType.Selection) {
 		let _activeSheetsArray = adjustPrint && adjustPrint.asc_getActiveSheetsArray && adjustPrint.asc_getActiveSheetsArray();
@@ -4226,7 +4226,7 @@
 			jobSheets.push(selectionSheet);
 		}
     }
-    // the printed sheets of the job, also those without printed pages (ODF page numbers, see _getOdfPrintPageNumbering)
+    // the sheets of the job, also those without printed pages (ODF page numbers, see _getOdfPrintPageNumbering)
     printPagesData.jobSheets = jobSheets;
 
     // Nothing but empty pages: print the first of them, as before

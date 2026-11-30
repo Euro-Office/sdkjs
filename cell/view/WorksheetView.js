@@ -5476,22 +5476,20 @@ function isAllowPasteLink(pastedWb) {
 	 * headers follow the position in that count, not the printed number, as in LibreOffice (checked
 	 * with 24.2): a count that starts at 4 gets the first page header on page 4 and the even header on
 	 * page 5, and a sheet that goes on with the count gets no first page header of its own.
-	 * Only the printed sheets of the job count (jobSheets, set by
-	 * calcPagesPrint; a sheet of the job without printed pages still passes on its number, a hidden
-	 * sheet is not printed and passes on nothing): printing one sheet does not take over a number from
-	 * a sheet before it.
+	 * Only the sheets of the job count (jobSheets, set by calcPagesPrint; a sheet of the job without
+	 * printed pages still passes on its number, and so does a hidden sheet when the whole workbook is
+	 * printed, as in LibreOffice): printing one sheet does not take over a number from a sheet before it.
 	 * The count follows the print order of the job: selected tabs print in the order they were
 	 * selected, which need not be the order of the sheets.
 	 * Known differences, as page style names are not kept here: LibreOffice continues when the next
 	 * sheet has the very same page style, and starts again at 1 when the next sheet switches to a page
 	 * style without a first page number; here every sheet with its own first page number starts again
-	 * and a sheet without one continues. LibreOffice also starts the count again at a numbered sheet
-	 * that is not printed; here such a sheet is skipped. LibreOffice prints and numbers selected sheets
+	 * and a sheet without one continues. LibreOffice prints and numbers selected sheets
 	 * in sheet order; here they are numbered in the order they print, which is the order they were
 	 * selected in.
 	 * @param {Array} pages printed pages of the job, in print order
 	 * @param {number} indexPrintPage index of the current page in pages
-	 * @param {?Array<number>} jobSheets the printed sheets of the job in print order (CPrintPagesData.jobSheets)
+	 * @param {?Array<number>} jobSheets the sheets of the job in print order (CPrintPagesData.jobSheets)
 	 * @returns {?{index: number, firstPageNumber: number}} page index since the last restart and the
 	 * number of the first page of that run; null when the workbook is not from ODF or there are no jobSheets
 	 */
