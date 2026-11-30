@@ -56,7 +56,8 @@ jobs:
           path: sdkjs
 
       # The forms / oform tests need the sdkjs-forms addon. Prefer a matching
-      # branch in sdkjs-forms, fall back to master (mirrors the build-test job).
+      # branch in sdkjs-forms, fall back to the PR base branch or main
+      # (mirrors the build-test job).
       - name: check out repository sdkjs-forms current branch
         id: sdkjs-forms
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -64,14 +65,14 @@ jobs:
         with:
           repository: Euro-Office/sdkjs-forms
           path: sdkjs-forms
-          ref: ${{ github.ref }}
-      - name: check out repository sdkjs-forms master branch
+          ref: ${{ github.head_ref || github.ref_name }}
+      - name: check out repository sdkjs-forms base branch
         if: steps.sdkjs-forms.outcome != 'success'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: Euro-Office/sdkjs-forms
           path: sdkjs-forms
-          ref: master
+          ref: ${{ github.base_ref || 'main' }}
 
       - name: Use Node.js 20
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -115,14 +116,14 @@ jobs:
         with:
           repository: Euro-Office/sdkjs-forms
           path: sdkjs-forms
-          ref: ${{ github.ref }}
-      - name: check out repository sdkjs-forms master branch
+          ref: ${{ github.head_ref || github.ref_name }}
+      - name: check out repository sdkjs-forms base branch
         if: steps.sdkjs-forms.outcome != 'success'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: Euro-Office/sdkjs-forms
           path: sdkjs-forms
-          ref: master
+          ref: ${{ github.base_ref || 'main' }}
 
       - name: Use Node.js 20
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
