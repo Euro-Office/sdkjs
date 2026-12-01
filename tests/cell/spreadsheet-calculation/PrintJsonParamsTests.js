@@ -374,7 +374,8 @@ $(function () {
 	QUnit.module("Print empty sheet");
 
 	// Runs drawFunction(wbView) with a stub pdf printer; returns the header and footer draws.
-	function drawnHeaderFooters(drawFunction) {
+	// opt_beganPages receives the size of every page the stub printer begins.
+	function drawnHeaderFooters(drawFunction, opt_beganPages) {
 		let wbView = api.wb;
 		let wsView = wbView.getWorksheet(0);
 		let saved = {
@@ -386,7 +387,9 @@ $(function () {
 		let drawn = [];
 		// This harness does not lay out the workbook view: give printSheets and drawForPrint what they read.
 		AscCommonExcel.CPdfPrinter = function () {
-			this.BeginPage = function () {};
+			this.BeginPage = function (width, height) {
+				opt_beganPages && opt_beganPages.push({width: width, height: height});
+			};
 			this.EndPage = function () {};
 		};
 		wbView.fmgrGraphics = saved.fmgrGraphics || [];
@@ -416,14 +419,14 @@ $(function () {
 	}
 
 	// Header and footer draws of printSheets.
-	function printedHeaderFooters(arrPages, adjustPrint) {
+	function printedHeaderFooters(arrPages, adjustPrint, opt_blankPage, opt_beganPages) {
 		return drawnHeaderFooters(function (wbView) {
-			wbView.printSheets({arrPages: arrPages}, null, adjustPrint);
-		});
+			wbView.printSheets({arrPages: arrPages, blankPage: opt_blankPage || null}, null, adjustPrint);
+		}, opt_beganPages);
 	}
 
 	// Header and footer draws of the print preview of page index, on a stub preview canvas.
-	function previewHeaderFooters(arrPages, index) {
+	function previewHeaderFooters(arrPages, index, opt_blankPage) {
 		return drawnHeaderFooters(function (wbView) {
 			let previewState = wbView.printPreviewState;
 			let saved = {ctx: previewState.getCtx(), pages: previewState.getPages()};
@@ -442,7 +445,7 @@ $(function () {
 					return 0;
 				}
 			});
-			previewState.setPages({arrPages: arrPages});
+			previewState.setPages({arrPages: arrPages, blankPage: opt_blankPage || null});
 			try {
 				wbView.printSheetPrintPreview(index);
 			} finally {
@@ -456,38 +459,101 @@ $(function () {
 		let ws = api.wbModel.getWorksheet(0);
 		let headerFooter = ws.headerFooter;
 		let pageSetup = ws.PagePrintOptions.pageSetup;
-		let saved = {oddHeader: headerFooter.oddHeader, oddFooter: headerFooter.oddFooter, scale: pageSetup.scale};
+		let saved = {
+			oddHeader: headerFooter.oddHeader, oddFooter: headerFooter.oddFooter, scale: pageSetup.scale,
+			orientation: pageSetup.orientation, width: pageSetup.width, height: pageSetup.height
+		};
 		try {
 			headerFooter.oddHeader = new Asc.CHeaderFooterData();
 			headerFooter.oddHeader.setStr("&CHeader");
 			headerFooter.oddFooter = new Asc.CHeaderFooterData();
 			headerFooter.oddFooter.setStr("&CPage &P");
 			pageSetup.scale = 70;
+			// a landscape US Letter page (mm)
+			pageSetup.orientation = Asc.c_oAscPageOrientation.PageLandscape;
+			pageSetup.width = 215.9;
+			pageSetup.height = 279.4;
 			runFunction();
 		} finally {
 			headerFooter.oddHeader = saved.oddHeader;
 			headerFooter.oddFooter = saved.oddFooter;
 			pageSetup.scale = saved.scale;
+			pageSetup.orientation = saved.orientation;
+			pageSetup.width = saved.width;
+			pageSetup.height = saved.height;
 		}
 	}
 
+	// The blank page _calcPagesPrintSheet records for sheet 0 when the sheet adds no page.
+	function recordedBlankPage(opt_hidden) {
+		let wbView = api.wb;
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = wbView.getWorksheet(0);
+		let printPagesData = new AscCommonExcel.CPrintPagesData();
+		// an empty sheet: the layout adds no page
+		wsView.calcPagesPrint = function () {};
+		if (opt_hidden) {
+			ws.getHidden = function () {
+				return true;
+			};
+		}
+		try {
+			wbView._calcPagesPrintSheet(0, printPagesData, false, new Asc.asc_CAdjustPrint(), null);
+		} finally {
+			delete wsView.calcPagesPrint;
+			delete ws.getHidden;
+		}
+		return printPagesData.blankPage;
+	}
+
+	QUnit.test("A sheet without pages gives the blank page its page size, orientation and scale", function (assert) {
+		withHeaderFooter(function () {
+			let blankPage = recordedBlankPage();
+
+			assert.ok(blankPage, "the first sheet laid out gives the blank page");
+			assert.strictEqual(blankPage && blankPage.indexWorksheet, 0, "of sheet 0");
+			assert.strictEqual(blankPage && blankPage.pageWidth, 279.4, "landscape: width of the page is the letter height");
+			assert.strictEqual(blankPage && blankPage.pageHeight, 215.9, "landscape: height of the page is the letter width");
+			assert.strictEqual(blankPage && blankPage.scale, 0.7, "scale of the page options");
+		});
+	});
+
+	QUnit.test("A hidden sheet gives no blank page", function (assert) {
+		withHeaderFooter(function () {
+			assert.strictEqual(recordedBlankPage(true), null, "no sheet laid out: the blank page stays plain");
+		});
+	});
+
 	QUnit.test("The blank page of an empty print gets the header and footer", function (assert) {
 		withHeaderFooter(function () {
-			// No sheet has a print page: printSheets prints one blank page.
-			let drawn = printedHeaderFooters([]);
+			// No sheet has a print page: printSheets prints one blank page, of the sheet laid out.
+			let blankPage = recordedBlankPage();
+			let began = [];
+			let drawn = printedHeaderFooters([], null, blankPage, began);
 
+			assert.deepEqual(began, [{width: 279.4, height: 215.9}], "one page, of the size of the sheet's page");
 			assert.strictEqual(drawn.length, 2, "header and footer are drawn on the blank page");
-			let defaults = AscCommon.c_oAscPrintDefaultSettings;
 			for (let i = 0; i < drawn.length; i++) {
 				let desc = i === 0 ? "header: " : "footer: ";
 				let page = drawn[i].page || {};
 				assert.strictEqual(drawn[i].footer, i === 1, desc + "drawn in order");
-				assert.strictEqual(page.pageWidth, defaults.PageWidth, desc + "width of the blank page");
-				assert.strictEqual(page.pageHeight, defaults.PageHeight, desc + "height of the blank page");
+				assert.strictEqual(page.pageWidth, 279.4, desc + "width of the blank page");
+				assert.strictEqual(page.pageHeight, 215.9, desc + "height of the blank page");
 				assert.strictEqual(page.scale, 0.7, desc + "scale of the sheet");
 				assert.strictEqual(drawn[i].index, 0, desc + "page 1");
 				assert.strictEqual(drawn[i].count, 1, desc + "of 1 page");
 			}
+		});
+	});
+
+	QUnit.test("An empty print without a sheet laid out prints a plain blank page", function (assert) {
+		withHeaderFooter(function () {
+			let began = [];
+			let drawn = printedHeaderFooters([], null, null, began);
+			let defaults = AscCommon.c_oAscPrintDefaultSettings;
+
+			assert.deepEqual(began, [{width: defaults.PageWidth, height: defaults.PageHeight}], "one default page");
+			assert.strictEqual(drawn.length, 0, "no header and footer of another sheet");
 		});
 	});
 
@@ -500,8 +566,9 @@ $(function () {
 
 	QUnit.test("The print preview of an empty print shows the header and footer of the printout", function (assert) {
 		withHeaderFooter(function () {
-			let printed = printedHeaderFooters([]);
-			let previewed = previewHeaderFooters([], 0);
+			let blankPage = recordedBlankPage();
+			let printed = printedHeaderFooters([], null, blankPage);
+			let previewed = previewHeaderFooters([], 0, blankPage);
 
 			assert.strictEqual(previewed.length, 2, "header and footer are drawn in the preview");
 			assert.deepEqual(previewed, printed, "same page size, scale and page number as the printout");

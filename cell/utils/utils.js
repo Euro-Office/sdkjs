@@ -3224,6 +3224,8 @@
 		function CPrintPagesData() {
 			this.arrPages = [];
 			this.currentIndex = 0;
+			// the blank page printed when arrPages is empty: page size and scale of the first sheet laid out, or null
+			this.blankPage = null;
 
 			return this;
 		}
