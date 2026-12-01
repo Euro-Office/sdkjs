@@ -91,7 +91,7 @@ $(function ()
 
 	function removePersonalInformation(name)
 	{
-		AscCommon.PDFEditorApi.prototype.asc_RemovePersonalInformation.call(AscTest.Editor, name);
+		return AscCommon.PDFEditorApi.prototype.asc_RemovePersonalInformation.call(AscTest.Editor, name);
 	}
 
 	function getAuthors(annots)
@@ -129,6 +129,26 @@ $(function ()
 		let annots = createDocument();
 		removePersonalInformation();
 		assert.deepEqual(getAuthors(annots), ["Author|", "Author|", "Author|", "Author|"], "the default name is used");
+	});
+
+	QUnit.test("The result says whether the authors were changed", function (assert)
+	{
+		let annots = createDocument();
+		assert.strictEqual(removePersonalInformation("Author"), true, "true when the authors were changed");
+
+		annots = createDocument();
+		let isSelectionLocked = pdfDoc.IsSelectionLocked;
+		pdfDoc.IsSelectionLocked = function() { return true; };
+		try
+		{
+			assert.strictEqual(removePersonalInformation("Author"), false, "false when an annotation is locked by another user");
+		}
+		finally
+		{
+			pdfDoc.IsSelectionLocked = isSelectionLocked;
+		}
+		assert.deepEqual(getAuthors(annots), ["Alice|alice-id", "Bob|bob-id", "Carol|carol-id", "Dave|dave-id"], "then nothing is changed");
+		assert.strictEqual(pdfDoc.IsNeedFullRewrite(), false, "and the file is still saved as an incremental update");
 	});
 
 	QUnit.test("Removing personal information is one undo step", function (assert)
