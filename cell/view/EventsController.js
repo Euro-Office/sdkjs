@@ -1752,7 +1752,7 @@
 					return;
 				}
 			}
-			// For Opera preventDefault is not necessary
+			// Kept from Presto: Chromium Opera (OPR/) still skips preventDefault here
 			if (!AscBrowser.isOpera) {
 				if (event.preventDefault) {
 					event.preventDefault();

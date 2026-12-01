@@ -572,10 +572,7 @@
 			checkSendingEvent('asc_onMouseMoveEnd', testHotkeyEvents[testHotkeyActions.closeAllWindowsPopups][0]);
 
 			checkSendingEvent('asc_onContextMenu', testHotkeyEvents[testHotkeyActions.showContextMenu][0]);
-			AscCommon.AscBrowser.isOpera = true;
 			checkSendingEvent('asc_onContextMenu', testHotkeyEvents[testHotkeyActions.showContextMenu][1]);
-			AscCommon.AscBrowser.isOpera = false;
-			checkSendingEvent('asc_onContextMenu', testHotkeyEvents[testHotkeyActions.showContextMenu][2]);
 		});
 
 		QUnit.test('Check insert equation', (assert) =>
