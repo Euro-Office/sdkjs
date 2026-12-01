@@ -456,11 +456,12 @@
 	 * document inspector of Word does. Dates are kept. One undo step.
 	 * The document properties of the PDF (title, author ...) can't be changed by this editor.
 	 * @param {string} [sName="Author"]
+	 * @returns {boolean} false when nothing was changed: no document, or an annotation is locked by another user
 	 */
 	PDFEditorApi.prototype.asc_RemovePersonalInformation = function(sName) {
 		let oDoc = this.getPDFDoc();
 		if (!oDoc)
-			return;
+			return false;
 		sName = sName || "Author";
 
 		let aAll = [];
@@ -468,7 +469,7 @@
 			aAll.push(oAnnot);
 			(oAnnot.GetReplies && oAnnot.GetReplies() || []).forEach(collect);
 		});
-		oDoc.DoAction(function() {
+		let bDone = oDoc.DoAction(function() {
 			// Replies added in the comment panel exist on every client (and on the save server) as separate objects
 			// with their own ids, so their own changes don't reach the other copies. They follow the comment data of
 			// the annotation they belong to, so that data gets the new name too. This comes first, so undo brings
@@ -491,7 +492,10 @@
 			});
 			// otherwise the old names stay in the file, in the part before the incremental update
 			oDoc.SetNeedFullRewrite(true);
+			return true;
 		}, AscDFH.historydescription_Document_RemovePersonalInformation, this, aAll.map(function(oAnnot) {return oAnnot.GetId();}));
+		if (!bDone)
+			return false;
 
 		let t = this;
 		oDoc.annots.forEach(function(oAnnot) {
@@ -502,6 +506,7 @@
 			oData.Read_FromAscCommentData(oAscData);
 			t.sync_ChangeCommentData(oAnnot.GetId(), oData);
 		});
+		return true;
 	};
 	PDFEditorApi.prototype.stopGetDocInfo = function() {
 		this.sync_GetDocInfoStopCallback();
