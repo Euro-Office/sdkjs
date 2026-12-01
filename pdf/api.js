@@ -508,6 +508,19 @@
 		});
 		return true;
 	};
+	/**
+	 * Whether the PDF has a filled signature field, i.e. a digital signature from the file. Writing the whole file
+	 * again (as removing personal information or redaction does) makes such a signature invalid.
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_HasSignedFields = function() {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc || !oDoc.widgets)
+			return false;
+		return oDoc.widgets.some(function(oField) {
+			return oField.GetType() === AscPDF.FIELD_TYPES.signature && !!(oField.IsFilled && oField.IsFilled());
+		});
+	};
 	PDFEditorApi.prototype.stopGetDocInfo = function() {
 		this.sync_GetDocInfoStopCallback();
 		this.DocumentRenderer.endStatistics();
@@ -5315,6 +5328,7 @@
 	PDFEditorApi.prototype['asc_setAdvancedOptions']		= PDFEditorApi.prototype.asc_setAdvancedOptions;
 	PDFEditorApi.prototype['startGetDocInfo']				= PDFEditorApi.prototype.startGetDocInfo;
 	PDFEditorApi.prototype['asc_RemovePersonalInformation']	= PDFEditorApi.prototype.asc_RemovePersonalInformation;
+	PDFEditorApi.prototype['asc_HasSignedFields']	= PDFEditorApi.prototype.asc_HasSignedFields;
 	PDFEditorApi.prototype['stopGetDocInfo']				= PDFEditorApi.prototype.stopGetDocInfo;
 	PDFEditorApi.prototype['can_CopyCut']					= PDFEditorApi.prototype.can_CopyCut;
 	PDFEditorApi.prototype['asc_searchEnabled']				= PDFEditorApi.prototype.asc_searchEnabled;

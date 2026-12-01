@@ -151,6 +151,32 @@ $(function ()
 		assert.strictEqual(pdfDoc.IsNeedFullRewrite(), false, "and the file is still saved as an incremental update");
 	});
 
+	QUnit.test("asc_HasSignedFields finds a signed signature field", function (assert)
+	{
+		createDocument();
+		let hasSigned = function() { return AscCommon.PDFEditorApi.prototype.asc_HasSignedFields.call(AscTest.Editor); };
+		assert.strictEqual(typeof AscCommon.PDFEditorApi.prototype["asc_HasSignedFields"], "function", "the interface can call it");
+
+		// the fields of the pages; widgets is a getter of the document, so the test document gets its own list
+		let fields = [];
+		let field = function(type, filled) {
+			return {"GetType" : function() { return type; }, "IsFilled" : function() { return filled; }};
+		};
+		Object.defineProperty(pdfDoc, "widgets", {get : function() { return fields; }, configurable : true});
+		try
+		{
+			assert.strictEqual(hasSigned(), false, "no fields: not signed");
+			fields = [field(AscPDF.FIELD_TYPES.text, true), field(AscPDF.FIELD_TYPES.signature, false)];
+			assert.strictEqual(hasSigned(), false, "an empty signature field: not signed");
+			fields.push(field(AscPDF.FIELD_TYPES.signature, true));
+			assert.strictEqual(hasSigned(), true, "a filled signature field: signed");
+		}
+		finally
+		{
+			delete pdfDoc.widgets;
+		}
+	});
+
 	QUnit.test("Removing personal information is one undo step", function (assert)
 	{
 		let annots = createDocument();
