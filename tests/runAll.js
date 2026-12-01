@@ -60,6 +60,10 @@ const allTests = [
 	'common/api/api-slide.html',
 	'common/api/api-visio.html',
 	'common/libfont/like-fonts.html',
+	'common/fonts/font-like-names.html',
+	'common/glyph-bitmap/glyph-bitmap.html',
+
+	'pdf/comments/navigation.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
