@@ -64,13 +64,14 @@ $(function ()
 		return Array.prototype.map.call(arguments, function (name) { return {name : name}; });
 	}
 
-	// Runs fn with a global lock of the co-editing of its own, held count times, and gives the lock to fn
+	// Runs fn with a global lock of the co-editing of its own, held count times, and gives the lock to fn. A release
+	// of a lock that is not held does nothing, as in CCollaborativeEditingBase.
 	function withGlobalLock(count, fn)
 	{
 		let lock = {
 			count                   : count,
 			Get_GlobalLock          : function () { return 0 !== this.count; },
-			Set_GlobalLock          : function (isLock) { this.count += isLock ? 1 : -1; },
+			Set_GlobalLock          : function (isLock) { this.count = isLock ? this.count + 1 : Math.max(0, this.count - 1); },
 			Set_GlobalLockSelection : function () {}
 		};
 		let old = AscCommon.CollaborativeEditing;
@@ -391,6 +392,62 @@ $(function ()
 			});
 
 			assert.deepEqual(seen, [false], "B runs with the lock released, as when it was made");
+		});
+
+		QUnit.test("A paste that waits, made with the lock released until its own callback, leaves the lock as it was", function (assert)
+		{
+			let api = createApi(Api);
+			let seen = [];
+
+			withGlobalLock(1, function (lock)
+			{
+				api.groupActionsCounter = 1; // a plugin runs group actions: they hold the global lock
+				api.pre_Paste(fonts("LoadA"), {}, function () {});
+
+				// PasteHtml releases the lock for its paste and takes it again in the callback of the paste
+				api.executeGroupActionsStart();
+				api.pre_Paste(fonts(), {}, function ()
+				{
+					seen.push(lock.Get_GlobalLock());
+					api.executeGroupActionsEnd();
+				});
+				endLoad(api);
+				assert.strictEqual(lock.count, 1, "the group actions hold the lock once");
+
+				api._onEndGroupActions = function () {};
+				api.endGroupActions();
+				assert.strictEqual(lock.count, 0, "the end of the group actions releases the lock");
+			});
+
+			assert.deepEqual(seen, [false], "B runs with the lock released");
+		});
+
+		QUnit.test("A paste that waits, made with the lock released until its own callback, runs with the lock released when another holder takes it", function (assert)
+		{
+			let api = createApi(Api);
+			let seen = [];
+
+			withGlobalLock(1, function (lock)
+			{
+				api.groupActionsCounter = 1; // a plugin runs group actions: they hold the global lock
+				api.pre_Paste(fonts("LoadA"), {}, function () {});
+
+				api.executeGroupActionsStart();
+				api.pre_Paste(fonts(), {}, function ()
+				{
+					seen.push(lock.Get_GlobalLock());
+					api.executeGroupActionsEnd();
+				});
+				lock.Set_GlobalLock(true); // another holder takes the lock while B waits
+				endLoad(api);
+				lock.Set_GlobalLock(false); // the other holder releases it
+
+				api._onEndGroupActions = function () {};
+				api.endGroupActions();
+				assert.strictEqual(lock.count, 0, "the end of the group actions releases the lock");
+			});
+
+			assert.deepEqual(seen, [false], "B runs with the lock released");
 		});
 
 		QUnit.test("A paste made during the global lock does not get the lock released", function (assert)

@@ -1281,11 +1281,20 @@
 		// (executeGroupActions, or executeGroupActionsStart in PasteHtml). A call that was made with the lock
 		// released runs with it released again, also when group actions started after it; any other call
 		// runs as it is. A call that waits runs after the commands that a plugin sent after it.
+		// PasteHtml takes the lock again only in the callback of its paste, so its lock can still be released
+		// when the call runs: then the call runs as it is, because a second release does nothing and the
+		// end of executeGroupActions would take the lock one time too often. When another holder took the
+		// lock in that time, the call runs in executeGroupActions, as a paste with the lock held does nothing.
+		// A call that waits pastes at the position of the cursor when it runs, not when it was made.
 		let oThis = this;
-		let unlocked = !(AscCommon.CollaborativeEditing && AscCommon.CollaborativeEditing.Get_GlobalLock());
+		let isLocked = function()
+		{
+			return !!(AscCommon.CollaborativeEditing && AscCommon.CollaborativeEditing.Get_GlobalLock());
+		};
+		let unlocked = !isLocked();
 		this.pasteQueue.push(function()
 		{
-			if (unlocked && oThis.isGroupActions())
+			if (unlocked && oThis.isGroupActions() && isLocked())
 				oThis.executeGroupActions(paste);
 			else
 				paste();
