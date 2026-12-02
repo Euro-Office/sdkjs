@@ -532,6 +532,9 @@ CHeaderFooter.prototype =
 		// Read the bounds calculated for the given page without making that page the current one. Switching back to
 		// the edited page can fail while the document is being recalculated (the edited page is not there yet), and
 		// then the header/footer the user is editing jumps to the page that was only measured here.
+		// Fallback to the bounds of the current page: either PageIndex is the current page, or its calculation cannot be
+		// used yet (still being recalculated, or the page is not there yet). This is what the old code returned in
+		// that case too, because Set_Page() refuses to switch to such a page and the current page stayed.
 		let bounds;
 		if (PageIndex !== this.RecalcInfo.CurPage && this.private_CanUsePage(PageIndex))
 			bounds = this.RecalcInfo.RecalcObj[PageIndex].Get_PageBounds(0);
