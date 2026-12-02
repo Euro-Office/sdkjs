@@ -118,6 +118,7 @@ const allTests = [
 	'word/split-cell/split-cell.html',
 
 	'cell/shortcuts/shortcuts.html',
+	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
 
