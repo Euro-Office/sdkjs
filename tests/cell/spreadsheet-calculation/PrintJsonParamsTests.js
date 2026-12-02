@@ -375,7 +375,8 @@ $(function () {
 
 	// Runs drawFunction(wbView) with a stub pdf printer; returns the header and footer draws.
 	// opt_beganPages receives the size of every page the stub printer begins.
-	function drawnHeaderFooters(drawFunction, opt_beganPages) {
+	// With opt_renderer the stub printer draws on that document renderer, with the real _drawHeaderFooter.
+	function drawnHeaderFooters(drawFunction, opt_beganPages, opt_renderer) {
 		let wbView = api.wb;
 		let wsView = wbView.getWorksheet(0);
 		let saved = {
@@ -389,21 +390,35 @@ $(function () {
 		AscCommonExcel.CPdfPrinter = function () {
 			this.BeginPage = function (width, height) {
 				opt_beganPages && opt_beganPages.push({width: width, height: height});
+				// like CPdfPrinter: the renderer starts the page (and gets its transform) here
+				opt_renderer && opt_renderer.BeginPage(width, height);
 			};
-			this.EndPage = function () {};
+			this.EndPage = function () {
+				opt_renderer && opt_renderer.EndPage();
+			};
+			this.DocumentRenderer = opt_renderer;
 		};
 		wbView.fmgrGraphics = saved.fmgrGraphics || [];
 		wbView.m_oFont = saved.font || {clone: function () {}};
 		wbView._executeWithoutZoom = function (runFunction) {
 			runFunction();
 		};
-		wsView.stringRender = saved.stringRender || {};
+		// print runs at zoom 1 (_executeWithoutZoom); the view has no drawing context to ask
+		wbView.getZoom = function () {
+			return 1;
+		};
+		wsView.stringRender = saved.stringRender || {
+			addClipRect: function () {},
+			removeClipRect: function () {}
+		};
 		wsView.getZoom = function () {
 			return 1;
 		};
-		wsView._drawHeaderFooter = function (drawingCtx, page, headerFooterData, index, count, bFooter) {
-			drawn.push({page: page, index: index, count: count, footer: bFooter});
-		};
+		if (!opt_renderer) {
+			wsView._drawHeaderFooter = function (drawingCtx, page, headerFooterData, index, count, bFooter) {
+				drawn.push({page: page, index: index, count: count, footer: bFooter});
+			};
+		}
 		try {
 			drawFunction(wbView);
 		} finally {
@@ -411,6 +426,7 @@ $(function () {
 			wbView.fmgrGraphics = saved.fmgrGraphics;
 			wbView.m_oFont = saved.font;
 			delete wbView._executeWithoutZoom;
+			delete wbView.getZoom;
 			wsView.stringRender = saved.stringRender;
 			delete wsView.getZoom;
 			delete wsView._drawHeaderFooter;
@@ -579,6 +595,161 @@ $(function () {
 		withHeaderFooter(function () {
 			let drawn = previewHeaderFooters([{indexWorksheet: 0}], 5);
 			assert.strictEqual(drawn.length, 0, "nothing of the sheet is drawn on that page");
+		});
+	});
+
+	// Replaces properties of object; returns a function that puts the old ones back.
+	function replaceProperties(object, replacements) {
+		let restore = [];
+		for (let name in replacements) {
+			restore.push({name: name, own: Object.prototype.hasOwnProperty.call(object, name), value: object[name]});
+			object[name] = replacements[name];
+		}
+		return function () {
+			for (let i = 0; i < restore.length; i++) {
+				if (restore[i].own) {
+					object[restore[i].name] = restore[i].value;
+				} else {
+					delete object[restore[i].name];
+				}
+			}
+		};
+	}
+
+	// Runs runFunction with text measuring that needs no fonts (as tests/word/common/measurer.js): every
+	// character is one glyph whose id is its code point, so a renderer gets the code points of the text.
+	function withTextMeasurer(runFunction) {
+		const charWidth = 0.5;
+		let codePoints = [];
+		let restores = [
+			replaceProperties(AscFonts, {
+				HB_StartString: function () {
+					codePoints.length = 0;
+				},
+				HB_EndString: function () {},
+				HB_AppendToString: function (codePoint) {
+					codePoints.push(codePoint);
+				},
+				GetGraphemeWidth: function () {
+					return charWidth;
+				}
+			}),
+			replaceProperties(AscFonts.CTextShaper.prototype, {
+				FlushWord: function () {
+					for (let i = 0; i < codePoints.length; i++) {
+						let codePoint = codePoints[i];
+						AscFonts.InitGrapheme(0, 0);
+						AscFonts.AddGlyphToGrapheme(codePoint, 0, 0, 0, 0);
+						let grapheme = AscFonts.GetGrapheme({
+							getCount: function () {
+								return 1;
+							},
+							get: function () {
+								return codePoint;
+							}
+						});
+						this.FlushGrapheme(grapheme, charWidth, 1, false);
+					}
+					AscFonts.HB_StartString();
+				}
+			}),
+			replaceProperties(AscCommon.g_oTextMeasurer, {
+				SetFontInternal: function () {},
+				SetTextPr: function () {},
+				SetFontSlot: function () {},
+				SetFont: function () {},
+				GetHeight: function () {
+					return 20;
+				},
+				GetAscender: function () {
+					return 15;
+				},
+				GetDescender: function () {
+					return 5;
+				},
+				MeasureCode: function () {
+					return {Width: charWidth * 10};
+				},
+				Measure2Code: function () {
+					return {Width: charWidth * 10};
+				},
+				Measure: function () {
+					return {Width: charWidth * 10};
+				}
+			})
+		];
+		try {
+			runFunction();
+		} finally {
+			for (let i = restores.length - 1; i >= 0; i--) {
+				restores[i]();
+			}
+		}
+	}
+
+	// A pdf document renderer that keeps what is drawn on it: the text of every header and footer portion
+	// (each sets the print scale as base transform), and where on the page its glyphs go.
+	function recordingRenderer() {
+		let renderer = new AscCommon.CDocumentRenderer();
+		let proto = AscCommon.CDocumentRenderer.prototype;
+		let transformY = 0;
+		renderer.portions = [];
+		renderer.unscaledText = "";
+		renderer.SetBaseTransform = function (matrix) {
+			proto.SetBaseTransform.call(this, matrix);
+			if (matrix) {
+				this.portions.push({scale: matrix.sx, text: "", top: null});
+			}
+		};
+		renderer.transform = function (sx, shy, shx, sy, tx, ty) {
+			transformY = ty;
+			proto.transform.apply(this, arguments);
+		};
+		// the test loads no fonts: record the glyphs, do not look the font up
+		renderer.SetFontInternal = function () {};
+		renderer.tg = function (gid, x, y, glyphCodePoints) {
+			let text = String.fromCodePoint.apply(String, glyphCodePoints);
+			let portion = this.portions[this.portions.length - 1];
+			if (!this.m_oBaseTransform || !portion) {
+				this.unscaledText += text;
+				return;
+			}
+			portion.text += text;
+			if (null === portion.top) {
+				portion.top = transformY + y;
+			}
+		};
+		return renderer;
+	}
+
+	QUnit.test("The header and footer text of an empty print reaches the pdf renderer, scaled, on the page", function (assert) {
+		withHeaderFooter(function () {
+			let headerFooter = api.wbModel.getWorksheet(0).headerFooter;
+			// no spaces: a space is not drawn as a glyph
+			headerFooter.oddFooter = new Asc.CHeaderFooterData();
+			headerFooter.oddFooter.setStr("&CPage&P");
+			let blankPage = recordedBlankPage();
+			let began = [];
+			let renderer = recordingRenderer();
+			withTextMeasurer(function () {
+				drawnHeaderFooters(function (wbView) {
+					wbView.printSheets({arrPages: [], blankPage: blankPage}, null, null);
+				}, began, renderer);
+			});
+
+			assert.deepEqual(began, [{width: 279.4, height: 215.9}], "one page, of the size of the sheet's page");
+			assert.deepEqual(renderer.portions.map(function (portion) {
+				return portion.text;
+			}), ["Header", "Page1"], "the renderer gets the header, then the footer with page number 1");
+			assert.strictEqual(renderer.unscaledText, "", "no text is drawn without the print scale");
+			for (let i = 0; i < renderer.portions.length; i++) {
+				let portion = renderer.portions[i];
+				let pageTop = portion.top * portion.scale;
+				assert.strictEqual(portion.scale, 0.7, portion.text + ": drawn at the scale of the sheet");
+				assert.ok(pageTop > 0 && pageTop < 215.9, portion.text + ": on the page (" + pageTop + " mm from the top)");
+			}
+			assert.ok(renderer.portions.length === 2 && renderer.portions[0].top < renderer.portions[1].top,
+				"the header is above the footer");
 		});
 	});
 });
