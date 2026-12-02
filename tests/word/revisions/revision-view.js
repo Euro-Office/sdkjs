@@ -108,10 +108,25 @@ $(function ()
 
 	// The conversion path (x2t -> doctrenderer) calls asc_nativeCalculateFile before it draws the pages.
 	// The test editor replaces window["asc_docs_api"]; the word editor class is still Asc.asc_docs_api.
-	function calculateForConversion()
+	// The conversion engine loads common/Native/native.js, which sets NATIVE_EDITOR_ENJINE; the browser
+	// editor does not (isConversionEngine false).
+	function calculateForConversion(isConversionEngine)
 	{
 		let api = {WordControl : {m_oLogicDocument : logicDocument}};
-		Asc.asc_docs_api.prototype["asc_nativeCalculateFile"].call(api);
+		let hadFlag = "NATIVE_EDITOR_ENJINE" in window;
+		let oldFlag = window["NATIVE_EDITOR_ENJINE"];
+		window["NATIVE_EDITOR_ENJINE"] = (false === isConversionEngine) ? undefined : true;
+		try
+		{
+			Asc.asc_docs_api.prototype["asc_nativeCalculateFile"].call(api);
+		}
+		finally
+		{
+			if (hadFlag)
+				window["NATIVE_EDITOR_ENJINE"] = oldFlag;
+			else
+				delete window["NATIVE_EDITOR_ENJINE"];
+		}
 	}
 
 	const changesKept = [
@@ -170,6 +185,23 @@ $(function ()
 			logicDocument.Settings.RevisionViewInsDel = undefined;
 		}
 		assert.deepEqual(AscTest.GetParagraphReviewText(p), changesKept, "true: changes kept");
+	});
+
+	QUnit.test("The browser editor keeps the changes", function (assert)
+	{
+		// asc_nativeCalculateFile still has a browser branch; called there, accepting would change the
+		// document the user edits, and the next save would drop the tracked changes.
+		let p = fillDocumentWithChanges();
+		logicDocument.Settings.RevisionViewInsDel = false;
+		try
+		{
+			calculateForConversion(false);
+		}
+		finally
+		{
+			logicDocument.Settings.RevisionViewInsDel = undefined;
+		}
+		assert.deepEqual(AscTest.GetParagraphReviewText(p), changesKept, "no NATIVE_EDITOR_ENJINE: changes kept");
 	});
 
 	QUnit.test("The mobile editor keeps the changes", function (assert)
