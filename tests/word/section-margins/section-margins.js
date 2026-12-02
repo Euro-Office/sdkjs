@@ -162,6 +162,24 @@ $(function ()
 		assert.deepEqual(sectPrs.map(size), [[210, 297], [297, 210], [210, 297]], "every section keeps its own size and orientation");
 	});
 
+	// What the "Custom margins" dialog sends when only the top margin is changed
+	function setTopMarginByDialog(value)
+	{
+		let props = new Asc.CDocumentSectionProps(logicDocument.GetCurrentSectPr(), logicDocument);
+		props.put_TopMargin(value);
+		logicDocument.Set_SectionProps(props);
+	}
+
+	QUnit.test("Custom margins dialog with select all, only Top changed: the other margins stay per section", function (assert)
+	{
+		let sectPrs = setup();
+		logicDocument.SelectAll();
+		setTopMarginByDialog(30);
+		assert.deepEqual(sectPrs.map(margins), [[10, 30, 10, 10], [11, 30, 11, 11], [12, 30, 12, 12]], "only the top margin changes in every section");
+		logicDocument.Document_Undo();
+		assert.deepEqual(sectPrs.map(margins), [[10, 10, 10, 10], [11, 11, 11, 11], [12, 12, 12, 12]], "one undo step");
+	});
+
 	QUnit.test("Custom margins dialog with a new orientation: all selected sections turn", function (assert)
 	{
 		let sectPrs = setup();

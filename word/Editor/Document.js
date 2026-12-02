@@ -7114,10 +7114,16 @@ CDocument.prototype.SetDocumentMargin = function(oMargins, isFromRuler)
 	this.UpdateInterface();
 	this.UpdateRulers();
 };
-CDocument.prototype.Set_DocumentPageSize = function(W, H, bNoRecalc)
+/**
+ * @param W {number}
+ * @param H {number}
+ * @param [bNoRecalc=false] {boolean}
+ * @param [isCurrentSectionOnly=false] {boolean} only the current section, whatever is selected (plugin path)
+ */
+CDocument.prototype.Set_DocumentPageSize = function(W, H, bNoRecalc, isCurrentSectionOnly)
 {
 	// Like Word: all sections touched by the selection get the new size, every one keeps its own orientation
-	let sectPrs = this.GetSectPrsForPageSetup();
+	let sectPrs = this.GetSectPrsForPageSetup(isCurrentSectionOnly);
 	if (!sectPrs.length)
 		return;
 	
@@ -7149,10 +7155,15 @@ CDocument.prototype.Get_DocumentPageSize = function()
 		H : sectPr.GetPageHeight()
 	};
 };
-CDocument.prototype.Set_DocumentOrientation = function(Orientation, bNoRecalc)
+/**
+ * @param Orientation {number}
+ * @param [bNoRecalc=false] {boolean}
+ * @param [isCurrentSectionOnly=false] {boolean} only the current section, whatever is selected (plugin path)
+ */
+CDocument.prototype.Set_DocumentOrientation = function(Orientation, bNoRecalc, isCurrentSectionOnly)
 {
 	// Like Word: all sections touched by the selection get the new orientation
-	let sectPrs = this.GetSectPrsForPageSetup();
+	let sectPrs = this.GetSectPrsForPageSetup(isCurrentSectionOnly);
 	for (let index = 0; index < sectPrs.length; ++index)
 	{
 		sectPrs[index].SetOrientation(Orientation, true);
@@ -14757,16 +14768,17 @@ CDocument.prototype.GetCurrentSectPr = function()
  * The sections a page setup command (margins, orientation, page size) changes. Like Word ("Apply to: Selected
  * sections"): with a selection in the main text all sections touched by the selection (select all = the whole
  * document), otherwise only the current section.
+ * @param [isCurrentSectionOnly=false] {boolean} only the current section, whatever is selected
  * @returns {AscWord.SectPr[]} the current section always comes first
  */
-CDocument.prototype.GetSectPrsForPageSetup = function()
+CDocument.prototype.GetSectPrsForPageSetup = function(isCurrentSectionOnly)
 {
 	let currentSectPr = this.GetCurrentSectPr();
 	if (!currentSectPr)
 		return [];
 	
 	let result = [currentSectPr];
-	if (docpostype_Content !== this.GetDocPosType() || !this.IsSelectionUse() || this.IsSelectionEmpty())
+	if (isCurrentSectionOnly || docpostype_Content !== this.GetDocPosType() || !this.IsSelectionUse() || this.IsSelectionEmpty())
 		return result;
 	
 	let startParagraph = this.GetFirstParagraphInSelection();
@@ -16842,9 +16854,10 @@ CDocument.prototype.Set_SectionProps = function(Props)
 	{
 		this.StartAction(AscDFH.historydescription_Document_SetSectionProps);
 
-		// The dialogs send all values of the current section. The margins (what the user sets) go to all selected
-		// sections, everything else only if it differs from the current section, so that e.g. a landscape section
-		// stays landscape when only the margins of the whole document are changed.
+		// The "Custom margins" dialog sends all values of the current section, so only what differs from the current
+		// section goes to the other selected sections, field by field (like Word, which keeps untouched fields of
+		// each section): e.g. only Top changed -> every section keeps its own left margin and orientation.
+		// A margins preset from the Margins menu sends only the four margins; it sets all four in every section.
 		if (sectPrs.length > 1)
 		{
 			let changes = this.private_GetPageSetupChanges(SectPr, Props);
@@ -16903,7 +16916,7 @@ CDocument.prototype.Set_SectionProps = function(Props)
  * What a page setup (Asc.CDocumentSectionProps) changes compared with the current section
  * @param sectPr {AscWord.SectPr} the current section, before the change
  * @param props {Asc.CDocumentSectionProps}
- * @returns {{Size : ?{W : number, H : number}, Orientation : ?number, Gutter : ?number, GutterRTL : ?boolean, Header : ?number, Footer : ?number}}
+ * @returns {{Size : ?{W : number, H : number}, Orientation : ?number, Gutter : ?number, GutterRTL : ?boolean, Header : ?number, Footer : ?number, Margins : ?{L : (number|undefined), T : (number|undefined), R : (number|undefined), B : (number|undefined)}}}
  * @private
  */
 CDocument.prototype.private_GetPageSetupChanges = function(sectPr, props)
@@ -16913,7 +16926,29 @@ CDocument.prototype.private_GetPageSetupChanges = function(sectPr, props)
 		return (undefined !== newValue && null !== newValue && Math.abs(newValue - oldValue) > 0.01);
 	}
 
-	let changes = {Size : null, Orientation : null, Gutter : null, GutterRTL : null, Header : null, Footer : null};
+	let changes = {Size : null, Orientation : null, Gutter : null, GutterRTL : null, Header : null, Footer : null, Margins : null};
+
+	// A preset (no orientation, no size) sets all four margins, the dialog only the margins the user changed
+	let isPreset = (undefined === props.get_Orientation() && undefined === props.get_W() && undefined === props.get_H());
+	let margins  = {
+		L : props.get_LeftMargin(),
+		T : props.get_TopMargin(),
+		R : props.get_RightMargin(),
+		B : props.get_BottomMargin()
+	};
+	if (!isPreset)
+	{
+		if (!isDifferent(margins.L, sectPr.GetPageMarginLeft()))
+			margins.L = undefined;
+		if (!isDifferent(margins.T, sectPr.GetPageMarginTop()))
+			margins.T = undefined;
+		if (!isDifferent(margins.R, sectPr.GetPageMarginRight()))
+			margins.R = undefined;
+		if (!isDifferent(margins.B, sectPr.GetPageMarginBottom()))
+			margins.B = undefined;
+	}
+	if (undefined !== margins.L || undefined !== margins.T || undefined !== margins.R || undefined !== margins.B)
+		changes.Margins = margins;
 
 	let oldW = sectPr.GetPageWidth();
 	let oldH = sectPr.GetPageHeight();
@@ -16971,8 +17006,8 @@ CDocument.prototype.private_SetOtherSectionProps = function(sectPr, props, chang
 		sectPr.SetOrientation(changes.Orientation, true);
 	}
 
-	if (undefined !== props.get_LeftMargin() || undefined !== props.get_TopMargin() || undefined !== props.get_RightMargin() || undefined !== props.get_BottomMargin())
-		sectPr.SetPageMargins(props.get_LeftMargin(), props.get_TopMargin(), props.get_RightMargin(), props.get_BottomMargin());
+	if (changes.Margins)
+		sectPr.SetPageMargins(changes.Margins.L, changes.Margins.T, changes.Margins.R, changes.Margins.B);
 
 	if (null !== changes.Header)
 		sectPr.SetPageMarginHeader(changes.Header);
