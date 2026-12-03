@@ -56,6 +56,55 @@
 		return oRGB;
 	};
 
+	// WCAG 2.2, 1.4.3 Contrast (Minimum), level AA, for normal text
+	var darkModeMinContrast = 4.5;
+	function _relativeLuminance(r, g, b)
+	{
+		function lin(v)
+		{
+			v /= 255;
+			return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+		}
+		return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+	}
+	function _contrastRatio(r1, g1, b1, r2, g2, b2)
+	{
+		var l1 = _relativeLuminance(r1, g1, b1);
+		var l2 = _relativeLuminance(r2, g2, b2);
+		return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+	}
+	// Colour for content on a dark background. Colours that already have WCAG AA
+	// contrast with the background are kept. Others are lightened: dark colours
+	// like darkModeCorrectColor2 first, then the lightness is raised further,
+	// keeping hue and saturation, until the colour reaches that contrast.
+	AscCommon.darkModeCorrectColorContrast = function(r, g, b, background)
+	{
+		var CM = AscFormat.CColorModifiers.prototype;
+		var c = { R : r, G : g, B : b };
+		if (_contrastRatio(r, g, b, background.R, background.G, background.B) >= darkModeMinContrast)
+			return c;
+
+		var oHSL = {};
+		CM.RGB2HSL(r, g, b, oHSL);
+		if (oHSL.L < 128)
+			c = AscCommon.darkModeCorrectColor2(r, g, b);
+
+		if (_contrastRatio(c.R, c.G, c.B, background.R, background.G, background.B) < darkModeMinContrast)
+		{
+			var oStart = {};
+			CM.RGB2HSL(c.R, c.G, c.B, oStart);
+			for (var L = oStart.L; L <= 255; L += 3)
+			{
+				var oRGB = {};
+				CM.HSL2RGB({ H : oStart.H, S : oStart.S, L : L }, oRGB, true);
+				c = { R : oRGB.R, G : oRGB.G, B : oRGB.B };
+				if (_contrastRatio(c.R, c.G, c.B, background.R, background.G, background.B) >= darkModeMinContrast)
+					break;
+			}
+		}
+		return c;
+	};
+
 	AscCommon.RendererType = {
 		Base          : 0,
 		Drawer        : 1,
@@ -185,7 +234,37 @@
 		this.b_color2_old = this.b_color2; this.b_color2 = _darkColor(this, this.b_color2_old);
 	};
 
-	CGraphicsBase.prototype.setDarkMode = function(mode)
+	// Speaker notes in a dark theme: every colour gets at least WCAG AA contrast
+	// with the panel background (see darkModeCorrectColorContrast). Unlike
+	// _darkMode3 this also applies inside shapes, because the notes body is one.
+	CGraphicsBase.prototype._darkMode4 = function(background)
+	{
+		this.isDarkMode = true;
+		var bg = background ? background : { R : 0, G : 0, B : 0 };
+		var cache = {};
+		function _darkColor(_this, _func) {
+			return function(r, g, b, a) {
+				if (_this.isDarkMode)
+				{
+					var key = r + "," + g + "," + b;
+					var c = cache[key];
+					if (!c)
+						c = cache[key] = AscCommon.darkModeCorrectColorContrast(r, g, b, bg);
+					_func.call(_this, c.R, c.G, c.B, a);
+				}
+				else
+				{
+					_func.call(_this, r, g, b, a);
+				}
+			};
+		}
+
+		this.p_color_old = this.p_color; this.p_color = _darkColor(this, this.p_color_old);
+		this.b_color1_old = this.b_color1; this.b_color1 = _darkColor(this, this.b_color1_old);
+		this.b_color2_old = this.b_color2; this.b_color2 = _darkColor(this, this.b_color2_old);
+	};
+
+	CGraphicsBase.prototype.setDarkMode = function(mode, background)
 	{
 		if (undefined === mode)
 			this._darkMode3();
@@ -194,9 +273,11 @@
 			if (mode === 1)
 				this._darkMode1();
 			else if (mode === 2)
-				this.darkMode2();
+				this._darkMode2();
+			else if (mode === 4)
+				this._darkMode4(background);
 			else
-				this.darkMode3();
+				this._darkMode3();
 		}
 	};
 
