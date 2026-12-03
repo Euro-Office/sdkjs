@@ -10114,7 +10114,10 @@ function isAllowPasteLink(pastedWb) {
 		var wrap = align.getWrap() || align.hor === AscCommon.align_Distributed;
 		// Автоподбор делается по любому типу (кроме строки)
 		var isNumberFormat = !cell.isEmptyTextString() && (null === cellType || CellValueType.String !== cellType);
-		if (angle || isNumberFormat || wrap) {
+		// A number on one line (no wrap, no rotation) only contributes its font line height, like a
+		// string: shaping its formatted text here measured every cell of the sheet after a sort and
+		// froze large sheets. Shrink to fit still takes the measured path.
+		if (angle || wrap || (isNumberFormat && align.getShrinkToFit())) {
 			this._addCellTextToCache(cell.nCol, cell.nRow);
 			th = this.updateRowHeightValuePx || AscCommonExcel.convertPtToPx(this._getRowHeightReal(cell.nRow));
 		} else {

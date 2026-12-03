@@ -13751,8 +13751,10 @@
 	};
 
 	Worksheet.prototype._doSort = function (range, nOption, nStartRowCol, sortColor, opt_guessHeader, opt_by_row, opt_custom_sort) {
-		var res;
-
+		// Borders stay in place while values and other formats move with the sort. Remember the
+		// borders by position, sort, then rewrite only the positions whose border changed. Clearing
+		// and restoring the border of every bordered cell added two history items per cell and froze
+		// large sheets; the final state is the same.
 		var bordersArr = [];
 		range._foreachNoEmpty(function(cell, row, col) {
 			var style = cell ? cell.getStyle() : null;
@@ -13761,22 +13763,35 @@
 					bordersArr[row] = [];
 				}
 				bordersArr[row][col] = style.border;
-				cell.setBorder(null);
 			}
 		});
-		res = range.sort(nOption, nStartRowCol, sortColor, opt_guessHeader, opt_by_row, opt_custom_sort);
+		var res = range.sort(nOption, nStartRowCol, sortColor, opt_guessHeader, opt_by_row, opt_custom_sort);
+		var fixes = [];
+		range._foreachNoEmpty(function(cell, row, col) {
+			var style = cell ? cell.getStyle() : null;
+			var have = style && style.border ? style.border : null;
+			var want = bordersArr[row] && bordersArr[row][col] ? bordersArr[row][col] : null;
+			if (want) {
+				bordersArr[row][col] = null;
+			}
+			if (have !== want && !(have && want && have.isEqual(want))) {
+				fixes.push([row, col, want]);
+			}
+		});
 		for(var i = 0; i < bordersArr.length; i++) {
 			if(bordersArr[i]) {
 				for(var j = 0; j < bordersArr[i].length; j++) {
 					if(bordersArr[i][j]) {
-						var curBorder = bordersArr[i][j];
-						this._getCell(i, j, function(cell) {
-							cell.setBorder(curBorder);
-						});
-
+						fixes.push([i, j, bordersArr[i][j]]);
 					}
 				}
 			}
+		}
+		for(var k = 0; k < fixes.length; k++) {
+			var fix = fixes[k];
+			this._getCell(fix[0], fix[1], function(cell) {
+				cell.setBorder(fix[2]);
+			});
 		}
 
 		return res;
