@@ -47,19 +47,31 @@ const allTests = [
 	'cell/spreadsheet-calculation/whatIfAnalysisTests.html',
 	'cell/spreadsheet-calculation/NumFormatParse.html',
 	'cell/spreadsheet-calculation/DataValidationTests.html',
+	'cell/spreadsheet-calculation/CheckboxTests.html',
 	'cell/spreadsheet-calculation/conditionalFormattingTests.html',
 	'cell/spreadsheet-calculation/ExternalReference.html',
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
+	'cell/spreadsheet-calculation/OpenRecalcTests.html',
 	'cell/js-api/js-api.html',
 
 	'common/api/api.html',
 	'common/api/api-cell.html',
 	'common/api/api-slide.html',
 	'common/api/api-visio.html',
+	'common/libfont/like-fonts.html',
+	'common/fonts/font-like-names.html',
+	'common/glyph-bitmap/glyph-bitmap.html',
+
+	'pdf/comments/navigation.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
+	'word/drawings/selectionPane.html',
+	'word/unit-tests/fieldInstructionParser.html',
+	'word/paragraph-borders/paragraph-borders.html',
+	'word/ruler-table-cells/ruler-table-cells.html',
+	'word/comments/navigation.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -94,18 +106,26 @@ const allTests = [
 	'word/plugins/pluginsApi.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
+	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
 	'word/change-case/change-case.html',
+	'word/spellcheck/spellcheck.html',
 	'word/js-api/js-api.html',
 	'word/js-api/js-api-forms.html',
 	'word/copypaste/copy-paste-tests.html',
 	'slide/unit-tests/thumbnailsUpdate.html',
+	'word/split-cell/split-cell.html',
+
+	'pdf/viewer/autoScroll.html',
 
 	'cell/shortcuts/shortcuts.html',
+	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
+
+	'slide/animation/paragraph-build.html',
 
 	//related ooxml tests
 	'oform/xml/oformXml.html',
@@ -139,12 +159,12 @@ const testsToRun = allTests.filter(function (test)
 	return true;
 });
 
-// Each test spins up its own headless Chromium instance, so running too many at
-// once starves CI runners (and even strong dev machines): page navigation starts
-// timing out, which both fails tests and orphans node-qunit-puppeteer's internal
-// timeout timer (it is armed before page.goto but only cleared on the success
-// path). Keep the default conservative; override with TESTS_CONCURRENCY when the
-// machine can handle more.
+// All tests share one headless Chromium, each in its own tab. Running too many at
+// once still starves CI runners (and even strong dev machines): page navigation
+// starts timing out, which both fails tests and orphans node-qunit-puppeteer's
+// internal timeout timer (it is armed before page.goto but only cleared on the
+// success path). Keep the default conservative; override with TESTS_CONCURRENCY
+// when the machine can handle more.
 const maxTestsAtOnce = parseInt(process.env.TESTS_CONCURRENCY, 10) || 4;
 
 // An orphaned timeout timer (see above) rejects after its test already failed and
@@ -157,8 +177,9 @@ process.on('unhandledRejection', function (reason)
 
 const {performance} = require('perf_hooks');
 
+const puppeteer = require("puppeteer");
 const {
-  runQunitPuppeteer,
+  runQunitWithPage,
   printResultSummary,
   printFailedTests
 } = require("node-qunit-puppeteer");
@@ -169,6 +190,21 @@ const {
 	let count  = 0;
 	let failed = [];
 	let promiseTests = [];
+	const browser = await puppeteer.launch({args : ["--no-sandbox", "--disable-setuid-sandbox"]});
+
+	async function runTest(test)
+	{
+		const context = await browser.createBrowserContext();
+		try
+		{
+			const page = await context.newPage();
+			return await runQunitWithPage(page, {targetUrl : "file://" + path.join(__dirname, test), timeout : 60000});
+		}
+		finally
+		{
+			await context.close().catch(function () {});
+		}
+	}
 	
 	async function flushTests()
 	{
@@ -178,7 +214,7 @@ const {
 	
 	for (let nIndex = 0, nCount = testsToRun.length; nIndex < nCount; ++nIndex)
 	{
-		promiseTests.push(runQunitPuppeteer({targetUrl : "file://" + path.join(__dirname, testsToRun[nIndex]), timeout : 60000, puppeteerArgs : ["--no-sandbox", "--disable-setuid-sandbox"]})
+		promiseTests.push(runTest(testsToRun[nIndex])
 			.then(result =>
 			{
 				count++;
@@ -203,6 +239,7 @@ const {
 	}
 	
 	await flushTests();
+	await browser.close();
 	
 	console.log("\nOverall Elapsed " + (Math.round(( ((performance.now() - startTime) / 1000) + Number.EPSILON) * 1000) / 1000) + "s");
 	console.log("\n"+ (count - failed.length) + "/" + count + " modules successfully passed the tests");
@@ -221,5 +258,9 @@ const {
 	}
 	
 	process.exit(failed.length ? 1 : 0);
-})();
+})().catch(function (err)
+{
+	console.error(err);
+	process.exit(1);
+});
 

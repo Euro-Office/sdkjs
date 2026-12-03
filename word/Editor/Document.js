@@ -11056,7 +11056,12 @@ CDocument.prototype.Get_TextBackGroundColor = function()
 {
 	return undefined;
 };
-CDocument.prototype.Select_DrawingObject = function(Id)
+/**
+ * Selects the drawing object as an object
+ * @param {string} Id - id of a ParaDrawing
+ * @param {number} [nPageIndex] - the page to select it on, needed for objects in a header or footer (the current page by default)
+ */
+CDocument.prototype.Select_DrawingObject = function(Id, nPageIndex)
 {
 	let drawingObject = AscCommon.g_oTableId.GetById(Id);
 	if (!drawingObject || !drawingObject.IsUseInDocument())
@@ -11090,10 +11095,49 @@ CDocument.prototype.Select_DrawingObject = function(Id)
 		oDocContent.Selection.Start = true;
 	}
 
-	this.DrawingObjects.selectById(Id, this.CurPage);
+	this.DrawingObjects.selectById(Id, AscFormat.isRealNumber(nPageIndex) ? nPageIndex : this.CurPage);
 
 	this.Document_UpdateInterfaceState();
 	this.Document_UpdateSelectionState();
+};
+/**
+ * Returns the drawing objects shown on the given page, from the front to the back
+ * @param {number} nPageIndex
+ * @returns {{Drawing: AscCommonWord.ParaDrawing, Layer: string, HdrFtr: boolean}[]}
+ */
+CDocument.prototype.GetPageDrawingObjects = function(nPageIndex)
+{
+	return this.DrawingObjects.getPageDrawingObjects(nPageIndex);
+};
+/**
+ * Selects the drawing object as an object and scrolls the view to it
+ * @param {string} sId - id of a ParaDrawing
+ * @param {number} [nPageIndex] - the page to show, needed for objects in a header or footer
+ * @returns {boolean}
+ */
+CDocument.prototype.SelectDrawingObjectById = function(sId, nPageIndex)
+{
+	let oDrawing = AscCommon.g_oTableId.GetById(sId);
+	if (!(oDrawing instanceof AscCommonWord.ParaDrawing) || !oDrawing.IsUseInDocument() || !oDrawing.GraphicObj)
+		return false;
+
+	let oDocContent = oDrawing.GetDocumentContent();
+	let oHdrFtr     = oDocContent ? oDocContent.IsHdrFtr(true) : null;
+	if (undefined === nPageIndex || null === nPageIndex)
+		nPageIndex = oDrawing.PageNum;
+
+	if (oHdrFtr)
+	{
+		oHdrFtr.Set_CurrentElement(false, nPageIndex);
+		oHdrFtr.Set_Page(nPageIndex);
+	}
+	this.Select_DrawingObject(sId, nPageIndex);
+
+	let oGraphic = oDrawing.GraphicObj;
+	if (oGraphic.transform && this.DrawingDocument && this.DrawingDocument.m_oWordControl)
+		this.DrawingDocument.m_oWordControl.ScrollToPosition(oGraphic.transform.tx, oGraphic.transform.ty, nPageIndex, oGraphic.extY);
+
+	return true;
 };
 /**
  * Получем ближайшую возможную позицию курсора.
@@ -14091,6 +14135,96 @@ CDocument.prototype.CanAddComment = function()
 		return false;
 
 	return this.Controller.CanAddComment();
+};
+/**
+ * Returns the comment after (or before) the cursor in document order, wrapping round at the end
+ * @param {boolean} isNext
+ * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
+ */
+CDocument.prototype.GetNextCommentId = function(isNext)
+{
+	if (!this.Comments.Is_Use())
+		return null;
+
+	// the document position is computed once per comment, it walks up the parent tree
+	let isUseSolved = this.Comments.IsUseSolved();
+	let arrComments = [];
+	let oAllComments = this.Comments.GetAllComments();
+	for (let sId in oAllComments)
+	{
+		let oComment = oAllComments[sId];
+		if (!oComment || !oComment.IsQuoted() || (!isUseSolved && oComment.IsSolved()))
+			continue;
+
+		let oDocPos = oComment.GetDocumentPosition();
+		if (oDocPos)
+			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
+	}
+
+	let nCount = arrComments.length;
+	if (!nCount)
+		return null;
+
+	// same order as the comments panel sorted by position: CComments keeps that order with the same compare,
+	// its index only decides between comments that start at the same place
+	arrComments.sort(function(oItem1, oItem2)
+	{
+		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
+	});
+
+	let oCursorPos = this.private_GetCommentNavigationPosition();
+
+	// while the cursor stays where the last jump left it, continue from that comment
+	let oLastJump = this.LastCommentJump;
+	if (oLastJump && oCursorPos && 0 === AscWord.CompareDocumentPositions(oLastJump.Pos, oCursorPos))
+	{
+		for (let nIndex = 0; nIndex < nCount; ++nIndex)
+		{
+			if (arrComments[nIndex].Id === oLastJump.Id)
+				return arrComments[(nIndex + (isNext ? 1 : nCount - 1)) % nCount].Id;
+		}
+	}
+
+	if (!oCursorPos)
+		return arrComments[isNext ? 0 : nCount - 1].Id;
+
+	if (isNext)
+	{
+		for (let nIndex = 0; nIndex < nCount; ++nIndex)
+		{
+			if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) > 0)
+				return arrComments[nIndex].Id;
+		}
+		return arrComments[0].Id;
+	}
+
+	for (let nIndex = nCount - 1; nIndex >= 0; --nIndex)
+	{
+		if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) < 0)
+			return arrComments[nIndex].Id;
+	}
+	return arrComments[nCount - 1].Id;
+};
+/**
+ * Moves the cursor to the next (or previous) comment and makes it the current one
+ * @param {boolean} isNext
+ * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
+ */
+CDocument.prototype.GotoComment = function(isNext)
+{
+	let sId = this.GetNextCommentId(isNext);
+	if (!sId)
+		return null;
+
+	this.SelectComment(sId, true);
+	this.LastCommentJump = {Id : sId, Pos : this.private_GetCommentNavigationPosition()};
+	return sId;
+};
+CDocument.prototype.private_GetCommentNavigationPosition = function()
+{
+	let oParagraph   = this.GetCurrentParagraph();
+	let oTopDocument = oParagraph ? oParagraph.GetTopDocumentContent() : null;
+	return (oTopDocument && oTopDocument.GetContentPosition) ? oTopDocument.GetContentPosition(false) : null;
 };
 CDocument.prototype.SelectComment = function(sId, isScrollToComment)
 {
@@ -20908,8 +21042,12 @@ CDocument.prototype.controller_SetParagraphBorders = function(Borders)
 			var StartPos = Item.Index;
 			var EndPos   = Item.Index;
 			var CurBrd   = Item.Get_CompiledPr().ParaPr.Brd;
+			// Only paragraphs that have a border form a group (as in Word). Without this, paragraphs without any border
+			// counted as one group too, so a border set in one of them went on all its plain neighbours (e.g. every
+			// empty line up to the next table) and the line was drawn under the last of them.
+			var isInGroup = !!(CurBrd && ['Top', 'Bottom', 'Left', 'Right', 'Between'].some(function(sSide) { return CurBrd[sSide] && !CurBrd[sSide].IsNone(); }));
 
-			while (true != CurBrd.First)
+			while (isInGroup && true != CurBrd.First)
 			{
 				StartPos--;
 				if (StartPos < 0)
@@ -20929,7 +21067,7 @@ CDocument.prototype.controller_SetParagraphBorders = function(Borders)
 			}
 
 			CurBrd = Item.Get_CompiledPr().ParaPr.Brd;
-			while (true != CurBrd.Last)
+			while (isInGroup && true != CurBrd.Last)
 			{
 				EndPos++;
 				if (EndPos >= this.Content.length)
@@ -27570,22 +27708,21 @@ CDocument.prototype.private_ConvertTableToText = function(oTable, oProps)
 
 		if (!isConvertAll)
 		{
-			for (var i = oSelectedRows.End; i >= oSelectedRows.Start; i--)
+			// Cut the copy into the rows before and after the selection. RemoveTableRow is not used here: it moves
+			// the cursor and makes the table current in its parent, but the copy is not in the document yet.
+			if (oSelectedRows.End < TableC.GetRowsCount() - 1)
 			{
-				TableC.RemoveTableRow(i);
+				TableC.CurCell = TableC.GetRow(oSelectedRows.End + 1).GetCell(0);
+				NewContent.after = TableC.Split();
+				// A cell merged across the end of the selection starts its merge again in the first row
+				NewContent.after.CorrectVMerge();
 			}
-			if (!oSelectedRows.IsSelectionToEnd && oSelectedRows.Start) {
-				var oNewTable = TableC.Split();
-				NewContent.after = oNewTable;
+
+			if (oSelectedRows.Start > 0)
+			{
+				TableC.CurCell = TableC.GetRow(oSelectedRows.Start).GetCell(0);
+				TableC.Split();
 				NewContent.before = TableC;
-			}
-			if (oSelectedRows.IsSelectionToEnd)
-			{
-				NewContent.before = TableC;
-			}
-			else if (!oSelectedRows.Start)
-			{
-				NewContent.after = TableC;
 			}
 		}
 
