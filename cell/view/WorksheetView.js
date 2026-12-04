@@ -3206,8 +3206,7 @@ function isAllowPasteLink(pastedWb) {
 			scale = printScale / 100;
 		} else {
 			//scale пока всегда берём из модели
-			let pageSetupModel = this.model.PagePrintOptions ? this.model.PagePrintOptions.pageSetup : null;
-			scale = pageSetupModel ? pageSetupModel.asc_getScale() / 100 : 1;
+			scale = this._getPageOptionsScale(this.model.PagePrintOptions);
 		}
 
         let pageLeftField, pageRightField, pageTopField, pageBottomField;
@@ -3973,6 +3972,41 @@ function isAllowPasteLink(pastedWb) {
 		return new AscCommon.CellBase(maxRow, maxCol);
 	};
 
+	WorksheetView.prototype._getPageOptionsScale = function (pageOptions) {
+		let pageSetup = pageOptions ? pageOptions.pageSetup : null;
+		return pageSetup ? pageSetup.asc_getScale() / 100 : 1;
+	};
+
+	// The blank page printed when no sheet has a page: the page size, orientation and scale of the page
+	// options the sheet was laid out with, as _calcPagesPrint takes them.
+	WorksheetView.prototype.getBlankPrintPage = function (pageOptions, indexWorksheet) {
+		let pageSetup = pageOptions ? pageOptions.asc_getPageSetup() : null;
+		let pageWidth, pageHeight, pageOrientation;
+		if (pageSetup instanceof asc_CPageSetup) {
+			pageWidth = pageSetup.asc_getWidth();
+			pageHeight = pageSetup.asc_getHeight();
+			pageOrientation = pageSetup.asc_getOrientation();
+		}
+		if (null == pageWidth) {
+			pageWidth = c_oAscPrintDefaultSettings.PageWidth;
+		}
+		if (null == pageHeight) {
+			pageHeight = c_oAscPrintDefaultSettings.PageHeight;
+		}
+		if (Asc.c_oAscPageOrientation.PageLandscape === pageOrientation) {
+			let tmp = pageWidth;
+			pageWidth = pageHeight;
+			pageHeight = tmp;
+		}
+
+		let blankPage = new asc_CPagePrint();
+		blankPage.pageWidth = pageWidth;
+		blankPage.pageHeight = pageHeight;
+		blankPage.scale = this._getPageOptionsScale(pageOptions);
+		blankPage.indexWorksheet = indexWorksheet;
+		return blankPage;
+	};
+
     WorksheetView.prototype.calcPagesPrint = function (pageOptions, printOnlySelection, indexWorksheet, arrPages, arrRanges, adjustPrint, doNotRecalc, skipEmptyPages) {
 		var range, maxCell, t = this;
 		//в опциях может прийти другая область печати. сделано на случай, когда при совместке меняется область в модели
@@ -4159,7 +4193,7 @@ function isAllowPasteLink(pastedWb) {
 		oRangeSizes.height += 3;
 		return oRangeSizes;
 	};
-	WorksheetView.prototype.drawForPrint = function (drawingCtx, printPagesData, indexPrintPage, pages) {
+	WorksheetView.prototype.drawForPrint = function (drawingCtx, printPagesData, indexPrintPage, pages, opt_blankPage) {
 		let t = this;
 		let countPrintPages = pages && pages.length;
 
@@ -4188,17 +4222,22 @@ function isAllowPasteLink(pastedWb) {
 		this.stringRender.fontNeedUpdate = true;
 		if (null === printPagesData) {
 			// Напечатаем пустую страницу
-			drawingCtx.BeginPage && drawingCtx.BeginPage(c_oAscPrintDefaultSettings.PageWidth, c_oAscPrintDefaultSettings.PageHeight);
+			let blankPageWidth = opt_blankPage ? opt_blankPage.pageWidth : c_oAscPrintDefaultSettings.PageWidth;
+			let blankPageHeight = opt_blankPage ? opt_blankPage.pageHeight : c_oAscPrintDefaultSettings.PageHeight;
+			drawingCtx.BeginPage && drawingCtx.BeginPage(blankPageWidth, blankPageHeight);
 
-			//draw header/footer
-			this.drawHeaderFooter(drawingCtx, printPagesData, indexPrintPage, countPrintPages);
+			//draw header/footer: an empty sheet still prints them, on page 1 of 1, when it is the blank page
+			//of a print without pages (getBlankPrintPage). A page range past the last page also prints a blank page, without them.
+			if (opt_blankPage) {
+				this.drawHeaderFooter(drawingCtx, opt_blankPage, 0, 1);
+			}
 
 			if(window['Asc']['editor'].watermarkDraw)
 			{
 				window['Asc']['editor'].watermarkDraw.zoom = 1;//this.worksheet.objectRender.zoom.current;
 				window['Asc']['editor'].watermarkDraw.Generate();
 				window['Asc']['editor'].watermarkDraw.StartRenderer();
-				window['Asc']['editor'].watermarkDraw.DrawOnRenderer(drawingCtx.DocumentRenderer, c_oAscPrintDefaultSettings.PageWidth, c_oAscPrintDefaultSettings.PageHeight);
+				window['Asc']['editor'].watermarkDraw.DrawOnRenderer(drawingCtx.DocumentRenderer, blankPageWidth, blankPageHeight);
 				window['Asc']['editor'].watermarkDraw.EndRenderer();
 			}
 			drawingCtx.EndPage && drawingCtx.EndPage();
