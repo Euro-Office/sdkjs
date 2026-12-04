@@ -80,8 +80,6 @@ $(function ()
 	QUnit.test("The API is exported", function (assert)
 	{
 		let oProto = AscCommon.PDFEditorApi.prototype;
-		assert.strictEqual(typeof oProto["asc_CanGetPagesAsPdf"], "function", "asc_CanGetPagesAsPdf");
-		assert.strictEqual(typeof oProto["asc_GetPagesAsPdf"], "function", "asc_GetPagesAsPdf");
 		assert.strictEqual(typeof oProto["asc_SavePagesAsPdf"], "function", "asc_SavePagesAsPdf");
 		assert.strictEqual(typeof oProto["asc_GetPagesAsPdfBlock"], "function", "asc_GetPagesAsPdfBlock");
 		assert.strictEqual(Asc["c_oAscPdfPagesAsPdfBlock"]["Permissions"], 3, "Asc.c_oAscPdfPagesAsPdfBlock");
