@@ -3208,13 +3208,12 @@ function (window, undefined) {
 			wb.setShowVerticalScroll(bUndo ? Data.from : Data.to);
 		} else if (AscCH.historyitem_Workbook_ShowHorizontalScroll === Type) {
 			wb.setShowHorizontalScroll(bUndo ? Data.from : Data.to);
-		} else if (AscCH.historyitem_Workbook_SetCustomFunctions === Type) {
-			if (wb.bCollaborativeChanges) {
-				// someone else's functions: they belong to the document, not to this user's library
-				wb.oApi.SetDocumentCustomFunctions(bUndo ? Data.from : Data.to);
-			} else {
-				wb.oApi.SetCustomFunctions(bUndo ? Data.from : Data.to);
-			}
+		} else if (AscCH.historyitem_Workbook_SetDocumentCustomFunctions === Type
+			|| AscCH.historyitem_Workbook_SetCustomFunctions === Type) {
+			// The functions a document carries. Changes of the older type came from editors that sent
+			// their user's own library with them; they are taken as functions of the document as well
+			// and never go into this user's library.
+			wb.oApi.SetDocumentCustomFunctions(bUndo ? Data.from : Data.to);
 		} else if (AscCH.historyitem_Workbook_Metadata === Type) {
 			wb.metadata = bUndo ? (Data.from ? Data.from.clone(): null) : (Data.to ? Data.to.clone(): null);
 		} else if (AscCH.historyitem_Workbook_RichValueStructures === Type) {

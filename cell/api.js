@@ -10036,29 +10036,62 @@ var editor;
 		});
 	};
 
-	spreadsheet_api.prototype.SetCustomFunctions = function(jsonString, disableSave) {
+	/**
+	 * Takes the list of the macros dialog (or of the plugin method SetCustomFunctions). The list holds
+	 * the user's own library and, once the user allowed the macros of this document, the document's
+	 * functions too (see pluginMethod_GetCustomFunctions). The user's entries are kept in this browser
+	 * only and are not sent to other editors; entries named like a function of the document change
+	 * the document (a change that other editors get and that is saved with the document).
+	 * @param {string} jsonString
+	 */
+	spreadsheet_api.prototype.SetCustomFunctions = function(jsonString) {
 		try {
-			if (AscCommon.History.Is_On()) {
-				if (disableSave) {
-					AscCommon.History.AddToWaitingList(AscCommonExcel.g_oUndoRedoWorkbook, AscCH.historyitem_Workbook_SetCustomFunctions,
-						null, null, new AscCommonExcel.UndoRedoData_FromTo(this["pluginMethod_GetCustomFunctions"](), jsonString));
-				} else {
-					AscCommon.History.Create_NewPoint();
-					AscCommon.History.Add(AscCommonExcel.g_oUndoRedoWorkbook, AscCH.historyitem_Workbook_SetCustomFunctions,
-						null, null, new AscCommonExcel.UndoRedoData_FromTo(this["pluginMethod_GetCustomFunctions"](), jsonString));
+			let obj = JSON.parse(jsonString);
+			let list = (obj && Array.isArray(obj["macrosArray"])) ? obj["macrosArray"] : [];
+
+			let documentObj = AscCommonExcel.safeJsonParse(this.getDocumentCustomFunctionsString());
+			let documentArr = (documentObj && Array.isArray(documentObj["macrosArray"])) ? documentObj["macrosArray"] : [];
+			let isDocumentShown = this.isDocumentCustomFunctionsAllowed() && documentArr.length > 0;
+
+			let documentNames = {};
+			if (isDocumentShown) {
+				for (let i = 0; i < documentArr.length; i++) {
+					if (documentArr[i] && documentArr[i]["name"]) {
+						documentNames[documentArr[i]["name"]] = true;
+					}
 				}
 			}
 
-			let customFunctionsStorageId = AscCommon.customFunctionsStorageId;
-			let obj = JSON.parse(jsonString);
-			AscCommon.setLocalStorageItem(AscCommon.customFunctionsStorageId, obj);
-
-			// with consent the document's functions were part of jsonString and are now in
-			// the user's library; without it they stay the document's and stay unloaded
-			if (this.isDocumentCustomFunctionsAllowed()) {
-				this.wb && this.wb.model && this.wb.model.clearFileCustomFunctions();
+			let userArr = [], newDocumentArr = [];
+			for (let i = 0; i < list.length; i++) {
+				if (list[i] && documentNames[list[i]["name"]]) {
+					newDocumentArr.push(list[i]);
+				} else {
+					userArr.push(list[i]);
+				}
 			}
-			this.registerCustomFunctionsLibrary(obj);
+			if (isDocumentShown) {
+				// the user's own entries that a function of the document with the same name hid in the list
+				let stored = AscCommonExcel.safeJsonParse(AscCommon.getLocalStorageItem(AscCommon.customFunctionsStorageId));
+				let storedArr = (stored && Array.isArray(stored["macrosArray"])) ? stored["macrosArray"] : [];
+				for (let i = 0; i < storedArr.length; i++) {
+					if (storedArr[i] && documentNames[storedArr[i]["name"]]) {
+						userArr.push(storedArr[i]);
+					}
+				}
+			}
+
+			let userObj = Object.assign({}, obj);
+			userObj["macrosArray"] = userArr;
+
+			if (isDocumentShown) {
+				let newDocumentObj = Object.assign({}, documentObj);
+				newDocumentObj["macrosArray"] = newDocumentArr;
+				this.changeDocumentCustomFunctions(newDocumentObj);
+			}
+
+			AscCommon.setLocalStorageItem(AscCommon.customFunctionsStorageId, userObj);
+			this.registerCustomFunctionsLibrary(userObj);
 		}
 		catch (err) {
 			console.log("SetCustomFunctions method error! Please check your code...");
