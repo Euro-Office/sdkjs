@@ -14217,6 +14217,65 @@ CDocument.prototype.GetSelectionAnchorPos = function()
 	return {X0 : Coords0.X, X1 : Coords1.X, Y : Coords0.Y};
 };
 /**
+ * Whether the paragraph has a tracked change, a property change or a move mark with an author
+ * (what RemovePersonalInformation changes in it)
+ * @param {AscWord.Paragraph} oParagraph
+ * @returns {boolean}
+ */
+function private_ParagraphHasPersonalInformation(oParagraph)
+{
+	if (oParagraph.HavePrChange())
+		return true;
+
+	let isFound = false;
+	oParagraph.CheckRunContent(function(oRun)
+	{
+		if (reviewtype_Common !== oRun.GetReviewType() || oRun.HavePrChange())
+			isFound = true;
+		return isFound;
+	});
+	if (isFound)
+		return true;
+
+	function haveMoveMarks(arrContent)
+	{
+		for (let nIndex = 0, nCount = arrContent ? arrContent.length : 0; nIndex < nCount; ++nIndex)
+		{
+			let oItem = arrContent[nIndex];
+			if (para_RevisionMove === oItem.Type && oItem.ReviewInfo)
+				return true;
+			else if (oItem.Content && para_Run !== oItem.Type && haveMoveMarks(oItem.Content))
+				return true;
+		}
+		return false;
+	}
+	return haveMoveMarks(oParagraph.Content);
+}
+/**
+ * Whether the table, one of its rows or cells has a property change, or a row is a tracked change
+ * @param {CTable} oTable
+ * @returns {boolean}
+ */
+function private_TableHasPersonalInformation(oTable)
+{
+	if (oTable.HavePrChange())
+		return true;
+
+	for (let nRowIndex = 0, nRowsCount = oTable.GetRowsCount(); nRowIndex < nRowsCount; ++nRowIndex)
+	{
+		let oRow = oTable.GetRow(nRowIndex);
+		if (reviewtype_Common !== oRow.GetReviewType() || oRow.HavePrChange())
+			return true;
+
+		for (let nCellIndex = 0, nCellsCount = oRow.GetCellsCount(); nCellIndex < nCellsCount; ++nCellIndex)
+		{
+			if (oRow.GetCell(nCellIndex).HavePrChange())
+				return true;
+		}
+	}
+	return false;
+}
+/**
  * Checks that the personal information of all authors can be removed: the user may edit the whole document and no part
  * of it is edited by another user
  * @returns {boolean}
@@ -14239,16 +14298,20 @@ CDocument.prototype.CanRemovePersonalInformation = function()
 	// company, manager and hyperlink base are changes of the document itself
 	this.ProcessSelectionLockCheck(AscCommon.changestype_Document_Settings);
 
+	// only the elements that have an author to replace, so a large document in co-editing does not send a lock
+	// request for every paragraph
 	let arrParagraphs = this.GetAllParagraphs({All : true});
 	for (let nIndex = 0, nCount = arrParagraphs.length; nIndex < nCount; ++nIndex)
 	{
-		arrParagraphs[nIndex].Document_Is_SelectionLocked(AscCommon.changestype_Paragraph_Properties);
+		if (private_ParagraphHasPersonalInformation(arrParagraphs[nIndex]))
+			arrParagraphs[nIndex].Document_Is_SelectionLocked(AscCommon.changestype_Paragraph_Properties);
 	}
 
 	let arrTables = this.GetAllTables({All : true});
 	for (let nIndex = 0, nCount = arrTables.length; nIndex < nCount; ++nIndex)
 	{
-		arrTables[nIndex].Document_Is_SelectionLocked(AscCommon.changestype_Table_Properties, false);
+		if (private_TableHasPersonalInformation(arrTables[nIndex]))
+			arrTables[nIndex].Document_Is_SelectionLocked(AscCommon.changestype_Table_Properties, false);
 	}
 
 	let arrCommentIds = [];
