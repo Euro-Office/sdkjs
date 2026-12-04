@@ -304,7 +304,10 @@
         XmlMap: 30,
         RdRichValue: 31,
         RdRichValueStructure: 32,
-        RdRichValueTypes: 33
+        RdRichValueTypes: 33,
+        // Euro-Office extension: kept far above the ids above so that a record added later in the
+        // same sequence cannot take it
+        SourceFileType: 100
     };
     /** @enum */
     var c_oSerWorkbookPrTypes =
@@ -3873,6 +3876,9 @@
                 //TODO при чтении на клиенте - здесь строка, не пишем пока
 				if (this.wb.connections && Array.isArray(oThis.wb.connections)) {
 					this.bs.WriteItem(c_oSerWorkbookTypes.Connections, function() {oThis.memory.WriteBuffer(oThis.wb.connections, 0, oThis.wb.connections.length)});
+				}
+				if (null != this.wb.sourceFileType) {
+					this.bs.WriteItem(c_oSerWorkbookTypes.SourceFileType, function () {oThis.memory.WriteLong(oThis.wb.sourceFileType);});
 				}
 			}
 			if (this.wb.workbookProtection) {
@@ -9710,6 +9716,10 @@
 					res = c_oSerConstants.ReadUnknown;
 				}
 			}
+            else if (c_oSerWorkbookTypes.SourceFileType === type && 4 === length)
+            {
+                this.oWorkbook.sourceFileType = this.stream.GetULongLE();
+            }
             else if (c_oSerWorkbookTypes.TimelineCaches === type)
             {
                 this.oWorkbook.timelineCaches = [];
@@ -10010,9 +10020,16 @@
             return res;
         }
 
-        this.ReadRichValueFallback = function (type, length, poResult)
+        this.ReadRichValueFallback = function (type, length, pFallback)
         {
             let res = c_oSerConstants.ReadOk;
+            if (c_oSer_RichValue.FallbackValue === type) {
+                pFallback.content = this.stream.GetString2LE(length);
+            } else if (c_oSer_RichValue.FallbackType === type) {
+                pFallback.t = this.stream.GetUChar();
+            } else {
+                res = c_oSerConstants.ReadUnknown;
+            }
             return res;
         };
 
@@ -10028,7 +10045,7 @@
                 pValue.arrV.push(s);
             }
             else if (c_oSer_RichValue.Fallback === type) {
-                pValue.fb = {};
+                pValue.fb = new AscCommonExcel.CRichValueFallback();
                 let oThis = this;
                 res = this.bcr.Read1(length, function (t, l) {
                     return oThis.ReadRichValueFallback(t, l, pValue.fb);
