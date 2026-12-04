@@ -77,6 +77,7 @@ const allTests = [
 	'common/libfont/like-fonts.html',
 	'common/fonts/font-like-names.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
+	'common/local-session/local-session.html',
 
 	'pdf/comments/navigation.html',
 
