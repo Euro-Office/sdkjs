@@ -242,6 +242,46 @@
 	};
 
 	/**
+	 * The functions the document carries, as JSON text ("" when it carries none).
+	 * @returns {string}
+	 */
+	Api.prototype.getDocumentCustomFunctionsString = function()
+	{
+		let obj = this.wbModel && AscCommonExcel.safeJsonParse(this.wbModel.fileCustomFunctions);
+		return (obj && "object" === typeof obj) ? JSON.stringify(obj) : "";
+	};
+	/**
+	 * Changes the functions the document carries as a change of the document: it can be undone,
+	 * goes to the other editors and is saved with the document. The user's own library is not
+	 * touched here.
+	 * @param {?Object} obj - the new functions of the document ({"macrosArray": [...]}) or null
+	 * @returns {boolean} whether the document's functions changed
+	 */
+	Api.prototype.changeDocumentCustomFunctions = function(obj)
+	{
+		if (!this.wbModel)
+			return false;
+
+		let from = this.getDocumentCustomFunctionsString();
+		let to   = obj ? JSON.stringify(obj) : "";
+		if (from === to)
+			return false;
+
+		let History = AscCommon.History;
+		if (History.Is_On())
+		{
+			// its own point (or the running one inside a transaction), also for plugin methods:
+			// a change of the document has to reach the other editors and the saved file
+			History.Create_NewPoint();
+			History.Add(AscCommonExcel.g_oUndoRedoWorkbook, AscCH.historyitem_Workbook_SetDocumentCustomFunctions,
+				null, null, new AscCommonExcel.UndoRedoData_FromTo(from, to));
+		}
+
+		this.wbModel.fileCustomFunctions = obj ? JSON.parse(to) : null;
+		return true;
+	};
+
+	/**
 	 * Adds a library of custom functions (see the builder method Api.AddCustomFunctionLibrary).
 	 * Whoever calls it is code that already runs in the editor (a macro, a document's function,
 	 * a plugin command, a builder script), so the library becomes a function of the document and
@@ -257,7 +297,8 @@
 
 		let libraryString = "(" + Func.toString() + ")()";
 
-		let current = AscCommonExcel.safeJsonParse(this.wbModel.fileCustomFunctions);
+		// a copy: the model changes through changeDocumentCustomFunctions only
+		let current = AscCommonExcel.safeJsonParse(this.getDocumentCustomFunctionsString());
 		if (!current || "object" !== typeof current)
 			current = {};
 		if (!Array.isArray(current["macrosArray"]))
@@ -280,7 +321,7 @@
 				"value" : libraryString
 			});
 		}
-		this.wbModel.fileCustomFunctions = current;
+		this.changeDocumentCustomFunctions(current);
 
 		// Load only the new library: the caller runs already, so its library may load. The
 		// other functions of the document load when the user allows its macros (and are
@@ -328,7 +369,7 @@
 	 */
 	Api.prototype["pluginMethod_SetCustomFunctions"] = function(jsonString)
 	{
-		this.SetCustomFunctions(jsonString, true);
+		this.SetCustomFunctions(jsonString);
 	};
 
 	//------------------------------------------------------------export--------------------------------------------------
