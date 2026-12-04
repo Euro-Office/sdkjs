@@ -157,6 +157,82 @@ $(function ()
 			"'I' is removed, the hidden deleted text stays");
 	});
 
+	// "Before" / fully deleted paragraph (text and paragraph mark) / "After"
+	function setupDeletedParagraph()
+	{
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		AscTest.SetTrackRevisions(false);
+		AscTest.ClearDocument();
+
+		let before = AscTest.CreateParagraph();
+		before.AddToContentToEnd(createRun("Before"));
+		logicDocument.PushToContent(before);
+
+		let deleted = AscTest.CreateParagraph();
+		deleted.AddToContentToEnd(createRun("Gone", reviewtype_Remove));
+		let info = new AscWord.ReviewInfo();
+		info.UserName = "Anna";
+		info.UserId   = "anna";
+		info.DateTime = 1000;
+		deleted.SetReviewTypeWithInfo(reviewtype_Remove, info);
+		logicDocument.PushToContent(deleted);
+
+		let after = AscTest.CreateParagraph();
+		after.AddToContentToEnd(createRun("After"));
+		logicDocument.PushToContent(after);
+
+		AscTest.Recalculate();
+		return {before : before, deleted : deleted, after : after};
+	}
+
+	function paragraphHeight(paragraph)
+	{
+		let bounds = paragraph.GetPageBounds(0);
+		return bounds.Bottom - bounds.Top;
+	}
+
+	QUnit.test("A fully deleted paragraph takes no space", function (assert)
+	{
+		let s = setupDeletedParagraph();
+		let afterTop = s.after.GetPageBounds(0).Top;
+		assert.ok(paragraphHeight(s.deleted) > 0, "with markup the deleted paragraph has a height");
+
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		assert.ok(s.deleted.IsHiddenInReview(), "the paragraph is hidden");
+		assert.strictEqual(paragraphHeight(s.deleted), 0, "it takes no height");
+		assert.strictEqual(s.after.GetPageBounds(0).Top, s.before.GetPageBounds(0).Bottom, "the next paragraph follows directly");
+		assert.notOk(s.before.IsHiddenInReview(), "other paragraphs stay");
+
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		assert.notOk(s.deleted.IsHiddenInReview(), "shown again with markup");
+		assert.strictEqual(s.after.GetPageBounds(0).Top, afterTop, "the layout is as before");
+	});
+
+	QUnit.test("A paragraph with a deleted mark but visible text stays", function (assert)
+	{
+		let s = setupDeletedParagraph();
+		s.deleted.AddToContentToEnd(createRun("Kept"));
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		assert.notOk(s.deleted.IsHiddenInReview(), "visible text keeps the paragraph");
+	});
+
+	QUnit.test("The cursor steps over a hidden paragraph", function (assert)
+	{
+		let s = setupDeletedParagraph();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+
+		AscTest.MoveCursorToParagraph(s.before, false);
+		AscTest.MoveCursorRight();
+		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.after, "right from the end of 'Before' goes to 'After'");
+		assert.strictEqual(s.after.IsCursorAtBegin(), true, "at its start");
+
+		AscTest.MoveCursorLeft();
+		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.before, "left goes back to 'Before'");
+
+		logicDocument.MoveCursorDown(false, false);
+		assert.notStrictEqual(logicDocument.GetCurrentParagraph(true), s.deleted, "down does not stop in the hidden paragraph");
+	});
+
 	QUnit.test("Typing is tracked as before", function (assert)
 	{
 		let s = setup();
