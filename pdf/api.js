@@ -451,6 +451,76 @@
 		if (this.DocumentRenderer.isFullText)
 			this.sync_GetDocInfoEndCallback();
 	};
+	/**
+	 * Replaces the author of every annotation, comment and reply with one name and removes the user ids, as the
+	 * document inspector of Word does. Dates are kept. One undo step.
+	 * The document properties of the PDF (title, author ...) can't be changed by this editor.
+	 * @param {string} [sName="Author"]
+	 * @returns {boolean} false when nothing was changed: no document, or an annotation is locked by another user
+	 */
+	PDFEditorApi.prototype.asc_RemovePersonalInformation = function(sName) {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc)
+			return false;
+		sName = sName || "Author";
+
+		let aAll = [];
+		oDoc.annots.forEach(function collect(oAnnot) {
+			aAll.push(oAnnot);
+			(oAnnot.GetReplies && oAnnot.GetReplies() || []).forEach(collect);
+		});
+		let bDone = oDoc.DoAction(function() {
+			// Replies added in the comment panel exist on every client (and on the save server) as separate objects
+			// with their own ids, so their own changes don't reach the other copies. They follow the comment data of
+			// the annotation they belong to, so that data gets the new name too. This comes first, so undo brings
+			// back the old names in it.
+			oDoc.annots.forEach(function(oAnnot) {
+				let oAscData = oAnnot.GetReplies && oAnnot.GetReplies().length && oAnnot.GetAscCommentData();
+				if (!oAscData)
+					return;
+				let oData = new AscCommon.CCommentData();
+				oData.Read_FromAscCommentData(oAscData);
+				[oData].concat(oData.m_aReplies).forEach(function(oItem) {
+					oItem.m_sUserName = sName;
+					oItem.m_sUserId = "";
+				});
+				oAnnot.EditCommentData(oData);
+			});
+			aAll.forEach(function(oAnnot) {
+				oAnnot.SetAuthor(sName);
+				oAnnot.SetUserId("");
+			});
+			// otherwise the old names stay in the file, in the part before the incremental update
+			oDoc.SetNeedFullRewrite(true);
+			return true;
+		}, AscDFH.historydescription_Document_RemovePersonalInformation, this, aAll.map(function(oAnnot) {return oAnnot.GetId();}));
+		if (!bDone)
+			return false;
+
+		let t = this;
+		oDoc.annots.forEach(function(oAnnot) {
+			let oAscData = oAnnot.GetAscCommentData && oAnnot.GetAscCommentData();
+			if (!oAscData)
+				return;
+			let oData = new AscCommon.CCommentData();
+			oData.Read_FromAscCommentData(oAscData);
+			t.sync_ChangeCommentData(oAnnot.GetId(), oData);
+		});
+		return true;
+	};
+	/**
+	 * Whether the PDF has a filled signature field, i.e. a digital signature from the file. Writing the whole file
+	 * again (as removing personal information or redaction does) makes such a signature invalid.
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_HasSignedFields = function() {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc || !oDoc.widgets)
+			return false;
+		return oDoc.widgets.some(function(oField) {
+			return oField.GetType() === AscPDF.FIELD_TYPES.signature && !!(oField.IsFilled && oField.IsFilled());
+		});
+	};
 	PDFEditorApi.prototype.stopGetDocInfo = function() {
 		this.sync_GetDocInfoStopCallback();
 		this.DocumentRenderer.endStatistics();
@@ -5268,6 +5338,8 @@
 	PDFEditorApi.prototype['asc_getCanUndo']				= PDFEditorApi.prototype.asc_getCanUndo;
 	PDFEditorApi.prototype['asc_setAdvancedOptions']		= PDFEditorApi.prototype.asc_setAdvancedOptions;
 	PDFEditorApi.prototype['startGetDocInfo']				= PDFEditorApi.prototype.startGetDocInfo;
+	PDFEditorApi.prototype['asc_RemovePersonalInformation']	= PDFEditorApi.prototype.asc_RemovePersonalInformation;
+	PDFEditorApi.prototype['asc_HasSignedFields']	= PDFEditorApi.prototype.asc_HasSignedFields;
 	PDFEditorApi.prototype['stopGetDocInfo']				= PDFEditorApi.prototype.stopGetDocInfo;
 	PDFEditorApi.prototype['can_CopyCut']					= PDFEditorApi.prototype.can_CopyCut;
 	PDFEditorApi.prototype['asc_searchEnabled']				= PDFEditorApi.prototype.asc_searchEnabled;
