@@ -70,6 +70,8 @@ const allTests = [
 	'word/drawings/selectionPane.html',
 	'word/unit-tests/fieldInstructionParser.html',
 	'word/paragraph-borders/paragraph-borders.html',
+	'word/table-border-move/table-border-move.html',
+	'word/multi-cell-resize/multi-cell-resize.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
 	'word/content-control/block-level/cursorAndSelection.html',
