@@ -1390,6 +1390,9 @@
 			case AscDFH.historydescription_Document_AddCheckBoxLabel:
 				sString = "Document_AddCheckBoxLabel";
 				break;
+			case AscDFH.historydescription_Document_RemovePersonalInformation:
+				sString = "Document_RemovePersonalInformation";
+				break;
 		}
 		return sString;
 	}
@@ -1928,6 +1931,8 @@
 	window['AscDFH'].historyitem_Document_Settings_DoNotHyphenateCaps     = window['AscDFH'].historyitem_type_Document | 14;
 	window['AscDFH'].historyitem_Document_Settings_HyphenationZone        = window['AscDFH'].historyitem_type_Document | 15;
 	window['AscDFH'].historyitem_Document_PageColor                       = window['AscDFH'].historyitem_type_Document | 16;
+	// Euro-Office only: a high offset, so that later ONLYOFFICE syncs (which add ids at the end) can't clash
+	window['AscDFH'].historyitem_Document_AppProps                        = window['AscDFH'].historyitem_type_Document | 0x8001;
 
 	window['AscDFH'].historyitem_Document_DisconnectEveryone              = window['AscDFH'].historyitem_type_Document | 10000;
 	//------------------------------------------------------------------------------------------------------------------
@@ -3370,6 +3375,14 @@
 	// Типы изменений класса CCore
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_CoreProperties = window['AscDFH'].historyitem_type_Core | 1;
+	// Euro-Office only: a high offset, so that later ONLYOFFICE syncs (which add ids at the end) can't clash
+	window['AscDFH'].historyitem_Core_LastModifiedByRemoved = window['AscDFH'].historyitem_type_Core | 0x8001;
+
+	//------------------------------------------------------------------------------------------------------------------
+	// Types of changes of CParaRevisionMove
+	//------------------------------------------------------------------------------------------------------------------
+	// Euro-Office only: a high offset, so that later ONLYOFFICE syncs (which add ids at the end) can't clash
+	window['AscDFH'].historyitem_ParaRevisionMove_ReviewInfo = window['AscDFH'].historyitem_type_ParaRevisionMove | 0x8001;
 
 	//------------------------------------------------------------------------------------------------------------------
 	// Типы изменений класса CSlicerView
@@ -4806,6 +4819,8 @@
 	window['AscDFH'].historydescription_Spreadsheet_SetCellFormula					= 0x01fb;
 	window['AscDFH'].historydescription_Document_AddCheckBoxLabel                   = 0x01fc;
 	window['AscDFH'].historydescription_Document_StretchFormToCell                  = 0x01fd;
+	// Euro-Office only: far above the ONLYOFFICE range (0x01fe is InsertHorizontalRule upstream)
+	window['AscDFH'].historydescription_Document_RemovePersonalInformation          = 0xF001;
 
 	// pdf
 	window['AscDFH'].historydescription_Pdf_AddAnnot			= 0x29a;
