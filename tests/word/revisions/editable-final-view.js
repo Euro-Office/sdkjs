@@ -229,8 +229,12 @@ $(function ()
 		AscTest.MoveCursorLeft();
 		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.before, "left goes back to 'Before'");
 
+		AscTest.MoveCursorToParagraph(s.before, false);
 		logicDocument.MoveCursorDown(false, false);
-		assert.notStrictEqual(logicDocument.GetCurrentParagraph(true), s.deleted, "down does not stop in the hidden paragraph");
+		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.after, "down from 'Before' goes to 'After'");
+
+		logicDocument.MoveCursorUp(false, false);
+		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.before, "up from 'After' goes to 'Before'");
 	});
 
 	QUnit.test("Typing is tracked as before", function (assert)
