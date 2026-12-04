@@ -134,6 +134,8 @@ const allTests = [
 
 	'pdf/viewer/autoScroll.html',
 
+	'pdf/compare/compareSearch.html',
+
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
