@@ -1,5 +1,3 @@
-[![License](https://img.shields.io/badge/License-GNU%20AGPL%20V3-green.svg?style=flat)](https://www.gnu.org/licenses/agpl-3.0.en.html)
-
 # 🧩 Euro-Office JavaScript SDK (SDKJS)
 
 SDKJS is the official JavaScript Software Development Kit (SDK) for Euro-Office document editing components.
