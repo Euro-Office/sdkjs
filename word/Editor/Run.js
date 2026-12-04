@@ -1342,6 +1342,24 @@ ParaRun.prototype.ClearContent = function()
 };
 ParaRun.prototype.Remove = function(Direction, bOnAddText)
 {
+	// hidden deleted text in the editable final view: step over all of it, so that Backspace/Delete act on the next
+	// visible character (and the hidden text is never removed for real when track changes are off)
+	if (!this.State.Selection.Use && this.IsHiddenInReview())
+	{
+		if (Direction < 0)
+		{
+			this.State.ContentPos = 0;
+		}
+		else
+		{
+			let endPos = this.Content.length;
+			if (endPos > 0 && para_End === this.Content[endPos - 1].Type)
+				endPos--;
+			this.State.ContentPos = endPos;
+		}
+		return false;
+	}
+
     var TrackRevisions = null;
     if (this.Paragraph && this.Paragraph.LogicDocument)
         TrackRevisions = this.Paragraph.LogicDocument.IsTrackRevisions();
