@@ -121,6 +121,7 @@ const allTests = [
 	'word/plugins/pluginsApi.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
+	'word/revisions/revision-view.html',
 	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
