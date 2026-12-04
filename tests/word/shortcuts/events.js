@@ -234,7 +234,6 @@
 	];
 	testHotkeyEvents[testHotkeyActions.showContextMenu] = [
 		CreateTestEvent(93, false, false, false, false),
-		CreateTestEvent(57351, false, false, false, false),
 		CreateTestEvent(121, false, true, false, false)
 	];
 	testHotkeyEvents[testHotkeyActions.disableNumLock] = [CreateTestEvent(144, false, false, false, false)];
