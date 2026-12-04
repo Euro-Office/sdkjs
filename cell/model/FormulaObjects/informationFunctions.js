@@ -342,7 +342,9 @@ function (window, undefined) {
 				case _cCellFunctionLocal["prefix"]: {
 					// ' = left; " = right; ^ = centered; \ =
 					cell = ws.getCell3(bbox.r1, bbox.c1);
-					let align = cell.getAlign();
+					// Read the alignment without conditional formats and table styles: compiling conditional formats may
+					// call CELL("prefix") on this cell again. LibreOffice also reads only the cell's own alignment here.
+					let align = cell.getXfs(false).align || AscCommonExcel.g_oDefaultFormat.AlignAbs;
 					let alignHorizontal = align.getAlignHorizontal();
 					if (cell.isNullTextString()) {
 						res = new cString('');
@@ -367,9 +369,12 @@ function (window, undefined) {
 					cell = ws.getCell3(bbox.r1, bbox.c1);
 					cell._foreachNoEmpty(function (cell) {
 						if (cell) {
-							let xfs = cell.xfs ? cell.xfs : cell.getCompiledStyle();
+							// Protection is a property of the cell's own format. Do not compile the style here:
+							// that evaluates conditional formats, which may call CELL("protect") on this cell again.
+							// A format without a protection entry (locked null) is locked, as in the protection code.
+							let xfs = cell.xfs;
 							if (xfs) {
-								isLocked = xfs.getLocked();
+								isLocked = xfs.getLocked() !== false;
 							}
 						}
 					});
