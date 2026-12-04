@@ -33,6 +33,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+"use strict";
+
 (function(window, undefined) {
     function TextStreamReader(data, size)
     {
