@@ -241,56 +241,53 @@
 			this.registerCustomFunctionsLibrary();
 	};
 
+	/**
+	 * Adds a library of custom functions (see the builder method Api.AddCustomFunctionLibrary).
+	 * Whoever calls it is code that already runs in the editor (a macro, a document's function,
+	 * a plugin command, a builder script), so the library becomes a function of the document and
+	 * is saved with it. The user's own library is not changed here: it changes only through the
+	 * macros dialog or the plugin method SetCustomFunctions.
+	 * @param {string} sName
+	 * @param {Function} Func
+	 */
 	Api.prototype.addCustomFunctionsLibrary = function(sName, Func)
 	{
-		// DISABLE FOR NATIVE VERSION
-		if (window["NATIVE_EDITOR_ENJINE"])
-		{
-			if (!window.localStorage)
-			{
-				window.localStorage = {};
-				window.localStorage.getItem = function(key) { return this[key]; };
-				window.localStorage.setItem = function(key, value) { this[key] = value; };
-			}
-		}
+		if (!this.wbModel || "function" !== typeof Func)
+			return;
 
-		let currentValue = AscCommon.getLocalStorageItem(customFunctionsStorageId);
 		let libraryString = "(" + Func.toString() + ")()";
-		if (!currentValue)
+
+		let current = AscCommonExcel.safeJsonParse(this.wbModel.fileCustomFunctions);
+		if (!current || "object" !== typeof current)
+			current = {};
+		if (!Array.isArray(current["macrosArray"]))
+			current["macrosArray"] = [];
+
+		let arr = current["macrosArray"];
+		let isChanged = false;
+		for (let i = 0, len = arr.length; i < len; i++)
 		{
-			currentValue = {
-				"macrosArray" : [{
-					"name": sName,
-					"value": libraryString
-				}]
-			};
-		}
-		else
-		{
-			let arr = currentValue["macrosArray"];
-			if (arr)
+			if (arr[i] && arr[i]["name"] === sName)
 			{
-				let isChanged = false;
-				for (let i = 0, len = arr.length; i < len; i++)
-				{
-					if (arr[i]["name"] === sName)
-					{
-						isChanged = true;
-						arr[i]["value"] = libraryString;
-					}
-				}
-				if (!isChanged)
-				{
-					arr.push({
-						"name"  : sName,
-						"value" : libraryString
-					});
-				}
+				isChanged = true;
+				arr[i]["value"] = libraryString;
 			}
 		}
+		if (!isChanged)
+		{
+			arr.push({
+				"name"  : sName,
+				"value" : libraryString
+			});
+		}
+		this.wbModel.fileCustomFunctions = current;
 
-		AscCommon.setLocalStorageItem(customFunctionsStorageId, currentValue);
-		this.registerCustomFunctionsLibrary(currentValue);
+		// Load only the new library: the caller runs already, so its library may load. The
+		// other functions of the document load when the user allows its macros (and are
+		// loaded already if the user did); evaluating them again here would also run the
+		// caller again.
+		AscCommon.safePluginEval(libraryString);
+		this.recalculateCustomFunctions();
 	};
 
 	/**
