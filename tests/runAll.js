@@ -72,6 +72,7 @@ const allTests = [
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/section-margins/section-margins.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
+	'word/comments/navigation.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -117,7 +118,10 @@ const allTests = [
 	'word/copypaste/copy-paste-tests.html',
 	'word/split-cell/split-cell.html',
 
+	'pdf/viewer/autoScroll.html',
+
 	'cell/shortcuts/shortcuts.html',
+	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
 
