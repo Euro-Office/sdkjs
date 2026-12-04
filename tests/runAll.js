@@ -80,6 +80,8 @@ const allTests = [
 
 	'pdf/comments/navigation.html',
 
+	'pdf/watermark/watermark.html',
+
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
 	'word/drawings/selectionPane.html',
