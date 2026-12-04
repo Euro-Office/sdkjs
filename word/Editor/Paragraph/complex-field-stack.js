@@ -79,10 +79,17 @@
 	};
 	/**
 	 * @param element {AscWord.CRunElementBase}
+	 * @param [run] {AscWord.CRun} with the run, deleted text hidden in the editable final view is skipped as well
 	 * @returns {boolean}
 	 */
-	ParagraphComplexFieldStack.prototype.checkRunElement = function(element)
+	ParagraphComplexFieldStack.prototype.checkRunElement = function(element, run)
 	{
+		if (run
+			&& para_End !== element.Type
+			&& para_FieldChar !== element.Type
+			&& run.IsHiddenInReview && run.IsHiddenInReview())
+			return false;
+		
 		if ((this.isHiddenFieldContent() || this.isHiddenComplexFieldPart())
 			&& para_End !== element.Type
 			&& para_FieldChar !== element.Type)

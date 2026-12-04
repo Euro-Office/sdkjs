@@ -132,7 +132,7 @@
 	 */
 	ParagraphContentDrawState.prototype.handleRunElement = function(element, run)
 	{
-		if (!this.complexFields.checkRunElement(element))
+		if (!this.complexFields.checkRunElement(element, run))
 			return;
 		
 		this.bidiFlow.add([element, run], element.getBidiType());
@@ -204,7 +204,7 @@
 		this.themeColor  = null;
 		this.autoColor   = null;
 		
-		if (reviewtype_Common !== run.GetReviewType())
+		if (reviewtype_Common !== run.GetReviewType() && !run.IsReviewMarkupHidden())
 		{
 			this.reviewColor = run.GetReviewColor();
 		}

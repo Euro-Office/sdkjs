@@ -23442,7 +23442,17 @@ CDocument.prototype.IsViewModeInReview = function()
 };
 CDocument.prototype.IsSimpleMarkupInReview = function()
 {
-	return (this.ViewModeInReview.mode === Asc.c_oAscDisplayModeInReview.Simple);
+	return (this.ViewModeInReview.mode === Asc.c_oAscDisplayModeInReview.Simple
+		|| this.ViewModeInReview.mode === Asc.c_oAscDisplayModeInReview.FinalEditable);
+};
+/**
+ * Editable final view: deleted text is hidden and inserted text is drawn as normal text, while the tracked changes
+ * stay in the document and the document can be edited (unlike Final, which temporarily accepts all changes)
+ * @returns {boolean}
+ */
+CDocument.prototype.IsHideMarkupInReview = function()
+{
+	return (this.ViewModeInReview.mode === Asc.c_oAscDisplayModeInReview.FinalEditable);
 };
 CDocument.prototype.SetDisplayModeInReview = function(nMode, isSendEvent)
 {
@@ -23453,9 +23463,16 @@ CDocument.prototype.SetDisplayModeInReview = function(nMode, isSendEvent)
 	if (isSendEvent)
 		this.sendEvent("asc_onChangeDisplayModeInReview", nMode);
 
-	if (Asc.c_oAscDisplayModeInReview.Edit === nMode || Asc.c_oAscDisplayModeInReview.Simple === nMode)
+	let isHideMarkup = this.IsHideMarkupInReview();
+	if (Asc.c_oAscDisplayModeInReview.Edit === nMode
+		|| Asc.c_oAscDisplayModeInReview.Simple === nMode
+		|| Asc.c_oAscDisplayModeInReview.FinalEditable === nMode)
 	{
 		this.EndViewModeInReview(nMode);
+
+		// hidden deleted text changes the layout
+		if (isHideMarkup !== this.IsHideMarkupInReview())
+			this.RecalculateFromStart(true);
 	}
 	else
 	{

@@ -3766,7 +3766,10 @@ window.AscCommon.g_cIsBeta = "false";
 		Edit     : 0,
 		Final    : 1,
 		Original : 2,
-		Simple   : 3
+		Simple   : 3,
+		// Euro-Office only (high value, so later ONLYOFFICE modes can't clash): looks like Final, but stays editable;
+		// deleted text is hidden and inserted text is drawn as normal text, the changes stay in the document
+		FinalEditable : 0x10
 	};
 
 	var c_oAscMathInputType = {
@@ -6245,6 +6248,7 @@ window.AscCommon.g_cIsBeta = "false";
 
 	prot = window['Asc']['c_oAscDisplayModeInReview'] = window['Asc'].c_oAscDisplayModeInReview = c_oAscDisplayModeInReview;
 	prot['Edit']     = prot.Edit;
+	prot['FinalEditable'] = prot.FinalEditable;
 	prot['Final']    = prot.Final;
 	prot['Original'] = prot.Original;
 	prot['Simple']   = prot.Simple;
