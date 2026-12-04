@@ -237,6 +237,58 @@ $(function ()
 		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.before, "up from 'After' goes to 'Before'");
 	});
 
+	// Numbered list "One" / fully deleted "Two" / "Three"
+	function setupNumberedList()
+	{
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		AscTest.SetTrackRevisions(false);
+		AscTest.ClearDocument();
+
+		let numberingManager = logicDocument.GetNumberingManager();
+		let num = numberingManager.CreateNum();
+		AscWord.GetNumberingObjectByDeprecatedTypes(2, 7).FillNum(num);
+		numberingManager.AddNum(num);
+
+		let items = [];
+		["One", "Two", "Three"].forEach(function(text, index)
+		{
+			let paragraph = AscTest.CreateParagraph();
+			paragraph.AddToContentToEnd(createRun(text, 1 === index ? reviewtype_Remove : undefined));
+			paragraph.SetNumPr(num.GetId(), 0);
+			if (1 === index)
+			{
+				let info = new AscWord.ReviewInfo();
+				info.UserName = "Anna";
+				info.UserId   = "anna";
+				info.DateTime = 1000;
+				paragraph.SetReviewTypeWithInfo(reviewtype_Remove, info);
+			}
+			logicDocument.PushToContent(paragraph);
+			items.push(paragraph);
+		});
+
+		AscTest.Recalculate();
+		return items;
+	}
+
+	QUnit.test("A deleted list item is not counted, old numbers are not shown", function (assert)
+	{
+		let items = setupNumberedList();
+		let third = items[2].Numbering.Internal;
+		assert.strictEqual(third.FinalCalcValue, 2, "with markup the third item is number 2 in the final text");
+		assert.strictEqual(third.SourceCalcValue, 3, "and shows the old number 3 struck out");
+
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		third = items[2].Numbering.Internal;
+		assert.strictEqual(third.FinalCalcValue, 2, "the third item shows number 2");
+		assert.strictEqual(third.SourceNumInfo, undefined, "no old number next to it");
+		assert.strictEqual(items[1].Numbering.WidthNum, 0, "the deleted item shows no number");
+		assert.strictEqual(items[0].Numbering.Internal.FinalCalcValue, 1, "the first item stays number 1");
+
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		assert.strictEqual(items[2].Numbering.Internal.SourceCalcValue, 3, "with markup the old number is back");
+	});
+
 	QUnit.test("Typing is tracked as before", function (assert)
 	{
 		let s = setup();

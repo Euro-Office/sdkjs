@@ -3770,7 +3770,14 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 			isHaveNumbering = true;
 		}
 		
-		if (!isHaveNumbering || (!NumPr && !oPrevNumPr) || (!NumPr && reviewtype_Add === nReviewType))
+		// Euro-Office: the editable final view shows the numbers of the final text only
+		// (deleted list items are not counted, no struck-out old numbers)
+		let isHideReviewMarkup = !!(Para.LogicDocument && Para.LogicDocument.IsHideMarkupInReview && Para.LogicDocument.IsHideMarkupInReview());
+		
+		if (!isHaveNumbering
+			|| (!NumPr && !oPrevNumPr)
+			|| (!NumPr && reviewtype_Add === nReviewType)
+			|| (isHideReviewMarkup && (!NumPr || reviewtype_Remove === nReviewType)))
 		{
 			// Так мы обнуляем все рассчитанные ширины данного элемента
 			NumberingItem.Measure(g_oTextMeasurer, undefined);
@@ -3802,7 +3809,12 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 			var nNumJc     = oNumLvl.GetJc();
 			
 			// Здесь измеряется только ширина символов нумерации, без суффикса
-			if ((!isHavePrChange && NumPr) || (oPrevNumPr && NumPr && oPrevNumPr.NumId === NumPr.NumId && oPrevNumPr.Lvl === NumPr.Lvl))
+			if (isHideReviewMarkup)
+			{
+				var arrNumInfo = arrSavedNumInfo ? arrSavedNumInfo : Para.Parent.CalculateNumberingValues(Para, NumPr, true);
+				NumberingItem.Measure(g_oTextMeasurer, oNumbering, oNumTextPr, Para.Get_Theme(), arrNumInfo[0], NumPr);
+			}
+			else if ((!isHavePrChange && NumPr) || (oPrevNumPr && NumPr && oPrevNumPr.NumId === NumPr.NumId && oPrevNumPr.Lvl === NumPr.Lvl))
 			{
 				var arrNumInfo = arrSavedNumInfo ? arrSavedNumInfo : Para.Parent.CalculateNumberingValues(Para, NumPr, true);
 				var nLvl       = NumPr.Lvl;
