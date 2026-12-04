@@ -52,15 +52,26 @@ const allTests = [
 	'cell/spreadsheet-calculation/ExternalReference.html',
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
+	'cell/spreadsheet-calculation/OpenRecalcTests.html',
 	'cell/js-api/js-api.html',
 
 	'common/api/api.html',
 	'common/api/api-cell.html',
 	'common/api/api-slide.html',
 	'common/api/api-visio.html',
+	'common/libfont/like-fonts.html',
+	'common/fonts/font-like-names.html',
+	'common/glyph-bitmap/glyph-bitmap.html',
+
+	'pdf/comments/navigation.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
+	'word/drawings/selectionPane.html',
+	'word/unit-tests/fieldInstructionParser.html',
+	'word/paragraph-borders/paragraph-borders.html',
+	'word/ruler-table-cells/ruler-table-cells.html',
+	'word/comments/navigation.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -96,17 +107,25 @@ const allTests = [
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
 	'word/revisions/changes-list.html',
+	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
 	'word/change-case/change-case.html',
+	'word/spellcheck/spellcheck.html',
 	'word/js-api/js-api.html',
 	'word/js-api/js-api-forms.html',
 	'word/copypaste/copy-paste-tests.html',
+	'word/split-cell/split-cell.html',
+
+	'pdf/viewer/autoScroll.html',
 
 	'cell/shortcuts/shortcuts.html',
+	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
+
+	'slide/animation/paragraph-build.html',
 
 	//related ooxml tests
 	'oform/xml/oformXml.html',
@@ -175,14 +194,15 @@ const {
 
 	async function runTest(test)
 	{
-		const page = await browser.newPage();
+		const context = await browser.createBrowserContext();
 		try
 		{
+			const page = await context.newPage();
 			return await runQunitWithPage(page, {targetUrl : "file://" + path.join(__dirname, test), timeout : 60000});
 		}
 		finally
 		{
-			await page.close().catch(function () {});
+			await context.close().catch(function () {});
 		}
 	}
 	
