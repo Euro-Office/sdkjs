@@ -352,10 +352,23 @@
 		return e;
 	}
 
+	// On macOS, Control+click is a right click. Browsers report it as the
+	// left button with ctrlKey, so treat it as the right button on press and
+	// release.
+	function isMacControlClick(e)
+	{
+		if (!AscBrowser.isMacOs || !e || !e.ctrlKey || e.metaKey || e.button)
+			return false;
+		var type = e.type;
+		return type === "mousedown" || type === "mouseup" || type === "pointerdown" || type === "pointerup";
+	}
+
 	function getMouseButton(e)
 	{
 		if (-1 !== global_mouseEvent.ButtonOverride)
 			return global_mouseEvent.ButtonOverride;
+		if (isMacControlClick(e))
+			return 2;
 		var res = e.button;
 		return (res && -1 !== res) ? res : 0;
 	}
