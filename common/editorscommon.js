@@ -2420,6 +2420,7 @@
 		asc_ajax({
 			url: sDownloadFileLocalUrl + '/' + documentId,
 			type: "POST",
+			contentType: "application/json",
 			responseType: "arraybuffer",
 			data: data,
 			success: function(resp) {
