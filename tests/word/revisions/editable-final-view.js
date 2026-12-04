@@ -108,6 +108,55 @@ $(function ()
 		assert.deepEqual(cursor(s.paragraph), [0, 3], "two steps left land between 'Kee' and 'p'");
 	});
 
+	// cursor directly after the hidden "DEL", at the start of "Ins"
+	function cursorAfterHidden(paragraph)
+	{
+		AscTest.MoveCursorToParagraph(paragraph, true);
+		AscTest.MoveCursorRight(false, false, 5);
+		AscTest.MoveCursorLeft();
+	}
+
+	function backspace()
+	{
+		logicDocument.Remove(-1, false, false, false);
+	}
+
+	QUnit.test("Backspace after hidden deleted text acts on the visible character before it", function (assert)
+	{
+		let s = setup();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+
+		AscTest.SetTrackRevisions(true);
+		cursorAfterHidden(s.paragraph);
+		backspace();
+		assert.deepEqual(AscTest.GetParagraphReviewText(s.paragraph),
+			[[reviewtype_Common, "Kee"], [reviewtype_Remove, "pDEL"], [reviewtype_Add, "Ins"], [reviewtype_Common, "End"]],
+			"with track changes, 'p' is marked as deleted at the first press");
+
+		s = setup();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		AscTest.SetTrackRevisions(false);
+		cursorAfterHidden(s.paragraph);
+		backspace();
+		assert.deepEqual(AscTest.GetParagraphReviewText(s.paragraph),
+			[[reviewtype_Common, "Kee"], [reviewtype_Remove, "DEL"], [reviewtype_Add, "Ins"], [reviewtype_Common, "End"]],
+			"without track changes, 'p' is removed and the hidden deleted text stays");
+	});
+
+	QUnit.test("Delete before hidden deleted text acts on the visible character after it", function (assert)
+	{
+		let s = setup();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		AscTest.SetTrackRevisions(false);
+
+		AscTest.MoveCursorToParagraph(s.paragraph, true);
+		AscTest.MoveCursorRight(false, false, 4);
+		logicDocument.Remove(1, false, false, false);
+		assert.deepEqual(AscTest.GetParagraphReviewText(s.paragraph),
+			[[reviewtype_Common, "Keep"], [reviewtype_Remove, "DEL"], [reviewtype_Add, "ns"], [reviewtype_Common, "End"]],
+			"'I' is removed, the hidden deleted text stays");
+	});
+
 	QUnit.test("Typing is tracked as before", function (assert)
 	{
 		let s = setup();
