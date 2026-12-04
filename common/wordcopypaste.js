@@ -2841,9 +2841,76 @@ function PasteProcessor(api, bUploadImage, bUploadFonts, bNested, pasteInExcel, 
 	this.doNotInsertInDoc = null;
 
 	this.arrDrawingsPasteOrder = [];
+
+	// Text box whose frame (not its text) was selected when the paste started
+	this.pasteTextShape = null;
 }
 PasteProcessor.prototype =
 {
+	// Word: remember a single text shape that is selected as an object (frame only,
+	// no cursor inside). Must run before RemoveBeforePaste, which drops that selection.
+	_rememberSelectedTextShape : function()
+	{
+		this.pasteTextShape = null;
+		let oLogicDocument = this.oLogicDocument;
+		if (!PasteElementsId.g_bIsDocumentCopyPaste || !oLogicDocument || !oLogicDocument.DrawingObjects || !oLogicDocument.GetDocPosType)
+			return;
+
+		let nDocPosType = oLogicDocument.GetDocPosType();
+		let isDrawingPos = (docpostype_DrawingObjects === nDocPosType);
+		if (!isDrawingPos && docpostype_HdrFtr === nDocPosType && oLogicDocument.HdrFtr && oLogicDocument.HdrFtr.CurHdrFtr)
+			isDrawingPos = (docpostype_DrawingObjects === oLogicDocument.HdrFtr.CurHdrFtr.GetContent().GetDocPosType());
+		if (!isDrawingPos)
+			return;
+
+		let oController = oLogicDocument.DrawingObjects;
+		if (oController.getTargetDocContent() || oController.selection.groupSelection || oController.selection.chartSelection)
+			return;
+
+		let arrSelected = oController.selectedObjects;
+		if (!arrSelected || 1 !== arrSelected.length)
+			return;
+
+		let oShape = arrSelected[0];
+		if (oShape.getObjectType() === AscDFH.historyitem_type_Shape && oShape.canEditText && oShape.canEditText() && oShape.parent)
+			this.pasteTextShape = oShape;
+	},
+
+	// Word: paste into the remembered text box instead of next to its anchor, the same way
+	// typing does (cursor at the end of the box text). Shapes cannot go into a text box,
+	// so content with shapes keeps the old behaviour.
+	_enterRememberedTextShape : function()
+	{
+		let oShape = this.pasteTextShape;
+		this.pasteTextShape = null;
+		if (!oShape || !this.aContent || !this.aContent.length)
+			return;
+
+		let arrDrawings = [];
+		for (let nIndex = 0, nCount = this.aContent.length; nIndex < nCount; ++nIndex)
+		{
+			if (this.aContent[nIndex] && this.aContent[nIndex].GetAllDrawingObjects)
+				this.aContent[nIndex].GetAllDrawingObjects(arrDrawings);
+		}
+		for (let nIndex = 0, nCount = arrDrawings.length; nIndex < nCount; ++nIndex)
+		{
+			if (arrDrawings[nIndex].IsShape() || arrDrawings[nIndex].IsGroup())
+				return;
+		}
+
+		let oParaDrawing = oShape.parent;
+		if (!oParaDrawing.IsUseInDocument || !oParaDrawing.IsUseInDocument())
+			return;
+
+		oShape.Set_CurrentElement(false, oParaDrawing.PageNum);
+		let oContent = this.oLogicDocument.DrawingObjects.getTargetDocContent(true);
+		if (!oContent)
+			return;
+
+		oContent.MoveCursorToEndPos(false);
+		this.oDocument = this._GetTargetDocument(this.oLogicDocument);
+	},
+
     _GetTargetDocument : function(oDocument)
     {
         if(PasteElementsId.g_bIsDocumentCopyPaste)
@@ -2973,6 +3040,7 @@ PasteProcessor.prototype =
 	},
     InsertInDocument : function(dNotShowOptions)
     {
+		this._enterRememberedTextShape();
         var oDocument = this.oDocument;
 
 		//TODO ориентируюсь при специальной вставке на SelectionState. возможно стоит пересмотреть.
@@ -4238,6 +4306,7 @@ PasteProcessor.prototype =
 				}
 			}
 			if (!this.pasteTextIntoList) {
+				this._rememberSelectedTextShape();
 				this.oLogicDocument.RemoveBeforePaste();
 				this.oDocument = this._GetTargetDocument(this.oDocument);
 				this._pasteText(text);
@@ -4265,6 +4334,7 @@ PasteProcessor.prototype =
 				if (this.oDocument instanceof CDocument && this.oDocument.IsTableCellSelection())
 					oDocState = this.oDocument.SaveDocumentState(false);
 
+				this._rememberSelectedTextShape();
 				this.oLogicDocument.RemoveBeforePaste();
 
 				if (oDocState)
@@ -4806,6 +4876,7 @@ PasteProcessor.prototype =
 		}
 
 		if (Asc.c_oSpecialPasteProps.keepTextOnly === window['AscCommon'].g_specialPasteHelper.specialPasteProps) {
+			this._rememberSelectedTextShape();
 			this.oLogicDocument.RemoveBeforePaste();
 			this.oDocument = this._GetTargetDocument(this.oDocument);
 
