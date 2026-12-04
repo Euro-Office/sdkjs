@@ -291,7 +291,7 @@
 	};
 	ParagraphSearchPositionXY.prototype.handleRunElement = function(element, run, inRunPos)
 	{
-		if (!this.complexFields.checkRunElement(element))
+		if (!this.complexFields.checkRunElement(element, run))
 			return;
 		
 		if (this.emptyRun)

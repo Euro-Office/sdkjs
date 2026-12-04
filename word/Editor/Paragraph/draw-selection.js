@@ -114,9 +114,9 @@
 	 * @param element {AscWord.CRunElementBase}
 	 * @param isSelected {boolean}
 	 */
-	ParagraphDrawSelectionState.prototype.handleRunElement = function(element, isSelected)
+	ParagraphDrawSelectionState.prototype.handleRunElement = function(element, isSelected, run)
 	{
-		if (!this.complexFields.checkRunElement(element))
+		if (!this.complexFields.checkRunElement(element, run))
 			return;
 		
 		if (para_Drawing === element.Type && !element.IsInline())

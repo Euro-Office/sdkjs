@@ -182,7 +182,7 @@
 	 */
 	ParagraphLineDrawState.prototype.handleRunElement = function(element, run, inRunPos, misspell)
 	{
-		if (!this.complexFields.checkRunElement(element))
+		if (!this.complexFields.checkRunElement(element, run))
 			return;
 		
 		if (para_Drawing === element.Type && !element.IsInline())
@@ -622,6 +622,13 @@
 		this.reviewColor       = REVIEW_COLOR;
 		this.reviewRemAddColor = REVIEW_COLOR;
 		this.reviewPrColor     = run.Pr.HavePrChange() && !run.IsMathRun() ? run.GetPrReviewColor() : null;
+		
+		// editable final view: no underline, strike-through or colour for tracked changes
+		if (run.IsReviewMarkupHidden())
+		{
+			this.reviewPrColor = null;
+			return;
+		}
 		
 		let reviewType = run.GetReviewType();
 		if (reviewType !== reviewtype_Common)
