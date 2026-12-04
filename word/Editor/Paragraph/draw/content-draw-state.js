@@ -403,6 +403,10 @@
 	};
 	ParagraphContentDrawState.prototype.handleNumbering = function()
 	{
+		// hidden paragraph in the editable final view
+		if (this.Paragraph.IsHiddenInReview())
+			return;
+		
 		let graphics = this.Graphics;
 		let BgColor  = this.drawState.getBgColor();
 		let Pr       = this.drawState.getParagraphCompiledPr();

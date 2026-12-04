@@ -6518,6 +6518,7 @@ CDocument.prototype.MoveCursorLeft = function(AddToSelect, Word)
 	else
 		this.Controller.MoveCursorLeft(AddToSelect, Word);
 
+	this.private_SkipHiddenParagraphs(isRtl, AddToSelect, Word);
 	this.CorrectCursorPosition(false);
 	this.Document_UpdateInterfaceState();
 	this.Document_UpdateRulersState();
@@ -6547,6 +6548,7 @@ CDocument.prototype.MoveCursorRight = function(AddToSelect, Word, FromPaste)
 	else
 		this.Controller.MoveCursorRight(AddToSelect, Word, FromPaste);
 
+	this.private_SkipHiddenParagraphs(!isRtl, AddToSelect, Word);
 	this.CorrectCursorPosition(true);
 	this.Document_UpdateInterfaceState();
 	this.Document_UpdateSelectionState();
@@ -6561,6 +6563,7 @@ CDocument.prototype.MoveCursorUp = function(AddToSelect, CtrlKey)
 	this.ResetTextSelectionType();
 	this.private_UpdateTargetForCollaboration();
 	this.Controller.MoveCursorUp(AddToSelect, CtrlKey);
+	this.private_SkipHiddenParagraphs(false, AddToSelect, false);
 	this.ScrollToTarget();
 };
 CDocument.prototype.MoveCursorDown = function(AddToSelect, CtrlKey)
@@ -6571,7 +6574,34 @@ CDocument.prototype.MoveCursorDown = function(AddToSelect, CtrlKey)
 	this.ResetTextSelectionType();
 	this.private_UpdateTargetForCollaboration();
 	this.Controller.MoveCursorDown(AddToSelect, CtrlKey);
+	this.private_SkipHiddenParagraphs(true, AddToSelect, false);
 	this.ScrollToTarget();
+};
+/**
+ * The cursor must not stop in a paragraph hidden in the editable final view: move on in the same direction
+ * @param {boolean} isForward
+ * @param {boolean} addToSelect
+ * @param {boolean} isWord
+ */
+CDocument.prototype.private_SkipHiddenParagraphs = function(isForward, addToSelect, isWord)
+{
+	if (!this.IsHideMarkupInReview())
+		return;
+
+	let paragraph = this.GetCurrentParagraph(true);
+	for (let count = 0; count < 100 && paragraph && paragraph.IsHiddenInReview && paragraph.IsHiddenInReview(); ++count)
+	{
+		if (isForward)
+			this.Controller.MoveCursorRight(addToSelect, isWord);
+		else
+			this.Controller.MoveCursorLeft(addToSelect, isWord);
+
+		let next = this.GetCurrentParagraph(true);
+		if (next === paragraph)
+			break;
+
+		paragraph = next;
+	}
 };
 CDocument.prototype.MoveCursorToEndOfLine = function(AddToSelect)
 {

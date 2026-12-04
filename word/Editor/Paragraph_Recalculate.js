@@ -673,6 +673,17 @@ Paragraph.prototype.private_RecalculatePageInternal = function(PRS, CurPage, bFi
     var Pr     = this.Get_CompiledPr();
     var ParaPr = Pr.ParaPr;
 
+	// hidden paragraph in the editable final view: no spacing and no page break before it
+	if (this.IsHiddenInReview())
+	{
+		ParaPr = ParaPr.Copy();
+		ParaPr.Spacing.Before            = 0;
+		ParaPr.Spacing.After             = 0;
+		ParaPr.Spacing.BeforeAutoSpacing = false;
+		ParaPr.Spacing.AfterAutoSpacing  = false;
+		ParaPr.PageBreakBefore           = false;
+	}
+
     var CurLine = (CurPage > 0 ? this.Pages[CurPage - 1].EndLine + 1 : 0);
     //-------------------------------------------------------------------------------------------------------------
     // Обрабатываем настройку "не отрывать от следующего"
@@ -1338,6 +1349,18 @@ Paragraph.prototype.private_RecalculateLineMetrics     = function(CurLine, CurPa
 
 	if (true === PRS.End && true !== PRS.EmptyLine && true !== PRS.TextOnLine && Math.abs(this.Lines[CurLine].Metrics.Descent - this.Lines[CurLine].Metrics.TextDescent) < 0.001)
 		this.Lines[CurLine].Metrics.Descent = 0;
+
+	// hidden paragraph in the editable final view: the line takes no height
+	if (this.IsHiddenInReview())
+	{
+		let metrics = this.Lines[CurLine].Metrics;
+		metrics.Ascent      = 0;
+		metrics.Descent     = 0;
+		metrics.TextAscent  = 0;
+		metrics.TextAscent2 = 0;
+		metrics.TextDescent = 0;
+		metrics.LineGap     = 0;
+	}
 };
 
 Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPage, PRS, ParaPr)

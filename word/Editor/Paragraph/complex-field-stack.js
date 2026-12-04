@@ -85,9 +85,9 @@
 	ParagraphComplexFieldStack.prototype.checkRunElement = function(element, run)
 	{
 		if (run
-			&& para_End !== element.Type
 			&& para_FieldChar !== element.Type
-			&& run.IsHiddenInReview && run.IsHiddenInReview())
+			&& run.IsHiddenInReview && run.IsHiddenInReview()
+			&& (para_End !== element.Type || (run.Paragraph && run.Paragraph.IsHiddenInReview())))
 			return false;
 		
 		if ((this.isHiddenFieldContent() || this.isHiddenComplexFieldPart())
