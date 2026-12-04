@@ -60,12 +60,19 @@ const allTests = [
 	'common/api/api-slide.html',
 	'common/api/api-visio.html',
 	'common/libfont/like-fonts.html',
+	'common/fonts/font-like-names.html',
+	'common/glyph-bitmap/glyph-bitmap.html',
+
+	'pdf/comments/navigation.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
+	'word/drawings/selectionPane.html',
 	'word/unit-tests/fieldInstructionParser.html',
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/cell-drag-selection/cell-drag-selection.html',
+	'word/ruler-table-cells/ruler-table-cells.html',
+	'word/comments/navigation.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -100,17 +107,25 @@ const allTests = [
 	'word/plugins/pluginsApi.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
+	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
 	'word/change-case/change-case.html',
+	'word/spellcheck/spellcheck.html',
 	'word/js-api/js-api.html',
 	'word/js-api/js-api-forms.html',
 	'word/copypaste/copy-paste-tests.html',
+	'word/split-cell/split-cell.html',
+
+	'pdf/viewer/autoScroll.html',
 
 	'cell/shortcuts/shortcuts.html',
+	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
+
+	'slide/animation/paragraph-build.html',
 
 	//related ooxml tests
 	'oform/xml/oformXml.html',
