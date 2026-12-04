@@ -555,7 +555,8 @@
 							Height = 43;
 						}
 
-						LogicDocument.Set_DocumentPageSize(Width, Height);
+						// Like the margins below: the section of the inserted document only, whatever is selected
+						LogicDocument.Set_DocumentPageSize(Width, Height, false, true);
 					}
 
 					// Orient
@@ -563,7 +564,7 @@
 					{
 						if (_current["Props"]["Orient"] === 0 || _current["Props"]["Orient"] === 1)
 						{
-							LogicDocument.Set_DocumentOrientation(_current["Props"]["Orient"]);
+							LogicDocument.Set_DocumentOrientation(_current["Props"]["Orient"], false, true);
 						}
 					}
 
