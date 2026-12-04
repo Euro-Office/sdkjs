@@ -915,6 +915,7 @@
 	}
 	/**
 	 * Whether the pages can be written into a new PDF file with asc_GetPagesAsPdf.
+	 * Internal, not exported: the public API is asc_GetPagesAsPdfBlock and asc_SavePagesAsPdf.
 	 * The new file is made by the PDF engine from the pages of the opened file, with their annotations and form fields.
 	 * The engine can't write what was added in the editor as drawings (text boxes, shapes, pictures, edited page
 	 * text), applied redactions, drawn annotations changed since opening, new blank pages or a changed page order.
@@ -1005,6 +1006,7 @@
 	}
 	/**
 	 * The given pages as a new PDF file (the same as "copy page" writes for paste), for saving it under a new name.
+	 * Internal, not exported: the public API is asc_GetPagesAsPdfBlock and asc_SavePagesAsPdf.
 	 * The opened document is not changed.
 	 * @param {number[]} aPages page indexes
 	 * @returns {?Uint8Array} the bytes of the PDF file, null if asc_CanGetPagesAsPdf is false or the engine fails
@@ -5493,9 +5495,7 @@
 	PDFEditorApi.prototype['asc_CanRemovePages']           = PDFEditorApi.prototype.asc_CanRemovePages;
 	PDFEditorApi.prototype['asc_CanRotatePages']           = PDFEditorApi.prototype.asc_CanRotatePages;
 	PDFEditorApi.prototype['asc_CanPastePage']             = PDFEditorApi.prototype.asc_CanPastePage;
-	PDFEditorApi.prototype['asc_CanGetPagesAsPdf']         = PDFEditorApi.prototype.asc_CanGetPagesAsPdf;
 	PDFEditorApi.prototype['asc_GetPagesAsPdfBlock']       = PDFEditorApi.prototype.asc_GetPagesAsPdfBlock;
-	PDFEditorApi.prototype['asc_GetPagesAsPdf']            = PDFEditorApi.prototype.asc_GetPagesAsPdf;
 	PDFEditorApi.prototype['asc_SavePagesAsPdf']           = PDFEditorApi.prototype.asc_SavePagesAsPdf;
 	PDFEditorApi.prototype['asc_createSmartArt']		   = PDFEditorApi.prototype.asc_createSmartArt;
 	PDFEditorApi.prototype['asc_undoAllChanges']		   = PDFEditorApi.prototype.asc_undoAllChanges;
