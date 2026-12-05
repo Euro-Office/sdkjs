@@ -323,6 +323,28 @@
 		assert.ok(api.hasDocumentCustomFunctions(), "a list with a function");
 	});
 
+	QUnit.test("A file written in the editor carries only the document's functions", function (assert)
+	{
+		let macrosRead = [];
+		api.macros = {
+			GetData: function () { return null; },
+			SetData: function (data) { macrosRead.push(data); }
+		};
+		[false, true].forEach(function (isAllowed) {
+			let label = isAllowed ? "after the user allowed the macros" : "before the user answered";
+			api.documentCustomFunctionsAllowed = isAllowed;
+
+			let data = new AscCommonExcel.BinaryFileWriter(api.wbModel).Write();
+			let wb = new AscCommonExcel.Workbook(undefined, api, false);
+			wb.DrawingDocument = api.wbModel.DrawingDocument;
+			AscFormat.ExecuteNoHistory(function () {
+				new AscCommonExcel.BinaryFileReader().Read(data, wb);
+			});
+			assert.deepEqual(names(wb.fileCustomFunctions), ["documentLib"], label + ": the file carries the document's functions only");
+		});
+		assert.deepEqual(names(window.localStorage.getItem(storageId)), ["userLib"], "the user's library is unchanged");
+	});
+
 	QUnit.test("AddCustomFunctionLibrary adds the library to the document", function (assert)
 	{
 		AscBuilder.Cell.Api.AddCustomFunctionLibrary("addedLib", function () {});
