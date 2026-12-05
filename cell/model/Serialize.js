@@ -3840,9 +3840,12 @@
                     });
                 }
 				var macros = this.wb.oApi.macros && this.wb.oApi.macros.GetData();
-                let customFunctions = this.wb.oApi["pluginMethod_GetCustomFunctions"] && this.wb.oApi["pluginMethod_GetCustomFunctions"]();
-                // the document keeps its own functions, also when they are not loaded
-                customFunctions = AscCommonExcel.mergeCustomFunctions(customFunctions || null, true);
+                // only the document's own functions (also when they are not loaded); the user's
+                // own library stays in the browser
+                let customFunctions = AscCommonExcel.safeJsonParse(this.wb.fileCustomFunctions);
+                if (!customFunctions || "object" !== typeof customFunctions) {
+                    customFunctions = null;
+                }
                 if (customFunctions) {
                     if (macros) {
                         let _macros = AscCommonExcel.safeJsonParse(macros);
