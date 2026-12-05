@@ -168,6 +168,73 @@
 	const customFunctionsStorageId = "cell-custom-functions-library";
 	AscCommon.customFunctionsStorageId = customFunctionsStorageId;
 
+	function isCustomFunctionGuid(guid)
+	{
+		return "string" === typeof guid && "" !== guid;
+	}
+	/**
+	 * What identifies an entry of a list of custom functions between GetCustomFunctions and
+	 * SetCustomFunctions: its guid, else its name (null for an entry with neither).
+	 * @returns {?string}
+	 */
+	function getCustomFunctionKey(item)
+	{
+		if (!item || "object" !== typeof item)
+			return null;
+		if (isCustomFunctionGuid(item["guid"]))
+			return "g:" + item["guid"];
+		if ("string" === typeof item["name"] && "" !== item["name"])
+			return "n:" + item["name"];
+		return null;
+	}
+	/**
+	 * Lists taken one after another (the macros dialog, then a plugin) before a SetCustomFunctions
+	 * share one record of what was handed out: SetCustomFunctions cannot tell which of them it gets.
+	 * An entry goes back where any of them took it from; a function of the document or of the user
+	 * missing in the list is removed only when every one of them showed it.
+	 * @returns {Object} {isDocument, doc: listKey -> {documentKey, name, value}, remove: listKeys,
+	 *     user: keys, isAllUser, used}
+	 */
+	function mergeCustomFunctionsShown(previous, shown)
+	{
+		let remove = Object.create(null);
+		for (let key in shown.doc)
+			remove[key] = true;
+		shown.remove = remove;
+		shown.used = false;
+		if (!previous || previous.used)
+			return shown;
+
+		let merged = {
+			isDocument : previous.isDocument || shown.isDocument,
+			doc        : Object.create(null),
+			remove     : Object.create(null),
+			user       : Object.create(null),
+			isAllUser  : previous.isAllUser && shown.isAllUser,
+			used       : false
+		};
+		let key;
+		for (key in shown.doc)
+			merged.doc[key] = shown.doc[key];
+		for (key in previous.doc)
+			merged.doc[key] = previous.doc[key]; // compared with what the earliest list showed
+		for (key in previous.remove)
+		{
+			if (key in remove)
+				merged.remove[key] = true;
+		}
+		for (key in previous.user)
+		{
+			if (key in shown.user)
+				merged.user[key] = true;
+		}
+		return merged;
+	}
+	function getCustomFunctionsArray(obj)
+	{
+		return (obj && "object" === typeof obj && Array.isArray(obj["macrosArray"])) ? obj["macrosArray"] : [];
+	}
+
 	Api.prototype.registerCustomFunctionsLibrary = function(obj, isNotUpdate)
 	{
 		// DISABLE FOR NATIVE VERSION
@@ -345,12 +412,100 @@
 		try
 		{
 			let res = window.localStorage.getItem(customFunctionsStorageId);
-			// a document's functions are shown (and so can be saved into the user's
-			// library) only after the user allowed the macros of this document
+			let stored = AscCommonExcel.safeJsonParse(res);
+			let storedArr = getCustomFunctionsArray(stored);
+
+			// what is handed out here decides in SetCustomFunctions where each entry goes back to
+			let shown = {isDocument : false, doc : Object.create(null), user : Object.create(null), isAllUser : true};
+			// every key handed out as a function of a document in this session, also of a file
+			// opened before (refresh, version history): a list that comes back with such a key
+			// never puts that entry into the user's library
+			if (!this.customFunctionsHandedOut)
+				this.customFunctionsHandedOut = Object.create(null);
+			let handedOut = this.customFunctionsHandedOut;
+			// every key listed as the user's own in this session: a list taken earlier may still
+			// carry it, so a function of a document with that key is listed under another guid
+			if (!this.customFunctionsListedAsUser)
+				this.customFunctionsListedAsUser = Object.create(null);
+			let listedAsUser = this.customFunctionsListedAsUser;
+
+			let documentArr = [];
+			// a document's functions are shown (and so can be changed) only after the user
+			// allowed the macros of this document
 			if (this.isDocumentCustomFunctionsAllowed())
-				res = AscCommonExcel.mergeCustomFunctions(res);
-			if (!res) res = "";
-			return res;
+			{
+				shown.isDocument = true;
+				documentArr = getCustomFunctionsArray(AscCommonExcel.safeJsonParse(this.getDocumentCustomFunctionsString()));
+			}
+
+			let resArr = [], documentNames = Object.create(null), documentKeys = Object.create(null);
+			for (let i = 0; i < documentArr.length; i++)
+			{
+				let item = documentArr[i];
+				let documentKey = getCustomFunctionKey(item);
+				if (!documentKey || !item["name"] || documentKey in documentKeys)
+					continue; // nameless entries and a second entry with the same key stay as they are
+
+				documentKeys[documentKey] = true;
+				documentNames[item["name"]] = true;
+				let shownItem = Object.assign({}, item);
+				if (!isCustomFunctionGuid(shownItem["guid"]) || documentKey in listedAsUser)
+				{
+					// a guid of the list only (without a guid of its own, or its guid was listed
+					// as the user's): the dialog keeps it across a rename; the same one for every
+					// list while this file is open, so that a list taken earlier (the dialog,
+					// while a plugin takes one) still matches; not after a rename to a name that
+					// more than one function has, or that another entry of the list stands for:
+					// then the next list gets a new one (see updateCustomFunctionsShown)
+					if (!this.customFunctionsListGuids)
+						this.customFunctionsListGuids = Object.create(null);
+					if (!(documentKey in this.customFunctionsListGuids))
+						this.customFunctionsListGuids[documentKey] = AscCommon.CreateGUID();
+					shownItem["guid"] = this.customFunctionsListGuids[documentKey];
+				}
+				let listKey = getCustomFunctionKey(shownItem);
+				shown.doc[listKey] = {documentKey : documentKey, name : item["name"], value : item["value"]};
+				handedOut[listKey] = true;
+				resArr.push(shownItem);
+			}
+
+			// the user's own entries, except the ones a function of the document hides and the ones
+			// that share a key with a function handed out as the document's (they stay stored)
+			let isHidden = false, userArr = [];
+			for (let i = 0; i < storedArr.length; i++)
+			{
+				let item = storedArr[i];
+				let key = getCustomFunctionKey(item);
+				if (key && (key in handedOut || key in documentKeys))
+				{
+					isHidden = true;
+					continue;
+				}
+				if (0 !== resArr.length && (!key || !item["name"] || item["name"] in documentNames))
+				{
+					isHidden = true;
+					continue;
+				}
+				if (key)
+				{
+					shown.user[key] = true;
+					listedAsUser[key] = true;
+				}
+				userArr.push(item);
+			}
+
+			if (0 !== resArr.length)
+				shown.isAllUser = false;
+			this.customFunctionsShown = mergeCustomFunctionsShown(this.customFunctionsShown, shown);
+
+			if (0 !== resArr.length)
+				return JSON.stringify({"macrosArray" : resArr.concat(userArr)});
+			if (!isHidden)
+				return res ? res : "";
+			// entries without a key are in the list
+			let userObj = Object.assign({}, stored);
+			userObj["macrosArray"] = userArr;
+			return JSON.stringify(userObj);
 		}
 		catch (err)
 		{
@@ -375,6 +530,8 @@
 	//------------------------------------------------------------export--------------------------------------------------
 	window['AscCommon']                             = window['AscCommon'] || {};
 	window["AscCommon"].customFunctionsStorageId    = customFunctionsStorageId;
+	window["AscCommon"].getCustomFunctionKey        = getCustomFunctionKey;
+	window["AscCommon"].getCustomFunctionsArray     = getCustomFunctionsArray;
 
 })(window);
 
