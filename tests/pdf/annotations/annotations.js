@@ -37,7 +37,14 @@ $(function ()
 		return annot;
 	}
 
-	QUnit.module("PDF annotations");
+	// a test that leaves the history off must not fail the tests after it
+	function resetHistory()
+	{
+		AscCommon.History.TurnOffHistory = 0;
+		AscCommon.g_oTableId.TurnOn();
+	}
+
+	QUnit.module("PDF annotations", {beforeEach : resetHistory});
 
 	QUnit.test("A copied free text annotation keeps its intent", function (assert)
 	{
@@ -50,9 +57,25 @@ $(function ()
 	{
 		let annot = addAnnot(AscPDF.ANNOTATIONS_TYPES.FreeText);
 		annot.SetRichContents(undefined);
-		assert.ok(AscCommon.History.IsOn(), "History is on before");
+		assert.ok(AscCommon.History.IsOn(), "History is on after setting no rich content");
 		annot.private_UpdateRichContent();
-		assert.ok(AscCommon.History.IsOn(), "History is on after");
+		assert.ok(AscCommon.History.IsOn(), "History is on after a rebuild");
+	});
+
+	QUnit.test("A line caption without text keeps the history on", function (assert)
+	{
+		let line = addAnnot(AscPDF.ANNOTATIONS_TYPES.Line);
+		line.SetLinePoints([110, 110, 190, 140]);
+		line.SetDoCaption(true);
+		assert.ok(AscCommon.History.IsOn(), "History is on");
+	});
+
+	QUnit.test("Changing a polygon without rectangle differences keeps the history on", function (assert)
+	{
+		let polygon = AscBuilder.Pdf.Api.CreatePolygonAnnot([100, 100, 200, 200], [{x : 100, y : 100}, {x : 200, y : 100}, {x : 150, y : 200}]);
+		pdfDoc.AddAnnot(polygon.private_GetImpl(), 0);
+		polygon.SetRect([90, 90, 210, 210]);
+		assert.ok(AscCommon.History.IsOn(), "History is on");
 	});
 
 	QUnit.test("The fill of a shape annotation can be removed", function (assert)
