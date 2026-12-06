@@ -140,6 +140,7 @@ const allTests = [
 	'word/shortcuts/shortcuts.html',
 
 	'slide/animation/paragraph-build.html',
+	'slide/editor/slide-fixes.html',
 
 	//related ooxml tests
 	'oform/xml/oformXml.html',
