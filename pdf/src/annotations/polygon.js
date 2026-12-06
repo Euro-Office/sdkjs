@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 (function(){
 
     let POLYGON_INTENT_TYPE = {
@@ -69,7 +74,8 @@
 	CAnnotationPolygon.prototype.private_UpdateRect = function(rect) {
 		AscCommon.History.StartNoHistoryMode();
 		let aCurRect = this.GetRect();
-		let aCurRD = this.GetRectangleDiff().slice();
+		let aCurRD = this.GetRectangleDiff();
+		aCurRD = aCurRD && aCurRD.slice();
 		let nLineW = this.GetBorderWidth() * g_dKoef_pt_to_mm;
 		rect && this.SetRect(rect);
 		this.SetRectangleDiff([0, 0, 0, 0]);
