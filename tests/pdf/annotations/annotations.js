@@ -41,6 +41,7 @@ $(function ()
 	function resetHistory()
 	{
 		AscCommon.History.TurnOffHistory = 0;
+		AscCommon.History.UndoRedoInProgress = false;
 		AscCommon.g_oTableId.TurnOn();
 	}
 
@@ -76,6 +77,16 @@ $(function ()
 		pdfDoc.AddAnnot(polygon.private_GetImpl(), 0);
 		polygon.SetRect([90, 90, 210, 210]);
 		assert.ok(AscCommon.History.IsOn(), "History is on");
+	});
+
+	QUnit.test("Undoing a border effect on a text note keeps undo working", function (assert)
+	{
+		let note = AscBuilder.Pdf.Api.CreateTextAnnot([100, 100, 120, 120]);
+		pdfDoc.AddAnnot(note.private_GetImpl(), 0);
+		AscCommon.History.Create_NewPoint();
+		note.SetBorderEffectIntensity(1);
+		pdfDoc.DoUndo();
+		assert.notOk(AscCommon.History.UndoRedoInProgress, "The undo has finished");
 	});
 
 	QUnit.test("The fill of a shape annotation can be removed", function (assert)
