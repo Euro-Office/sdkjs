@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 QUnit.config.autostart = false;
@@ -1074,6 +1079,25 @@ QUnit.config.autostart = false;
 
 		ExecuteGraphicHotkey(graphicHotkeyTypes.selectToEndDocument);
 		CheckSelectedText('Hello World Hello World Hello World Hello World Hello World Hello World Hello World Hello Hello World Hello Hello World Hello Hello World Hello World Hello World\r\n', 'Select to end content');
+	});
+
+	QUnit.test('Check arrow keys in right-to-left shape text', (assert) =>
+	{
+		const {shape, paragraph} = ClearShapeAndAddParagraph('Hello');
+		paragraph.SetParagraphBidi(true);
+		shape.recalculate();
+
+		function CheckCursorPosition(expected, description)
+		{
+			const position = shape.txBody.content.GetContentPosition();
+			assert.strictEqual(position[position.length - 1].Position, expected, description);
+		}
+
+		ExecuteGraphicHotkey(graphicHotkeyTypes.moveCursorLeftChar);
+		CheckCursorPosition(1, 'Left moves forward in right-to-left text');
+
+		ExecuteGraphicHotkey(graphicHotkeyTypes.moveCursorRightChar);
+		CheckCursorPosition(0, 'Right moves back in right-to-left text');
 	});
 
 	QUnit.test('Check paragraph property change', (assert) =>
