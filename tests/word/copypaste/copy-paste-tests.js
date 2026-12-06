@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function () {
@@ -2252,6 +2257,77 @@ $(function () {
 			done();
 		}
 	);
+
+	QUnit.test("Copy small caps text as HTML", function (assert) {
+		function copySelectedHtml(smallCaps) {
+			initDocument();
+			let run = AscTest.CreateRun();
+			run.AddText("Small caps");
+			run.Set_SmallCaps(smallCaps);
+			logicDocument.GetElement(0).AddToContent(0, run);
+
+			logicDocument.SelectAll();
+			let copyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
+			copyProcessor.Start();
+			const html = copyProcessor.getInnerHtml();
+			logicDocument.RemoveSelection();
+			return html;
+		}
+
+		assert.ok(copySelectedHtml(true).indexOf("font-variant:small-caps") !== -1, "Small caps run is copied with font-variant:small-caps");
+		assert.strictEqual(copySelectedHtml(undefined).indexOf("font-variant"), -1, "Plain run is copied without font-variant");
+	});
+
+	// Attached to the document so computed styles apply
+	function pasteAttachedHtml(html) {
+		initDocument();
+		let htmlElement = document.createElement("div");
+		htmlElement.innerHTML = html;
+		document.body.appendChild(htmlElement);
+		try {
+			AscTest.Editor.asc_PasteData(AscCommon.c_oAscClipboardDataFormat.HtmlElement, htmlElement);
+		} finally {
+			htmlElement.remove();
+		}
+	}
+
+	function findRunWithText(text) {
+		let result = null;
+		logicDocument.GetAllParagraphs().forEach(function (paragraph) {
+			paragraph.Content.forEach(function (item) {
+				if (item.Type === para_Run && item.GetText() === text)
+					result = item;
+			});
+		});
+		return result;
+	}
+
+	QUnit.test("Paste subscript and small caps HTML", function (assert) {
+		pasteAttachedHtml("<p>H<sub>2</sub>O</p>");
+		let run = findRunWithText("2");
+		assert.strictEqual(run && run.Get_VertAlign(), AscCommon.vertalign_SubScript, "sub tag is pasted as subscript");
+
+		pasteAttachedHtml('<p><span style="font-variant:small-caps">Abc</span></p>');
+		run = findRunWithText("Abc");
+		assert.strictEqual(run && run.Get_SmallCaps(), true, "font-variant:small-caps is pasted as small caps");
+	});
+
+	QUnit.test("Paste XHTML forms and content controls", function (assert) {
+		pasteAttachedHtml('<p><w:Sdt Form="t" Key="k1">Form text</w:Sdt></p>');
+		let controls = logicDocument.GetAllContentControls();
+		assert.strictEqual(controls.length, 1, "Text form is pasted");
+		assert.ok(controls[0].IsTextForm(), "Text form without details keeps its text form type");
+
+		pasteAttachedHtml('<w:Sdt ID="819472493"><p>Rich text</p></w:Sdt>');
+		controls = logicDocument.GetAllContentControls();
+		assert.strictEqual(controls.length, 1, "Block-level content control is pasted");
+		assert.notOk(controls[0].IsForm(), "Block-level content control does not become a form");
+
+		pasteAttachedHtml('<p><w:Sdt ID="-818574957">Plain text</w:Sdt></p>');
+		controls = logicDocument.GetAllContentControls();
+		assert.strictEqual(controls.length, 1, "Inline content control is pasted");
+		assert.notOk(controls[0].IsTextForm(), "Inline content control does not become a text form");
+	});
 
 	QUnit.test("Paste sum formula from excel to word", function (assert) {
 		initDocument(logicDocument);
