@@ -60,6 +60,21 @@ $(function ()
 		});
 	});
 
+	QUnit.test("Random only picks transitions that can be played", function (assert)
+	{
+		const unplayable = [Types.Pan, Types.Glitter, Types.Flash, Types.Shred, Types.Reveal];
+		const transition = new Asc.CAscSlideTransition();
+		transition.TransitionType = Types.Random;
+		const picked = [];
+		for (let i = 0; i < 500; ++i)
+		{
+			const type = transition.getTypeAndOption().Type;
+			if (unplayable.indexOf(type) !== -1 && picked.indexOf(type) === -1)
+				picked.push(type);
+		}
+		assert.deepEqual(picked, [], "No removed transition is picked");
+	});
+
 	QUnit.test("Split without an orientation is horizontal", function (assert)
 	{
 		const result = Parse("p:split");
