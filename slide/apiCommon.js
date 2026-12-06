@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // ---------------------------------------------------------------
@@ -174,12 +179,7 @@ CAscSlideTransition.prototype.getTypeAndOption = function()
             Asc.c_oAscSlideTransitionTypes.Ripple,
             Asc.c_oAscSlideTransitionTypes.Honeycomb,
             Asc.c_oAscSlideTransitionTypes.Doors,
-            Asc.c_oAscSlideTransitionTypes.Window,
-            Asc.c_oAscSlideTransitionTypes.Pan,
-            Asc.c_oAscSlideTransitionTypes.Glitter,
-            Asc.c_oAscSlideTransitionTypes.Flash,
-            Asc.c_oAscSlideTransitionTypes.Shred,
-            Asc.c_oAscSlideTransitionTypes.Reveal
+            Asc.c_oAscSlideTransitionTypes.Window
         ];
         let nType = AscCommon.getArrayRandomElement(aTypes);
         let nOption = null;
