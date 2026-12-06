@@ -6093,7 +6093,7 @@ CPresentation.prototype.CorrectEnterText = function (oldValue, newValue) {
 	let maxShifts = oldCodePoints.length;
 	let selectedText;
 	while (maxShifts >= 0) {
-		this.MoveCursorLeft(true, false);
+		oController.cursorMoveLeft(true, false);
 		selectedText = this.GetSelectedText(true);
 
 		if (!selectedText || selectedText === oldText)
