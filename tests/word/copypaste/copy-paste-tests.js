@@ -459,7 +459,7 @@ $(function () {
 			// Select the text in the paragraph and copy to clipboard
 			logicDocument.SelectAll();
 			var oCopyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
-			const sBase64 = oCopyProcessor.Start();
+			oCopyProcessor.Start();
 			const _data = oCopyProcessor.getInnerHtml();
 			logicDocument.RemoveSelection();
 			const jsonedData = removeBase64(JSON.stringify(_data));
@@ -2327,6 +2327,33 @@ $(function () {
 		controls = logicDocument.GetAllContentControls();
 		assert.strictEqual(controls.length, 1, "Inline content control is pasted");
 		assert.notOk(controls[0].IsTextForm(), "Inline content control does not become a text form");
+	});
+
+	QUnit.test("Paste options for clipboard data", function (assert) {
+		const formats = AscCommon.c_oAscClipboardDataFormat;
+		const props = Asc.c_oSpecialPasteProps;
+		const getClipboardData = AscCommon.g_clipboardBase.Get_Clipboard_Data;
+
+		function getOptions(values) {
+			let data = {};
+			for (let key in values)
+				data[formats[key]] = values[key];
+
+			let result;
+			AscCommon.g_clipboardBase.Get_Clipboard_Data = function (callback) { callback(data); };
+			Asc.asc_docs_api.prototype.asc_getPasteOptions.call(AscTest.Editor, function (options) {
+				result = options ? options.asc_getOptions() : null;
+			});
+			return result;
+		}
+
+		try {
+			assert.deepEqual(getOptions({Text: "text"}), [props.keepTextOnly], "Plain text offers keep text only");
+			assert.deepEqual(getOptions({Text: "text", Image: new File(["x"], "image.png")}), [props.keepTextOnly, props.picture], "Text with image also offers picture");
+			assert.deepEqual(getOptions({Html: "<b>text</b>", Text: "text"}), [props.sourceformatting, props.keepTextOnly], "External HTML offers source formatting");
+		} finally {
+			AscCommon.g_clipboardBase.Get_Clipboard_Data = getClipboardData;
+		}
 	});
 
 	QUnit.test("Paste sum formula from excel to word", function (assert) {
