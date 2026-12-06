@@ -15,7 +15,7 @@ $(function ()
 	function AddSlide()
 	{
 		const slideIndex = logicDocument.GetSlidesCount();
-		logicDocument.addNextSlide(slideIndex);
+		logicDocument.addNextSlide(0);
 		editor.WordControl.Thumbnails.CalculatePlaces();
 		logicDocument.Set_CurPage(slideIndex);
 		return logicDocument.Slides[slideIndex];
@@ -100,7 +100,20 @@ $(function ()
 		assert.ok(!paragraph.IsCursorAtEnd(), "Right moves back in right-to-left text");
 	});
 
-	// Keep last: the layout added here can't be recalculated by the test editor
+	QUnit.test("Table borders set to none get no fill", function (assert)
+	{
+		AddSlide();
+		const black = new Asc.asc_CColor(0, 0, 0);
+		const borders = {
+			Left : {Value : AscWord.BorderType.none, Color : black},
+			Top  : {Value : AscWord.BorderType.single, Color : black}
+		};
+		Asc.asc_docs_api.prototype.tblApply.call(editor, {CellBorders : borders});
+		assert.ok(borders.Left.Unifill.isNoFill(), "Border set to none has no fill");
+		assert.notOk(borders.Top.Unifill.isNoFill(), "Single border keeps its color");
+	});
+
+	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{
 		const master = logicDocument.slideMasters[0];
