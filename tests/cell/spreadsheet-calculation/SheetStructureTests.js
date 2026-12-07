@@ -4458,8 +4458,8 @@ $(function () {
 		ws.getRange2("A1:Z210").cleanAll();
 	});
 
-	/* Euro-Office/sdkjs#331 */
-	QUnit.test('Renaming the header of an inserted table column keeps structured references', function (assert) {
+	/* Euro-Office/sdkjs#331: insert a table column at B, rename its header, delete it again */
+	function checkRenameOfInsertedTableColumn(assert, insertColumnB, deleteColumnB) {
 		// A sheet of its own: inserting and removing columns around a [#This Row] reference leaves
 		// a listener in the sheet's areaMap, which other tests on the first sheet count.
 		let sheet = wb.createWorksheet(wb.getWorksheetCount(), "Sheet331");
@@ -4501,7 +4501,7 @@ $(function () {
 		};
 		checkFormulas(before, "before the insert");
 
-		sheet.insertColsBefore(1, 1);
+		insertColumnB(sheet);
 		assert.strictEqual(table.TableColumns[1].getTableColumnName(), "Column1", "inserted table column");
 		checkFormulas(after, "after the insert");
 
@@ -4511,7 +4511,7 @@ $(function () {
 		assert.strictEqual(table.TableColumns[1].getTableColumnName(), "Region", "renamed table column");
 		checkFormulas(after, "after renaming the inserted column");
 
-		sheet.removeCols(1, 1);
+		deleteColumnB(sheet);
 		assert.strictEqual(table.TableColumns.length, 4, "table columns after deleting the inserted column");
 		checkFormulas(before, "after deleting the inserted column");
 
@@ -4528,6 +4528,23 @@ $(function () {
 		checkFormulas(before, "after redoing the rename and the delete");
 
 		wb.removeWorksheet(sheet.getIndex());
+	}
+
+	QUnit.test('Renaming the header of an inserted table column keeps structured references', function (assert) {
+		checkRenameOfInsertedTableColumn(assert, function (sheet) {
+			sheet.insertColsBefore(1, 1);
+		}, function (sheet) {
+			sheet.removeCols(1, 1);
+		});
+	});
+
+	QUnit.test('Renaming the header of a column inserted inside the table keeps structured references', function (assert) {
+		// the table's own Insert > Column left and Delete > Column shift only the table's rows
+		checkRenameOfInsertedTableColumn(assert, function (sheet) {
+			sheet.getRange2("B1:B4").addCellsShiftRight();
+		}, function (sheet) {
+			sheet.getRange2("B1:B4").deleteCellsShiftLeft();
+		});
 	});
 
 	/* for bug 61856 */
