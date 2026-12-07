@@ -1,4 +1,7 @@
 #!/usr/bin/env python
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 
 import sys
 sys.path.append('../../../build_tools/scripts')
@@ -36,7 +39,6 @@ scripts_code = [
 externals = [
     "./../../common/externs/global.js",
     "./../../common/externs/jquery-3.2.js",
-    "./../../common/externs/xregexp-3.0.0.js",
     "./../../common/externs/socket.io.js",
     "./../../common/externs/word.js",
     "./../../common/externs/cell.js",

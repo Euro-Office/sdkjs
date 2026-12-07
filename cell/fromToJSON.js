@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -388,7 +403,7 @@
 	WriterToJSON.prototype.SerProtectedRange = function(oRange)
 	{
 		return {
-			"algorithmName":      oRange.algorithmName != null ? To_XML_CryptoAlgorithmName(oRange.AlgorithmName) : undefined,
+			"algorithmName":      oRange.algorithmName != null ? To_XML_CryptoAlgorithmName(oRange.algorithmName) : undefined,
 			"spinCount":          oRange.spinCount != null ? oRange.spinCount : undefined,
 			"hashValue":          oRange.hashValue != null ? oRange.hashValue : undefined,
 			"saltValue":          oRange.saltValue != null ? oRange.saltValue : undefined,
@@ -9174,37 +9189,34 @@
 		var sVal = undefined;
 		switch(nVal)
 		{
-			case AscCommon.CryptoAlgorithmName.Unknown:
-				sVal = "Unknown";
-				break;
-			case AscCommon.CryptoAlgorithmName.MD2:
+			case AscCommon.c_oSerAlgorithmNameTypes.MD2:
 				sVal = "MD2";
 				break;
-			case AscCommon.CryptoAlgorithmName.MD4:
+			case AscCommon.c_oSerAlgorithmNameTypes.MD4:
 				sVal = "MD4";
 				break;
-			case AscCommon.CryptoAlgorithmName.MD5:
+			case AscCommon.c_oSerAlgorithmNameTypes.MD5:
 				sVal = "MD5";
 				break;
-			case AscCommon.CryptoAlgorithmName.RIPEMD128:
+			case AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_128:
 				sVal = "RIPEMD128";
 				break;
-			case AscCommon.CryptoAlgorithmName.RIPEMD160:
+			case AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_160:
 				sVal = "RIPEMD160";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA1:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_1:
 				sVal = "SHA1";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA256:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_256:
 				sVal = "SHA256";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA384:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_384:
 				sVal = "SHA384";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA512:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_512:
 				sVal = "SHA512";
 				break;
-			case AscCommon.CryptoAlgorithmName.WHIRLPOOL:
+			case AscCommon.c_oSerAlgorithmNameTypes.WHIRLPOOL:
 				sVal = "WHIRLPOOL";
 				break;
 		}
@@ -9216,38 +9228,35 @@
 		var nVal = undefined;
 		switch(sVal)
 		{
-			case "Unknown":
-				nVal = AscCommon.CryptoAlgorithmName.Unknown;
-				break;
 			case "MD2":
-				nVal = AscCommon.CryptoAlgorithmName.MD2;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.MD2;
 				break;
 			case "MD4":
-				nVal = AscCommon.CryptoAlgorithmName.MD4;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.MD4;
 				break;
 			case "MD5":
-				nVal = AscCommon.CryptoAlgorithmName.MD5;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.MD5;
 				break;
 			case "RIPEMD128":
-				nVal = AscCommon.CryptoAlgorithmName.RIPEMD128;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_128;
 				break;
 			case "RIPEMD160":
-				nVal = AscCommon.CryptoAlgorithmName.RIPEMD160;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_160;
 				break;
 			case "SHA1":
-				nVal = AscCommon.CryptoAlgorithmName.SHA1;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_1;
 				break;
 			case "SHA256":
-				nVal = AscCommon.CryptoAlgorithmName.SHA256;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_256;
 				break;
 			case "SHA384":
-				nVal = AscCommon.CryptoAlgorithmName.SHA384;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_384;
 				break;
 			case "SHA512":
-				nVal = AscCommon.CryptoAlgorithmName.SHA512;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_512;
 				break;
 			case "WHIRLPOOL":
-				nVal = AscCommon.CryptoAlgorithmName.WHIRLPOOL;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.WHIRLPOOL;
 				break;
 		}
 

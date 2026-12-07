@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -134,6 +149,92 @@ $(function ()
 		assert.strictEqual(table.GetPage(1).GetLastRow(), 0, "Check last row for page 1");
 		assert.strictEqual(table.GetPage(2).GetFirstRow(), 0, "Check first row for page 2");
 		assert.strictEqual(table.GetPage(2).GetLastRow(), 1, "Check last row for page 2");
+	});
+	
+	function addTableWithPageBreakBefore(pos, rowIndex, cellIndex)
+	{
+		let table = AscTest.CreateTable(2, 2);
+		AscTest.RemoveTableBorders(table);
+		logicDocument.AddToContent(pos, table);
+		table.GetRow(rowIndex).GetCell(cellIndex).GetContent().GetElement(0).Set_PageBreakBefore(true);
+		return table;
+	}
+	
+	QUnit.test("Page break before the first paragraph of the first cell starts the table on a new page", function (assert)
+	{
+		logicDocument.AddToContent(0, AscTest.CreateParagraph());
+		let table = addTableWithPageBreakBefore(1, 0, 0);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.IsEmptyPage(0), true, "First page of the table should be empty");
+		assert.strictEqual(table.GetPagesCount(), 2, "Check page count");
+		assert.strictEqual(table.GetPage(1).GetFirstRow(), 0, "The whole table should be on the second page");
+		assert.strictEqual(table.GetPage(1).GetLastRow(), 1, "The whole table should be on the second page");
+	});
+	
+	QUnit.test("No page break before a table that is the first element of the document", function (assert)
+	{
+		let table = addTableWithPageBreakBefore(0, 0, 0);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.IsEmptyPage(0), false, "First page of the table should not be empty");
+		assert.strictEqual(table.GetPagesCount(), 1, "Check page count");
+	});
+	
+	QUnit.test("Page break before a paragraph of the second row does not move the table", function (assert)
+	{
+		logicDocument.AddToContent(0, AscTest.CreateParagraph());
+		let table = addTableWithPageBreakBefore(1, 1, 0);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.IsEmptyPage(0), false, "First page of the table should not be empty");
+		assert.strictEqual(table.GetPagesCount(), 1, "Check page count");
+	});
+	
+	QUnit.test("Page break before a paragraph of another cell of the first row does not move the table", function (assert)
+	{
+		logicDocument.AddToContent(0, AscTest.CreateParagraph());
+		let table = addTableWithPageBreakBefore(1, 0, 1);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.IsEmptyPage(0), false, "First page of the table should not be empty");
+		assert.strictEqual(table.GetPagesCount(), 1, "Check page count");
+	});
+	
+	function addSectionBreakBeforeTable(type)
+	{
+		let paragraph = AscTest.CreateParagraph();
+		AscTest.AddTextToParagraph(paragraph, "Text");
+		logicDocument.AddToContent(0, paragraph);
+		
+		let sectPr = new AscWord.SectPr();
+		sectPr.SetPageSize(400, 820);
+		sectPr.SetPageMargins(10, 10, 10, 10);
+		paragraph.SetSectionPr(sectPr);
+		AscTest.GetFinalSection().SetType(type);
+		
+		return addTableWithPageBreakBefore(1, 0, 0);
+	}
+	
+	QUnit.test("No extra page break before a table after a next page section break", function (assert)
+	{
+		let table = addSectionBreakBeforeTable(Asc.c_oAscSectionBreakType.NextPage);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.IsEmptyPage(0), false, "First page of the table should not be empty");
+		assert.strictEqual(table.GetPagesCount(), 1, "Check page count");
+		assert.strictEqual(logicDocument.GetPagesCount(), 2, "The table starts the second page of the document");
+	});
+	
+	QUnit.test("Page break before a table after a continuous section break", function (assert)
+	{
+		let table = addSectionBreakBeforeTable(Asc.c_oAscSectionBreakType.Continuous);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.IsEmptyPage(0), true, "First page of the table should be empty");
+		assert.strictEqual(table.GetPagesCount(), 2, "Check page count");
+		
+		AscTest.GetFinalSection().SetType(Asc.c_oAscSectionBreakType.NextPage);
 	});
 	
 });

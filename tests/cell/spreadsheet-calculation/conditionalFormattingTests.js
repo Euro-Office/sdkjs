@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 $(function () {
@@ -483,6 +498,50 @@ $(function () {
 		clearData(0, 0, 5, 5);
 	});
 
+	QUnit.test('Conditional formatting: rule formula with CELL("prefix"), CELL("format"), CELL("color"), CELL("parentheses")', function (assert) {
+		// One column per CELL type. Each rule reads the cell it formats: row 1 matches the rule, row 2 does not.
+		ws.getRange4(0, 0).fillData([["a", "1", "1", "1"], ["b", "1", "1", "1"]]);
+		ws.getRange2("A1").setAlignHorizontal(AscCommon.align_Center);
+		ws.getRange2("B1").setNumFormat("0.00");
+		ws.getRange2("C1").setNumFormat("0;[Red]-0");
+		ws.getRange2("D1").setNumFormat("(0)");
+
+		let fillColor = getRgbColor("C6EFCE");
+		let formulas = ['=CELL("prefix",A1)="^"', '=CELL("format",B1)<>"G"', '=CELL("color",C1)=1', '=CELL("parentheses",D1)=1'];
+		let locations = ["$A$1:$A$2", "$B$1:$B$2", "$C$1:$C$2", "$D$1:$D$2"];
+		for (let i = 0; i < formulas.length; ++i) {
+			let rule = new AscCommonExcel.CConditionalFormattingRule();
+			rule.asc_setType(Asc.c_oAscCFType.expression);
+			let xfs = new Asc.asc_CellXfs();
+			xfs.asc_setFillColor(fillColor);
+			rule.asc_setDxf(xfs);
+			rule.asc_setValue1(formulas[i]);
+			rule.asc_setLocation(locations[i]);
+			api.asc_setCF([rule]);
+		}
+		ws.setDirtyConditionalFormatting(new AscCommonExcel.MultiplyRange([new Asc.Range(0, 0, 3, 1)]));
+
+		["prefix", "format", "color", "parentheses"].forEach(function (type, col) {
+			let error = null;
+			let compiledStyle1, compiledStyle2;
+			try {
+				compiledStyle1 = ws.getCompiledStyle(0, col);
+				compiledStyle2 = ws.getCompiledStyle(1, col);
+			} catch (e) {
+				error = e;
+			}
+			assert.strictEqual(error && error.toString(), null, type + ": compiling the style does not recurse");
+
+			let rgbColor1 = compiledStyle1 && compiledStyle1.fill && compiledStyle1.fill.bg();
+			let rgbColor2 = compiledStyle2 && compiledStyle2.fill && compiledStyle2.fill.bg();
+			assert.strictEqual(compareAscColorAndRgbColor(fillColor, rgbColor1), true, type + ": row 1 is highlighted");
+			assert.strictEqual(compareAscColorAndRgbColor(fillColor, rgbColor2), false, type + ": row 2 is not highlighted");
+		});
+
+		// Clean up data after tests
+		clearData(0, 0, 3, 1);
+	});
+
 	QUnit.test('Conditional formatting: asc_setContainsText with formula and text', function (assert) {
 		// Preparing test data
 		let testData = [
@@ -690,6 +749,58 @@ $(function () {
 
 		// Clean up data after tests
 		clearData(0, 0, 5, 5);
+	});
+
+	QUnit.test('Conditional formatting: rule formula with CELL("protect")', function (assert) {
+		// A1 keeps the default format (no own xfs), A2 is unlocked, A3 is bold but has no protection set
+		ws.getRange4(0, 0).fillData([["1"], ["2"], ["3"]]);
+		ws.getRange2("A2").setLocked(false);
+		ws.getRange2("A3").setBold(true);
+
+		let a1HasOwnFormat = true;
+		ws._getCellNoEmpty(0, 0, function (cell) {
+			a1HasOwnFormat = !!(cell && cell.xfs);
+		});
+		assert.strictEqual(a1HasOwnFormat, false, "A1 has no own format");
+		let a3Locked;
+		ws._getCellNoEmpty(2, 0, function (cell) {
+			a3Locked = cell && cell.xfs ? cell.xfs.getLocked() : undefined;
+		});
+		assert.strictEqual(a3Locked, null, "A3 has its own format without a protection entry");
+
+		// "Highlight unlocked cells"
+		let rule = new AscCommonExcel.CConditionalFormattingRule();
+		rule.asc_setType(Asc.c_oAscCFType.expression);
+		let xfs = new Asc.asc_CellXfs();
+		let fillColor = getRgbColor("C6EFCE");
+		xfs.asc_setFillColor(fillColor);
+		rule.asc_setDxf(xfs);
+		rule.asc_setValue1('=NOT(CELL("protect",A1))');
+		rule.asc_setLocation("$A$1:$A$3");
+
+		api.asc_setCF([rule]);
+		ws.setDirtyConditionalFormatting(new AscCommonExcel.MultiplyRange([new Asc.Range(0, 0, 0, 2)]));
+
+		let error = null;
+		let compiledStyle1, compiledStyle2, compiledStyle3;
+		try {
+			compiledStyle1 = ws.getCompiledStyle(0, 0);
+			compiledStyle2 = ws.getCompiledStyle(1, 0);
+			compiledStyle3 = ws.getCompiledStyle(2, 0);
+		} catch (e) {
+			error = e;
+		}
+		assert.strictEqual(error && error.toString(), null, "compiling the style does not recurse");
+
+		let rgbColor1 = compiledStyle1 && compiledStyle1.fill && compiledStyle1.fill.bg();
+		let rgbColor2 = compiledStyle2 && compiledStyle2.fill && compiledStyle2.fill.bg();
+		assert.strictEqual(compareAscColorAndRgbColor(fillColor, rgbColor1), false, "locked A1 is not highlighted");
+		let rgbColor3 = compiledStyle3 && compiledStyle3.fill && compiledStyle3.fill.bg();
+		assert.strictEqual(compareAscColorAndRgbColor(fillColor, rgbColor2), true, "unlocked A2 is highlighted");
+		assert.strictEqual(compareAscColorAndRgbColor(fillColor, rgbColor3), false, "bold A3 without a protection entry is locked");
+
+		// Clean up data after tests
+		clearData(0, 0, 1, 2);
 	});
 
 	QUnit.module("Conditional formatting");

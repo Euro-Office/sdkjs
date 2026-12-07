@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -7542,6 +7557,16 @@ background-repeat: no-repeat;\
 		this.WordControl.m_oLogicDocument.SelectComment(Id, true);
 	};
 
+	/**
+	 * Moves to the comment after (or before) the cursor, wrapping round at the end of the document
+	 * @param {boolean} isNext
+	 * @returns {?string} the id of the comment, so the interface can show it
+	 */
+	asc_docs_api.prototype.asc_GotoComment = function(isNext)
+	{
+		let oLogicDocument = this.private_GetLogicDocument();
+		return oLogicDocument ? oLogicDocument.GotoComment(!!isNext) : null;
+	};
 	asc_docs_api.prototype.asc_showComment = function(Id)
 	{
 		if (Id instanceof Array)
@@ -7832,6 +7857,60 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.goToPage       = function(number)
 	{
 		this.WordControl.GoToPage(number);
+	};
+	/**
+	 * Returns the drawing objects on the page, from the front to the back
+	 * @param {number} [nPageIndex] - the current page by default
+	 * @returns {{Id: string, Name: string, Type: string, Layer: string, HdrFtr: boolean, Selected: boolean}[]}
+	 */
+	asc_docs_api.prototype.asc_GetPageDrawingObjects = function(nPageIndex)
+	{
+		let oLogicDocument = this.private_GetLogicDocument();
+		if (!oLogicDocument)
+			return [];
+
+		if (undefined === nPageIndex || null === nPageIndex)
+			nPageIndex = this.WordControl.m_oDrawingDocument.m_lCurrentPage;
+
+		return oLogicDocument.GetPageDrawingObjects(nPageIndex).map(function(oItem)
+		{
+			let oDrawing = oItem.Drawing;
+			let oGraphic = oDrawing.GraphicObj;
+			let sType    = "shape";
+			switch (oGraphic ? oGraphic.getObjectType() : -1)
+			{
+				case AscDFH.historyitem_type_ImageShape: sType = "image"; break;
+				case AscDFH.historyitem_type_ChartSpace: sType = "chart"; break;
+				case AscDFH.historyitem_type_GroupShape:
+				case AscDFH.historyitem_type_LockedCanvas: sType = "group"; break;
+				case AscDFH.historyitem_type_SmartArt: sType = "smartart"; break;
+				case AscDFH.historyitem_type_OleObject: sType = "ole"; break;
+				case AscDFH.historyitem_type_Shape: sType = oGraphic.textBoxContent ? "textbox" : "shape"; break;
+			}
+
+			return {
+				"Id"       : oDrawing.GetId(),
+				"Name"     : oDrawing.docPr && oDrawing.docPr.name ? oDrawing.docPr.name : "",
+				"Type"     : sType,
+				"Layer"    : oItem.Layer,
+				"HdrFtr"   : oItem.HdrFtr,
+				"Selected" : !!(oGraphic && oGraphic.selected)
+			};
+		});
+	};
+	/**
+	 * Selects a drawing object listed by asc_GetPageDrawingObjects and scrolls to it
+	 * @param {string} sId
+	 * @param {number} [nPageIndex]
+	 * @returns {boolean}
+	 */
+	asc_docs_api.prototype.asc_SelectDrawingObjectById = function(sId, nPageIndex)
+	{
+		let oLogicDocument = this.private_GetLogicDocument();
+		if (!oLogicDocument)
+			return false;
+
+		return oLogicDocument.SelectDrawingObjectById(sId, nPageIndex);
 	};
 	asc_docs_api.prototype.getCountPages  = function()
 	{
@@ -15386,6 +15465,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['asc_removeComment']                         = asc_docs_api.prototype.asc_removeComment;
 	asc_docs_api.prototype['asc_changeComment']                         = asc_docs_api.prototype.asc_changeComment;
 	asc_docs_api.prototype['asc_selectComment']                         = asc_docs_api.prototype.asc_selectComment;
+	asc_docs_api.prototype['asc_GotoComment']                           = asc_docs_api.prototype.asc_GotoComment;
 	asc_docs_api.prototype['asc_showComment']                           = asc_docs_api.prototype.asc_showComment;
 	asc_docs_api.prototype['asc_GetCommentsReportByAuthors']            = asc_docs_api.prototype.asc_GetCommentsReportByAuthors;
 	asc_docs_api.prototype['can_AddQuotedComment']                      = asc_docs_api.prototype.can_AddQuotedComment;
@@ -15415,6 +15495,8 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['zoom100']                                   = asc_docs_api.prototype.zoom100;
 	asc_docs_api.prototype['zoom']                                      = asc_docs_api.prototype.zoom;
 	asc_docs_api.prototype['goToPage']                                  = asc_docs_api.prototype.goToPage;
+	asc_docs_api.prototype['asc_GetPageDrawingObjects']                 = asc_docs_api.prototype.asc_GetPageDrawingObjects;
+	asc_docs_api.prototype['asc_SelectDrawingObjectById']               = asc_docs_api.prototype.asc_SelectDrawingObjectById;
 	asc_docs_api.prototype['getCountPages']                             = asc_docs_api.prototype.getCountPages;
 	asc_docs_api.prototype['getCurrentPage']                            = asc_docs_api.prototype.getCurrentPage;
 	asc_docs_api.prototype['sync_countPagesCallback']                   = asc_docs_api.prototype.sync_countPagesCallback;

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -387,6 +402,16 @@
 
 	CGlyphBitmap.prototype =
 	{
+		// Color glyph (COLRv1): drawn as is, never tinted with the text color
+		fromRGBA: function (data)
+		{
+			if (this.nWidth <= 0 || this.nHeight <= 0)
+				return;
+			this.oGlyphData.init(this.nWidth, this.nHeight);
+			this.oGlyphData.m_oContext.putImageData(new ImageData(data, this.nWidth, this.nHeight), 0, 0);
+			this.oGlyphData.checkColor = function () {};
+		},
+
 		fromAlphaMask: function (font_manager)
 		{
 			var bIsCanvas = false;
@@ -1206,6 +1231,18 @@
 			//measure_time_start = performance.now();
 
 			oSizes.bBitmap = true;
+			var colorInfo = AscFonts.FT_Get_Glyph_Color_Render ? AscFonts.FT_Get_Glyph_Color_Render(this.m_pFace, unGID, 0x000000FF) : null;
+			if (colorInfo)
+			{
+				oSizes.oBitmap = new CGlyphBitmap();
+				oSizes.oBitmap.nX = colorInfo.left;
+				oSizes.oBitmap.nY = colorInfo.top;
+				oSizes.oBitmap.nWidth = colorInfo.width;
+				oSizes.oBitmap.nHeight = colorInfo.rows;
+				oSizes.oBitmap.fromRGBA(colorInfo.data);
+				return oSizes;
+			}
+
 			var rasterInfo = AscFonts.FT_Glyph_Get_Raster(this.m_pFace, REND_MODE);
 			if (!rasterInfo || rasterInfo.pitch == 0)
 				return oSizes;
@@ -1923,4 +1960,5 @@
 
 	window['AscFonts'].EGlyphState = EGlyphState;
 	window['AscFonts'].CFontFile = CFontFile;
+	window['AscFonts'].CGlyphBitmap = CGlyphBitmap;
 })(window);

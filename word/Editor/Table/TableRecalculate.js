@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -239,7 +254,40 @@ CTable.prototype.private_RecalculateCheckPageColumnBreak = function(CurPage)
         return false;
     }
 
+	// A page break before the first paragraph of the first cell starts the whole table on the next page (Word;
+	// LibreOffice moves that break to the table, SwNodes::TextToTable), or in the next column, as a paragraph's page
+	// break before does. Same exceptions as the paragraph: no break for the first element of the document or after
+	// a section break that is not continuous or changes the page size.
+	if (0 === CurPage && null !== PrevElement && this.private_IsFirstCellPageBreakBefore())
+	{
+		let needBreak = true;
+		if (type_Paragraph === PrevElement.Get_Type() && undefined !== PrevElement.Get_SectionPr())
+		{
+			let prevSectPr = PrevElement.Get_SectionPr();
+			let curSectPr  = docSections.GetSectPrByElement(this);
+			if (c_oAscSectionBreakType.Continuous !== curSectPr.Get_Type()
+				|| true !== curSectPr.Compare_PageSize(prevSectPr))
+				needBreak = false;
+		}
+
+		if (needBreak)
+		{
+			this.Recalculate_SkipPage(CurPage);
+			return false;
+		}
+	}
+
     return true;
+};
+CTable.prototype.private_IsFirstCellPageBreakBefore = function()
+{
+	if (this.GetRowsCount() <= 0 || this.GetRow(0).GetCellsCount() <= 0)
+		return false;
+
+	let firstElement = this.GetRow(0).GetCell(0).GetContent().GetElement(0);
+	return !!(firstElement
+		&& firstElement.IsParagraph()
+		&& true === firstElement.Get_CompiledPr2(false).ParaPr.PageBreakBefore);
 };
 CTable.prototype.private_RecalculateGrid = function(pageFields)
 {

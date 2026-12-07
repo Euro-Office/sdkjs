@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -108,9 +123,9 @@
 		this.FD_Ascii_Font_Like_Names = [
 			["Cambria Math", "Asana Math", "XITS Math", "Latin Modern"],
 			["OpenSymbol"],
-			["Arial", "Liberation Sans", "Helvetica", "Nimbus Sans L"],
-			["Times New Roman", "Liberation Serif"],
-			["Courier New", "Liberation Mono"],
+			["Arial", "Liberation Sans", "Helvetica", "Nimbus Sans L", "Arimo", "Nimbus Sans"],
+			["Times New Roman", "Liberation Serif", "Tinos", "Nimbus Roman", "Nimbus Roman No9 L"],
+			["Courier New", "Liberation Mono", "Cousine", "Nimbus Mono PS", "Nimbus Mono", "Nimbus Mono L"],
 			["Segoe", "Segoe UI"],
 			["Cambria", "Caladea"]
 		];
@@ -122,17 +137,36 @@
 
 			"Symbol"        : 1,
 			"Wingdings"     : 1,
+			"StarSymbol"    : 1,
 
 			"Arial"             : 2,
 			"Liberation Sans"   : 2,
 			"Helvetica"         : 2,
 			"Nimbus Sans L"     : 2,
+			// metric twins under other names (StarOffice, ChromeOS, URW), as LibreOffice and fontconfig alias them
+			"Albany"            : 2,
+			"Albany AMT"        : 2,
+			"Arimo"             : 2,
+			"Nimbus Sans"       : 2,
 
 			"Times New Roman"   : 3,
 			"Liberation Serif"  : 3,
+			"Times"             : 3,
+			"Thorndale"         : 3,
+			"Thorndale AMT"     : 3,
+			"Tinos"             : 3,
+			"Nimbus Roman"      : 3,
+			"Nimbus Roman No9 L": 3,
 
 			"Courier New"       : 4,
 			"Liberation Mono"   : 4,
+			"Courier"           : 4,
+			"Cumberland"        : 4,
+			"Cumberland AMT"    : 4,
+			"Cousine"           : 4,
+			"Nimbus Mono PS"    : 4,
+			"Nimbus Mono"       : 4,
+			"Nimbus Mono L"     : 4,
 
 			"Segoe"             : 5,
 			"Segoe UI"          : 5,

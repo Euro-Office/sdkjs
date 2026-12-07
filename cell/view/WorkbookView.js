@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -306,6 +321,8 @@
 
     this.autoCorrectStore = null;//объект для хранения параметров иконки авторазвертывания таблиц
 	this.cutIdSheet = null;
+	// Cells in the text copy of the pending cut, as getPasteCellCount counts them
+	this.cutCellCount = 0;
 
     this.NeedUpdateTargetForCollaboration = true;
     this.LastUpdateTargetTime = 0;
@@ -4144,13 +4161,21 @@
 		}
 	};
 
-  WorkbookView.prototype._calcPagesPrintSheet = function (index, printPagesData, onlySelection, adjustPrint) {
+  // Workbooks converted from an OpenDocument spreadsheet print like LibreOffice Calc: pages without
+  // content are left out. Returns the state the page calculation shares across sheets, or null.
+  WorkbookView.prototype.getSkipEmptyPrintPages = function () {
+	if (!this.model.isOpenDocumentSource()) {
+		return null;
+	}
+	return {firstEmptyPage: null, skippedCount: 0, limitReached: false};
+  };
+  WorkbookView.prototype._calcPagesPrintSheet = function (index, printPagesData, onlySelection, adjustPrint, skipEmptyPages) {
   	var ws = this.model.getWorksheet(index);
   	var wsView = this.getWorksheet(index);
   	if (!ws.getHidden()) {
 		var pageOptionsMap = adjustPrint ? adjustPrint.asc_getPageOptionsMap() : null;
   		var pagePrintOptions = pageOptionsMap && pageOptionsMap[index] ? pageOptionsMap[index] : ws.PagePrintOptions;
-  		wsView.calcPagesPrint(pagePrintOptions, onlySelection, index, printPagesData.arrPages, null, adjustPrint);
+  		wsView.calcPagesPrint(pagePrintOptions, onlySelection, index, printPagesData.arrPages, null, adjustPrint, null, skipEmptyPages);
   	}
   };
   WorkbookView.prototype.calcPagesPrint = function (adjustPrint) {
@@ -4173,6 +4198,7 @@
 	var nActive = isPrintPreview && null !== this.printPreviewState.realActiveSheet ? this.printPreviewState.realActiveSheet : this.model.getActive();
 
     var printPagesData = new asc_CPrintPagesData();
+    let skipEmptyPages = this.getSkipEmptyPrintPages();
     var printType = adjustPrint.asc_getPrintType();
 
 	var i;
@@ -4183,10 +4209,10 @@
 				if(adjustPrint.isOnlyFirstPage && i !== 0) {
 					break;
 				}
-				this._calcPagesPrintSheet(activeSheetsArray[i], printPagesData, false, adjustPrint);
+				this._calcPagesPrintSheet(activeSheetsArray[i], printPagesData, false, adjustPrint, skipEmptyPages);
 			}
 		} else {
-			this._calcPagesPrintSheet(nActive, printPagesData, false, adjustPrint);
+			this._calcPagesPrintSheet(nActive, printPagesData, false, adjustPrint, skipEmptyPages);
 		}
     } else if (printType === Asc.c_oAscPrintType.EntireWorkbook) {
       // Колличество листов
@@ -4195,15 +4221,20 @@
       	if(adjustPrint.isOnlyFirstPage && i !== 0) {
       		break;
 		}
-      	this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint);
+      	this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint, skipEmptyPages);
       }
     } else if (printType === Asc.c_oAscPrintType.Selection) {
 		let _activeSheetsArray = adjustPrint && adjustPrint.asc_getActiveSheetsArray && adjustPrint.asc_getActiveSheetsArray();
 		let activeSheet = _activeSheetsArray && _activeSheetsArray[0] != null ? _activeSheetsArray[0] : null;
-		this._calcPagesPrintSheet(activeSheet != null ? activeSheet : nActive, printPagesData, true, adjustPrint);
+		this._calcPagesPrintSheet(activeSheet != null ? activeSheet : nActive, printPagesData, true, adjustPrint, skipEmptyPages);
     }
 
-    if (this.printPreviewState.isNeedShowError(AscCommonExcel.c_kMaxPrintPages === printPagesData.arrPages.length)) {
+    // Nothing but empty pages: print the first of them, as before
+    if (skipEmptyPages && 0 === printPagesData.arrPages.length && skipEmptyPages.firstEmptyPage) {
+		printPagesData.arrPages.push(skipEmptyPages.firstEmptyPage);
+    }
+    if (this.printPreviewState.isNeedShowError(AscCommonExcel.c_kMaxPrintPages === printPagesData.arrPages.length ||
+		!!(skipEmptyPages && skipEmptyPages.limitReached))) {
 		this.handlers.trigger("asc_onError", c_oAscError.ID.PrintMaxPagesCount, c_oAscError.Level.NoCritical);
     }
 
@@ -4971,6 +5002,7 @@
 				ws.setCutRange(null);
 			}
 			this.cutIdSheet = null;
+			this.cutCellCount = 0;
 
 			if(bDrawSelection && activeWs && ws && activeWs.model.Id === ws.model.Id) {
 				activeWs.updateSelection();

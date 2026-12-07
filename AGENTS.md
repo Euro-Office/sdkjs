@@ -29,7 +29,7 @@ bundles (`sdk-all.js` / `sdk-all-min.js`) that the sibling **web-apps** repo loa
 | `build/`    | Webpack build: `webpack.*.mjs`, `scripts/`, `lib/` (shared env/config helpers), `loaders/` (`sdk-concat.cjs`), `test/` (build-tooling unit/integration tests), `package.json`, `license.header`. Run npm from **here**. See `build/DEVELOPER-GUIDE.md` for the full workflow. |
 | `configs/`  | `<editor>.json` file-lists that drive the build (load order); `externs.json` for Closure. |
 | `tests/`    | QUnit suites per editor + `code-style/check.py` (the lint gate). |
-| `vendor/`   | Third-party libs (jQuery, XRegExp, etc.). Excluded from lint/build minification. |
+| `vendor/`   | Third-party libs (jQuery, etc.). Excluded from lint/build minification. |
 | `tools/`    | One-off Python maintenance scripts (color schemes, SVG cursors). |
 
 ## Build & develop
@@ -118,7 +118,7 @@ not silently dropped.
 
 Test dependencies are pinned in `tests/package.json` + `tests/npm-shrinkwrap.json`, kept out of
 `build/` so production `npm ci` there does not download Chromium. Test pages load QUnit and
-jQuery from `tests/node_modules` and XRegExp from `vendor/`, never from a CDN
+jQuery from `tests/node_modules`, never from a CDN
 (`build/test/test-pages-offline.test.cjs` enforces this). New pages: copy those relative
 `<script>`/`<link>` paths from a sibling page.
 
@@ -140,18 +140,36 @@ not:
 
 1. contain either the AGPL header string `Copyright Ascensio System` **or** an
    `SPDX-License-Identifier` header (the new build-tooling files use SPDX headers only),
-2. contain the literal `LV-1050`,
+2. contain the literal `LV-1050` (dormant, see below),
 3. use LF line endings (no CRLF), and
 4. end with a trailing newline.
 
-⚠️ **Known divergence:** the Euro-Office fork removed the `LV-1050` Latvian address from *every*
-header. `check.py`'s Latvian-address check (`check_file_without_latvian_address`) still exists
-in the script but its call in `main()` is commented out, so **`check.py` does not fail on a
-clean checkout** — the address requirement is dormant, not enforced. Don't "fix" this by
-re-adding `LV-1050` to files; match the existing header (which omits it), and don't
-uncomment the call either, since that would fail every file in the repo.
+The `LV-1050` check (`check_file_without_latvian_address`) is commented out in `check_code_style()`, so
+it is dormant: upstream's 9.4 headers carry the address, but our new files carry only the SPDX
+pair. Don't uncomment it.
 
-Every source file starts with the AGPL block (copy an existing file's header verbatim), then:
+Licence headers (the 9.4 additional terms require keeping upstream's notices):
+
+- **New files** get only the SPDX pair, never Ascensio's header:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * SPDX-License-Identifier: AGPL-3.0-only
+   */
+  ```
+
+- **Changed upstream files** keep upstream's header exactly as it is (don't remove, reword or
+  re-date it) and get our block right after it, once:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+   */
+  ```
+
+The module body then follows:
 
 ```js
 "use strict";

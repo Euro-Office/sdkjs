@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -8168,39 +8183,16 @@ CTable.prototype.IncreaseDecreaseIndent = function(bIncrease)
 {
 	if (this.IsCellSelection())
 	{
-		var TablePr = this.Get_CompiledPr(false).TablePr;
-
-		var LeftIndOld = TablePr.TableInd;
-		if (undefined === LeftIndOld || null === LeftIndOld)
+		// With whole cells (or rows) selected the text in these cells is indented, as with the ruler and the indent
+		// fields. The table itself (its indent and so its column borders) stays where it is.
+		var arrCells = this.GetSelectionArray();
+		for (var nIndex = 0, nCount = arrCells.length; nIndex < nCount; ++nIndex)
 		{
-			LeftIndOld = 0;
+			var oCellContent = this.GetRow(arrCells[nIndex].Row).GetCell(arrCells[nIndex].Cell).GetContent();
+			oCellContent.SetApplyToAll(true);
+			oCellContent.IncreaseDecreaseIndent(bIncrease);
+			oCellContent.SetApplyToAll(false);
 		}
-		else if (LeftIndOld < 0)
-		{
-			this.Set_TableInd(0);
-			return;
-		}
-
-		var LeftIndNew = 0;
-		if (true === bIncrease)
-		{
-			if (LeftIndOld >= 0)
-			{
-				LeftIndOld = 12.5 * parseInt(10 * LeftIndOld / 125);
-				LeftIndNew = ( (LeftIndOld - (10 * LeftIndOld) % 125 / 10) / 12.5 + 1) * 12.5;
-			}
-
-			if (LeftIndNew < 0)
-				LeftIndNew = 12.5;
-		}
-		else
-		{
-			var TempValue = (125 - (10 * LeftIndOld) % 125);
-			TempValue     = ( 125 === TempValue ? 0 : TempValue );
-			LeftIndNew    = Math.max(( (LeftIndOld + TempValue / 10) / 12.5 - 1 ) * 12.5, 0);
-		}
-
-		this.Set_TableInd(LeftIndNew);
 	}
 	else
 	{
@@ -9865,9 +9857,13 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		// Добавим в данной строке (Cols - 1) ячеек, с теми же настроками,
 		// что и исходной. Значение GridSpan мы берем из массива Grid_Info_new
 
+		// Like Word, the parts get the width they have now as their preferred width. With an automatic width, an autofit
+		// table calculates the columns from the contents again and the new empty cell becomes a narrow strip.
 		var oCellW = Cell.GetW().Copy();
-		if (!oCellW.IsAuto())
+		if (oCellW.IsPercent())
 			oCellW.SetValue(oCellW.GetValue() / Cols);
+		else
+			oCellW = new CTableMeasurement(tblwidth_Mm, Grid_width);
 
 		for (var Index2 = 0; Index2 < Rows_.length; Index2++)
 		{
@@ -9891,8 +9887,11 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 			}
 		}
 
+		// The new columns are calculated from the columns as they are drawn (TableGridCalc). The grid saved in the file
+		// can differ from them (a table with a width in %, a table fitted to its contents): mixed with it, the table got
+		// wider or narrower and all columns moved.
 		var OldTableGridLen = this.TableGridCalc.length;
-		var arrNewGrid      = this.private_CopyTableGrid();
+		var arrNewGrid      = this.private_CopyTableGridCalc();
 
 		// Добавим новые колонки в TableGrid
 		// начинаем с конца, чтобы не пересчитывать номера
