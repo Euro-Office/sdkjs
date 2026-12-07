@@ -12708,6 +12708,8 @@ Paragraph.prototype.UpdateCursorType = function(X, Y, CurPage)
 		drawingDocument.SetCursorType("pointer", MMData);
 	else if (this.LogicDocument && this.LogicDocument.IsDocumentEditor() && this.LogicDocument.IsFillingOFormMode())
 		drawingDocument.SetCursorType("default", MMData);
+	else if (IsVerticalTextTransform(this.Get_ParentTextTransform()))
+		drawingDocument.SetCursorType("vertical-text", MMData);
 	else
 		drawingDocument.SetCursorType("text", MMData);
 
@@ -21104,9 +21106,51 @@ function CParagraphLineNumbersInfo(nStartLineNum)
 }
 
 //--------------------------------------------------------export----------------------------------------------------
+/**
+ * Is the text drawn with this transform closer to vertical than to horizontal (vertical table cells, text boxes
+ * with vertical text or turned by about 90 degrees)?
+ * @param {?AscCommon.CMatrix} transform
+ * @returns {boolean}
+ */
+function IsVerticalTextTransform(transform)
+{
+	// the direction of a line on screen is (sx, shy)
+	return !!(transform && Math.abs(transform.shy) > Math.abs(transform.sx));
+}
+
+/**
+ * Turns an arrow key (37-40 = left, up, right, down on screen) into the arrow key in the text drawn with this
+ * transform, so that the cursor moves the way the arrow points on screen.
+ * @param {number} keyCode
+ * @param {?AscCommon.CMatrix} transform
+ * @returns {number}
+ */
+function GetArrowKeyCodeForTransform(keyCode, transform)
+{
+	if (!transform || keyCode < 37 || keyCode > 40)
+		return keyCode;
+
+	let dX = 37 === keyCode ? -1 : (39 === keyCode ? 1 : 0);
+	let dY = 38 === keyCode ? -1 : (40 === keyCode ? 1 : 0);
+
+	// on screen, the text runs along (sx, shy) and the lines follow each other along (shx, sy)
+	let alongLine  = dX * transform.sx + dY * transform.shy;
+	let acrossLine = dX * transform.shx + dY * transform.sy;
+
+	if (Math.abs(alongLine) < 0.001 && Math.abs(acrossLine) < 0.001)
+		return keyCode;
+
+	if (Math.abs(alongLine) >= Math.abs(acrossLine))
+		return alongLine > 0 ? 39 : 37;
+	else
+		return acrossLine > 0 ? 40 : 38;
+}
+
 window['AscCommonWord'] = window['AscCommonWord'] || {};
 window['AscCommonWord'].UnknownValue = UnknownValue;
 window['AscCommonWord'].type_Paragraph = type_Paragraph;
 
 window['AscWord'].Paragraph = Paragraph;
+window['AscWord'].IsVerticalTextTransform = IsVerticalTextTransform;
+window['AscWord'].GetArrowKeyCodeForTransform = GetArrowKeyCodeForTransform;
 window['AscWord'].CParagraphSearchPos = CParagraphSearchPos;

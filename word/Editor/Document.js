@@ -8551,6 +8551,25 @@ CDocument.prototype.IsUseInDocument = function(Id)
 
 	return false;
 };
+/**
+ * Maps an arrow key to the direction in the text, so that in turned text (vertical table cells, rotated text
+ * boxes) the cursor moves the way the arrow points on screen.
+ * @param {number} nKeyCode
+ * @returns {number} the key code to handle (37-40), unchanged for every other key
+ */
+CDocument.prototype.GetArrowKeyCodeForTextDirection = function(nKeyCode)
+{
+	if (nKeyCode < 37 || nKeyCode > 40)
+		return nKeyCode;
+
+	// A selected drawing (not its text) is moved by the arrows on screen anyway
+	if (this.DrawingObjects && !AscFormat.getTargetTextObject(this.DrawingObjects) && this.DrawingObjects.selectedObjects.length)
+		return nKeyCode;
+
+	let paragraph = this.GetCurrentParagraph(true);
+	let transform = paragraph && paragraph.Get_ParentTextTransform ? paragraph.Get_ParentTextTransform() : null;
+	return AscWord.GetArrowKeyCodeForTransform(nKeyCode, transform);
+};
 CDocument.prototype.OnKeyDown = function(e)
 {
 	this.sendEvent("asc_onBeforeKeyDown", e);
@@ -8580,6 +8599,8 @@ CDocument.prototype.OnKeyDown = function(e)
 	}
 	else
 	{
+		// In turned text (vertical table cells, rotated text boxes) the arrow keys follow the screen, not the text
+		const nArrowKeyCode = this.GetArrowKeyCodeForTextDirection(e.KeyCode);
 		if (e.KeyCode === 8) // BackSpace
 		{
 			const bIsWord = bIsMacOs ? e.AltKey : e.CtrlKey;
@@ -8993,7 +9014,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 37) // Left Arrow
+		else if (nArrowKeyCode === 37) // Left Arrow
 		{
 			// Чтобы при зажатой клавише курсор не пропадал
 			if (true !== e.ShiftKey)
@@ -9017,7 +9038,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 38) // Top Arrow
+		else if (nArrowKeyCode === 38) // Top Arrow
 		{
 			let moveCursorUp = true;
 			if (this.IsFillingFormMode())
@@ -9051,7 +9072,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 39) // Right Arrow
+		else if (nArrowKeyCode === 39) // Right Arrow
 		{
 			// Чтобы при зажатой клавише курсор не пропадал
 			if (true !== e.ShiftKey)
@@ -9075,7 +9096,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.CheckComplexFieldsInSelection(AscWord.Direction.FORWARD);
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 40) // Bottom Arrow
+		else if (nArrowKeyCode === 40) // Bottom Arrow
 		{
 			let moveCursorDown = true;
 			if (this.IsFillingFormMode())
