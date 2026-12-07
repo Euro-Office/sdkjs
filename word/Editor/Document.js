@@ -20493,6 +20493,49 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 		}
 	}
 };
+/**
+ * Is the cursor of the main text in a table cell with turned text (bottom to top, top to bottom)?
+ * @returns {boolean}
+ */
+CDocument.prototype.private_IsCursorInTurnedTableCell = function()
+{
+	let paragraph = this.GetCurrentParagraph(true);
+	let transform = paragraph && paragraph.Get_ParentTextTransform ? paragraph.Get_ParentTextTransform() : null;
+	// the main text has no transform of its own, only cells with a text direction turn it
+	return !!(transform && (Math.abs(transform.shy) > 0.001 || transform.sx < 0));
+};
+/**
+ * Moves the cursor to the next or previous line of a turned table cell. The usual way (stepping over the page
+ * from the cursor position) does not work there, because the position of the cursor is kept in the turned
+ * coordinates of the cell.
+ * @param {boolean} isNext
+ * @param {boolean} addToSelect
+ * @returns {boolean} always true: the cursor stays in place if there is nowhere to go
+ */
+CDocument.prototype.private_MoveCursorAcrossLinesInTurnedCell = function(isNext, addToSelect)
+{
+	let pos  = true === this.Selection.Use ? this.Selection.EndPos : this.CurPos.ContentPos;
+	let item = this.Content[pos];
+	if (!item)
+		return true;
+
+	let isMoved = isNext ? item.MoveCursorDown(addToSelect) : item.MoveCursorUp(addToSelect);
+	if (false === isMoved && true !== addToSelect)
+	{
+		// past the last (first) row of the table: to the start (end) of the next (previous) element
+		let newPos = isNext ? pos + 1 : pos - 1;
+		if (newPos >= 0 && newPos < this.Content.length)
+		{
+			this.RemoveSelection();
+			this.CurPos.ContentPos = newPos;
+			if (isNext)
+				this.Content[newPos].MoveCursorToStartPos(false);
+			else
+				this.Content[newPos].MoveCursorToEndPos(false);
+		}
+	}
+	return true;
+};
 CDocument.prototype.controller_MoveCursorUp = function(AddToSelect)
 {
 	if (true === this.IsSelectionUse() && true !== AddToSelect)
@@ -20511,8 +20554,17 @@ CDocument.prototype.controller_MoveCursorUp = function(AddToSelect)
 		this.StartSelectionFromCurPos();
 	}
 
-	this.private_UpdateCursorXY(false, true);
-	var Result = this.private_MoveCursorUp(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	var Result;
+	if (this.private_IsCursorInTurnedTableCell())
+	{
+		// The page coordinates of the cursor are turned there, let the cell find the next line
+		Result = this.private_MoveCursorAcrossLinesInTurnedCell(false, AddToSelect);
+	}
+	else
+	{
+		this.private_UpdateCursorXY(false, true);
+		Result = this.private_MoveCursorUp(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	}
 
 	// TODO: Вообще Word селектит до начала данной колонки в таком случае, а не до начала документа
 	if (true === AddToSelect && true !== Result)
@@ -20541,8 +20593,17 @@ CDocument.prototype.controller_MoveCursorDown = function(AddToSelect)
 		this.StartSelectionFromCurPos();
 	}
 
-	this.private_UpdateCursorXY(false, true);
-	var Result = this.private_MoveCursorDown(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	var Result;
+	if (this.private_IsCursorInTurnedTableCell())
+	{
+		// The page coordinates of the cursor are turned there, let the cell find the next line
+		Result = this.private_MoveCursorAcrossLinesInTurnedCell(true, AddToSelect);
+	}
+	else
+	{
+		this.private_UpdateCursorXY(false, true);
+		Result = this.private_MoveCursorDown(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	}
 
 	if (true === AddToSelect && true !== Result)
 		this.MoveCursorToEndPos(true);

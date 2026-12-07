@@ -35,6 +35,9 @@ $(function ()
 		let cell = table.GetRow(0).GetCell(0);
 		let paragraph = cell.GetContent().GetElement(0);
 		AscTest.AddTextToParagraph(paragraph, "ABC");
+		let second = AscTest.CreateParagraph();
+		AscTest.AddTextToParagraph(second, "DEF");
+		cell.GetContent().AddToContent(1, second);
 		cell.Set_TextDirection(textDirection);
 		AscTest.Recalculate();
 
@@ -104,12 +107,37 @@ $(function ()
 		assert.strictEqual(pressShiftArrow(DOWN), "A", "Shift+Down selects the first letter");
 	});
 
+	function pressArrow(keyCode)
+	{
+		let e = global_mouseEvent;
+		e.KeyCode  = keyCode;
+		e.ShiftKey = false;
+		e.CtrlKey  = false;
+		e.AltKey   = false;
+		logicDocument.OnKeyDown(e);
+		let paragraph = logicDocument.GetCurrentParagraph(true);
+		return paragraph ? AscTest.GetParagraphText(paragraph) : null;
+	}
+
+	QUnit.test("Turned cells: the arrows across the text go to the next and previous line", function (assert)
+	{
+		setup(textdirection_BTLR);
+		assert.strictEqual(pressArrow(RIGHT), "DEF", "bottom to top: Right goes to the second line (it is right of the first)");
+		assert.strictEqual(pressArrow(LEFT), "ABC", "bottom to top: Left goes back to the first line");
+
+		setup(textdirection_TBRL);
+		assert.strictEqual(pressArrow(LEFT), "DEF", "top to bottom: Left goes to the second line (it is left of the first)");
+		assert.strictEqual(pressArrow(RIGHT), "ABC", "top to bottom: Right goes back to the first line");
+	});
+
 	QUnit.test("Normal cell: arrow keys unchanged", function (assert)
 	{
 		setup(textdirection_LRTB);
 		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(UP), UP, "Up stays Up");
 		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(RIGHT), RIGHT, "Right stays Right");
 		assert.strictEqual(pressShiftArrow(RIGHT), "A", "Shift+Right selects the first letter");
+		logicDocument.RemoveSelection();
+		assert.strictEqual(pressArrow(DOWN), "DEF", "Down goes to the second line");
 	});
 
 	QUnit.test("Mouse pointer over vertical text is the sideways I-beam", function (assert)
