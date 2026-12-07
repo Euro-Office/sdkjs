@@ -121,6 +121,7 @@ const allTests = [
 	'word/styles/tableStylesWrite.html',
 	'word/text-autocorrection/as-you-type.html',
 	'word/plugins/pluginsApi.html',
+	'word/plugins/pasteHtml.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
 	'word/convert-table-to-text/convert-table-to-text.html',
