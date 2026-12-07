@@ -1,0 +1,143 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+"use strict";
+
+$(function ()
+{
+	window["NATIVE_EDITOR_ENJINE_SYNC_RECALC"] = true;
+	let logicDocument = AscTest.CreateLogicDocument();
+	let drawingDocument = logicDocument.DrawingDocument;
+	["UpdateTableRuler", "LockCursorTypeCur", "UnlockCursorType", "LockCursorType", "EndTrackTable", "StartTrackTable", "IsMobileVersion", "TargetStart", "MultiplyTargetTransform", "UpdateTargetTransform"].forEach(function(name)
+	{
+		if (!drawingDocument[name])
+			drawingDocument[name] = function(){ return false; };
+	});
+
+	const LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40;
+
+	function rotation(angle)
+	{
+		let m = new AscCommon.CMatrix();
+		global_MatrixTransformer.RotateRadAppend(m, angle);
+		global_MatrixTransformer.TranslateAppend(m, 50, 70);
+		return m;
+	}
+
+	// A table with "ABC" in the first cell, the cell turned to the given text direction; the cursor before "A"
+	function setup(textDirection)
+	{
+		AscTest.ClearDocument();
+		let table = AscTest.CreateTable(2, 2);
+		logicDocument.PushToContent(table);
+		let cell = table.GetRow(0).GetCell(0);
+		let paragraph = cell.GetContent().GetElement(0);
+		AscTest.AddTextToParagraph(paragraph, "ABC");
+		cell.Set_TextDirection(textDirection);
+		AscTest.Recalculate();
+
+		paragraph.SetThisElementCurrent();
+		paragraph.MoveCursorToStartPos();
+		return paragraph;
+	}
+
+	function pressShiftArrow(keyCode)
+	{
+		let e = global_mouseEvent;
+		e.KeyCode  = keyCode;
+		e.ShiftKey = true;
+		e.CtrlKey  = false;
+		e.AltKey   = false;
+		logicDocument.OnKeyDown(e);
+		e.ShiftKey = false;
+		return logicDocument.GetSelectedText();
+	}
+
+	QUnit.module("Arrow keys and mouse pointer in turned text");
+
+	QUnit.test("Arrow keys follow the screen for a turned text", function (assert)
+	{
+		let none = AscWord.GetArrowKeyCodeForTransform;
+		assert.strictEqual(none(UP, null), UP, "no transform: unchanged");
+		assert.strictEqual(none(UP, rotation(0)), UP, "horizontal text: unchanged");
+		assert.strictEqual(none(LEFT, rotation(0)), LEFT, "horizontal text: unchanged");
+		assert.strictEqual(none(13, rotation(Math.PI / 2)), 13, "other keys: unchanged");
+
+		// the line runs along (sx, shy); for these rotations the text runs from bottom to top / top to bottom
+		let btlr = rotation(Math.PI / 2);
+		let up   = btlr.shy < 0 ? RIGHT : LEFT;
+		assert.strictEqual(none(UP, btlr), up, "quarter turn: Up moves along the line");
+		assert.strictEqual(none(DOWN, btlr), up === RIGHT ? LEFT : RIGHT, "quarter turn: Down moves the other way");
+		assert.strictEqual(none(LEFT, btlr) === UP || none(LEFT, btlr) === DOWN, true, "quarter turn: Left moves across lines");
+
+		assert.strictEqual(none(UP, rotation(Math.PI)), DOWN, "upside down: Up is Down in the text");
+		assert.strictEqual(none(LEFT, rotation(Math.PI)), RIGHT, "upside down: Left is Right in the text");
+		assert.strictEqual(none(UP, rotation(Math.PI / 8)), UP, "slightly turned: unchanged");
+	});
+
+	QUnit.test("Vertical text is detected", function (assert)
+	{
+		assert.false(AscWord.IsVerticalTextTransform(null), "no transform");
+		assert.false(AscWord.IsVerticalTextTransform(rotation(0)), "horizontal");
+		assert.true(AscWord.IsVerticalTextTransform(rotation(Math.PI / 2)), "a quarter turn");
+		assert.true(AscWord.IsVerticalTextTransform(rotation(-Math.PI / 2)), "a quarter turn the other way");
+		assert.false(AscWord.IsVerticalTextTransform(rotation(Math.PI)), "upside down");
+	});
+
+	QUnit.test("Bottom to top cell: Up moves forward in the text", function (assert)
+	{
+		setup(textdirection_BTLR);
+		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(UP), RIGHT, "Up is Right in the text");
+		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(DOWN), LEFT, "Down is Left in the text");
+		assert.strictEqual(pressShiftArrow(UP), "A", "Shift+Up selects the first letter");
+		assert.strictEqual(pressShiftArrow(UP), "AB", "Shift+Up again selects the second one");
+		assert.strictEqual(pressShiftArrow(DOWN), "A", "Shift+Down goes back");
+	});
+
+	QUnit.test("Top to bottom cell: Down moves forward in the text", function (assert)
+	{
+		setup(textdirection_TBRL);
+		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(DOWN), RIGHT, "Down is Right in the text");
+		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(UP), LEFT, "Up is Left in the text");
+		assert.strictEqual(pressShiftArrow(DOWN), "A", "Shift+Down selects the first letter");
+	});
+
+	QUnit.test("Normal cell: arrow keys unchanged", function (assert)
+	{
+		setup(textdirection_LRTB);
+		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(UP), UP, "Up stays Up");
+		assert.strictEqual(logicDocument.GetArrowKeyCodeForTextDirection(RIGHT), RIGHT, "Right stays Right");
+		assert.strictEqual(pressShiftArrow(RIGHT), "A", "Shift+Right selects the first letter");
+	});
+
+	QUnit.test("Mouse pointer over vertical text is the sideways I-beam", function (assert)
+	{
+		function cursorTypeOver(paragraph)
+		{
+			// the test editor has no drawing document for paragraphs, give it the test one
+			let dd = drawingDocument;
+			paragraph.getDrawingDocument = function(){ return dd; };
+			let lastType = null;
+			let old = {SetCursorType : dd.SetCursorType, ConvertCoordsToCursorWR : dd.ConvertCoordsToCursorWR};
+			dd.SetCursorType = function(type){ lastType = type; };
+			dd.ConvertCoordsToCursorWR = function(){ return {X : 0, Y : 0}; };
+			try
+			{
+				paragraph.UpdateCursorType(paragraph.Lines[0].Ranges[0].X + 1, paragraph.Pages[0].Y + 1, 0);
+			}
+			finally
+			{
+				dd.SetCursorType = old.SetCursorType;
+				dd.ConvertCoordsToCursorWR = old.ConvertCoordsToCursorWR;
+				delete paragraph.getDrawingDocument;
+			}
+			return lastType;
+		}
+
+		assert.strictEqual(cursorTypeOver(setup(textdirection_BTLR)), "vertical-text", "bottom to top cell");
+		assert.strictEqual(cursorTypeOver(setup(textdirection_TBRL)), "vertical-text", "top to bottom cell");
+		assert.strictEqual(cursorTypeOver(setup(textdirection_LRTB)), "text", "normal cell");
+	});
+});

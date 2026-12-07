@@ -2042,7 +2042,7 @@ function CDrawingDocument()
 		let oHTMLElement = this.m_oWordControl.m_oMainContent.HtmlElement;
 		if ("" === this.m_sLockedCursorType)
 		{
-			if ("text" === sType)
+			if ("text" === sType || "vertical-text" === sType)
 			{
 				if (oAPI.isFormatPainterOn())
 				{

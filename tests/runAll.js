@@ -123,6 +123,7 @@ const allTests = [
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
 	'word/convert-table-to-text/convert-table-to-text.html',
+	'word/rotated-text-keys/rotated-text-keys.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
