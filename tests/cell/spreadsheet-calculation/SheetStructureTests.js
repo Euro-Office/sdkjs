@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
 	Asc.spreadsheet_api.prototype._init = function () {
@@ -4451,6 +4456,78 @@ $(function () {
 		assert.strictEqual(resCell.getFormula(), tableName + "[[#Headers],[" + newColumnName + "]:[Column2]]", "Formula in cell after column name changed");
 
 		ws.getRange2("A1:Z210").cleanAll();
+	});
+
+	/* Euro-Office/sdkjs#331 */
+	QUnit.test('Renaming the header of an inserted table column keeps structured references', function (assert) {
+		// A sheet of its own: inserting and removing columns around a [#This Row] reference leaves
+		// a listener in the sheet's areaMap, which other tests on the first sheet count.
+		let sheet = wb.createWorksheet(wb.getWorksheetCount(), "Sheet331");
+		let headers = ["Name", "Q1", "Q2", "Total"];
+		for (let i = 0; i < headers.length; i++) {
+			sheet.getRange4(0, i).setValue(headers[i]);
+		}
+		sheet.getRange2("B2:C4").setValue("1");
+
+		let tableOptions = new AscCommonExcel.AddFormatTableOptions();
+		tableOptions.asc_setRange("A1:D4");
+		tableOptions.asc_setIsTitle(true);
+		sheet.autoFilters.addAutoFilter("TableStyleMedium2", sheet.getRange2("A1:D4").bbox, tableOptions);
+		assert.strictEqual(sheet.TableParts.length, 1, "compare tables length");
+		let table = sheet.TableParts[0];
+		let tableName = table.DisplayName;
+		assert.strictEqual(table.TableColumns.map(function (col) {
+			return col.getTableColumnName();
+		}).join(","), headers.join(","), "table column names");
+
+		sheet.getRange2("D2").setValue("=SUM(" + tableName + "[@[Q1]:[Q2]])");
+		sheet.getRange2("F1").setValue("=SUM(" + tableName + "[Q2])");
+		sheet.getRange2("F2").setValue("=SUM(" + tableName + "[[Q1]:[Q2]])");
+		sheet.getRange2("H2").setValue("=" + tableName + "[@Q2]");
+
+		// cells of the four formulas before the insert; after it they move one column right
+		let before = ["D2", "F1", "F2", "H2"];
+		let after = ["E2", "G1", "G2", "I2"];
+		let expected = [
+			["SUM(" + tableName + "[[#This Row],[Q1]:[Q2]])", "[#This Row] range in the table"],
+			["SUM(" + tableName + "[Q2])", "column outside the table"],
+			["SUM(" + tableName + "[[Q1]:[Q2]])", "column range outside the table"],
+			[tableName + "[[#This Row],[Q2]]", "[@column] outside the table"]
+		];
+		let checkFormulas = function (cells, desc) {
+			for (let i = 0; i < cells.length; i++) {
+				assert.strictEqual(sheet.getRange2(cells[i]).getFormula(), expected[i][0], desc + ": " + expected[i][1]);
+			}
+		};
+		checkFormulas(before, "before the insert");
+
+		sheet.insertColsBefore(1, 1);
+		assert.strictEqual(table.TableColumns[1].getTableColumnName(), "Column1", "inserted table column");
+		checkFormulas(after, "after the insert");
+
+		AscCommon.History.Create_NewPoint();
+		sheet.getRange2("B1").setValue("Region");
+		sheet.checkChangeTablesContent(sheet.getRange2("B1").bbox);
+		assert.strictEqual(table.TableColumns[1].getTableColumnName(), "Region", "renamed table column");
+		checkFormulas(after, "after renaming the inserted column");
+
+		sheet.removeCols(1, 1);
+		assert.strictEqual(table.TableColumns.length, 4, "table columns after deleting the inserted column");
+		checkFormulas(before, "after deleting the inserted column");
+
+		// undo the delete and the rename, then redo both
+		AscCommon.History.Undo();
+		AscCommon.History.Undo();
+		table = sheet.TableParts[0];
+		assert.strictEqual(table.TableColumns[1].getTableColumnName(), "Column1", "undo the delete and the rename");
+		checkFormulas(after, "after undoing the delete and the rename");
+		AscCommon.History.Redo();
+		AscCommon.History.Redo();
+		table = sheet.TableParts[0];
+		assert.strictEqual(table.TableColumns.length, 4, "redo the rename and the delete");
+		checkFormulas(before, "after redoing the rename and the delete");
+
+		wb.removeWorksheet(sheet.getIndex());
 	});
 
 	/* for bug 61856 */
