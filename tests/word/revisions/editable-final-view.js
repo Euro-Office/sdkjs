@@ -303,4 +303,106 @@ $(function ()
 
 		AscTest.SetTrackRevisions(false);
 	});
+
+	// paragraphs of the document: "H" for a hidden one, "*" for the one with the cursor, the review type of the mark
+	// and the review text
+	function documentState()
+	{
+		let current = logicDocument.GetCurrentParagraph(true);
+		return logicDocument.Content.map(function(paragraph)
+		{
+			return (paragraph === current ? "*" : "") + (paragraph.IsHiddenInReview() ? "H" : "")
+				+ paragraph.GetReviewType() + JSON.stringify(AscTest.GetParagraphReviewText(paragraph));
+		}).join(" | ");
+	}
+
+	function finalEditableDeletedParagraph(isTrack)
+	{
+		let s = setupDeletedParagraph();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		AscTest.SetTrackRevisions(isTrack);
+		return s;
+	}
+
+	QUnit.test("Backspace after a hidden paragraph acts on the paragraph mark before it", function (assert)
+	{
+		[true, false].forEach(function(isTrack)
+		{
+			let s = finalEditableDeletedParagraph(isTrack);
+			let name = isTrack ? "with track changes: " : "without track changes: ";
+			AscTest.MoveCursorToParagraph(s.after, true);
+			backspace();
+			assert.strictEqual(documentState(), '*1[[0,"Before"]] | H1[[1,"Gone"]] | 0[[0,"After"]]',
+				name + "the mark of 'Before' is deleted as a tracked change, the hidden paragraph stays");
+			assert.ok(s.before.IsCursorAtEnd(), name + "the cursor is at the end of 'Before', not in the hidden paragraph");
+
+			AscTest.EnterText("X");
+			assert.strictEqual(documentState(), isTrack
+				? '*1[[0,"Before"],[2,"X"]] | H1[[1,"Gone"]] | 0[[0,"After"]]'
+				: '*1[[0,"BeforeX"]] | H1[[1,"Gone"]] | 0[[0,"After"]]',
+				name + "typed text goes after 'Before'");
+		});
+		AscTest.SetTrackRevisions(false);
+	});
+
+	QUnit.test("Delete before a hidden paragraph acts on the paragraph mark, the cursor skips the hidden paragraph", function (assert)
+	{
+		[true, false].forEach(function(isTrack)
+		{
+			let s = finalEditableDeletedParagraph(isTrack);
+			let name = isTrack ? "with track changes: " : "without track changes: ";
+			AscTest.MoveCursorToParagraph(s.before, false);
+			logicDocument.Remove(1, false, false, false);
+			assert.strictEqual(documentState(), '1[[0,"Before"]] | H1[[1,"Gone"]] | *0[[0,"After"]]',
+				name + "the mark of 'Before' is deleted as a tracked change, the hidden paragraph stays");
+			assert.ok(s.after.IsCursorAtBegin(), name + "the cursor is at the start of 'After'");
+
+			AscTest.EnterText("X");
+			assert.strictEqual(documentState(), isTrack
+				? '1[[0,"Before"]] | H1[[1,"Gone"]] | *0[[2,"X"],[0,"After"]]'
+				: '1[[0,"Before"]] | H1[[1,"Gone"]] | *0[[0,"XAfter"]]',
+				name + "typed text goes before 'After'");
+		});
+		AscTest.SetTrackRevisions(false);
+	});
+
+	QUnit.test("Removing a selection across a hidden paragraph keeps the hidden text", function (assert)
+	{
+		let s = finalEditableDeletedParagraph(false);
+		AscTest.MoveCursorToParagraph(s.before, false);
+		logicDocument.MoveCursorDown(true, false);
+		assert.strictEqual(logicDocument.GetCurrentParagraph(true), s.after, "Shift+Down ends in 'After', not in the hidden paragraph");
+
+		logicDocument.Remove(1, false, false, false);
+		assert.strictEqual(documentState(), '*1[[0,"Before"]] | H1[[1,"Gone"]] | 0[[1,"After"]]',
+			"without track changes the selection is removed as a tracked change, the hidden paragraph stays");
+		assert.notOk(logicDocument.IsTrackRevisions(), "track changes are still off");
+	});
+
+	QUnit.test("Removing a selection with hidden deleted text keeps the hidden text", function (assert)
+	{
+		let s = setup();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		AscTest.SetTrackRevisions(false);
+
+		// select "p" + hidden "DEL" + "I"
+		AscTest.MoveCursorToParagraph(s.paragraph, true);
+		AscTest.MoveCursorRight(false, false, 3);
+		AscTest.MoveCursorRight(true, false, 2);
+		logicDocument.Remove(1, false, false, false);
+		assert.deepEqual(AscTest.GetParagraphReviewText(s.paragraph),
+			[[reviewtype_Common, "Kee"], [reviewtype_Remove, "pDEL"], [reviewtype_Add, "ns"], [reviewtype_Common, "End"]],
+			"'p' is marked as deleted, the inserted 'I' is removed (as with track changes), the hidden 'DEL' stays");
+		assert.strictEqual(lineWidth(s.paragraph) < lineWidth(s.reference), true, "the removed text is gone from the view");
+
+		s = setup();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		AscTest.SetTrackRevisions(false);
+		AscTest.MoveCursorToParagraph(s.paragraph, false);
+		AscTest.MoveCursorLeft(true, false, 3);
+		logicDocument.Remove(1, false, false, false);
+		assert.deepEqual(AscTest.GetParagraphReviewText(s.paragraph),
+			[[reviewtype_Common, "Keep"], [reviewtype_Remove, "DEL"], [reviewtype_Add, "Ins"]],
+			"a selection without hidden text is removed for real");
+	});
 });
