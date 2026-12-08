@@ -64,7 +64,7 @@ test('arguments are checked against the function signature', () => {
 	assert.deepStrictEqual(parse('AFPercent_Format("0", 0)'), [{ fn: 'AFPercent_Format', args: ['0', 0] }]);
 
 	const rejected = [
-		// markup in a string that ends up in an editor alert (GHSA review finding 1)
+		// markup in a string that ends up in an editor alert
 		'AFRange_Validate(true, "<img src=x onerror=alert(1)>", false, 0);',
 		'AFRange_Validate(true, 0, true, "<b>1</b>");',
 		'AFSpecial_KeystrokeEx("<img src=x onerror=alert(1)>");',
