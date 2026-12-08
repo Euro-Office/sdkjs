@@ -47,7 +47,7 @@ $(function () {
 		callback();
 	};
 	Asc.spreadsheet_api.prototype.onEndLoadFile = function (fonts, callback) {
-		openDocument();
+		// the document is opened below, a second open throws
 	};
 	AscCommonExcel.WorkbookView.prototype._calcMaxDigitWidth = function () {
 	};
@@ -176,13 +176,6 @@ $(function () {
 	AscCommon.baseEditorsApi.prototype._onEndLoadSdk = function () {
 	};
 	Asc.ReadDefTableStyles = function(){};
-
-	function openDocument(){
-		AscCommon.g_oTableId.init();
-		api._onEndLoadSdk();
-		api.isOpenOOXInBrowser = false;
-		api.OpenDocumentFromBin(null, AscCommon.getEmpty());
-	}
 
 	var api = new Asc.spreadsheet_api({
 		'id-view': 'editor_sdk'
