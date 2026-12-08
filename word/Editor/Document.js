@@ -6340,7 +6340,34 @@ CDocument.prototype.Remove = function(nDirection, isRemoveWholeElement, bRemoveO
 			this.CheckInlineSdtOnDelete = inlineSdt;
 	}
 
+	// Editable final view: the cursor never enters hidden deleted text, and hidden deleted text is never removed for
+	// real. With track changes off, removing a selection with hidden text, or the paragraph mark next to a hidden
+	// paragraph, would remove the hidden text as well (or lose its deleted paragraph mark): that removal is made as a
+	// tracked change instead, which looks the same in this view and keeps the hidden text.
+	let isHideMarkup = this.IsHideMarkupInReview();
+	let localTrack   = this.GetLocalTrackRevisions();
+	let isForceTrack = false;
+	if (isHideMarkup)
+	{
+		if (this.IsSelectionUse() && !this.IsSelectionEmpty())
+			isForceTrack = this.private_IsHiddenInReviewSelected();
+		else if (nDirection < 0)
+			isForceTrack = this.private_MoveBeforeHiddenParagraphs();
+		else
+			isForceTrack = this.private_IsHiddenParagraphNext();
+
+		isForceTrack = isForceTrack && !this.IsTrackRevisions();
+		if (isForceTrack)
+			this.SetLocalTrackRevisions(true);
+	}
+
 	this.Controller.Remove(nDirection, isRemoveWholeElement, bRemoveOnlySelection, bOnTextAdd, isWord);
+
+	if (isForceTrack)
+		this.SetLocalTrackRevisions(localTrack);
+
+	if (isHideMarkup)
+		this.private_SkipHiddenParagraphs(nDirection > 0, false, false);
 
 	this.CheckInlineSdtOnDelete = null;
 
@@ -6602,6 +6629,77 @@ CDocument.prototype.private_SkipHiddenParagraphs = function(isForward, addToSele
 
 		paragraph = next;
 	}
+};
+/**
+ * Backspace at the start of a paragraph that follows paragraphs hidden in the editable final view acts on the
+ * paragraph mark before them (the one you see), not on the hidden paragraphs: the cursor is put at the start of
+ * the first of them
+ * @returns {boolean} whether the cursor was moved
+ */
+CDocument.prototype.private_MoveBeforeHiddenParagraphs = function()
+{
+	let paragraph = this.GetCurrentParagraph(true);
+	if (!paragraph || !paragraph.IsCursorAtBegin() || paragraph.IsHiddenInReview())
+		return false;
+
+	let parent = paragraph.GetParent();
+	let index  = paragraph.GetIndex();
+	if (!parent || !parent.Content || index <= 0)
+		return false;
+
+	let first = null;
+	for (let pos = index - 1; pos >= 0; --pos)
+	{
+		let element = parent.Content[pos];
+		if (!element || !element.IsParagraph() || !element.IsHiddenInReview())
+			break;
+
+		first = element;
+	}
+
+	if (!first)
+		return false;
+
+	first.MoveCursorToStartPos(false);
+	first.Document_SetThisElementCurrent(false);
+	return true;
+};
+/**
+ * Whether the cursor is at the end of a paragraph that is followed by a paragraph hidden in the editable final view
+ * @returns {boolean}
+ */
+CDocument.prototype.private_IsHiddenParagraphNext = function()
+{
+	let paragraph = this.GetCurrentParagraph(true);
+	if (!paragraph || !paragraph.IsCursorAtEnd())
+		return false;
+
+	let parent = paragraph.GetParent();
+	let next   = parent && parent.Content ? parent.Content[paragraph.GetIndex() + 1] : null;
+	return !!(next && next.IsParagraph() && next.IsHiddenInReview());
+};
+/**
+ * Whether the selection contains text that is hidden in the editable final view
+ * @returns {boolean}
+ */
+CDocument.prototype.private_IsHiddenInReviewSelected = function()
+{
+	let paragraphs = this.GetSelectedParagraphs();
+	for (let index = 0, count = paragraphs.length; index < count; ++index)
+	{
+		let paragraph = paragraphs[index];
+		if (paragraph.IsHiddenInReview())
+			return true;
+
+		let isHidden = paragraph.CheckSelectedRunContent(function(run, startPos, endPos)
+		{
+			return startPos < endPos && run.IsHiddenInReview();
+		});
+
+		if (isHidden)
+			return true;
+	}
+	return false;
 };
 CDocument.prototype.MoveCursorToEndOfLine = function(AddToSelect)
 {
