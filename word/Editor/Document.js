@@ -10097,7 +10097,7 @@ CDocument.prototype.CheckEnterSpaceAction = function()
 	
 	let result = false;
 	checkBox.SkipSpecialContentControlLock(true);
-	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, true))
+	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, this.IsFormFieldEditing()))
 	{
 		this.StartAction(AscDFH.historydescription_Document_SpaceButton);
 		checkBox.ToggleCheckBox();
