@@ -14284,7 +14284,8 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 		if (!oComment || !oComment.IsQuoted() || (!isUseSolved && oComment.IsSolved()))
 			continue;
 
-		let oDocPos = oComment.GetDocumentPosition();
+		let oStartMark = AscCommon.g_oTableId.Get_ById(oComment.GetRangeStart());
+		let oDocPos = oStartMark && oStartMark.IsUseInDocument() ? oStartMark.GetDocumentPositionFromObject() : null;
 		if (oDocPos)
 			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
 	}
@@ -14293,8 +14294,8 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 	if (!nCount)
 		return null;
 
-	// same order as the comments panel sorted by position: CComments keeps that order with the same compare,
-	// its index only decides between comments that start at the same place
+	// ordered by where the comments start, so next and previous from inside a comment move on to the
+	// neighbouring comment; the panel index only decides between comments that start at the same place
 	arrComments.sort(function(oItem1, oItem2)
 	{
 		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
