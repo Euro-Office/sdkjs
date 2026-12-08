@@ -88,6 +88,12 @@ function (window, undefined) {
 		if ( !this.holder.scrollSpacer )
 			this.holder.scrollSpacer = this.holder.appendChild( document.createElement( "div" ) );
 		this.spacer = this.holder.scrollSpacer;
+		// explicit, or the bar inherits dir="rtl" that web-apps sets on the body for right-to-left interface languages
+		this.holder.style.direction = "ltr";
+		// a scroller is a Tab stop in Chrome 130+; tabindex="-1" would take the focus from the document on a click
+		this.holder.setAttribute( "role", "scrollbar" );
+		this.holder.setAttribute( "aria-orientation", settings.isVerticalScroll ? "vertical" : "horizontal" );
+		this.holder.setAttribute( "aria-label", AscCommon.translateManager.getValue( settings.isVerticalScroll ? "Vertical scrollbar" : "Horizontal scrollbar" ) );
 
 		var that = this;
 		this.onFrame = function () {
@@ -182,7 +188,7 @@ function (window, undefined) {
 		if ( this.isRtl === isRtl )
 			return;
 		this.isRtl = isRtl;
-		this.holder.style.direction = isRtl ? "rtl" : "";
+		this.holder.style.direction = isRtl ? "rtl" : "ltr";
 		if ( !this.mouseDown )
 			this._writeNative( true );
 	};
@@ -204,7 +210,11 @@ function (window, undefined) {
 		else
 			this.holder.scrollLeft = this.isRtl ? -target : target;
 		// read back the rounded, clamped value, so the scroll event of this write is not taken as user input
-		this.nativePos = this._getNative();
+		this._setNativePos( this._getNative() );
+	};
+	ScrollObject.prototype._setNativePos = function ( native ) {
+		this.nativePos = native;
+		this.holder.setAttribute( "aria-valuenow", this.nativeMax > 0 ? Math.round( 100 * native / this.nativeMax ) : 0 );
 	};
 	ScrollObject.prototype._requestFrame = function () {
 		if ( !this.frameId )
@@ -217,7 +227,7 @@ function (window, undefined) {
 
 		var native = this._getNative();
 		if ( Math.abs( native - this.nativePos ) >= 1 ) {
-			this.nativePos = native;
+			this._setNativePos( native );
 			this._onNativeScroll( native );
 		}
 
@@ -233,10 +243,10 @@ function (window, undefined) {
 				if ( result != null && result.isChange === true )
 					destY = result.Pos;
 			}
-			this._scrollV( {}, destY );
+			this._scrollV( { userScroll : true }, destY );
 		}
 		else if ( this.settings.isHorizontalScroll ) {
-			this._scrollH( {}, this.nativeMax - native < 1 ? this.maxScrollX : native * this.scale );
+			this._scrollH( { userScroll : true }, this.nativeMax - native < 1 ? this.maxScrollX : native * this.scale );
 		}
 	};
 
