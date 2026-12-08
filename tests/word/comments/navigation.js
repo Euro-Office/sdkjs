@@ -92,6 +92,19 @@ $(function ()
 		assert.strictEqual(goTo(false), "second", "From the end of the second paragraph, previous is the second comment");
 	});
 
+	QUnit.test("Navigation from inside a comment moves to the neighbouring comment", function (assert)
+	{
+		let paragraphs = setupDocument();
+
+		AscTest.MoveCursorToParagraph(paragraphs[0], true);
+		AscTest.MoveCursorRight(false, false, 2);
+		assert.strictEqual(goTo(true), "second", "Next from inside the first comment is the second comment");
+
+		AscTest.MoveCursorToParagraph(paragraphs[1], true);
+		AscTest.MoveCursorRight(false, false, 3);
+		assert.strictEqual(goTo(false), "second", "Previous from inside the second comment is the second comment");
+	});
+
 	QUnit.test("Resolved comments are skipped while they are hidden", function (assert)
 	{
 		let paragraphs = setupDocument();
