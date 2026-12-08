@@ -208,7 +208,8 @@ const {
 	let count  = 0;
 	let failed = [];
 	let promiseTests = [];
-	const browser = await puppeteer.launch({args : ["--no-sandbox", "--disable-setuid-sandbox"]});
+	// the engines are wasm only, fetched from file:// pages
+	const browser = await puppeteer.launch({args : ["--no-sandbox", "--disable-setuid-sandbox", "--allow-file-access-from-files"]});
 
 	async function runTest(test)
 	{
