@@ -1,4 +1,7 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
 'use strict';
 // Absolute position tab (w:ptab): model class CRunPTab, history binary, the DOCX binary items of Serialize2.js
 // and the tab stop computed for it.
