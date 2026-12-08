@@ -12804,7 +12804,11 @@
 	};
 	CTranslateManager.prototype.getValue = function(key)
 	{
-		return this.mapTranslate.hasOwnProperty(key) ? this.mapTranslate[key] : key;
+		if (this.mapTranslate.hasOwnProperty(key)) {
+			var value = this.mapTranslate[key];
+			return (typeof value === 'string' && value.length > 0) ? value : key;
+		}
+		return key;
 	};
 
 
