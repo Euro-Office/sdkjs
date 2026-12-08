@@ -241,4 +241,82 @@ QUnit.module("ScrollObject");
 		await nextFrames(3);
 		assert.deepEqual(events, [100, 400], "native scroll to the left");
 	});
+
+	QUnit.test("left-to-right horizontal scrollbar in a right-to-left interface", async function (assert)
+	{
+		// web-apps sets dir="rtl" on the body for right-to-left interface languages
+		let holder = createHolder(300, 14);
+		holder.parentNode.setAttribute("dir", "rtl");
+		let settings = new AscCommon.ScrollSettings();
+		settings.isVerticalScroll = false;
+		settings.isHorizontalScroll = true;
+		settings.contentW = 1300;
+		settings.screenW = 300;
+		let scroll = new AscCommon.ScrollObject(holder.id, settings);
+		let events = [];
+		scroll.bind("scrollhorizontal", function (evt)
+		{
+			events.push(evt.scrollD);
+		});
+
+		scroll.scrollToX(300);
+		await nextFrames(3);
+		assert.strictEqual(holder.scrollLeft, 300, "scrollToX moves the bar");
+
+		holder.scrollLeft = 400;
+		await nextFrames(3);
+		assert.deepEqual(events, [300, 400], "native scroll gives positive positions");
+
+		scroll.setRightToLeft(true);
+		scroll.setRightToLeft(false);
+		holder.scrollLeft = 500;
+		await nextFrames(3);
+		assert.deepEqual(events, [300, 400, 500], "still left to right after switching back");
+		holder.parentNode.removeAttribute("dir");
+	});
+
+	QUnit.test("native scroll is user input", async function (assert)
+	{
+		let t = createVertical(1000, 200);
+		let userScroll = [];
+		t.scroll.bind("scrollvertical", function (evt)
+		{
+			userScroll.push(evt.userScroll === true);
+		});
+		t.scroll.scrollToY(100);
+		t.holder.scrollTop = 300;
+		await nextFrames(3);
+		assert.deepEqual(userScroll, [false, true], "only the native scroll is flagged");
+		assert.strictEqual(t.holder.getAttribute("aria-valuenow"), "38", "value in percent");
+	});
+
+	QUnit.test("native horizontal scroll is user input", async function (assert)
+	{
+		let holder = createHolder(300, 14);
+		let settings = new AscCommon.ScrollSettings();
+		settings.isVerticalScroll = false;
+		settings.isHorizontalScroll = true;
+		settings.contentW = 1300;
+		settings.screenW = 300;
+		let scroll = new AscCommon.ScrollObject(holder.id, settings);
+		let userScroll = [];
+		scroll.bind("scrollhorizontal", function (evt)
+		{
+			userScroll.push(evt.userScroll === true);
+		});
+		scroll.scrollToX(100);
+		holder.scrollLeft = 300;
+		await nextFrames(3);
+		assert.deepEqual(userScroll, [false, true], "only the native scroll is flagged");
+	});
+
+	QUnit.test("scrollbars have an accessible name", function (assert)
+	{
+		let t = createVertical(1000, 200);
+		assert.strictEqual(t.holder.getAttribute("role"), "scrollbar", "role");
+		assert.strictEqual(t.holder.getAttribute("aria-orientation"), "vertical", "orientation");
+		assert.strictEqual(t.holder.getAttribute("aria-label"), "Vertical scrollbar", "label");
+		assert.strictEqual(t.holder.getAttribute("aria-valuenow"), "0", "value");
+		assert.strictEqual(t.holder.getAttribute("tabindex"), null, "no tabindex, a click keeps the focus in the document");
+	});
 })();
