@@ -100,11 +100,15 @@ jobs:
           # deploy/sdkjs is a complete sdkjs tree (JS bundles + committed wasm).
           COPY . /tmp/new-sdkjs/
           # The install path is brand-derived (/var/www/<brand>/documentserver/sdkjs);
-          # locate it rather than hardcoding, then overlay the fresh build over it.
+          # locate it rather than hardcoding (license/sdkjs is not it), then
+          # overlay the fresh build over it. The font generator runs as the
+          # owner of sdkjs, so the overlaid files must keep that owner.
           RUN set -eux; \
-              target="$(find /var/www -maxdepth 4 -type d -name sdkjs -path '*documentserver*' | head -n1)"; \
+              target="$(find /var/www -mindepth 3 -maxdepth 3 -type d -path '/var/www/*/documentserver/sdkjs' | head -n1)"; \
               test -n "$target"; \
+              owner="$(stat -c %u:%g "$target")"; \
               cp -a /tmp/new-sdkjs/. "$target/"; \
+              chown -R "$owner" "$target"; \
               rm -rf /tmp/new-sdkjs
           EOF
           docker build \
