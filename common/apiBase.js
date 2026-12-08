@@ -1079,6 +1079,34 @@
 		return this.isAuthorOverride;
 	};
 	/**
+	 * Whether the current user may change the author name of a comment or reply, as for editing it: the edit
+	 * permission of the host for comments (permissions.commentGroups) and, with isOwnOnly
+	 * (permissions.editCommentAuthorOnly), only for comments the user wrote.
+	 * @param {string} sUserId the user id of the comment or reply
+	 * @param {string} sUserName the author name of the comment or reply
+	 * @param {boolean} [isOwnOnly]
+	 * @returns {boolean}
+	 */
+	baseEditorsApi.prototype.private_CanChangeCommentAuthor = function(sUserId, sUserName, isOwnOnly)
+	{
+		if (!AscCommon.UserInfoParser.canEditComment(sUserName))
+			return false;
+		return !isOwnOnly || (!!sUserId && sUserId === this.documentUserId);
+	};
+	/**
+	 * The new author name of a comment or reply. With comment permissions the groups in front of the name stay, so
+	 * the same users may still see and edit it.
+	 * @param {string} sOldName
+	 * @param {string} sName
+	 * @returns {string}
+	 */
+	baseEditorsApi.prototype.private_GetNewCommentAuthor = function(sOldName, sName)
+	{
+		let oParser   = AscCommon.UserInfoParser;
+		let nSepIndex = (sOldName && oParser.getParsedGroups(sOldName)) ? sOldName.indexOf(oParser.getSeparator()) : -1;
+		return nSepIndex > -1 ? sOldName.substring(0, nSepIndex + 1) + sName : sName;
+	};
+	/**
 	 * Changes the name of the current user, only with asc_setAuthorOverride(true). New comments and tracked changes
 	 * get this name, existing ones keep theirs. The user id stays, so the user can still edit their own comments.
 	 * @param {string} sName

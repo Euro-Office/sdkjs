@@ -130,6 +130,7 @@ const allTests = [
 	'word/math-ml/math-ml.html',
 	'word/change-case/change-case.html',
 	'word/spellcheck/spellcheck.html',
+	'word/author-override/author-override.html',
 	'word/js-api/js-api.html',
 	'word/js-api/js-api-forms.html',
 	'word/copypaste/copy-paste-tests.html',

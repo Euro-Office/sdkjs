@@ -5236,16 +5236,30 @@ var editor;
 	/**
 	 * Changes the author name of comments, as one undo step, only with asc_setAuthorOverride(true). The user ids stay,
 	 * so the comments can still be edited by their writer.
+	 * Only comments and replies the user may edit are changed: the edit permission of the host for comments
+	 * (permissions.commentGroups) and, with isOwnOnly (permissions.editCommentAuthorOnly), only the user's own ones.
 	 * @param {string} sName the new name
 	 * @param {string[]} [arrIds] the comments to change, only their own author; without ids every comment and reply
+	 * @param {boolean} [isOwnOnly] only comments and replies written by the current user
+	 * The comments are locked asynchronously, so a lock by another user is not reported here.
 	 */
-	spreadsheet_api.prototype.asc_ChangeCommentAuthor = function (sName, arrIds) {
+	spreadsheet_api.prototype.asc_ChangeCommentAuthor = function (sName, arrIds, isOwnOnly) {
 		if (!this.isAuthorOverride || !this.wb || !this.wbModel || !sName || !this.canEdit() || this.collaborativeEditing.getGlobalLock()) {
 			return;
 		}
 		let t = this;
 		let isAll = !arrIds;
 		let aChanges = [];
+
+		function canChange(oData) {
+			return t.private_CanChangeCommentAuthor(oData.asc_getUserId(), oData.asc_getUserName(), isOwnOnly);
+		}
+
+		// whether anything in the comment may be changed
+		function hasChange(oData) {
+			return canChange(oData) || (isAll && oData.aReplies.some(hasChange));
+		}
+
 		let aLockInfo = [];
 		let aCommentators = [this.wb.cellCommentator];
 		for (let nIndex = 0, nCount = this.wbModel.getWorksheetCount(); nIndex < nCount; ++nIndex) {
@@ -5254,7 +5268,7 @@ var editor;
 		}
 		aCommentators.forEach(function (oCommentator) {
 			oCommentator.model.aComments.forEach(function (oComment) {
-				if (isAll || arrIds.indexOf(oComment.asc_getId()) !== -1) {
+				if ((isAll || arrIds.indexOf(oComment.asc_getId()) !== -1) && hasChange(oComment)) {
 					aChanges.push([oCommentator, oComment]);
 					let sId = AscCommonExcel.CCellCommentator.sStartCommentId + (oComment.bDocument ? "" : oCommentator.model.getId());
 					aLockInfo.push(t.collaborativeEditing.getLockInfo(AscCommonExcel.c_oAscLockTypeElem.Object, null, sId, oComment.asc_getId()));
@@ -5266,7 +5280,9 @@ var editor;
 		}
 
 		function rename(oData) {
-			oData.sUserName = sName;
+			if (canChange(oData)) {
+				oData.sUserName = t.private_GetNewCommentAuthor(oData.sUserName, sName);
+			}
 			isAll && oData.aReplies.forEach(rename);
 		}
 

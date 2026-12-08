@@ -56,7 +56,10 @@ $(function ()
 
 		let api = {
 			DocInfo                  : docInfo,
+			documentUserId           : "erin",
 			changed                  : [],
+			private_CanChangeCommentAuthor : AscCommon.baseEditorsApi.prototype.private_CanChangeCommentAuthor,
+			private_GetNewCommentAuthor    : AscCommon.baseEditorsApi.prototype.private_GetNewCommentAuthor,
 			private_GetLogicDocument : function() { return logicDocument; },
 			sync_ChangeCommentData   : function(id) { this.changed.push(id); }
 		};
@@ -119,5 +122,39 @@ $(function ()
 
 		logicDocument.Document_Undo();
 		assert.deepEqual(getNames(ids), ["Reviewer 1", "Frank", "Grace"], "One undo step for all");
+	});
+
+	QUnit.test("Change comment authors: only comments the user may edit", function (assert)
+	{
+		let api = createApi(true);
+		let ids = addComments();
+
+		// permissions.editCommentAuthorOnly: only the user's own comments and replies (the user is "erin")
+		assert.strictEqual(Asc.asc_docs_api.prototype.asc_ChangeCommentAuthor.call(api, "Reviewer 1", undefined, true), true, "Something was changed");
+		assert.deepEqual(getNames(ids), ["Reviewer 1", "Frank", "Grace"], "Only the own comment, not the replies and comments of others");
+		// the comments of the earlier tests are still in the document, the own ones among them change too
+		assert.ok(api.changed.indexOf(ids[0]) !== -1 && api.changed.indexOf(ids[1]) === -1, "The interface gets only the changed comments");
+
+		assert.strictEqual(Asc.asc_docs_api.prototype.asc_ChangeCommentAuthor.call(api, "Reviewer 2", [ids[1]], true), false, "A comment of another user is not changed");
+		assert.deepEqual(getNames(ids), ["Reviewer 1", "Frank", "Grace"], "Nothing changed");
+
+		// permissions.commentGroups: only comments of the groups the user may edit; the groups stay in the name
+		let sep = AscCommon.UserInfoParser.getSeparator();
+		let data1 = logicDocument.Comments.Get_ById(ids[0]).GetData().Copy();
+		data1.m_sUserName = "Team A" + sep + "Erin";
+		data1.m_aReplies[0].m_sUserName = "Team B" + sep + "Frank";
+		logicDocument.Comments.Get_ById(ids[0]).SetData(data1);
+		AscCommon.UserInfoParser.setParser(true);
+		AscCommon.UserInfoParser.setCommentPermissions({"edit": ["Team A"]});
+		try
+		{
+			Asc.asc_docs_api.prototype.asc_ChangeCommentAuthor.call(api, "Reviewer 3");
+			assert.deepEqual(getNames(ids), ["Team A" + sep + "Reviewer 3", "Team B" + sep + "Frank", "Grace"], "Only the comments of Team A, with the group kept");
+		}
+		finally
+		{
+			AscCommon.UserInfoParser.setCommentPermissions({});
+			AscCommon.UserInfoParser.setParser(false);
+		}
 	});
 });
