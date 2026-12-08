@@ -37,6 +37,10 @@
  * SPDX-FileCopyrightText: Euro-Office contributors
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 
 "use strict";
 
