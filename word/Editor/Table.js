@@ -15783,6 +15783,11 @@ CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 		oResult.Border = 1;
 	}
 
+	// Euro-Office: above the first row and outside the thin column selection strip (e.g. in the header above the
+	// table) nothing of the table is hit: no row, column or cell selection
+	if (0 === nCurRow && Y < Y_cell_start - nRadius && !this.private_IsInColumnSelectionZone(Y, Y_cell_start, nCurPage))
+		return oResult;
+
 	if (0 === nCurCell && X <= X_cell_start)
 	{
 		oResult.RowSelection = true;

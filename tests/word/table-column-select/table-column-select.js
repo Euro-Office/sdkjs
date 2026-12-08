@@ -72,6 +72,34 @@ $(function ()
 		assert.false(hit(table, frameY - 5), "near the top of the page: no column selection");
 	});
 
+	function hitAt(table, x, dy)
+	{
+		return table.private_CheckHitInBorder(x, table.RowsInfo[0].Y[0] - dy, 0);
+	}
+
+	QUnit.test("Above the strip nothing of the table is hit, also at the left edge of a cell", function (assert)
+	{
+		[false, true].forEach(function(withHeader)
+		{
+			let table   = setup(withHeader);
+			let page    = table.Pages[0];
+			let info    = table.GetRow(0).GetCellInfo(0);
+			let cellX   = page.X + info.X_grid_start;
+			let name    = withHeader ? "with header: " : "without header: ";
+			// just inside the left margin of the first cell, where a click selects the cell
+			let r = hitAt(table, cellX + px(4), 10);
+			assert.false(r.CellSelection, name + "10 mm above, at the left margin of a cell: no cell selection");
+			assert.false(r.ColumnSelection, name + "10 mm above: no column selection");
+			r = hitAt(table, cellX - px(4), 10);
+			assert.false(r.RowSelection, name + "10 mm above, left of the table: no row selection");
+			// the strip itself still works
+			assert.true(hitAt(table, cellX + px(4), px(2)).ColumnSelection, name + "2 px above: column selection");
+			// inside the table the cell selection zone is unchanged
+			let inside = table.private_CheckHitInBorder(cellX + px(4), table.RowsInfo[0].Y[0] + table.RowsInfo[0].H[0] / 2, 0);
+			assert.true(inside.CellSelection, name + "inside the cell at its left margin: cell selection");
+		});
+	});
+
 	QUnit.test("A click in the header area does not select table cells", function (assert)
 	{
 		let table = setup(true);
