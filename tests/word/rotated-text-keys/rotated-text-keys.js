@@ -130,6 +130,40 @@ $(function ()
 		assert.strictEqual(pressArrow(RIGHT), "ABC", "top to bottom: Right goes back to the first line");
 	});
 
+	// "ABC" / "DEF" in the first cell, "GHI" in the cell beside it and "XYZ" in the cell below, all turned the same way
+	function setupRow(textDirection)
+	{
+		let first = setup(textDirection);
+		let table = logicDocument.GetElement(0);
+		let side  = table.GetRow(0).GetCell(1);
+		AscTest.AddTextToParagraph(side.GetContent().GetElement(0), "GHI");
+		side.Set_TextDirection(textDirection);
+		let below = table.GetRow(1).GetCell(0);
+		AscTest.AddTextToParagraph(below.GetContent().GetElement(0), "XYZ");
+		below.Set_TextDirection(textDirection);
+		// rows high enough for a whole word in one turned line
+		table.GetRow(0).SetHeight(30, Asc.linerule_Exact);
+		table.GetRow(1).SetHeight(30, Asc.linerule_Exact);
+		AscTest.Recalculate();
+		first.SetThisElementCurrent();
+		first.MoveCursorToStartPos();
+		return table;
+	}
+
+	QUnit.test("Turned cells: past the last line the arrow goes to the cell beside, not the next row", function (assert)
+	{
+		setupRow(textdirection_BTLR);
+		assert.strictEqual(pressArrow(RIGHT), "DEF", "bottom to top: Right goes to the second line");
+		assert.strictEqual(pressArrow(RIGHT), "GHI", "bottom to top: Right from the last line goes to the cell on the right");
+		assert.strictEqual(pressArrow(LEFT), "DEF", "bottom to top: Left goes back to the last line of the cell on the left");
+		assert.strictEqual(pressArrow(LEFT), "ABC", "bottom to top: Left again to its first line");
+
+		setupRow(textdirection_TBRL);
+		assert.strictEqual(pressArrow(RIGHT), "GHI", "top to bottom: Right from the first line goes to the cell on the right");
+		assert.strictEqual(pressArrow(LEFT), "ABC", "top to bottom: Left from the last line goes to the cell on the left");
+		assert.strictEqual(pressArrow(LEFT), "DEF", "top to bottom: Left again to its second line");
+	});
+
 	QUnit.test("Normal cell: arrow keys unchanged", function (assert)
 	{
 		setup(textdirection_LRTB);

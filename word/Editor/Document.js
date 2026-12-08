@@ -20519,6 +20519,9 @@ CDocument.prototype.private_MoveCursorAcrossLinesInTurnedCell = function(isNext,
 	if (!item)
 		return true;
 
+	if (true !== addToSelect && !this.IsSelectionUse() && this.private_MoveCursorToSideCellInTurnedCell(isNext))
+		return true;
+
 	let isMoved = isNext ? item.MoveCursorDown(addToSelect) : item.MoveCursorUp(addToSelect);
 	if (false === isMoved && true !== addToSelect)
 	{
@@ -20534,6 +20537,50 @@ CDocument.prototype.private_MoveCursorAcrossLinesInTurnedCell = function(isNext,
 				this.Content[newPos].MoveCursorToEndPos(false);
 		}
 	}
+	return true;
+};
+/**
+ * In a cell whose lines are stacked from left to right or from right to left (bottom to top, top to bottom), the
+ * next (previous) line after the last (first) one is in the cell beside it, not in the next (previous) row. Moves
+ * there, as Word does.
+ * @param {boolean} isNext
+ * @returns {boolean} false when this does not apply: the caller moves the usual way
+ */
+CDocument.prototype.private_MoveCursorToSideCellInTurnedCell = function(isNext)
+{
+	let paragraph = this.GetCurrentParagraph(true);
+	let transform = paragraph && paragraph.Get_ParentTextTransform ? paragraph.Get_ParentTextTransform() : null;
+	let content   = paragraph ? paragraph.GetParent() : null;
+	let cell      = content && content.IsTableCellContent && content.IsTableCellContent() ? content.GetParent() : null;
+	let table     = cell ? cell.GetTable() : null;
+	if (!transform || !table)
+		return false;
+
+	// the screen direction of the next line is the turned y axis
+	let dX = isNext ? transform.shx : -transform.shx;
+	let dY = isNext ? transform.sy : -transform.sy;
+	if (Math.abs(dX) <= Math.abs(dY))
+		return false;
+
+	// a line left in the cell: go there
+	let isMoved = isNext ? content.MoveCursorDown(false) : content.MoveCursorUp(false);
+	if (false !== isMoved)
+		return true;
+
+	let row      = cell.GetRow();
+	let side     = row.GetCell(cell.GetIndex() + (dX > 0 ? 1 : -1));
+	let sideCell = side ? table.GetStartMergedCell(side.GetIndex(), row.GetIndex()) : null;
+	if (!sideCell)
+		return false;
+
+	table.RemoveSelection();
+	table.CurCell = sideCell;
+	table.Selection.CurRow = sideCell.GetRow().GetIndex();
+	if (isNext)
+		sideCell.GetContent().MoveCursorToStartPos(false);
+	else
+		sideCell.GetContent().MoveCursorToEndPos(false);
+	table.Document_SetThisElementCurrent(false);
 	return true;
 };
 CDocument.prototype.controller_MoveCursorUp = function(AddToSelect)
