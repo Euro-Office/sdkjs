@@ -92,30 +92,9 @@ jobs:
         run: docker pull ${{ env.NIGHTLY_IMAGE }}
 
       - name: Build overlay image with fresh sdkjs
+        # Shared with DocumentServer CI, see documentserver/e2e/overlay.sh.
         run: |
-          set -euo pipefail
-          cat > overlay.Dockerfile <<'EOF'
-          ARG NIGHTLY_IMAGE
-          FROM ${NIGHTLY_IMAGE}
-          # deploy/sdkjs is a complete sdkjs tree (JS bundles + committed wasm).
-          COPY . /tmp/new-sdkjs/
-          # The install path is brand-derived (/var/www/<brand>/documentserver/sdkjs);
-          # locate it rather than hardcoding (license/sdkjs is not it), then
-          # overlay the fresh build over it. The font generator runs as the
-          # owner of sdkjs, so the overlaid files must keep that owner.
-          RUN set -eux; \
-              target="$(find /var/www -mindepth 3 -maxdepth 3 -type d -path '/var/www/*/documentserver/sdkjs' | head -n1)"; \
-              test -n "$target"; \
-              owner="$(stat -c %u:%g "$target")"; \
-              cp -a /tmp/new-sdkjs/. "$target/"; \
-              chown -R "$owner" "$target"; \
-              rm -rf /tmp/new-sdkjs
-          EOF
-          docker build \
-            --build-arg NIGHTLY_IMAGE=${{ env.NIGHTLY_IMAGE }} \
-            -t ${{ env.OVERLAY_IMAGE }} \
-            -f overlay.Dockerfile \
-            sdkjs/deploy/sdkjs
+          sh documentserver/e2e/overlay.sh "$NIGHTLY_IMAGE" "$OVERLAY_IMAGE" sdkjs/deploy/sdkjs --tree . sdkjs
 
       - name: Install e2e dependencies
         working-directory: documentserver/e2e
@@ -137,4 +116,13 @@ jobs:
         with:
           name: playwright-report-${{ github.sha }}
           path: documentserver/e2e/playwright-report/
+          retention-days: 14
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: server-logs-${{ github.sha }}
+          path: documentserver/e2e/server-logs/
+          if-no-files-found: ignore
           retention-days: 14
