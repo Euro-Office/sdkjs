@@ -1,27 +1,42 @@
 /*
-* (c) Copyright Ascensio System SIA 2010-2024
-*
-* This program is a free software product. You can redistribute it and/or
-* modify it under the terms of the GNU Affero General Public License (AGPL)
-* version 3 as published by the Free Software Foundation. In accordance with
-* Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
-* that Ascensio System SIA expressly excludes the warranty of non-infringement
-* of any third-party rights.
-*
-* This program is distributed WITHOUT ANY WARRANTY; without even the implied
-* warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
-* details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
-*
-* The  interactive user interfaces in modified source and object code versions
-* of the Program must display Appropriate Legal Notices, as required under
-* Section 5 of the GNU AGPL version 3.
-*
-* All the Product's GUI elements, including illustrations and icon sets, as
-* well as technical writing content are licensed under the terms of the
-* Creative Commons Attribution-ShareAlike 4.0 International. See the License
-* terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
-*
-*/
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 
 "use strict";
 (function(window, builder)
@@ -542,11 +557,9 @@
 		oAnnot.SetBorderWidth(1);
 		oAnnot.SetBorderStyle(AscPDF.BORDER_TYPES.solid);
 		oAnnot.SetBorderColor([0, 0, 0]);
+		oAnnot.private_UpdateRect(rect);
 
-		let oApiAnnot = new ApiCircleAnnotation(oAnnot);
-		oApiAnnot.private_UpdateRect(rect);
-
-		return oApiAnnot;
+		return new ApiCircleAnnotation(oAnnot);
 	};
 	
 	/**
@@ -576,11 +589,9 @@
 		oAnnot.SetBorderWidth(1);
 		oAnnot.SetBorderStyle(AscPDF.BORDER_TYPES.solid);
 		oAnnot.SetBorderColor([0, 0, 0]);
+		oAnnot.private_UpdateRect(rect);
 
-		let oApiAnnot = new ApiSquareAnnotation(oAnnot);
-		oApiAnnot.private_UpdateRect(rect);
-
-		return oApiAnnot;
+		return new ApiSquareAnnotation(oAnnot);
 	};
 
 	/**
@@ -3796,12 +3807,6 @@
 		return this.Annot;
 	};
 
-	ApiBaseAnnotation.prototype.private_UpdateRect = function(rect) {
-		if (rect) {
-			this.Annot.SetRect(rect);
-		}
-	};
-
 	/**
 	 * Sets annotation rect.
 	 * @typeofeditors ["PDFE"]
@@ -3814,7 +3819,7 @@
 			AscBuilder.throwException("The rect parameter must be a valid rect");
 		}
 
-		this.private_UpdateRect(rect);
+		this.Annot.private_UpdateRect(rect);
 		return true;
 	};
 
@@ -3868,7 +3873,7 @@
 	 */
 	ApiBaseAnnotation.prototype.SetBorderColor = function(color) {
 		if (!(color instanceof AscBuilder.ApiColor)) {
-			return false;
+			AscBuilder.throwException("The name parameter must be an ApiColor object");
 		}
 
 		this.Annot.SetBorderColor(private_GetInnerColorByRGB(color["r"], color["g"], color["b"]));
@@ -3895,16 +3900,16 @@
 	/**
 	 * Sets annotation fill color.
 	 * @typeofeditors ["PDFE"]
-	 * @param {ApiColor} color
+	 * @param {?ApiColor} color - color to set fill (omit the argument to set no fill)
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiBaseAnnotation/Methods/SetFillColor.js
 	 */
 	ApiBaseAnnotation.prototype.SetFillColor = function(color) {
-		if (!(color instanceof AscBuilder.ApiColor)) {
-			return false;
+		if (!(color instanceof AscBuilder.ApiColor) && color != undefined) {
+			AscBuilder.throwException("The name parameter must be an ApiColor object or undefined");
 		}
 
-		this.Annot.SetFillColor(private_GetInnerColorByRGB(color["r"], color["g"], color["b"]));
+		this.Annot.SetFillColor(color ? private_GetInnerColorByRGB(color["r"], color["g"], color["b"]) : undefined);
 		return true;
 	};
 
@@ -3935,6 +3940,7 @@
 	ApiBaseAnnotation.prototype.SetBorderWidth = function(width) {
 		width = AscBuilder.GetNumberParameter(width, 0);
 		this.Annot.SetBorderWidth(width);
+		this.Annot.private_UpdateRect();
 		return true;
 	};
 
@@ -4245,7 +4251,7 @@
 		}
 
 		this.Annot.SetBorderEffectStyle(AscPDF.BORDER_EFFECT_STYLES[style]);
-		this.private_UpdateRect();
+		this.Annot.private_UpdateRect();
 
 		return true;
 	};
@@ -4285,7 +4291,7 @@
 		}
 
 		this.Annot.SetBorderEffectIntensity(value);
-		this.private_UpdateRect();
+		this.Annot.private_UpdateRect();
 
 		return true;
 	};
@@ -4473,43 +4479,6 @@
 	ApiCircleAnnotation.prototype = Object.create(ApiBaseAnnotation.prototype);
 	ApiCircleAnnotation.prototype.constructor = ApiCircleAnnotation;
 
-	ApiCircleAnnotation.prototype.private_UpdateRect = function(rect) {
-		if (!rect) {
-			rect = this.Annot.GetRect();
-		}
-
-		AscCommon.History.StartNoHistoryMode();
-		let aCurRect = this.Annot.GetRect();
-		let aCurRD = this.Annot.GetRectangleDiff().slice();
-		let nLineW = this.Annot.GetBorderWidth() * g_dKoef_pt_to_mm;
-		this.Annot.SetRect(rect);
-		this.Annot.SetRectangleDiff([0, 0, 0, 0]);
-		this.Annot.recalcBounds();
-		this.Annot.recalcGeometry();
-		this.Annot.Recalculate(true);
-		
-		AscCommon.History.EndNoHistoryMode();
-		
-		let oGrBounds = this.Annot.bounds;
-		let oShapeBounds = this.Annot.getRectBounds();
-
-		rect[0] = (oGrBounds.l - nLineW) * g_dKoef_mm_to_pt;
-		rect[1] = (oGrBounds.t - nLineW) * g_dKoef_mm_to_pt;
-		rect[2] = (oGrBounds.r + nLineW) * g_dKoef_mm_to_pt;
-		rect[3] = (oGrBounds.b + nLineW) * g_dKoef_mm_to_pt;
-
-		this.Annot._rect = aCurRect;
-		this.Annot._rectDiff = aCurRD;
-
-		this.Annot.SetRect(rect);
-		this.Annot.SetRectangleDiff([
-			(oShapeBounds.l - oGrBounds.l + nLineW) * g_dKoef_mm_to_pt,
-			(oShapeBounds.t - oGrBounds.t + nLineW) * g_dKoef_mm_to_pt,
-			(oGrBounds.r - oShapeBounds.r + nLineW) * g_dKoef_mm_to_pt,
-			(oGrBounds.b - oShapeBounds.b + nLineW) * g_dKoef_mm_to_pt
-		]);
-	};
-
 	/**
 	 * Returns a type of the ApiCircleAnnotation class.
 	 * @memberof ApiCircleAnnotation
@@ -4567,43 +4536,6 @@
 
 	ApiSquareAnnotation.prototype = Object.create(ApiBaseAnnotation.prototype);
 	ApiSquareAnnotation.prototype.constructor = ApiSquareAnnotation;
-
-	ApiSquareAnnotation.prototype.private_UpdateRect = function(rect) {
-		if (!rect) {
-			rect = this.Annot.GetRect();
-		}
-
-		AscCommon.History.StartNoHistoryMode();
-		let aCurRect = this.Annot.GetRect();
-		let aCurRD = this.Annot.GetRectangleDiff().slice();
-		let nLineW = this.Annot.GetBorderWidth() * g_dKoef_pt_to_mm;
-		this.Annot.SetRect(rect);
-		this.Annot.SetRectangleDiff([0, 0, 0, 0]);
-		this.Annot.recalcBounds();
-		this.Annot.recalcGeometry();
-		this.Annot.Recalculate(true);
-		
-		AscCommon.History.EndNoHistoryMode();
-		
-		let oGrBounds = this.Annot.bounds;
-		let oShapeBounds = this.Annot.getRectBounds();
-
-		rect[0] = (oGrBounds.l - nLineW) * g_dKoef_mm_to_pt;
-		rect[1] = (oGrBounds.t - nLineW) * g_dKoef_mm_to_pt;
-		rect[2] = (oGrBounds.r + nLineW) * g_dKoef_mm_to_pt;
-		rect[3] = (oGrBounds.b + nLineW) * g_dKoef_mm_to_pt;
-
-		this.Annot._rect = aCurRect;
-		this.Annot._rectDiff = aCurRD;
-
-		this.Annot.SetRect(rect);
-		this.Annot.SetRectangleDiff([
-			(oShapeBounds.l - oGrBounds.l + nLineW) * g_dKoef_mm_to_pt,
-			(oShapeBounds.t - oGrBounds.t + nLineW) * g_dKoef_mm_to_pt,
-			(oGrBounds.r - oShapeBounds.r + nLineW) * g_dKoef_mm_to_pt,
-			(oGrBounds.b - oShapeBounds.b + nLineW) * g_dKoef_mm_to_pt
-		]);
-	};
 
 	/**
 	 * Returns a type of the ApiSquareAnnotation class.

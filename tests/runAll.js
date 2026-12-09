@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 const path = require("path");
@@ -54,6 +69,28 @@ const allTests = [
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
 	'cell/spreadsheet-calculation/OpenRecalcTests.html',
 	'cell/js-api/js-api.html',
+	'cell/spreadsheet-calculation/CellSettingsTest.html',
+	'cell/spreadsheet-calculation/ProtectTests.html',
+	'cell/spreadsheet-calculation/SerialTests.html',
+	'cell/spreadsheet-calculation/ChartsDrawTest.html',
+	'cell/spreadsheet-calculation/DependencyGraph.html',
+	'cell/spreadsheet-calculation/PivotTests2.html',
+	'cell/spreadsheet-calculation/PrintTests.html',
+	'cell/spreadsheet-calculation/SheetViewTests.html',
+	'cell/spreadsheet-calculation/RunTests.html',
+	'cell/spreadsheet-calculation/RunCellFormatTests.html',
+	'cell/spreadsheet-calculation/testsForFWB.html',
+	'cell/spreadsheet-calculation/open-oox-in-browser.html',
+	'cell/spreadsheet-calculation/stax-reader.html',
+
+	'common/charts/chartEx-serialize.html',
+	'common/color-mods/color-mods.html',
+	'pdf/forms/actions.html',
+	'slide/copypaste/copy-paste-tests.html',
+	'slide/js-api/js-api.html',
+	'visio/api/api-test.html',
+	'visio/serialize/sax-serialize.html',
+	'word/image-smartart-placeholder/smartartImagePlaceholders.html',
 
 	'common/api/api.html',
 	'common/api/api-cell.html',
@@ -65,11 +102,16 @@ const allTests = [
 	'common/local-session/local-session.html',
 
 	'pdf/comments/navigation.html',
+	'pdf/annotations/annotations.html',
+	'pdf/forms/listbox.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
+	'word/drawings/selectionPane.html',
 	'word/unit-tests/fieldInstructionParser.html',
 	'word/paragraph-borders/paragraph-borders.html',
+	'word/ruler-table-cells/ruler-table-cells.html',
+	'word/comments/navigation.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -104,17 +146,28 @@ const allTests = [
 	'word/plugins/pluginsApi.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
+	'word/convert-table-to-text/convert-table-to-text.html',
+	'word/rotated-text-keys/rotated-text-keys.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
 	'word/change-case/change-case.html',
+	'word/spellcheck/spellcheck.html',
 	'word/js-api/js-api.html',
 	'word/js-api/js-api-forms.html',
 	'word/copypaste/copy-paste-tests.html',
+	'word/split-cell/split-cell.html',
+
+	'pdf/viewer/autoScroll.html',
 
 	'cell/shortcuts/shortcuts.html',
+	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
+
+	'slide/animation/paragraph-build.html',
+	'slide/editor/slide-fixes.html',
+	'slide/editor/slide-transitions.html',
 
 	//related ooxml tests
 	'oform/xml/oformXml.html',
@@ -136,7 +189,41 @@ const skippedTests = {
 	// before either suite can be un-skipped.
 	'cell/spreadsheet-calculation/formula-tests/dateTimeTests.html' : 'EDATE() off-by-one for date serial numbers < 60 -- pre-existing bug, unrelated to this migration',
 	'cell/spreadsheet-calculation/SheetStructureTests.html'         : 'Autofill date/time-format sequences off-by-one for small serial date values -- same pre-existing date-serial bug family as dateTimeTests.html',
+	// Never ran in CI before; first run showed these failures.
+	'cell/spreadsheet-calculation/ChartsDrawTest.html'     : '5 of 816 assertions die with "api.GetActiveSheet is not a function" (Builder API not loaded on the page)',
+	'cell/spreadsheet-calculation/DependencyGraph.html'    : '134 of 135 pass, then an uncaught TypeError from font init (Base64.decode of missing common/AllFonts.js data)',
+	'cell/spreadsheet-calculation/PivotTests2.html'        : 'font init throws without common/AllFonts.js, QUnit.start() is never reached (times out)',
+	'cell/spreadsheet-calculation/PrintTests.html'         : 'waits for fAfterLoad, which needs document fonts to finish loading; never fires, so QUnit never starts (times out)',
+	'cell/spreadsheet-calculation/SheetViewTests.html'     : 'waits for fAfterLoad, which needs document fonts to finish loading; never fires, so QUnit never starts (times out)',
+	'cell/spreadsheet-calculation/RunTests.html'           : 'written for QUnit 1 (global test/module/ok), node-qunit-puppeteer only reads QUnit 2; 1 of 204 assertions also fails',
+	'cell/spreadsheet-calculation/RunCellFormatTests.html' : 'written for QUnit 1 (global test/module/ok), node-qunit-puppeteer only reads QUnit 2; 5275 of 32277 assertions also fail',
+	'cell/spreadsheet-calculation/testsForFWB.html'        : 'written for QUnit 1 (global test/module/ok), node-qunit-puppeteer only reads QUnit 2; 10 of 210 assertions also fail',
+	'cell/spreadsheet-calculation/open-oox-in-browser.html': 'written for QUnit 1 (global test/module/ok), node-qunit-puppeteer only reads QUnit 2; its only test fails in CTableId.Add',
+	'cell/spreadsheet-calculation/stax-reader.html'        : 'written for QUnit 1 (global test/module/ok), node-qunit-puppeteer only reads QUnit 2; 1 of 13 assertions also fails',
+	'common/charts/chartEx-serialize.html'                 : 'loads the cell, slide and word scripts.js on one page: "Identifier has already been declared" SyntaxErrors, never finishes',
+	'common/color-mods/color-mods.html'                    : '257 of 10023 assertions fail (satOff, satMod, lumOff colour results differ)',
+	'pdf/forms/actions.html'                               : 'font init throws in AscFonts.initEmbeddedFonts, then "AscTest.CreatePdfDocument is not a function"',
+	'slide/js-api/js-api.html'                             : 'all tests die with "Cannot read properties of undefined (reading \'GetPresentation\')" (Builder API not loaded)',
+	'visio/api/api-test.html'                              : 'font init throws without common/AllFonts.js before QUnit loads (times out)',
+	'visio/serialize/sax-serialize.html'                   : 'font init throws without common/AllFonts.js, QUnit.start() is never reached (times out)',
+	'word/image-smartart-placeholder/smartartImagePlaceholders.html' : 'loads SmartArt data by XHR, which Chromium blocks on file://, so QUnit never starts (times out)',
 };
+
+// Pages under tests/ that are not QUnit suites: kept out of the run on purpose.
+const notSuites = {
+	'cell/spreadsheet-calculation/benchmark-range-iterator.html' : 'benchmark, not a pass/fail suite',
+	'visio/draw-main/draw-main.html'                             : 'manual viewer harness, no QUnit tests',
+	'visio/drawFile/draw-file.html'                              : 'manual viewer harness, no QUnit tests',
+	'common/api/api-word-compiled.html'  : 'needs the built bundle, run by the build-test job in check-build.yml',
+	'common/api/api-cell-compiled.html'  : 'needs the built bundle, run by the build-test job in check-build.yml',
+	'common/api/api-slide-compiled.html' : 'needs the built bundle, run by the build-test job in check-build.yml',
+	'common/api/api-visio-compiled.html' : 'needs the built bundle, run by the build-test job in check-build.yml',
+};
+
+module.exports = {allTests, skippedTests, notSuites};
+
+if (require.main !== module)
+	return;
 
 const testsToRun = allTests.filter(function (test)
 {

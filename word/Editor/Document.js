@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -8536,6 +8551,25 @@ CDocument.prototype.IsUseInDocument = function(Id)
 
 	return false;
 };
+/**
+ * Maps an arrow key to the direction in the text, so that in turned text (vertical table cells, rotated text
+ * boxes) the cursor moves the way the arrow points on screen.
+ * @param {number} nKeyCode
+ * @returns {number} the key code to handle (37-40), unchanged for every other key
+ */
+CDocument.prototype.GetArrowKeyCodeForTextDirection = function(nKeyCode)
+{
+	if (nKeyCode < 37 || nKeyCode > 40)
+		return nKeyCode;
+
+	// A selected drawing (not its text) is moved by the arrows on screen anyway
+	if (this.DrawingObjects && !AscFormat.getTargetTextObject(this.DrawingObjects) && this.DrawingObjects.selectedObjects.length)
+		return nKeyCode;
+
+	let paragraph = this.GetCurrentParagraph(true);
+	let transform = paragraph && paragraph.Get_ParentTextTransform ? paragraph.Get_ParentTextTransform() : null;
+	return AscWord.GetArrowKeyCodeForTransform(nKeyCode, transform);
+};
 CDocument.prototype.OnKeyDown = function(e)
 {
 	this.sendEvent("asc_onBeforeKeyDown", e);
@@ -8565,6 +8599,8 @@ CDocument.prototype.OnKeyDown = function(e)
 	}
 	else
 	{
+		// In turned text (vertical table cells, rotated text boxes) the arrow keys follow the screen, not the text
+		const nArrowKeyCode = this.GetArrowKeyCodeForTextDirection(e.KeyCode);
 		if (e.KeyCode === 8) // BackSpace
 		{
 			const bIsWord = bIsMacOs ? e.AltKey : e.CtrlKey;
@@ -8978,7 +9014,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 37) // Left Arrow
+		else if (nArrowKeyCode === 37) // Left Arrow
 		{
 			// Чтобы при зажатой клавише курсор не пропадал
 			if (true !== e.ShiftKey)
@@ -9002,7 +9038,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 38) // Top Arrow
+		else if (nArrowKeyCode === 38) // Top Arrow
 		{
 			let moveCursorUp = true;
 			if (this.IsFillingFormMode())
@@ -9036,7 +9072,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 39) // Right Arrow
+		else if (nArrowKeyCode === 39) // Right Arrow
 		{
 			// Чтобы при зажатой клавише курсор не пропадал
 			if (true !== e.ShiftKey)
@@ -9060,7 +9096,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.CheckComplexFieldsInSelection(AscWord.Direction.FORWARD);
 			bRetValue = keydownresult_PreventAll;
 		}
-		else if (e.KeyCode === 40) // Bottom Arrow
+		else if (nArrowKeyCode === 40) // Bottom Arrow
 		{
 			let moveCursorDown = true;
 			if (this.IsFillingFormMode())
@@ -9363,7 +9399,6 @@ CDocument.prototype.OnKeyDown = function(e)
 			}
 		}
 		else if ((e.KeyCode === 93 && !e.MacCmdKey)
-			|| (AscCommon.AscBrowser.isOpera && (57351 === e.KeyCode))
 			|| (e.KeyCode === 121 && true === e.ShiftKey)) // Shift + F10 - контекстное меню
 		{
 			var X_abs, Y_abs, oPosition, ConvertedPos;
@@ -11056,7 +11091,12 @@ CDocument.prototype.Get_TextBackGroundColor = function()
 {
 	return undefined;
 };
-CDocument.prototype.Select_DrawingObject = function(Id)
+/**
+ * Selects the drawing object as an object
+ * @param {string} Id - id of a ParaDrawing
+ * @param {number} [nPageIndex] - the page to select it on, needed for objects in a header or footer (the current page by default)
+ */
+CDocument.prototype.Select_DrawingObject = function(Id, nPageIndex)
 {
 	let drawingObject = AscCommon.g_oTableId.GetById(Id);
 	if (!drawingObject || !drawingObject.IsUseInDocument())
@@ -11090,10 +11130,49 @@ CDocument.prototype.Select_DrawingObject = function(Id)
 		oDocContent.Selection.Start = true;
 	}
 
-	this.DrawingObjects.selectById(Id, this.CurPage);
+	this.DrawingObjects.selectById(Id, AscFormat.isRealNumber(nPageIndex) ? nPageIndex : this.CurPage);
 
 	this.Document_UpdateInterfaceState();
 	this.Document_UpdateSelectionState();
+};
+/**
+ * Returns the drawing objects shown on the given page, from the front to the back
+ * @param {number} nPageIndex
+ * @returns {{Drawing: AscCommonWord.ParaDrawing, Layer: string, HdrFtr: boolean}[]}
+ */
+CDocument.prototype.GetPageDrawingObjects = function(nPageIndex)
+{
+	return this.DrawingObjects.getPageDrawingObjects(nPageIndex);
+};
+/**
+ * Selects the drawing object as an object and scrolls the view to it
+ * @param {string} sId - id of a ParaDrawing
+ * @param {number} [nPageIndex] - the page to show, needed for objects in a header or footer
+ * @returns {boolean}
+ */
+CDocument.prototype.SelectDrawingObjectById = function(sId, nPageIndex)
+{
+	let oDrawing = AscCommon.g_oTableId.GetById(sId);
+	if (!(oDrawing instanceof AscCommonWord.ParaDrawing) || !oDrawing.IsUseInDocument() || !oDrawing.GraphicObj)
+		return false;
+
+	let oDocContent = oDrawing.GetDocumentContent();
+	let oHdrFtr     = oDocContent ? oDocContent.IsHdrFtr(true) : null;
+	if (undefined === nPageIndex || null === nPageIndex)
+		nPageIndex = oDrawing.PageNum;
+
+	if (oHdrFtr)
+	{
+		oHdrFtr.Set_CurrentElement(false, nPageIndex);
+		oHdrFtr.Set_Page(nPageIndex);
+	}
+	this.Select_DrawingObject(sId, nPageIndex);
+
+	let oGraphic = oDrawing.GraphicObj;
+	if (oGraphic.transform && this.DrawingDocument && this.DrawingDocument.m_oWordControl)
+		this.DrawingDocument.m_oWordControl.ScrollToPosition(oGraphic.transform.tx, oGraphic.transform.ty, nPageIndex, oGraphic.extY);
+
+	return true;
 };
 /**
  * Получем ближайшую возможную позицию курсора.
@@ -14091,6 +14170,96 @@ CDocument.prototype.CanAddComment = function()
 		return false;
 
 	return this.Controller.CanAddComment();
+};
+/**
+ * Returns the comment after (or before) the cursor in document order, wrapping round at the end
+ * @param {boolean} isNext
+ * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
+ */
+CDocument.prototype.GetNextCommentId = function(isNext)
+{
+	if (!this.Comments.Is_Use())
+		return null;
+
+	// the document position is computed once per comment, it walks up the parent tree
+	let isUseSolved = this.Comments.IsUseSolved();
+	let arrComments = [];
+	let oAllComments = this.Comments.GetAllComments();
+	for (let sId in oAllComments)
+	{
+		let oComment = oAllComments[sId];
+		if (!oComment || !oComment.IsQuoted() || (!isUseSolved && oComment.IsSolved()))
+			continue;
+
+		let oDocPos = oComment.GetDocumentPosition();
+		if (oDocPos)
+			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
+	}
+
+	let nCount = arrComments.length;
+	if (!nCount)
+		return null;
+
+	// same order as the comments panel sorted by position: CComments keeps that order with the same compare,
+	// its index only decides between comments that start at the same place
+	arrComments.sort(function(oItem1, oItem2)
+	{
+		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
+	});
+
+	let oCursorPos = this.private_GetCommentNavigationPosition();
+
+	// while the cursor stays where the last jump left it, continue from that comment
+	let oLastJump = this.LastCommentJump;
+	if (oLastJump && oCursorPos && 0 === AscWord.CompareDocumentPositions(oLastJump.Pos, oCursorPos))
+	{
+		for (let nIndex = 0; nIndex < nCount; ++nIndex)
+		{
+			if (arrComments[nIndex].Id === oLastJump.Id)
+				return arrComments[(nIndex + (isNext ? 1 : nCount - 1)) % nCount].Id;
+		}
+	}
+
+	if (!oCursorPos)
+		return arrComments[isNext ? 0 : nCount - 1].Id;
+
+	if (isNext)
+	{
+		for (let nIndex = 0; nIndex < nCount; ++nIndex)
+		{
+			if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) > 0)
+				return arrComments[nIndex].Id;
+		}
+		return arrComments[0].Id;
+	}
+
+	for (let nIndex = nCount - 1; nIndex >= 0; --nIndex)
+	{
+		if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) < 0)
+			return arrComments[nIndex].Id;
+	}
+	return arrComments[nCount - 1].Id;
+};
+/**
+ * Moves the cursor to the next (or previous) comment and makes it the current one
+ * @param {boolean} isNext
+ * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
+ */
+CDocument.prototype.GotoComment = function(isNext)
+{
+	let sId = this.GetNextCommentId(isNext);
+	if (!sId)
+		return null;
+
+	this.SelectComment(sId, true);
+	this.LastCommentJump = {Id : sId, Pos : this.private_GetCommentNavigationPosition()};
+	return sId;
+};
+CDocument.prototype.private_GetCommentNavigationPosition = function()
+{
+	let oParagraph   = this.GetCurrentParagraph();
+	let oTopDocument = oParagraph ? oParagraph.GetTopDocumentContent() : null;
+	return (oTopDocument && oTopDocument.GetContentPosition) ? oTopDocument.GetContentPosition(false) : null;
 };
 CDocument.prototype.SelectComment = function(sId, isScrollToComment)
 {
@@ -20323,6 +20492,96 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 		}
 	}
 };
+/**
+ * Is the cursor of the main text in a table cell with turned text (bottom to top, top to bottom)?
+ * @returns {boolean}
+ */
+CDocument.prototype.private_IsCursorInTurnedTableCell = function()
+{
+	let paragraph = this.GetCurrentParagraph(true);
+	let transform = paragraph && paragraph.Get_ParentTextTransform ? paragraph.Get_ParentTextTransform() : null;
+	// the main text has no transform of its own, only cells with a text direction turn it
+	return !!(transform && (Math.abs(transform.shy) > 0.001 || transform.sx < 0));
+};
+/**
+ * Moves the cursor to the next or previous line of a turned table cell. The usual way (stepping over the page
+ * from the cursor position) does not work there, because the position of the cursor is kept in the turned
+ * coordinates of the cell.
+ * @param {boolean} isNext
+ * @param {boolean} addToSelect
+ * @returns {boolean} always true: the cursor stays in place if there is nowhere to go
+ */
+CDocument.prototype.private_MoveCursorAcrossLinesInTurnedCell = function(isNext, addToSelect)
+{
+	let pos  = true === this.Selection.Use ? this.Selection.EndPos : this.CurPos.ContentPos;
+	let item = this.Content[pos];
+	if (!item)
+		return true;
+
+	if (true !== addToSelect && !this.IsSelectionUse() && this.private_MoveCursorToSideCellInTurnedCell(isNext))
+		return true;
+
+	let isMoved = isNext ? item.MoveCursorDown(addToSelect) : item.MoveCursorUp(addToSelect);
+	if (false === isMoved && true !== addToSelect)
+	{
+		// past the last (first) row of the table: to the start (end) of the next (previous) element
+		let newPos = isNext ? pos + 1 : pos - 1;
+		if (newPos >= 0 && newPos < this.Content.length)
+		{
+			this.RemoveSelection();
+			this.CurPos.ContentPos = newPos;
+			if (isNext)
+				this.Content[newPos].MoveCursorToStartPos(false);
+			else
+				this.Content[newPos].MoveCursorToEndPos(false);
+		}
+	}
+	return true;
+};
+/**
+ * In a cell whose lines are stacked from left to right or from right to left (bottom to top, top to bottom), the
+ * next (previous) line after the last (first) one is in the cell beside it, not in the next (previous) row. Moves
+ * there, as Word does.
+ * @param {boolean} isNext
+ * @returns {boolean} false when this does not apply: the caller moves the usual way
+ */
+CDocument.prototype.private_MoveCursorToSideCellInTurnedCell = function(isNext)
+{
+	let paragraph = this.GetCurrentParagraph(true);
+	let transform = paragraph && paragraph.Get_ParentTextTransform ? paragraph.Get_ParentTextTransform() : null;
+	let content   = paragraph ? paragraph.GetParent() : null;
+	let cell      = content && content.IsTableCellContent && content.IsTableCellContent() ? content.GetParent() : null;
+	let table     = cell ? cell.GetTable() : null;
+	if (!transform || !table)
+		return false;
+
+	// the screen direction of the next line is the turned y axis
+	let dX = isNext ? transform.shx : -transform.shx;
+	let dY = isNext ? transform.sy : -transform.sy;
+	if (Math.abs(dX) <= Math.abs(dY))
+		return false;
+
+	// a line left in the cell: go there
+	let isMoved = isNext ? content.MoveCursorDown(false) : content.MoveCursorUp(false);
+	if (false !== isMoved)
+		return true;
+
+	let row      = cell.GetRow();
+	let side     = row.GetCell(cell.GetIndex() + (dX > 0 ? 1 : -1));
+	let sideCell = side ? table.GetStartMergedCell(side.GetIndex(), row.GetIndex()) : null;
+	if (!sideCell)
+		return false;
+
+	table.RemoveSelection();
+	table.CurCell = sideCell;
+	table.Selection.CurRow = sideCell.GetRow().GetIndex();
+	if (isNext)
+		sideCell.GetContent().MoveCursorToStartPos(false);
+	else
+		sideCell.GetContent().MoveCursorToEndPos(false);
+	table.Document_SetThisElementCurrent(false);
+	return true;
+};
 CDocument.prototype.controller_MoveCursorUp = function(AddToSelect)
 {
 	if (true === this.IsSelectionUse() && true !== AddToSelect)
@@ -20341,8 +20600,17 @@ CDocument.prototype.controller_MoveCursorUp = function(AddToSelect)
 		this.StartSelectionFromCurPos();
 	}
 
-	this.private_UpdateCursorXY(false, true);
-	var Result = this.private_MoveCursorUp(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	var Result;
+	if (this.private_IsCursorInTurnedTableCell())
+	{
+		// The page coordinates of the cursor are turned there, let the cell find the next line
+		Result = this.private_MoveCursorAcrossLinesInTurnedCell(false, AddToSelect);
+	}
+	else
+	{
+		this.private_UpdateCursorXY(false, true);
+		Result = this.private_MoveCursorUp(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	}
 
 	// TODO: Вообще Word селектит до начала данной колонки в таком случае, а не до начала документа
 	if (true === AddToSelect && true !== Result)
@@ -20371,8 +20639,17 @@ CDocument.prototype.controller_MoveCursorDown = function(AddToSelect)
 		this.StartSelectionFromCurPos();
 	}
 
-	this.private_UpdateCursorXY(false, true);
-	var Result = this.private_MoveCursorDown(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	var Result;
+	if (this.private_IsCursorInTurnedTableCell())
+	{
+		// The page coordinates of the cursor are turned there, let the cell find the next line
+		Result = this.private_MoveCursorAcrossLinesInTurnedCell(true, AddToSelect);
+	}
+	else
+	{
+		this.private_UpdateCursorXY(false, true);
+		Result = this.private_MoveCursorDown(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
+	}
 
 	if (true === AddToSelect && true !== Result)
 		this.MoveCursorToEndPos(true);
@@ -27574,22 +27851,21 @@ CDocument.prototype.private_ConvertTableToText = function(oTable, oProps)
 
 		if (!isConvertAll)
 		{
-			for (var i = oSelectedRows.End; i >= oSelectedRows.Start; i--)
+			// Cut the copy into the rows before and after the selection. RemoveTableRow is not used here: it moves
+			// the cursor and makes the table current in its parent, but the copy is not in the document yet.
+			if (oSelectedRows.End < TableC.GetRowsCount() - 1)
 			{
-				TableC.RemoveTableRow(i);
+				TableC.CurCell = TableC.GetRow(oSelectedRows.End + 1).GetCell(0);
+				NewContent.after = TableC.Split();
+				// A cell merged across the end of the selection starts its merge again in the first row
+				NewContent.after.CorrectVMerge();
 			}
-			if (!oSelectedRows.IsSelectionToEnd && oSelectedRows.Start) {
-				var oNewTable = TableC.Split();
-				NewContent.after = oNewTable;
+
+			if (oSelectedRows.Start > 0)
+			{
+				TableC.CurCell = TableC.GetRow(oSelectedRows.Start).GetCell(0);
+				TableC.Split();
 				NewContent.before = TableC;
-			}
-			if (oSelectedRows.IsSelectionToEnd)
-			{
-				NewContent.before = TableC;
-			}
-			else if (!oSelectedRows.Start)
-			{
-				NewContent.after = TableC;
 			}
 		}
 

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -306,6 +321,7 @@
 
 		Clipboard.prototype.checkCopyToClipboard = function (ws, _clipboard, _formats) {
 			var _data = null;
+			var textData = null;
 			var wb = window["Asc"]["editor"].wb;
 
 			window['AscCommon'].g_specialPasteHelper.SpecialPasteButton_Hide();
@@ -365,7 +381,7 @@
 
 				//TEXT
 				if (AscCommon.c_oAscClipboardDataFormat.Text & _formats) {
-					_data = this.copyProcessor.getText(activeRange, ws);
+					_data = textData = this.copyProcessor.getText(activeRange, ws);
 
 					if (null !== _data) {
 						_clipboard.pushData(AscCommon.c_oAscClipboardDataFormat.Text, _data);
@@ -407,12 +423,152 @@
 					if (!ws.isNeedSelectionCut() && false === ws.isMultiSelect()) {
 						ws.workbook.cutIdSheet = ws.model.Id;
 						ws.setCutRange([ws.model.selectionRange.getLast()]);
+						// Counted as a paste of it will count it, so asc_PasteData can tell the cut from a larger paste
+						ws.workbook.cutCellCount = getTextCellCount(textData);
 					}
 				} else if (!ws.objectRender.selectedGraphicObjectsExists()) {
 					ws.setCutRange(ws.model.selectionRange.ranges);
 				}
 			}
 		};
+
+		// A paste runs as one task and the tab doesn't respond until it's done; with no response for 20-45 s the server's
+		// ping timeout drops the connection. HTML is parsed into a DOM first and is 10-20 times slower per cell than text
+		// or the editor's own format, so each format has its own limits, measured on a 10-column paste:
+		//   ConfirmCells: above this the user is asked first (about 3 s at full speed)
+		//   MaxCells: above this the paste is refused (about 9 s at full speed; 34-41 s with the CPU throttled 4x)
+		//   CellsPerSecond: fastest measured rate, so the "at least" time shown to the user holds
+		//   ChangeBytesPerCell: changes sent to the server per pasted cell, checked against maxChangesSize
+		var c_nPasteHtmlConfirmCells = 50000;
+		var c_nPasteHtmlMaxCells = 150000;
+		var c_nPasteHtmlCellsPerSecond = 17000;
+		var c_nPasteHtmlChangeBytesPerCell = 500;
+		// Copied from the editor itself. Not confirmed: at the cell limit it freezes for about 5 s at full speed and no single
+		// task exceeds 15 s with the CPU throttled 4x; the default maxChangesSize refuses it from about 384,000 cells
+		var c_nPasteInternalConfirmCells = 500000;
+		var c_nPasteInternalMaxCells = 500000;
+		var c_nPasteInternalCellsPerSecond = 125000;
+		var c_nPasteInternalChangeBytesPerCell = 410;
+		var c_nPasteTextConfirmCells = 780000;
+		var c_nPasteTextMaxCells = 2340000;
+		var c_nPasteTextCellsPerSecond = 260000;
+		var c_nPasteTextChangeBytesPerCell = 210;
+		// Smaller pastes are left to the existing checkChangesSize after the paste, so a session already near
+		// maxChangesSize isn't refused a handful of cells as too large
+		var c_nPasteChangesCheckCells = 50000;
+		// Size of the spreadsheet's own clipboard data per cell, for when it arrives without a text copy to count
+		var c_nPasteInternalBytesPerCell = 45;
+		// Binaries from the other editors hold no cells, so their size says nothing about how many a paste makes. Found
+		// anywhere in the data, as pasteFromBinary does, so a binary it pastes as cells is always counted as cells.
+		var c_sPasteInternalCellsMarker = "xslData;";
+
+		// One place for the limits, so they can be overridden from server settings like maxChangesSize
+		var c_oPasteSizeLimits = {
+			html: {
+				confirmCells: c_nPasteHtmlConfirmCells,
+				maxCells: c_nPasteHtmlMaxCells,
+				cellsPerSecond: c_nPasteHtmlCellsPerSecond,
+				changeBytesPerCell: c_nPasteHtmlChangeBytesPerCell
+			},
+			internal: {
+				confirmCells: c_nPasteInternalConfirmCells,
+				maxCells: c_nPasteInternalMaxCells,
+				cellsPerSecond: c_nPasteInternalCellsPerSecond,
+				changeBytesPerCell: c_nPasteInternalChangeBytesPerCell
+			},
+			text: {
+				confirmCells: c_nPasteTextConfirmCells,
+				maxCells: c_nPasteTextMaxCells,
+				cellsPerSecond: c_nPasteTextCellsPerSecond,
+				changeBytesPerCell: c_nPasteTextChangeBytesPerCell
+			}
+		};
+
+		function getPasteSizeLimits(format) {
+			switch (format) {
+				case AscCommon.c_oAscClipboardDataFormat.HtmlElement:
+					return c_oPasteSizeLimits.html;
+				case AscCommon.c_oAscClipboardDataFormat.Internal:
+					return c_oPasteSizeLimits.internal;
+				case AscCommon.c_oAscClipboardDataFormat.Text:
+					return c_oPasteSizeLimits.text;
+				default:
+					return null;
+			}
+		}
+
+		var c_oAscPasteSizeAction = {
+			Paste: 0,
+			Confirm: 1,
+			Refuse: 2
+		};
+
+		function countOccurrences(text, search) {
+			var count = 0;
+			for (var pos = text.indexOf(search); -1 !== pos; pos = text.indexOf(search, pos + search.length)) {
+				count++;
+			}
+			return count;
+		}
+
+		// Every line holds its tabs plus one cells, so ragged rows count exactly. Lines break on \r\n, \r or \n, as the
+		// paste does, and a final line break doesn't start another line.
+		function getTextCellCount(text) {
+			if (typeof text !== "string" || !text.length) {
+				return 0;
+			}
+			var breaks = countOccurrences(text, "\n") + countOccurrences(text, "\r") - countOccurrences(text, "\r\n");
+			var last = text.charAt(text.length - 1);
+			var lines = breaks + ("\n" === last || "\r" === last ? 0 : 1);
+			return lines + countOccurrences(text, "\t");
+		}
+
+		// Counted from the clipboard data as received, before any of it is converted
+		function getPasteCellCount(format, data, textData) {
+			switch (format) {
+				// HTML without a table (paragraphs, line breaks) still becomes one cell per line, as its text copy shows
+				case AscCommon.c_oAscClipboardDataFormat.HtmlElement: {
+					var tableCells = data && data.getElementsByTagName ?
+						data.getElementsByTagName("td").length + data.getElementsByTagName("th").length : 0;
+					return Math.max(tableCells, getTextCellCount(textData));
+				}
+				case AscCommon.c_oAscClipboardDataFormat.Text:
+					return getTextCellCount(data);
+				case AscCommon.c_oAscClipboardDataFormat.Internal: {
+					var cells = getTextCellCount(textData);
+					if (!cells && typeof data === "string" && -1 !== data.indexOf(c_sPasteInternalCellsMarker)) {
+						cells = Math.floor(data.length / c_nPasteInternalBytesPerCell);
+					}
+					return cells;
+				}
+				default:
+					return 0;
+			}
+		}
+
+		// getChangesSize walks the session's unsaved changes, so it is only called for a paste large enough to check
+		function getPasteSizeAction(format, cellCount, maxChangesSize, getChangesSize) {
+			var limits = getPasteSizeLimits(format);
+			if (!limits) {
+				return c_oAscPasteSizeAction.Paste;
+			}
+			if (cellCount > limits.maxCells) {
+				return c_oAscPasteSizeAction.Refuse;
+			}
+			if (cellCount > c_nPasteChangesCheckCells && maxChangesSize > 0 &&
+				getChangesSize() + cellCount * limits.changeBytesPerCell > maxChangesSize) {
+				return c_oAscPasteSizeAction.Refuse;
+			}
+			if (cellCount > limits.confirmCells) {
+				return c_oAscPasteSizeAction.Confirm;
+			}
+			return c_oAscPasteSizeAction.Paste;
+		}
+
+		function getPasteMinSeconds(format, cellCount) {
+			var limits = getPasteSizeLimits(format);
+			return Math.max(1, Math.floor(cellCount / (limits ? limits.cellsPerSecond : 1)));
+		}
 
 		Clipboard.prototype.pasteData = function (ws, _format, data1, data2, text_data, bIsSpecialPaste, doNotShowButton, isPasteAll, callback) {
 			var t = this;
@@ -537,16 +693,10 @@
 			// Chrome/Edge: 32767px x 32767px
 			// Firefox: 32767px x 32767px
 			// Safari: 4096px x 4096px (most restrictive)
-			// IE9+: 8192px x 8192px
-			// IE8: 4096px x 4096px
 
 			let maxCanvasHeight, maxCanvasWidth, maxCanvasArea;
 
-			if (AscCommon.AscBrowser.isIE) {
-				maxCanvasHeight = 8192;
-				maxCanvasWidth = 8192;
-				maxCanvasArea = 8192 * 8192;
-			} else if (AscCommon.AscBrowser.isSafariMacOs) {
+			if (AscCommon.AscBrowser.isSafariMacOs) {
 				// Safari (not Chrome)
 				maxCanvasHeight = 4096;
 				maxCanvasWidth = 4096;
@@ -4119,7 +4269,8 @@
 							width = colCounter;
 						}
 
-						if (13 === Code || '\n' === Char || sCurChar.length >= Asc.c_oAscMaxCellOrCommentLength) {
+						if ((!bPastedArray && (13 === Code || '\n' === Char)) ||
+							sCurChar.length >= Asc.c_oAscMaxCellOrCommentLength) {
 							if ("" === sCurChar) {
 								addTextIntoCell(rowCounter, colCounter, sCurChar);
 								colCounter = 0;
@@ -5408,6 +5559,10 @@
 		var g_clipboardExcel = new Clipboard();
 		window['AscCommonExcel'] = window['AscCommonExcel'] || {};
 		window['AscCommonExcel'].g_clipboardExcel = g_clipboardExcel;
+		window['AscCommonExcel'].c_oAscPasteSizeAction = c_oAscPasteSizeAction;
+		window['AscCommonExcel'].getPasteCellCount = getPasteCellCount;
+		window['AscCommonExcel'].getPasteSizeAction = getPasteSizeAction;
+		window['AscCommonExcel'].getPasteMinSeconds = getPasteMinSeconds;
 
 		window["Asc"]["SpecialPasteProps"] = window["Asc"].SpecialPasteProps = CSpecialPasteProps;
 		prot = CSpecialPasteProps.prototype;

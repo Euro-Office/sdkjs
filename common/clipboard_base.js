@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -66,11 +81,11 @@
 
 		this.Api = null;
 
-		this.IsNeedDivOnCopy  = AscBrowser.isIE;
-		this.IsNeedDivOnPaste = AscBrowser.isIE/* || AscBrowser.isMozilla*/;
+		this.IsNeedDivOnCopy  = false;
+		this.IsNeedDivOnPaste = false;
 
-		this.IsCopyCutOnlyInEditable = AscBrowser.isIE || AscBrowser.isMozilla;
-		this.IsPasteOnlyInEditable   = AscBrowser.isIE || AscBrowser.isMozilla || AscBrowser.isSafari;
+		this.IsCopyCutOnlyInEditable = AscBrowser.isMozilla;
+		this.IsPasteOnlyInEditable   = AscBrowser.isMozilla || AscBrowser.isSafari;
 
 		this.CommonDivClassName = "sdk-element";
 
@@ -425,22 +440,6 @@
 			return false;
 		},
 
-		_private_onbeforecopy_select : function()
-		{
-			if (AscBrowser.isIE)
-			{
-				this._console_log("onbeforecopy_select");
-
-				this.CommonDiv = this.CommonDiv_Check();
-				this.CommonDiv_Start();
-				this.CommonDiv.innerHTML = "<span> </span>";
-
-				this.CommonDiv.focus();
-				this.StartFocus();
-				this.CommonDiv_Select();
-			}
-		},
-
 		_private_onbeforecopy : function(e, isAttackEmulate)
 		{
 			this._console_log("onbeforecopy");
@@ -476,13 +475,9 @@
 				if (!_clipboard || !_clipboard.getData)
 					return null;
 
-				var _type = type;
-				if (AscBrowser.isIE && (type == 'text' || type == 'text/plain'))
-					_type = "Text";
-
 				try
 				{
-					return _clipboard.getData(_type);
+					return _clipboard.getData(type);
 				}
 				catch (e)
 				{
@@ -496,13 +491,9 @@
 				if (!_clipboard || !_clipboard.setData)
 					return null;
 
-				var _type = type;
-				if (AscBrowser.isIE && (type == 'text' || type == 'text/plain'))
-					_type = "Text";
-
 				try
 				{
-					_clipboard.setData(_type, _data);
+					_clipboard.setData(type, _data);
 				}
 				catch (e)
 				{
@@ -531,7 +522,6 @@
 				}
 			};
 
-			if (!AscBrowser.isIE)
 			{
 				document.oncopy           = function(e)
 				{
@@ -578,35 +568,6 @@
 					return g_clipboardBase._private_onbeforepaste(e);
 				};
 			}
-			else
-			{
-				document.addEventListener("copy", function(e)
-				{
-					g_clipboardBase._nativeFieldCopy(e);
-					return g_clipboardBase._private_oncopy(e);
-				});
-				document.addEventListener("cut", function(e)
-				{
-					g_clipboardBase._nativeFieldCopy(e);
-					return g_clipboardBase._private_oncut(e);
-				});
-				document.addEventListener("paste", function(e)
-				{
-					return g_clipboardBase._dispatchPaste(e);
-				});
-				document.addEventListener("beforepaste", function(e)
-				{
-					return g_clipboardBase._private_onbeforepaste(e);
-				});
-				document.addEventListener("beforecopy", function(e)
-				{
-					return g_clipboardBase._private_onbeforecopy(e);
-				});
-				document.addEventListener("beforecut", function(e)
-				{
-					return g_clipboardBase._private_onbeforecopy(e);
-				});
-			}
 
 			if (this.IsCopyCutOnlyInEditable || this.IsPasteOnlyInEditable)
 			{
@@ -637,8 +598,6 @@
 
 						if (bIsBeforeCopyCutEmulate)
 						{
-							//g_clipboardBase._private_onbeforecopy_select();
-
 							g_clipboardBase._console_log("emulate_beforecopycut");
 							var isEmulate = false;
 							try
@@ -808,15 +767,6 @@
 				selection.removeAllRanges();
 				selection.addRange(rangeToSelect);
 			}
-			else
-			{
-				if (document.body.createTextRange) // Internet Explorer
-				{
-					var rangeToSelect = document.body.createTextRange();
-					rangeToSelect.moveToElementText(ElemToSelect);
-					rangeToSelect.select();
-				}
-			}
 		},
 
 		CommonDiv_Start : function()
@@ -953,6 +903,24 @@
 
 			getHtmlElemCallback && getHtmlElemCallback(null);
 			g_clipboardBase.Paste_End();
+		},
+
+		// For a paste that runs after the paste event has returned and CommonIframe_PasteEnd has hidden the iframe:
+		// lay it out again as during the event, so its computed styles are available
+		CommonIframe_PasteShow : function()
+		{
+			if (this.CommonIframe)
+			{
+				this.CommonIframe.style.width = '10000px';
+				this.CommonIframe.style.display = "block";
+			}
+		},
+
+		CommonIframe_PasteHide : function()
+		{
+			if (this.CommonIframe)
+				this.CommonIframe.style.width = '100px';
+			this.CommonIframe_PasteEnd();
 		},
 
 		CommonIframe_PasteEnd : function()

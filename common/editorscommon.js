@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -53,13 +68,6 @@
 		scriptDirectory = scriptDirectory.substring(0,scriptDirectory.replace(/[?#].*/,"").lastIndexOf("/") + 1);
 	}
 
-	Number.isInteger = Number.isInteger || function(value) {
-		return typeof value === 'number' && Number.isFinite(value) && !(value % 1);
-	};
-	Number.isFinite = Number.isFinite || function(value) {
-		return typeof value === 'number' && isFinite(value);
-	};
-
 	RegExp.escape = function ( text ) {
 		return text.replace( /[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&" );
 	};
@@ -71,22 +79,6 @@
 	Math.cosh = function ( arg ) {
 		return (this.pow( this.E, arg ) + this.pow( this.E, -arg )) / 2;
 	};
-
-	Math.tanh = Math.tanh || function(x) {
-			if (x === Infinity) {
-				return 1;
-			} else if (x === -Infinity) {
-				return -1;
-			} else {
-				var y = Math.exp(2 * x);
-				if (y === Infinity) {
-					return 1;
-				} else if (y === -Infinity) {
-					return -1;
-				}
-				return (y - 1) / (y + 1);
-			}
-		};
 
 	Math.asinh = function ( arg ) {
 		return this.log( arg + this.sqrt( arg * arg + 1 ) );
@@ -145,14 +137,6 @@
 		return this.log( x ) / this.log( 10 );
 	};
 
-	Math.log1p = Math.log1p || function(x) {
-		return Math.log(1 + x);
-	};
-
-	Math.expm1 = Math.expm1 || function(x) {
-		return Math.exp(x) - 1;
-	};
-
 	Math.binomCoeff = function ( n, k ) {
 		return this.fact( n ) / (this.fact( k ) * this.fact( n - k ));
 	};
@@ -166,17 +150,6 @@
 			return true;
 		}
 		return this.abs( a - b ) < 1e-15;
-	};
-
-	if (typeof Math.sign != 'function') {
-		Math['sign'] = Math.sign = function (n) {
-			return n == 0 ? 0 : n < 0 ? -1 : 1;
-		};
-	}
-
-	Math.trunc = Math.trunc || function(v) {
-		v = +v;
-		return (v - v % 1)   ||   (!isFinite(v) || v === 0 ? v : v < 0 ? -0 : 0);
 	};
 
 	var oZipImages = null;
@@ -396,21 +369,6 @@
 	/**
 	 * @extends {CHTMLCursorItemBase}
 	 */
-	function CHTMLCursorCur()
-	{
-		CHTMLCursorItemBase.apply(this, arguments);
-	}
-	CHTMLCursorCur.prototype = Object.create(CHTMLCursorItemBase.prototype);
-	CHTMLCursorCur.prototype.getValue = function(globalCursors)
-	{
-		if (AscCommon.AscBrowser.isCustomScalingAbove2())
-			return "url(" + this.baseUrl + this.name + "_2x.cur), " + this.default;
-		return "url(" + this.baseUrl + this.name + ".cur), " + this.default;
-	}
-
-	/**
-	 * @extends {CHTMLCursorItemBase}
-	 */
 	function CHTMLCursorSvgExternal()
 	{
 		CHTMLCursorItemBase.apply(this, arguments);
@@ -499,18 +457,7 @@
 
 		this.register = function(type, target, default_css_value)
 		{
-			if (AscBrowser.isIE || AscBrowser.isIeEdge)
-			{
-				this.cursors[type] = new CHTMLCursorCur(type, target, default_css_value);
-			}
-			else if (window.opera)
-			{
-				this.cursors[type] = new CHTMLCursorItemBase(type, target, default_css_value);
-			}
-			else
-			{
-				this.cursors[type] = new CHTMLCursorModern(type, target, default_css_value);
-			}
+			this.cursors[type] = new CHTMLCursorModern(type, target, default_css_value);
 		};
 
 		this.loadAllSvg = function()
@@ -692,22 +639,6 @@
 		var stream;
 		if (typeof ArrayBuffer !== 'undefined') {
 			stream = new Uint8Array(httpRequest.response);
-		} else if (AscCommon.AscBrowser.isIE) {
-			var _response = new VBArray(httpRequest["responseBody"]).toArray();
-
-			var srcLen = _response.length;
-			var pointer = g_memory.Alloc(srcLen);
-			var tempStream = new AscCommon.FT_Stream2(pointer.data, srcLen);
-			tempStream.obj = pointer.obj;
-
-			stream = tempStream.data;
-			var index = 0;
-
-			while (index < srcLen)
-			{
-				stream[index] = _response[index];
-				index++;
-			}
 		}
 		return stream;
 	}
@@ -2347,7 +2278,7 @@
 					{
                         // test html
                         var htmlValue = e.dataTransfer.getData("text/html");
-                        if (htmlValue && !AscCommon.AscBrowser.isIE)
+                        if (htmlValue)
                         {
                             // text html!
                             var index = htmlValue.indexOf("StartHTML");
@@ -2417,14 +2348,7 @@
 		//'js-download' https://github.com/kennethjiang/js-file-download
 		var blobData = (typeof opt_bom !== 'undefined') ? [opt_bom, data] : [data];
 		var blob = new Blob(blobData, {type: mime || 'application/octet-stream'});
-		if (typeof window.navigator.msSaveBlob !== 'undefined') {
-			// IE workaround for "HTML7007: One or more blob URLs were
-			// revoked by closing the blob for which they were created.
-			// These URLs will no longer resolve as the data backing
-			// the URL has been freed."
-			window.navigator.msSaveBlob(blob, filename);
-		}
-		else {
+		{
 			var blobURL = (window.URL || window.webkitURL).createObjectURL(blob);
 			var tempLink = document.createElement('a');
 			tempLink.style.display = 'none';
@@ -3112,16 +3036,7 @@
 		if(!url.startsWith("file:")) {
 			return false;
 		}
-		if (true || AscBrowser.isIE) {
-			return url.strongMatch(fileRe);
-		}
-		try {
-			//https://stackoverflow.com/a/43467144
-			new URL(url);
-		} catch (err) {
-			return false;
-		}
-		return true;
+		return url.strongMatch(fileRe);
 	}
 	function getUrlType(url)
 	{
@@ -4514,23 +4429,6 @@
 					if (httpRequest.overrideMimeType && dataType)
 					{
 						httpRequest.overrideMimeType(dataType);
-					}
-				}
-				else if (window.ActiveXObject)
-				{ // IE
-					try
-					{
-						httpRequest = new ActiveXObject("Msxml2.XMLHTTP");
-					}
-					catch (e)
-					{
-						try
-						{
-							httpRequest = new ActiveXObject("Microsoft.XMLHTTP");
-						}
-						catch (e)
-						{
-						}
 					}
 				}
 
@@ -14187,15 +14085,6 @@
 		return null;
 	};
 
-	//------------------------------------------------------------fill polyfill--------------------------------------------
-	if (!Object.values) {
-		Object.values = function (obj) {
-			return Object.keys(obj).map(function (e) {
-				return obj[e];
-			});
-		}
-	}
-	
 	/**
 	 * @param {string} text
 	 * @param {Asc.asc_CTextOptions} options
@@ -14731,29 +14620,7 @@
 			return;
 		}
 
-		
-		var rect;
-		if (!AscBrowser.isIE)
-			rect = AscCommon.UI.getBoundingClientRect(element);
-		else {
-			function getCanvasBoundingClientRect(canvas) {
-				const offsetLeft	= canvas.offsetLeft;
-				const offsetTop		= canvas.offsetTop;
-				const offsetWidth	= canvas.offsetWidth;
-				const offsetHeight	= canvas.offsetHeight;
-			
-				return {
-					top:	offsetTop,
-					right:	offsetLeft + offsetWidth,
-					bottom:	offsetTop + offsetHeight,
-					left:	offsetLeft,
-					width:	offsetWidth,
-					height:	offsetHeight,
-				};
-			}
-
-			rect = getCanvasBoundingClientRect(element);
-		}
+		var rect = AscCommon.UI.getBoundingClientRect(element);
 
 		var isCorrectRect = (rect.width === 0 && rect.height === 0) ? false : true;
 		if (is_wait_correction || !isCorrectRect)
