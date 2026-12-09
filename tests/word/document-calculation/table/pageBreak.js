@@ -237,4 +237,52 @@ $(function ()
 		AscTest.GetFinalSection().SetType(Asc.c_oAscSectionBreakType.NextPage);
 	});
 	
+	QUnit.test("Footnote table with a row split across pages and a cell that ends on the first page", function (assert)
+	{
+		// The row of the table goes on to the next page in its first cell, while the second cell ends on the first
+		// page. Placing the footnotes shifts the table on each page, the second cell has nothing to shift on the next
+		// page (persian-footnotes.docx failed to open with "Cannot read properties of undefined (reading 'Shift')").
+		let isDocumentEditor = editor.isDocumentEditor;
+		editor.isDocumentEditor = true;
+		
+		let paragraph = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, paragraph);
+		AscTest.AddTextToParagraph(paragraph, "Text");
+		
+		logicDocument.SetDocPosType(docpostype_Content);
+		AscTest.MoveCursorToParagraph(paragraph, false);
+		let footnote = logicDocument.AddFootnote();
+		logicDocument.SetDocPosType(docpostype_Content);
+		
+		let table = AscTest.CreateTable(1, 2);
+		AscTest.RemoveTableBorders(table);
+		footnote.AddToContent(1, table);
+		footnote.AddToContent(2, AscTest.CreateParagraph());
+		
+		let longCell = table.GetRow(0).GetCell(0).GetContent();
+		for (let i = 0; i < 100; ++i)
+		{
+			let p = AscTest.CreateParagraph();
+			longCell.AddToContent(longCell.GetElementsCount(), p);
+			AscTest.AddTextToParagraph(p, "Line " + i);
+		}
+		let shortCell = table.GetRow(0).GetCell(1).GetContent();
+		AscTest.AddTextToParagraph(shortCell.GetElement(0), "Short");
+		
+		try
+		{
+			AscTest.Recalculate();
+		}
+		finally
+		{
+			editor.isDocumentEditor = isDocumentEditor;
+		}
+		
+		assert.ok(table.GetPagesCount() >= 2, "The table goes on to the next page");
+		assert.strictEqual(table.GetPage(1).GetFirstRow(), 0, "Its only row is split across the pages");
+		assert.strictEqual(table.IsEmptyPage(0), false, "The row starts on the first page");
+		assert.strictEqual(shortCell.GetPagesCount(), 1, "The second cell ends on the first page");
+		assert.ok(longCell.GetPagesCount() >= 2, "The first cell goes on to the next page");
+	});
+	
 });

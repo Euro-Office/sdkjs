@@ -2836,6 +2836,11 @@ CTable.prototype.Shift = function(CurPage, Dx, Dy)
 		{
 			var Cell          = Row.Get_Cell(CurCell);
 			var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
+
+			// In a row split across pages, some cells may have no content on this page
+			if (CellPageIndex >= Cell.PagesCount)
+				continue;
+
 			if (vmerge_Restart === Cell.GetVMerge())
 			{
 				Cell.ShiftCell(CellPageIndex, Dx, Dy);
