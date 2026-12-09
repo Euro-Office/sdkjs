@@ -548,6 +548,8 @@ function isAllowPasteLink(pastedWb) {
 
 		//добавляю константы для расчётов без зума
 		this.maxDigitWidthForPrint = null;
+		// the page order of the sheet while calcPagesPrint lays out its pages (pageOrder, ST_PageOrder)
+		this.sheetPrintPageOrder = null;
 		this.defaultColWidthPxForPrint = null;
 
 		this.pagesModeData = null;
@@ -3399,6 +3401,10 @@ function isAllowPasteLink(pastedWb) {
 		}
 
 		let firstPageIndex = arrPages.length;
+		let printDownFirst = this._isPrintDownFirst(pageSetup);
+		// Only the first page (a thumbnail): with empty pages left out, the first page down is found
+		// only once every page is laid out
+		let stopAfterFirstPage = isOnlyFirstPage && !(skipEmptyPages && printDownFirst);
 		let prepareTextMetricsRowMax = 0;
 		let _range, step = 1000;
 		if (opt_prepareTextMetrics) {
@@ -3407,7 +3413,7 @@ function isAllowPasteLink(pastedWb) {
 			prepareTextMetricsRowMax = range.r1 + step;
 		}
 		while (AscCommonExcel.c_kMaxPrintPages > arrPages.length) {
-			if(isOnlyFirstPage && nCountPages > 0) {
+			if(stopAfterFirstPage && nCountPages > 0) {
 				break;
 			}
 			if (skipEmptyPages && skipEmptyPages.limitReached) {
@@ -3629,17 +3635,26 @@ function isAllowPasteLink(pastedWb) {
 			}
 		}
 
-		this._orderPrintPages(arrPages, firstPageIndex, pageSetup);
+		if (printDownFirst) {
+			this._orderPrintPages(arrPages, firstPageIndex);
+		}
+		if (isOnlyFirstPage && arrPages.length > firstPageIndex + 1) {
+			arrPages.length = firstPageIndex + 1;
+		}
     };
 
-	// The pages are laid out across, then down. Unless the sheet asks for that order (pageOrder
-	// overThenDown), they print down, then across like in Excel and LibreOffice Calc: all pages of
-	// the first columns first. ODF's default style:print-page-order "ttb" is the same order.
-	WorksheetView.prototype._orderPrintPages = function (arrPages, firstPageIndex, pageSetup) {
-		// The sheet's own setting: the page options passed in can be new ones with the default order
-		let pageSetupModel = this.model.PagePrintOptions ? this.model.PagePrintOptions.pageSetup : null;
-		let pageOrder = pageSetupModel ? pageSetupModel.pageOrder : (pageSetup ? pageSetup.pageOrder : null);
-		if (AscCommonExcel.ST_PageOrder.overThenDown === pageOrder || arrPages.length - firstPageIndex < 2) {
+	// Whether the pages print down, then across like in Excel and LibreOffice Calc (all pages of the first
+	// columns first): unless the sheet asks for across, then down (pageOrder overThenDown). ODF's default
+	// style:print-page-order "ttb" is the same order. calcPagesPrint keeps the sheet's own order, the page
+	// options it gets can be new ones with the default.
+	WorksheetView.prototype._isPrintDownFirst = function (pageSetup) {
+		let pageOrder = null != this.sheetPrintPageOrder ? this.sheetPrintPageOrder : (pageSetup ? pageSetup.pageOrder : null);
+		return AscCommonExcel.ST_PageOrder.overThenDown !== pageOrder;
+	};
+
+	// The pages are laid out across, then down: order the pages added since firstPageIndex down, then across.
+	WorksheetView.prototype._orderPrintPages = function (arrPages, firstPageIndex) {
+		if (arrPages.length - firstPageIndex < 2) {
 			return;
 		}
 		let pages = arrPages.slice(firstPageIndex).map(function (page, index) {
@@ -4019,6 +4034,9 @@ function isAllowPasteLink(pastedWb) {
 			oldPagePrintOptions = this.model.PagePrintOptions;
 			this.model.PagePrintOptions = pageOptions;
 		}
+		// The page options passed in can be new ones with the default page order: keep the sheet's own
+		this.sheetPrintPageOrder = oldPagePrintOptions && oldPagePrintOptions.pageSetup ?
+			oldPagePrintOptions.pageSetup.pageOrder : null;
 
 		//this.model.PagePrintOptions.pageSetup.scale  = 145;
 
@@ -4157,6 +4175,7 @@ function isAllowPasteLink(pastedWb) {
 		if(oldPagePrintOptions) {
 			this.model.PagePrintOptions = oldPagePrintOptions;
 		}
+		this.sheetPrintPageOrder = null;
 
 		if(this.groupWidth || this.groupHeight) {
 			this.ignoreGroupSize = false;
