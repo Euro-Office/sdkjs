@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (
 	/**
@@ -3188,6 +3193,9 @@
 			this.titleWidth = 0;
 			this.titleHeight = 0;
 
+			// A chart sheet fitted to the page: its header and footer keep their size
+			this.fitChartSheet = false;
+
 			return this;
 		}
 
@@ -3214,6 +3222,7 @@
 			res.startOffsetPx = this.startOffsetPx;
 
 			res.scale = this.scale;
+			res.fitChartSheet = this.fitChartSheet;
 
 			res.titleRowRange = this.titleRowRange;
 			res.titleColRange = this.titleColRange;
