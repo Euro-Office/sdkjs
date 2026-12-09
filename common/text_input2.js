@@ -1621,6 +1621,12 @@
 	};
 
 	window['AscCommon'].StartIntervalDrawText = function (isStart) {
+		// Only one draw timer may run. Stop the old one first, so opening the
+		// editor again does not leave the previous timer running.
+		if (undefined !== window.renderIntervalId) {
+			clearInterval(window.renderIntervalId);
+			window.renderIntervalId = undefined;
+		}
 		if (isStart) {
 			window.renderIntervalId = setInterval(function(){
 
@@ -1634,7 +1640,11 @@
 
 			}, 20);
 		} else {
-			clearInterval(window.renderIntervalId);
+			// The editor is closing: drop a draw that was still waiting for the timer,
+			// so the next open does not start locked.
+			window.LOCK_DRAW = false;
+			window.TEXT_DRAW_INSTANCE = undefined;
+			window.TEXT_DRAW_INSTANCE_POS = 0;
 		}
 	};
 
