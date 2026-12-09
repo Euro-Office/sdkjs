@@ -164,6 +164,24 @@ $(function ()
 		assert.strictEqual(pressArrow(LEFT), "DEF", "top to bottom: Left again to its second line");
 	});
 
+	QUnit.test("Turned cells: a vertically merged cell beside is entered at its first cell", function (assert)
+	{
+		for (let textDirection of [textdirection_BTLR, textdirection_TBRL])
+		{
+			let table = setupRow(textDirection);
+			// the cell right of "XYZ" continues the merge of "GHI" above it
+			table.GetRow(1).GetCell(1).SetVMerge(vmerge_Continue);
+			AscTest.Recalculate();
+			let below = table.GetRow(1).GetCell(0).GetContent().GetElement(0);
+			below.SetThisElementCurrent();
+			below.MoveCursorToStartPos();
+
+			let name = textdirection_BTLR === textDirection ? "bottom to top: Right" : "top to bottom: Right";
+			assert.strictEqual(pressArrow(RIGHT), "GHI", name + " from the cell below goes into the merged cell beside it");
+			assert.strictEqual(table.CurCell, table.GetRow(0).GetCell(1), name + ": the cursor is in the first cell of the merge");
+		}
+	});
+
 	QUnit.test("Normal cell: arrow keys unchanged", function (assert)
 	{
 		setup(textdirection_LRTB);
