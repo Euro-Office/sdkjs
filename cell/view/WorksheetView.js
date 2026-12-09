@@ -4016,6 +4016,11 @@ function isAllowPasteLink(pastedWb) {
 		var fitToWidth = pageSetup.asc_getFitToWidth();
 		var fitToHeight = pageSetup.asc_getFitToHeight();
 		var _scale = pageSetup.asc_getScale();
+		// Excel prints a chart sheet on one page, its page setup has no fit setting.
+		if (!fitToWidth && !fitToHeight && this.model.isChartSheet()) {
+			fitToWidth = 1;
+			fitToHeight = 1;
+		}
 
 		//проверяем, не пришли ли настройки масштабирование, отличные от тех, которые лежат в модели
 		var checkCustomScaleProps = function() {

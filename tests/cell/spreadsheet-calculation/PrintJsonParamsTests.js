@@ -370,4 +370,62 @@ $(function () {
 			ws.getRange3(r1, col, r2, col).cleanAll();
 		}
 	});
+
+	QUnit.module("Print a chart sheet");
+
+	QUnit.test("A chart sheet is fitted to one page", function (assert) {
+		let ws = api.wbModel.createWorksheet(undefined, "Chart sheet");
+		let index = ws.getIndex();
+		let wsView = api.wb.getWorksheet(index);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldSourceFileType = api.wbModel.sourceFileType;
+		// A chart sheet as x2t opens it: no cells, one chart in an absolute anchor.
+		let drawing = new AscFormat.DrawingObjects().createDrawingObject(AscCommon.c_oAscCellAnchorType.cellanchorAbsolute);
+		drawing.graphicObject = new AscFormat.CChartSpace();
+		ws.Drawings.push(drawing);
+		// The pages each fit asks for, in place of measuring the chart. Setting the sheet's own scale needs an
+		// editor view, which this page has not.
+		let fits = [];
+		wsView.calcPrintScale = function (width, height) {
+			fits.push([width, height]);
+			return 50;
+		};
+		wsView.recalcPrintScale = function () {
+		};
+		let print = function () {
+			fits = [];
+			wsView.calcPagesPrint(ws.PagePrintOptions, false, index, []);
+			return fits;
+		};
+		try {
+			assert.ok(ws.isChartSheet(), "a sheet with just a chart in an absolute anchor is a chart sheet");
+			ws.setFitToPage(false);
+			assert.deepEqual(print(), [[1, 1]], "no fit setting: fitted to one page wide and one page high");
+
+			ws.setFitToPage(true);
+			pageSetup.fitToWidth = 2;
+			pageSetup.fitToHeight = 0;
+			assert.deepEqual(print(), [[2, 0]], "its own fit setting is kept");
+			ws.setFitToPage(false);
+
+			drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorTwoCell;
+			assert.notOk(ws.isChartSheet(), "a chart anchored to cells: a worksheet");
+			assert.deepEqual(print(), [], "a worksheet without fit setting is not fitted");
+			drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorAbsolute;
+
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+			assert.notOk(ws.isChartSheet(), "from ODS, a chart anchored to the page: a worksheet");
+			api.wbModel.sourceFileType = oldSourceFileType;
+
+			ws.getRange3(0, 0, 0, 0).setValue("1");
+			assert.notOk(ws.isChartSheet(), "a sheet with cells and a chart: a worksheet");
+			ws.getRange3(0, 0, 0, 0).cleanAll();
+		} finally {
+			api.wbModel.sourceFileType = oldSourceFileType;
+			delete wsView.calcPrintScale;
+			delete wsView.recalcPrintScale;
+			api.wbModel.removeWorksheet(index);
+			api.wb.wsViews.splice(index, 1);
+		}
+	});
 });
