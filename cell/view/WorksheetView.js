@@ -3398,6 +3398,7 @@ function isAllowPasteLink(pastedWb) {
 			}
 		}
 
+		let firstPageIndex = arrPages.length;
 		let prepareTextMetricsRowMax = 0;
 		let _range, step = 1000;
 		if (opt_prepareTextMetrics) {
@@ -3627,7 +3628,32 @@ function isAllowPasteLink(pastedWb) {
 				}
 			}
 		}
+
+		this._orderPrintPages(arrPages, firstPageIndex, pageSetup);
     };
+
+	// The pages are laid out across, then down. Unless the sheet asks for that order (pageOrder
+	// overThenDown), they print down, then across like in Excel and LibreOffice Calc: all pages of
+	// the first columns first. ODF's default style:print-page-order "ttb" is the same order.
+	WorksheetView.prototype._orderPrintPages = function (arrPages, firstPageIndex, pageSetup) {
+		// The sheet's own setting: the page options passed in can be new ones with the default order
+		let pageSetupModel = this.model.PagePrintOptions ? this.model.PagePrintOptions.pageSetup : null;
+		let pageOrder = pageSetupModel ? pageSetupModel.pageOrder : (pageSetup ? pageSetup.pageOrder : null);
+		if (AscCommonExcel.ST_PageOrder.overThenDown === pageOrder || arrPages.length - firstPageIndex < 2) {
+			return;
+		}
+		let pages = arrPages.slice(firstPageIndex).map(function (page, index) {
+			return {page: page, index: index};
+		});
+		pages.sort(function (a, b) {
+			let rangeA = a.page.pageRange, rangeB = b.page.pageRange;
+			return (rangeA.c1 - rangeB.c1) || ((a.page.startOffset || 0) - (b.page.startOffset || 0)) ||
+				(rangeA.r1 - rangeB.r1) || (a.index - b.index);
+		});
+		for (let i = 0; i < pages.length; ++i) {
+			arrPages[firstPageIndex + i] = pages[i].page;
+		}
+	};
 
 	// Spreadsheets from OpenDocument files are printed the way LibreOffice Calc prints them: a page
 	// without content is left out (ScDocument::IsPrintEmpty). Excel prints such pages, so the print path

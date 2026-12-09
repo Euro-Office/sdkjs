@@ -210,6 +210,90 @@ $(function () {
 		}
 	});
 
+	QUnit.module("Print page order");
+
+	QUnit.test("Pages print down, then across unless the sheet asks for across, then down", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = api.wb.getWorksheet(0);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldPageOrder = pageSetup.pageOrder;
+		// 40 columns of 64 px and 200 rows of 20 px need several pages across and down at 100 %
+		let range = new Asc.Range(0, 0, 39, 199);
+		let stubs = {
+			_getRowHeight: function () {
+				return 20;
+			},
+			_getHeightForPrint: function () {
+				return 20;
+			},
+			_getColumnWidth: function () {
+				return 64;
+			},
+			_getWidthForPrint: function () {
+				return 64;
+			},
+			getZoom: function () {
+				return 1;
+			}
+		};
+		let layout = function () {
+			let arrPages = [];
+			wsView._calcPagesPrint(range, ws.PagePrintOptions, 0, arrPages, 100);
+			return arrPages.map(function (page) {
+				return page.pageRange.c1 + ":" + page.pageRange.r1;
+			});
+		};
+		// The page starts expected in an order: columns of pages (down) or rows of pages (across) first
+		let expected = function (pages, down) {
+			let starts = function (part) {
+				let result = [];
+				pages.forEach(function (page) {
+					let value = Number(page.split(":")[part]);
+					if (result.indexOf(value) === -1) {
+						result.push(value);
+					}
+				});
+				return result.sort(function (a, b) {
+					return a - b;
+				});
+			};
+			let cols = starts(0), rows = starts(1), result = [];
+			let outer = down ? cols : rows, inner = down ? rows : cols;
+			outer.forEach(function (o) {
+				inner.forEach(function (i) {
+					result.push(down ? o + ":" + i : i + ":" + o);
+				});
+			});
+			return result;
+		};
+		try {
+			for (let name in stubs) {
+				wsView[name] = stubs[name];
+			}
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.downThenOver;
+			let pages = layout();
+			let distinct = function (part) {
+				return pages.map(function (page) {
+					return page.split(":")[part];
+				}).filter(function (value, index, all) {
+					return all.indexOf(value) === index;
+				}).length;
+			};
+			assert.ok(distinct(0) > 1 && distinct(1) > 1 && expected(pages, true).length === pages.length,
+				"a grid of pages, several across and several down: " + pages.join(" "));
+			assert.deepEqual(pages, expected(pages, true), "down, then over (Excel's default): all pages of the first columns first");
+
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.overThenDown;
+			pages = layout();
+			assert.deepEqual(pages, expected(pages, false), "over, then down: all pages of the first rows first");
+		} finally {
+			for (let name in stubs) {
+				delete wsView[name];
+			}
+			pageSetup.pageOrder = oldPageOrder;
+		}
+	});
+
 	QUnit.module("Print pages of a workbook from an ODS file");
 
 	QUnit.test("Empty pages are left out only for a workbook from an ODS file", function (assert) {
