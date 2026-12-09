@@ -237,14 +237,25 @@ $(function ()
 		AscTest.GetFinalSection().SetType(Asc.c_oAscSectionBreakType.NextPage);
 	});
 	
-	QUnit.test("Footnote table with a row split across pages and a cell that ends on the first page", function (assert)
+	// Footnotes are laid out at the top of the page and then shifted to their place, so everything the table draws
+	// on a page has to be shifted with it
+	QUnit.module("Shift a table split across pages in a footnote", {
+		beforeEach : function()
+		{
+			setupDocument();
+			this.isDocumentEditor = editor.isDocumentEditor;
+			// A footnote finds its document only in the document editor
+			editor.isDocumentEditor = true;
+		},
+		afterEach : function()
+		{
+			editor.isDocumentEditor = this.isDocumentEditor;
+			logicDocument.SetDocPosType(docpostype_Content);
+		}
+	});
+	
+	function addFootnoteTable(rows, cols)
 	{
-		// The row of the table goes on to the next page in its first cell, while the second cell ends on the first
-		// page. Placing the footnotes shifts the table on each page, the second cell has nothing to shift on the next
-		// page (persian-footnotes.docx failed to open with "Cannot read properties of undefined (reading 'Shift')").
-		let isDocumentEditor = editor.isDocumentEditor;
-		editor.isDocumentEditor = true;
-		
 		let paragraph = AscTest.CreateParagraph();
 		logicDocument.AddToContent(0, paragraph);
 		AscTest.AddTextToParagraph(paragraph, "Text");
@@ -254,35 +265,92 @@ $(function ()
 		let footnote = logicDocument.AddFootnote();
 		logicDocument.SetDocPosType(docpostype_Content);
 		
-		let table = AscTest.CreateTable(1, 2);
+		let table = AscTest.CreateTable(rows, cols);
 		AscTest.RemoveTableBorders(table);
 		footnote.AddToContent(1, table);
 		footnote.AddToContent(2, AscTest.CreateParagraph());
-		
-		let longCell = table.GetRow(0).GetCell(0).GetContent();
-		for (let i = 0; i < 100; ++i)
+		return table;
+	}
+	
+	function fillCell(cell, linesCount)
+	{
+		let content = cell.GetContent();
+		AscTest.AddTextToParagraph(content.GetElement(0), "Line");
+		for (let i = 1; i < linesCount; ++i)
 		{
 			let p = AscTest.CreateParagraph();
-			longCell.AddToContent(longCell.GetElementsCount(), p);
+			content.AddToContent(content.GetElementsCount(), p);
 			AscTest.AddTextToParagraph(p, "Line " + i);
 		}
-		let shortCell = table.GetRow(0).GetCell(1).GetContent();
-		AscTest.AddTextToParagraph(shortCell.GetElement(0), "Short");
-		
-		try
+		return content;
+	}
+	
+	// The content of the cell starts on each page where the given row of the table starts
+	function checkCellOnPages(assert, table, content, row, name)
+	{
+		let startPage = content.GetRelativeStartPage();
+		for (let page = startPage; page < startPage + content.GetPagesCount(); ++page)
 		{
-			AscTest.Recalculate();
+			assert.close(content.Pages[page - startPage].Y, table.RowsInfo[row].Y[page], 0.001, name + " on page " + page + " is at its row");
 		}
-		finally
-		{
-			editor.isDocumentEditor = isDocumentEditor;
-		}
+	}
+	
+	QUnit.test("A row split across pages with a cell that ends on the first page", function (assert)
+	{
+		// The second cell has no content on the next pages
+		// (persian-footnotes.docx failed to open with "Cannot read properties of undefined (reading 'Shift')")
+		let table = addFootnoteTable(1, 2);
+		let longCell  = fillCell(table.GetRow(0).GetCell(0), 100);
+		let shortCell = fillCell(table.GetRow(0).GetCell(1), 1);
 		
-		assert.ok(table.GetPagesCount() >= 2, "The table goes on to the next page");
-		assert.strictEqual(table.GetPage(1).GetFirstRow(), 0, "Its only row is split across the pages");
+		AscTest.Recalculate();
+		assert.strictEqual(table.GetPagesCount(), 3, "The row is split across 3 pages");
 		assert.strictEqual(table.IsEmptyPage(0), false, "The row starts on the first page");
 		assert.strictEqual(shortCell.GetPagesCount(), 1, "The second cell ends on the first page");
-		assert.ok(longCell.GetPagesCount() >= 2, "The first cell goes on to the next page");
+		assert.strictEqual(longCell.GetPagesCount(), 3, "The first cell goes on to the next pages");
+		assert.ok(table.RowsInfo[0].Y[2] > 100, "The footnote on the last page is shifted down to the bottom");
+		checkCellOnPages(assert, table, longCell, 0, "The first cell");
+		checkCellOnPages(assert, table, shortCell, 0, "The second cell");
+	});
+	
+	QUnit.test("A vertical merge that goes on to the next pages", function (assert)
+	{
+		// The merged cell is drawn from its first cell, which is in a row on the first page
+		let table = addFootnoteTable(2, 2);
+		let mergedCell = fillCell(table.GetRow(0).GetCell(0), 100);
+		table.GetRow(1).GetCell(0).SetVMerge(vmerge_Continue);
+		fillCell(table.GetRow(0).GetCell(1), 1);
+		fillCell(table.GetRow(1).GetCell(1), 1);
+		
+		AscTest.Recalculate();
+		assert.ok(table.GetPagesCount() >= 3, "The table goes on to the next pages");
+		assert.ok(mergedCell.GetPagesCount() >= 3, "The merged cell goes on to the next pages");
+		for (let page = 1; page < table.GetPagesCount(); ++page)
+		{
+			let firstRow = table.GetPage(page).GetFirstRow();
+			assert.close(mergedCell.Pages[page].Y, table.RowsInfo[firstRow].Y[page], 0.001, "The merged cell on page " + page + " is at the first row of the page");
+		}
+	});
+	
+	QUnit.test("A repeated header row", function (assert)
+	{
+		let table = addFootnoteTable(2, 1);
+		table.GetRow(0).SetHeader(true);
+		let headerCell = fillCell(table.GetRow(0).GetCell(0), 1);
+		fillCell(table.GetRow(1).GetCell(0), 100);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.GetPagesCount(), 3, "The table goes on to the next pages");
+		checkCellOnPages(assert, table, headerCell, 0, "The header row");
+		for (let page = 1; page < table.GetPagesCount(); ++page)
+		{
+			let headerPage = table.HeaderInfo.Pages[page];
+			assert.strictEqual(headerPage.Draw, true, "The header is repeated on page " + page);
+			assert.close(headerPage.RowsInfo[0].Y, table.Pages[page].Y, 0.001, "The repeated header on page " + page + " is at the top of the table");
+			assert.close(headerPage.RowsInfo[0].TableRowsBottom, table.RowsInfo[1].Y[page], 0.001, "The repeated header on page " + page + " ends where the body row starts");
+			let copy = headerPage.Rows[0].GetCell(0).GetContent();
+			assert.close(copy.Pages[0].Y, headerPage.RowsInfo[0].Y, 0.001, "The text of the repeated header on page " + page + " is in its row");
+		}
 	});
 	
 });
