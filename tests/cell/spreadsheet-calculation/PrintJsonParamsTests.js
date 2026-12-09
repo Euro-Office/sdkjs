@@ -373,59 +373,141 @@ $(function () {
 
 	QUnit.module("Print a chart sheet");
 
-	QUnit.test("A chart sheet is fitted to one page", function (assert) {
+	// A chart sheet as x2t opens it: no cells, one chart in an absolute anchor. Runs test(ws, wsView, drawing)
+	// on it and removes it after.
+	function withChartSheet(test) {
 		let ws = api.wbModel.createWorksheet(undefined, "Chart sheet");
 		let index = ws.getIndex();
 		let wsView = api.wb.getWorksheet(index);
-		let pageSetup = ws.PagePrintOptions.pageSetup;
-		let oldSourceFileType = api.wbModel.sourceFileType;
-		// A chart sheet as x2t opens it: no cells, one chart in an absolute anchor.
 		let drawing = new AscFormat.DrawingObjects().createDrawingObject(AscCommon.c_oAscCellAnchorType.cellanchorAbsolute);
 		drawing.graphicObject = new AscFormat.CChartSpace();
 		ws.Drawings.push(drawing);
-		// The pages each fit asks for, in place of measuring the chart. Setting the sheet's own scale needs an
-		// editor view, which this page has not.
-		let fits = [];
-		wsView.calcPrintScale = function (width, height) {
-			fits.push([width, height]);
-			return 50;
-		};
+		// Setting the sheet's own print scale needs an editor view, which this page has not.
 		wsView.recalcPrintScale = function () {
 		};
-		let print = function () {
-			fits = [];
-			wsView.calcPagesPrint(ws.PagePrintOptions, false, index, []);
-			return fits;
-		};
+		ws.setFitToPage(false);
 		try {
-			assert.ok(ws.isChartSheet(), "a sheet with just a chart in an absolute anchor is a chart sheet");
-			ws.setFitToPage(false);
-			assert.deepEqual(print(), [[1, 1]], "no fit setting: fitted to one page wide and one page high");
+			test(ws, wsView, drawing);
+		} finally {
+			api.wbModel.removeWorksheet(index);
+			api.wb.wsViews.splice(index, 1);
+		}
+	}
+
+	QUnit.test("A chart sheet is recognised", function (assert) {
+		withChartSheet(function (ws, wsView, drawing) {
+			let oldSourceFileType = api.wbModel.sourceFileType;
+			try {
+				assert.ok(ws.isChartSheet(), "a sheet with just a chart in an absolute anchor is a chart sheet");
+
+				ws.getRange3(0, 0, 0, 0).setValue("1");
+				assert.notOk(ws.isChartSheet(), "a sheet with a cell and a chart: a worksheet");
+				ws.getRange3(0, 0, 0, 0).setValue("");
+				assert.ok(ws.getColDataLength() > 0, "the cleared cell is still stored");
+				assert.ok(ws.isChartSheet(), "the cell cleared again: a chart sheet");
+
+				drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorTwoCell;
+				assert.notOk(ws.isChartSheet(), "a chart anchored to cells: a worksheet");
+				drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorAbsolute;
+
+				api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+				assert.notOk(ws.isChartSheet(), "from ODS, a chart anchored to the page: a worksheet");
+			} finally {
+				api.wbModel.sourceFileType = oldSourceFileType;
+			}
+		});
+	});
+
+	QUnit.test("A chart sheet is fitted to one page unless it has a fit or scale", function (assert) {
+		withChartSheet(function (ws, wsView) {
+			let pageSetup = ws.PagePrintOptions.pageSetup;
+			// The pages each fit asks for, in place of measuring the chart
+			let fits = [];
+			wsView.calcPrintScale = function (width, height) {
+				fits.push([width, height]);
+				return 50;
+			};
+			let print = function () {
+				fits = [];
+				wsView.calcPagesPrint(ws.PagePrintOptions, false, ws.getIndex(), []);
+				return fits;
+			};
+			assert.deepEqual(print(), [[1, 1]], "no fit or scale: fitted to one page wide and one page high");
+
+			pageSetup.scale = 50;
+			assert.deepEqual(print(), [], "its own scale is kept");
+			pageSetup.scale = 100;
 
 			ws.setFitToPage(true);
 			pageSetup.fitToWidth = 2;
 			pageSetup.fitToHeight = 0;
-			assert.deepEqual(print(), [[2, 0]], "its own fit setting is kept");
-			ws.setFitToPage(false);
+			assert.deepEqual(print(), [[2, 0]], "its own fit is kept");
+		});
+	});
 
-			drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorTwoCell;
-			assert.notOk(ws.isChartSheet(), "a chart anchored to cells: a worksheet");
-			assert.deepEqual(print(), [], "a worksheet without fit setting is not fitted");
-			drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorAbsolute;
+	QUnit.test("A chart wider and higher than the page is laid out on one page", function (assert) {
+		withChartSheet(function (ws, wsView) {
+			// The chart covers 30 columns of 64 px and 60 rows of 20 px, about two pages wide and high at 100%.
+			// Cells are not measured: this view has no fonts.
+			let stubs = {
+				_getColumnWidth: function () {
+					return 64;
+				},
+				_getWidthForPrint: function () {
+					return 64;
+				},
+				_getRowHeight: function () {
+					return 20;
+				},
+				_getHeightForPrint: function () {
+					return 20;
+				},
+				_prepareCellTextMetricsCache: function () {
+				},
+				getZoom: function () {
+					return 1;
+				}
+			};
+			for (let name in stubs) {
+				wsView[name] = stubs[name];
+			}
+			wsView.objectRender = {
+				getMaxColRow: function () {
+					return {col: 29, row: 59};
+				}
+			};
+			let pages = function () {
+				let arrPages = [];
+				wsView.calcPagesPrint(ws.PagePrintOptions, false, ws.getIndex(), arrPages);
+				return arrPages;
+			};
 
-			api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
-			assert.notOk(ws.isChartSheet(), "from ODS, a chart anchored to the page: a worksheet");
-			api.wbModel.sourceFileType = oldSourceFileType;
+			let arrPages = pages();
+			assert.strictEqual(arrPages.length, 1, "one page");
+			assert.ok(arrPages[0].scale < 1, "the chart is scaled down to the page");
+			assert.ok(arrPages[0].fitChartSheet, "the page is marked as a fitted chart sheet");
+			assert.strictEqual(arrPages[0].clone().fitChartSheet, true, "a copy of the page keeps the mark");
 
+			ws.changeRowColBreaks(null, 30, null, false, false);
+			ws.changeRowColBreaks(null, 15, null, true, false);
+			assert.strictEqual(pages().length, 1, "page breaks don't split a fitted chart sheet");
+			ws.changeRowColBreaks(30, null, null, false, false);
+			ws.changeRowColBreaks(15, null, null, true, false);
+
+			ws.PagePrintOptions.pageSetup.scale = 100;
 			ws.getRange3(0, 0, 0, 0).setValue("1");
-			assert.notOk(ws.isChartSheet(), "a sheet with cells and a chart: a worksheet");
-			ws.getRange3(0, 0, 0, 0).cleanAll();
-		} finally {
-			api.wbModel.sourceFileType = oldSourceFileType;
-			delete wsView.calcPrintScale;
-			delete wsView.recalcPrintScale;
-			api.wbModel.removeWorksheet(index);
-			api.wb.wsViews.splice(index, 1);
-		}
+			assert.ok(pages().length > 1, "the same sheet with a cell, a worksheet: several pages at 100%");
+		});
+	});
+
+	QUnit.test("The header and footer of a fitted chart sheet keep their size", function (assert) {
+		withChartSheet(function (ws, wsView) {
+			let headerFooter = ws.headerFooter;
+			let page = new AscCommonExcel.CPagePrint();
+			page.scale = 0.5;
+			assert.strictEqual(wsView._getHeaderFooterPrintScale(page, headerFooter), 0.5, "a worksheet page: the page scale");
+			page.fitChartSheet = true;
+			assert.strictEqual(wsView._getHeaderFooterPrintScale(page, headerFooter), 1, "a fitted chart sheet page: 100%");
+		});
 	});
 });
