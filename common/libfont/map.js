@@ -126,8 +126,12 @@
 			["Arial", "Liberation Sans", "Helvetica", "Nimbus Sans L", "Arimo", "Nimbus Sans"],
 			["Times New Roman", "Liberation Serif", "Tinos", "Nimbus Roman", "Nimbus Roman No9 L"],
 			["Courier New", "Liberation Mono", "Cousine", "Nimbus Mono PS", "Nimbus Mono", "Nimbus Mono L"],
-			["Segoe", "Segoe UI"],
-			["Cambria", "Caladea"]
+			// No free metric twin exists for these Microsoft UI fonts: offer the font closest in
+			// width over English text, as core's CFontListNamePicker does.
+			["Segoe", "Segoe UI", "Liberation Sans"],
+			["Cambria", "Caladea"],
+			["Verdana", "DejaVu Sans", "Bitstream Vera Sans"],
+			["Trebuchet MS", "DejaVu Sans Condensed"]
 		];
 		this.FD_Ascii_Font_Like_Main = {
 			"Cambria Math"  : 0,
@@ -172,7 +176,11 @@
 			"Segoe UI"          : 5,
 
 			"Cambria"           : 6,
-			"Caladea"           : 6
+			"Caladea"           : 6,
+
+			"Verdana"           : 7,
+			"Trebuchet MS"      : 8,
+			"Trebuchet"         : 8
 		};
 
 		this.ChangeGlyphsMap = {
