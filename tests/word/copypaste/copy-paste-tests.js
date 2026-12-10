@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2025
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -444,12 +459,12 @@ $(function () {
 			// Select the text in the paragraph and copy to clipboard
 			logicDocument.SelectAll();
 			var oCopyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
-			const sBase64 = oCopyProcessor.Start();
+			oCopyProcessor.Start();
 			const _data = oCopyProcessor.getInnerHtml();
 			logicDocument.RemoveSelection();
 			const jsonedData = removeBase64(JSON.stringify(_data));
 			const trueExpectations =
-				'"<h1 style=\\"mso-pagination:widow-orphan lines-together;page-break-after:avoid;margin-top:18pt;margin-bottom:4pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\" class=\\"docData;\\"><span style=\\"font-family:\'Arial\';font-size:20pt;color:#376092;mso-style-textfill-fill-color:#376092\\">Title</span></h1><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Paragraph with bold and italic text.</span></p><ul style=\\"padding-left:40px\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">List item 1</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">List item 2</span></p>"';
+				'"<h1 style=\\"mso-pagination:widow-orphan lines-together;page-break-after:avoid;margin-top:18pt;margin-bottom:4pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\" class=\\"docData;\\"><span style=\\"font-family:\'Arial\';font-size:20pt;color:#376092;mso-style-textfill-fill-color:#376092\\">Title</span></h1><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Paragraph with bold and italic text.</span></p><ul style=\\"padding-left:35pt\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">List item 1</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">List item 2</span></p>"';
 
 			assert.strictEqual(
 				jsonedData,
@@ -493,7 +508,7 @@ $(function () {
 
 					const jsonedData = removeBase64(JSON.stringify(copiedHtml));
 					const expectedHtml =
-						'"<ul style=\\"padding-left:40px\\" class=\\"docData;\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Элемент 1</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Элемент 2</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Элемент 3</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\">&nbsp;</p>"';
+						'"<ul style=\\"padding-left:35pt\\" class=\\"docData;\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Элемент 1</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Элемент 2</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Элемент 3</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\">&nbsp;</p>"';
 					assert.strictEqual(
 						jsonedData,
 						expectedHtml,
@@ -539,7 +554,7 @@ $(function () {
 					logicDocument.RemoveSelection();
 
 					const jsonedData = removeBase64(JSON.stringify(copiedHtml));
-					const expectedHtml = "\"<ol style=\\\"padding-left:40px\\\" class=\\\"docData;\\\"><li style=\\\"list-style-type: decimal\\\"><p style=\\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\\"><span style=\\\"font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\\">Элемент 1</span></p></li><li style=\\\"list-style-type: decimal\\\"><p style=\\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\\"><span style=\\\"font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\\">Элемент 2</span></p></li></ol><p style=\\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\\"><span style=\\\"font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\\">Элемент 3</span></p>\"";
+					const expectedHtml = "\"<ol style=\\\"padding-left:35pt\\\" class=\\\"docData;\\\"><li style=\\\"list-style-type: decimal\\\"><p style=\\\"margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\\"><span style=\\\"font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\\">Элемент 1</span></p></li><li style=\\\"list-style-type: decimal\\\"><p style=\\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\\"><span style=\\\"font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\\">Элемент 2</span></p></li></ol><p style=\\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\\"><span style=\\\"font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\\">Элемент 3</span></p>\"";
 					assert.strictEqual(
 						jsonedData,
 						expectedHtml,
@@ -587,7 +602,7 @@ $(function () {
 
 					const jsonedData = removeBase64(JSON.stringify(copiedHtml));
 					const expectedHtml =
-						'"<ul style=\\"padding-left:40px\\" class=\\"docData;\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Первый уровень 1&nbsp;&nbsp;&nbsp; </span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:71.43307086614173pt;text-indent:-17.999999999999996pt;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Второй уровень 1</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:71.43307086614173pt;text-indent:-17.999999999999996pt;margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Второй уровень 2</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Первый уровень 2</span></p>"';
+						'"<ul style=\\"padding-left:35pt\\" class=\\"docData;\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Первый уровень 1&nbsp;&nbsp;&nbsp; </span></p><ul style=\\"padding-left:36pt\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Второй уровень 1</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Второй уровень 2</span></p></li></ul></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Первый уровень 2</span></p>"';
 					assert.strictEqual(
 						jsonedData,
 						expectedHtml,
@@ -598,6 +613,155 @@ $(function () {
 			);
 		}
 	);
+
+	QUnit.test('Test: "paste html, select text, copy html, check structure for 3-level nested list"', function (assert) {
+		initDocument();
+
+		let done = assert.async();
+
+		let htmlElement = document.createElement("div");
+		htmlElement.innerHTML = `
+			<ul>
+			  <li>Level 1
+				<ul>
+				  <li>Level 2
+					<ul>
+					  <li>Level 3</li>
+					</ul>
+				  </li>
+				</ul>
+			  </li>
+			</ul>`;
+
+		AscTest.Editor.asc_PasteData(
+			AscCommon.c_oAscClipboardDataFormat.HtmlElement,
+			htmlElement,
+			undefined,
+			undefined,
+			undefined,
+			function () {
+				logicDocument.SelectAll();
+				var oCopyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
+				oCopyProcessor.Start();
+				const copiedHtml = oCopyProcessor.getInnerHtml();
+				logicDocument.RemoveSelection();
+
+				assert.ok(copiedHtml.indexOf('Level 1') !== -1, 'Level 1 text should be present');
+				assert.ok(copiedHtml.indexOf('Level 2') !== -1, 'Level 2 text should be present');
+				assert.ok(copiedHtml.indexOf('Level 3') !== -1, 'Level 3 text should be present');
+
+				// All three <ul> must open before the first </ul> closes
+				// (i.e., they are nested, not sequential at root level)
+				const firstUlPos  = copiedHtml.indexOf('<ul');
+				const secondUlPos = copiedHtml.indexOf('<ul', firstUlPos + 1);
+				const thirdUlPos  = copiedHtml.indexOf('<ul', secondUlPos + 1);
+				const firstUlClose = copiedHtml.indexOf('</ul>');
+
+				assert.ok(secondUlPos !== -1 && secondUlPos < firstUlClose,
+					'Level 2 <ul> must be nested inside level 1 (appear before first </ul>)');
+				assert.ok(thirdUlPos !== -1 && thirdUlPos < firstUlClose,
+					'Level 3 <ul> must be nested inside level 1 (appear before first </ul>)');
+
+				done();
+			}
+		);
+	});
+
+	QUnit.test('Test: "paste html, select text, copy html, check structure for two consecutive bullet lists"', function (assert) {
+		initDocument();
+
+		let done = assert.async();
+
+		let htmlElement = document.createElement("div");
+		htmlElement.innerHTML = `
+			<ul>
+			  <li>List 1 Item 1</li>
+			  <li>List 1 Item 2</li>
+			</ul>
+			<ul>
+			  <li>List 2 Item 1</li>
+			  <li>List 2 Item 2</li>
+			</ul>`;
+
+		AscTest.Editor.asc_PasteData(
+			AscCommon.c_oAscClipboardDataFormat.HtmlElement,
+			htmlElement,
+			undefined,
+			undefined,
+			undefined,
+			function () {
+				logicDocument.SelectAll();
+				var oCopyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
+				oCopyProcessor.Start();
+				const copiedHtml = oCopyProcessor.getInnerHtml();
+				logicDocument.RemoveSelection();
+
+				assert.ok(copiedHtml.indexOf('List 1 Item 1') !== -1, 'List 1 Item 1 should be present');
+				assert.ok(copiedHtml.indexOf('List 1 Item 2') !== -1, 'List 1 Item 2 should be present');
+				assert.ok(copiedHtml.indexOf('List 2 Item 1') !== -1, 'List 2 Item 1 should be present');
+				assert.ok(copiedHtml.indexOf('List 2 Item 2') !== -1, 'List 2 Item 2 should be present');
+
+				// Items from list 1 must appear before items from list 2
+				const pos1 = copiedHtml.indexOf('List 1 Item 1');
+				const pos2 = copiedHtml.indexOf('List 2 Item 1');
+				assert.ok(pos1 < pos2, 'List 1 items must appear before List 2 items');
+
+				// Paste processor assigns the same numId to both <ul> blocks,
+				// so they are merged into one <ul> on copy-back — just verify items are inside a list
+				assert.ok(copiedHtml.indexOf('<ul') !== -1, 'Items should be placed inside a <ul>');
+
+				done();
+			}
+		);
+	});
+
+	QUnit.test('Test: "paste html, select text, copy html, check structure for two consecutive numbered lists"', function (assert) {
+		initDocument();
+
+		let done = assert.async();
+
+		let htmlElement = document.createElement("div");
+		htmlElement.innerHTML = `
+			<ol>
+			  <li>List A Item 1</li>
+			  <li>List A Item 2</li>
+			</ol>
+			<ol>
+			  <li>List B Item 1</li>
+			  <li>List B Item 2</li>
+			</ol>`;
+
+		AscTest.Editor.asc_PasteData(
+			AscCommon.c_oAscClipboardDataFormat.HtmlElement,
+			htmlElement,
+			undefined,
+			undefined,
+			undefined,
+			function () {
+				logicDocument.SelectAll();
+				var oCopyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
+				oCopyProcessor.Start();
+				const copiedHtml = oCopyProcessor.getInnerHtml();
+				logicDocument.RemoveSelection();
+
+				assert.ok(copiedHtml.indexOf('List A Item 1') !== -1, 'List A Item 1 should be present');
+				assert.ok(copiedHtml.indexOf('List A Item 2') !== -1, 'List A Item 2 should be present');
+				assert.ok(copiedHtml.indexOf('List B Item 1') !== -1, 'List B Item 1 should be present');
+				assert.ok(copiedHtml.indexOf('List B Item 2') !== -1, 'List B Item 2 should be present');
+
+				// Items from list A must appear before items from list B
+				const posA = copiedHtml.indexOf('List A Item 1');
+				const posB = copiedHtml.indexOf('List B Item 1');
+				assert.ok(posA < posB, 'List A items must appear before List B items');
+
+				// Paste processor assigns the same numId to both <ol> blocks,
+				// so they are merged into one <ol> on copy-back — just verify items are inside a list
+				assert.ok(copiedHtml.indexOf('<ol') !== -1, 'Items should be placed inside an <ol>');
+
+				done();
+			}
+		);
+	});
 
 	QUnit.test("Paste simple div HTML content", function (assert) {
 		initDocument();
@@ -2055,7 +2219,7 @@ $(function () {
 
 			const jsonedData = removeBase64(JSON.stringify(copiedHtml));
 			const expectedHtml =
-				'"<ul style=\\"padding-left:40px\\" class=\\"docData;\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Item 1</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-left:35.43307086614173pt;text-indent:-18pt;margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Item 2</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\">&nbsp;</p>"';
+				'"<ul style=\\"padding-left:35pt\\" class=\\"docData;\\"><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Item 1</span></p></li><li style=\\"list-style-type: disc\\"><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\"><span style=\\"font-family:\'Times New Roman\';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000\\">Item 2</span></p></li></ul><p style=\\"margin-top:0pt;margin-bottom:0pt;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none\\">&nbsp;</p>"';
 			assert.strictEqual(
 				jsonedData,
 				expectedHtml,
@@ -2093,6 +2257,104 @@ $(function () {
 			done();
 		}
 	);
+
+	QUnit.test("Copy small caps text as HTML", function (assert) {
+		function copySelectedHtml(smallCaps) {
+			initDocument();
+			let run = AscTest.CreateRun();
+			run.AddText("Small caps");
+			run.Set_SmallCaps(smallCaps);
+			logicDocument.GetElement(0).AddToContent(0, run);
+
+			logicDocument.SelectAll();
+			let copyProcessor = new AscCommon.CopyProcessor(AscTest.Editor);
+			copyProcessor.Start();
+			const html = copyProcessor.getInnerHtml();
+			logicDocument.RemoveSelection();
+			return html;
+		}
+
+		assert.ok(copySelectedHtml(true).indexOf("font-variant:small-caps") !== -1, "Small caps run is copied with font-variant:small-caps");
+		assert.strictEqual(copySelectedHtml(undefined).indexOf("font-variant"), -1, "Plain run is copied without font-variant");
+	});
+
+	// Attached to the document so computed styles apply
+	function pasteAttachedHtml(html) {
+		initDocument();
+		let htmlElement = document.createElement("div");
+		htmlElement.innerHTML = html;
+		document.body.appendChild(htmlElement);
+		try {
+			AscTest.Editor.asc_PasteData(AscCommon.c_oAscClipboardDataFormat.HtmlElement, htmlElement);
+		} finally {
+			htmlElement.remove();
+		}
+	}
+
+	function findRunWithText(text) {
+		let result = null;
+		logicDocument.GetAllParagraphs().forEach(function (paragraph) {
+			paragraph.Content.forEach(function (item) {
+				if (item.Type === para_Run && item.GetText() === text)
+					result = item;
+			});
+		});
+		return result;
+	}
+
+	QUnit.test("Paste subscript and small caps HTML", function (assert) {
+		pasteAttachedHtml("<p>H<sub>2</sub>O</p>");
+		let run = findRunWithText("2");
+		assert.strictEqual(run && run.Get_VertAlign(), AscCommon.vertalign_SubScript, "sub tag is pasted as subscript");
+
+		pasteAttachedHtml('<p><span style="font-variant:small-caps">Abc</span></p>');
+		run = findRunWithText("Abc");
+		assert.strictEqual(run && run.Get_SmallCaps(), true, "font-variant:small-caps is pasted as small caps");
+	});
+
+	QUnit.test("Paste XHTML forms and content controls", function (assert) {
+		pasteAttachedHtml('<p><w:Sdt Form="t" Key="k1">Form text</w:Sdt></p>');
+		let controls = logicDocument.GetAllContentControls();
+		assert.strictEqual(controls.length, 1, "Text form is pasted");
+		assert.ok(controls[0].IsTextForm(), "Text form without details keeps its text form type");
+
+		pasteAttachedHtml('<w:Sdt ID="819472493"><p>Rich text</p></w:Sdt>');
+		controls = logicDocument.GetAllContentControls();
+		assert.strictEqual(controls.length, 1, "Block-level content control is pasted");
+		assert.notOk(controls[0].IsForm(), "Block-level content control does not become a form");
+
+		pasteAttachedHtml('<p><w:Sdt ID="-818574957">Plain text</w:Sdt></p>');
+		controls = logicDocument.GetAllContentControls();
+		assert.strictEqual(controls.length, 1, "Inline content control is pasted");
+		assert.notOk(controls[0].IsTextForm(), "Inline content control does not become a text form");
+	});
+
+	QUnit.test("Paste options for clipboard data", function (assert) {
+		const formats = AscCommon.c_oAscClipboardDataFormat;
+		const props = Asc.c_oSpecialPasteProps;
+		const getClipboardData = AscCommon.g_clipboardBase.Get_Clipboard_Data;
+
+		function getOptions(values) {
+			let data = {};
+			for (let key in values)
+				data[formats[key]] = values[key];
+
+			let result;
+			AscCommon.g_clipboardBase.Get_Clipboard_Data = function (callback) { callback(data); };
+			Asc.asc_docs_api.prototype.asc_getPasteOptions.call(AscTest.Editor, function (options) {
+				result = options ? options.asc_getOptions() : null;
+			});
+			return result;
+		}
+
+		try {
+			assert.deepEqual(getOptions({Text: "text"}), [props.keepTextOnly], "Plain text offers keep text only");
+			assert.deepEqual(getOptions({Text: "text", Image: new File(["x"], "image.png")}), [props.keepTextOnly, props.picture], "Text with image also offers picture");
+			assert.deepEqual(getOptions({Html: "<b>text</b>", Text: "text"}), [props.sourceformatting, props.keepTextOnly], "External HTML offers source formatting");
+		} finally {
+			AscCommon.g_clipboardBase.Get_Clipboard_Data = getClipboardData;
+		}
+	});
 
 	QUnit.test("Paste sum formula from excel to word", function (assert) {
 		initDocument(logicDocument);

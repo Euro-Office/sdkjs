@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -370,10 +385,6 @@
 			if (window.addEventListener)
 			{
 				window.addEventListener("resize", _windowOnResize, false);
-			}
-			else if (window.attachEvent)
-			{
-				window.attachEvent("onresize", _windowOnResize);
 			}
 			else
 			{
@@ -2058,9 +2069,13 @@ background-repeat: no-repeat;\
 		if (false === _logicDoc.Document_Is_SelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, false))
 		{
 			if (isPasteOptions) {
+				let oThis = this;
 				AscCommon.g_clipboardBase.initSpecialPasteData(function () {
+					window['AscCommon'].g_specialPasteHelper.isPasteOptions = isPasteOptions;
+					window['AscCommon'].g_specialPasteHelper.Paste_Process_Start();
+					window['AscCommon'].g_specialPasteHelper.Special_Paste_Start();
 					_logicDoc.Create_NewHistoryPoint(AscDFH.historydescription_Document_PasteHotKey);
-					AscCommon.Editor_Paste_Exec(this, null, null, null, null, props);
+					AscCommon.Editor_Paste_Exec(oThis, null, null, null, null, props);
 				});
 			} else {
 				window['AscCommon'].g_specialPasteHelper.Paste_Process_Start();
@@ -2114,10 +2129,31 @@ background-repeat: no-repeat;\
 			let checkInternal = function (str) {
 				if (str && str.indexOf("xslData;XLSY") > -1) {
 					allowedSpecialPasteProps = [sProps.destinationFormatting, sProps.keepTextOnly]
-				} else if (str && str.indexOf("xslData;DOCY") > -1) {
+				} else if (str && str.indexOf("docData;DOCY") > -1) {
 					allowedSpecialPasteProps = [sProps.destinationFormatting, sProps.keepTextOnly];
-				} else if (str && str.indexOf("xslData;PPTY") > -1) {
-					allowedSpecialPasteProps = [sProps.destinationFormatting, sProps.sourceformatting, sProps.picture, sProps.keepTextOnly];
+				} else if (str && str.indexOf("pptData;") > -1) {
+					var pptDataStart = str.indexOf("pptData;") + "pptData;".length;
+					var pptDataEnd = str.indexOf("\"", pptDataStart);
+					var pptStr = pptDataEnd > -1 ? str.substring(pptDataStart, pptDataEnd) : str.substring(pptDataStart);
+					var _stream = AscFormat.CreateBinaryReader(pptStr, 0, pptStr.length);
+					var stream = new AscCommon.FileStream(_stream.data, _stream.size);
+					var p_url = stream.GetString2();
+					var p_theme = stream.GetString2();
+					var p_width = stream.GetULong();
+					var p_height = stream.GetULong();
+					var bIsMultipleContent = stream.GetBool();
+					let multipleParamsCount;
+					if (true === bIsMultipleContent) {
+						multipleParamsCount = stream.GetULong();
+					}
+
+					if (1 === multipleParamsCount || !multipleParamsCount) {
+						allowedSpecialPasteProps = [sProps.destinationFormatting];
+					} else if (2 === multipleParamsCount) {
+						allowedSpecialPasteProps = [sProps.destinationFormatting, sProps.sourceformatting];
+					} else if (3 === multipleParamsCount) {
+						allowedSpecialPasteProps = [sProps.destinationFormatting, sProps.sourceformatting, sProps.picture];
+					}
 				} else {
 					allowedSpecialPasteProps = [sProps.sourceformatting, sProps.keepTextOnly];
 				}
@@ -2141,8 +2177,15 @@ background-repeat: no-repeat;\
 				return;
 			}
 			
-			// Text only - no special paste options
+			// Text only
 			if (_text) {
+				allowedSpecialPasteProps = [sProps.keepTextOnly];
+				if (_image) {
+					allowedSpecialPasteProps.push(sProps.picture);
+				}
+				_specialPasteShowOptions.options = allowedSpecialPasteProps;
+				callback(_specialPasteShowOptions);
+				return;
 			}
 			
 			callback(null);
@@ -4208,7 +4251,12 @@ background-repeat: no-repeat;\
 				{
 					if(!oBorder || !oBorder.Color)
 						return;
-					oBorder.Unifill =  AscFormat.CreateUnifillFromAscColor(oBorder.Color, 0);
+					if(oBorder.Value === AscWord.BorderType.none || oBorder.Value === AscWord.BorderType.nil)
+					{
+						oBorder.Unifill = AscFormat.CreateNoFillUniFill();
+						return;
+					}
+					oBorder.Unifill = AscFormat.CreateUnifillFromAscColor(oBorder.Color, 0);
 				}
 				fCheckBorder(oBorders.Left);
 				fCheckBorder(oBorders.Top);
@@ -7473,8 +7521,8 @@ background-repeat: no-repeat;\
 		if (window.g_asc_plugins) {
 
 			window.g_asc_plugins.onPluginEvent('onSlideShowSlideChanged', {
-				slideIndex: slideIndex,
-				previousSlideIndex: previousSlideIndex
+				"slideIndex": slideIndex,
+				"previousSlideIndex": previousSlideIndex
 			});
 
 			const slidesCount = this.getCountPages();
@@ -7613,10 +7661,7 @@ background-repeat: no-repeat;\
 			}
 		};
 
-		if ( this.reporterWindow.attachEvent )
-			this.reporterWindow.attachEvent('onmessage', this.DemonstrationReporterMessages);
-		else
-			this.reporterWindow.addEventListener('message', this.DemonstrationReporterMessages, false);
+		this.reporterWindow.addEventListener('message', this.DemonstrationReporterMessages, false);
 	};
 
 	asc_docs_api.prototype.DemonstrationReporterEnd = function()
@@ -7634,10 +7679,7 @@ background-repeat: no-repeat;\
 			if (!this.reporterWindow)
 				return;
 
-			if (this.reporterWindow.attachEvent)
-				this.reporterWindow.detachEvent('onmessage', this.DemonstrationReporterMessages);
-			else
-				this.reporterWindow.removeEventListener('message', this.DemonstrationReporterMessages, false);
+			this.reporterWindow.removeEventListener('message', this.DemonstrationReporterMessages, false);
 
 			this.reporterWindow.close();
 			this.reporterWindow = null;
@@ -8063,6 +8105,10 @@ background-repeat: no-repeat;\
 			}
 			oPresentation.UpdateInterface();
 			oPresentation.FinalizeAction();
+			if (oTransition.get_TransitionType() !== undefined || oTransition.get_TransitionOption() !== undefined)
+			{
+				this.SlideTransitionPlay();
+			}
 		}
 	};
 	asc_docs_api.prototype.SlideTransitionApplyToAll = function()
@@ -8440,10 +8486,7 @@ background-repeat: no-repeat;\
 			{
 				window.editor.EndDemonstration();
 			};
-			if (window.attachEvent)
-				window.attachEvent('onbeforeunload', _onbeforeunload);
-			else
-				window.addEventListener('beforeunload', _onbeforeunload, false);
+			window.addEventListener('beforeunload', _onbeforeunload, false);
 		}
 
         if (this.openFileCryptBinary)

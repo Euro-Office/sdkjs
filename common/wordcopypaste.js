@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -228,7 +243,8 @@ function CopyProcessor(api, onlyBinaryCopy)
 
     this.aFootnoteReference = [];
 	this.oRoot = new CopyElement("root");
-    this.listNextNumMap = [];
+    this.listNextNumMap = {};
+    this.oListContext = null;
     this.instructionHyperlinkStart = null;
 }
 CopyProcessor.prototype =
@@ -260,7 +276,7 @@ CopyProcessor.prototype =
             sB = "0" + sB;
         return "#" + sR + sG + sB;
     },
-    Commit_pPr : function(Item, Para, nextElem)
+    Commit_pPr : function(Item, Para, nextElem, oListNumLvl)
     {
         //pPr
         var apPr = [];
@@ -269,12 +285,20 @@ CopyProcessor.prototype =
         if(Item_pPr && Def_pPr)
         {
             //Ind
-            if(Def_pPr.Ind.Left !== Item_pPr.Ind.Left)
-                apPr.push("margin-left:" + (Item_pPr.Ind.Left * g_dKoef_mm_to_pt) + "pt");
+            if (oListNumLvl) {
+                if (oListNumLvl !== true && oListNumLvl.ParaPr) {
+                    var nExtraLeft = Item_pPr.Ind.Left - oListNumLvl.ParaPr.Ind.Left;
+                    if (Math.abs(nExtraLeft) > 0.001)
+                        apPr.push("margin-left:" + (nExtraLeft * g_dKoef_mm_to_pt) + "pt");
+                }
+            } else {
+                if(Def_pPr.Ind.Left !== Item_pPr.Ind.Left)
+                    apPr.push("margin-left:" + (Item_pPr.Ind.Left * g_dKoef_mm_to_pt) + "pt");
+                if(Def_pPr.Ind.FirstLine !== Item_pPr.Ind.FirstLine)
+                    apPr.push("text-indent:" + (Item_pPr.Ind.FirstLine * g_dKoef_mm_to_pt) + "pt");
+            }
             if(Def_pPr.Ind.Right !== Item_pPr.Ind.Right)
                 apPr.push("margin-right:" + ( Item_pPr.Ind.Right * g_dKoef_mm_to_pt) + "pt");
-            if(Def_pPr.Ind.FirstLine !== Item_pPr.Ind.FirstLine)
-                apPr.push("text-indent:" + (Item_pPr.Ind.FirstLine * g_dKoef_mm_to_pt) + "pt");
             //Jc
             if(Def_pPr.Jc !== Item_pPr.Jc){
                 switch(Item_pPr.Jc)
@@ -442,6 +466,8 @@ CopyProcessor.prototype =
             else if(AscCommon.vertalign_SubScript === Value.VertAlign)
                 aProp.push("vertical-align:sub");
         }
+        if (true === Value.SmallCaps)
+            aProp.push("font-variant:small-caps");
 		if(aProp.length > 0)
 			oTarget.oAttributes["style"] = aProp.join(';');
     },
@@ -823,7 +849,10 @@ CopyProcessor.prototype =
             }
         }
         //pPr
-        this.Commit_pPr(Item, Para, nextElem);
+        var oListNumLvl = null;
+        if (!bIsNullNumPr)
+            oListNumLvl = (PasteElementsId.g_bIsDocumentCopyPaste && oNumberingLvl) ? oNumberingLvl : true;
+        this.Commit_pPr(Item, Para, nextElem, oListNumLvl);
 
         if(false === selectedAll)
         {
@@ -836,43 +865,93 @@ CopyProcessor.prototype =
 			//добавляем &nbsp; потому что параграфы без содержимого не копируются
             if(Para.isEmptyChild())
                 Para.addChild(new CopyElement("&nbsp;", true));
-            if(bIsNullNumPr)
-                oDomTarget.addChild( Para );
-			else{
-				var Li = new CopyElement( "li" );
-				Li.oAttributes["style"] = "list-style-type: " + sListStyle;
-				Li.addChild( Para );
-				//пробуем добавить в предыдущий список
-				var oTargetList = null;
-				if(oDomTarget.aChildren.length > 0){
-					var oPrevElem = oDomTarget.aChildren[oDomTarget.aChildren.length - 1];
-					if((bBullet && "ul" === oPrevElem.sName) || (!bBullet && "ol" === oPrevElem.sName))
-						oTargetList = oPrevElem;
-				}
+            if(bIsNullNumPr) {
+                oDomTarget.addChild(Para);
+                this.oListContext = null;
+            } else {
+                var nLvl   = PasteElementsId.g_bIsDocumentCopyPaste ? oNumPr.Lvl   : 0;
+                var nNumId = PasteElementsId.g_bIsDocumentCopyPaste ? oNumPr.NumId : oNumPr.NumId;
 
-				if (!bBullet) {
-					if (!this.listNextNumMap[oNumPr.NumId]) {
-						this.listNextNumMap[oNumPr.NumId] = 1;
-					} else {
-						this.listNextNumMap[oNumPr.NumId]++;
-					}
-				}
-				if (null == oTargetList) {
-					if (bBullet) {
-						oTargetList = new CopyElement("ul");
-					} else {
-						oTargetList = new CopyElement("ol");
-					}
-					oTargetList.oAttributes["style"] = "padding-left:40px";
-					//если список идёт с промежуточными элементами, добавляем аттрибут start
-					if (!bBullet && this.listNextNumMap[oNumPr.NumId] > 1) {
-						oTargetList.oAttributes["start"] = this.listNextNumMap[oNumPr.NumId];
-					}
-					oDomTarget.addChild(oTargetList);
-				}
-				oTargetList.addChild(Li);
-			}
+                var nIndentPt = 30;
+                if (PasteElementsId.g_bIsDocumentCopyPaste && oNum && oNumberingLvl && oNumberingLvl.ParaPr) {
+                    var nAbsPt = oNumberingLvl.ParaPr.Ind.Left * g_dKoef_mm_to_pt;
+                    if (nLvl > 0) {
+                        var oParentLvl = oNum.GetLvl(nLvl - 1);
+                        var nParentPt  = oParentLvl && oParentLvl.ParaPr ? oParentLvl.ParaPr.Ind.Left * g_dKoef_mm_to_pt : 0;
+                        nIndentPt = nAbsPt - nParentPt;
+                    } else {
+                        nIndentPt = nAbsPt;
+                    }
+                    if (nIndentPt <= 0) {
+                        nIndentPt = 30;
+                    }
+                }
+
+                if (!bBullet) {
+                    if (!this.listNextNumMap[nNumId])
+                        this.listNextNumMap[nNumId] = {};
+                    if (!this.listNextNumMap[nNumId][nLvl])
+                        this.listNextNumMap[nNumId][nLvl] = 1;
+                    else
+                        this.listNextNumMap[nNumId][nLvl]++;
+                }
+
+                var Li = new CopyElement("li");
+                Li.oAttributes["style"] = "list-style-type: " + sListStyle;
+                Li.addChild(Para);
+
+                var oTargetList = this._findOrCreateList(oDomTarget, nNumId, nLvl, bBullet, nIndentPt);
+                oTargetList.addChild(Li);
+
+                var oCtxEntry = this.oListContext && this.oListContext.stack[this.oListContext.stack.length - 1];
+                if (oCtxEntry)
+                    oCtxEntry.lastLi = Li;
+            }
         }
+    },
+    _findOrCreateList : function(oDomTarget, numId, lvl, bBullet, nIndentPt)
+    {
+        var ctx = this.oListContext;
+
+        if (ctx && ctx.oDomTarget === oDomTarget) {
+            var stack = ctx.stack;
+            var topEntry = stack[stack.length - 1];
+
+            if (topEntry.lvl === lvl && topEntry.numId === numId) {
+                return topEntry.listElem;
+            } else if (lvl > topEntry.lvl) {
+                var nestedList = this._createListElem(bBullet, numId, lvl, nIndentPt);
+                var parentLi = topEntry.lastLi;
+                if (parentLi)
+                    parentLi.addChild(nestedList);
+                else
+                    oDomTarget.addChild(nestedList);
+                stack.push({lvl: lvl, numId: numId, listElem: nestedList, lastLi: null});
+                return nestedList;
+            } else if (lvl < topEntry.lvl) {
+                while (stack.length > 1 && stack[stack.length - 1].lvl > lvl)
+                    stack.pop();
+                var curEntry = stack[stack.length - 1];
+                if (curEntry.lvl === lvl && curEntry.numId === numId)
+                    return curEntry.listElem;
+            }
+        }
+
+        var newList = this._createListElem(bBullet, numId, lvl, nIndentPt);
+        oDomTarget.addChild(newList);
+        this.oListContext = {
+            oDomTarget: oDomTarget,
+            stack:      [{lvl: lvl, numId: numId, listElem: newList, lastLi: null}]
+        };
+        return newList;
+    },
+    _createListElem : function(bBullet, numId, lvl, nIndentPt)
+    {
+        var elem = new CopyElement(bBullet ? "ul" : "ol");
+        elem.oAttributes["style"] = "padding-left:" + Math.round(nIndentPt || 30) + "pt";
+        if (!bBullet && this.listNextNumMap[numId] && this.listNextNumMap[numId][lvl] > 1)
+            elem.oAttributes["start"] = this.listNextNumMap[numId][lvl];
+        return elem;
     },
     _BorderToStyle : function(border, name)
     {
@@ -3419,7 +3498,7 @@ PasteProcessor.prototype =
 
 
 		var specialPasteShowOptions = !specialPasteHelper.buttonInfo.isClean() ? specialPasteHelper.buttonInfo : null;
-		if(!specialPasteHelper.specialPasteStart)
+		if(!specialPasteHelper.specialPasteStart || window['AscCommon'].g_specialPasteHelper.isPasteOptions)
 		{
 			specialPasteShowOptions = specialPasteHelper.buttonInfo;
 
@@ -3464,6 +3543,7 @@ PasteProcessor.prototype =
 			if(null !== props)
 			{
 				specialPasteShowOptions.asc_setOptions(props);
+				specialPasteShowOptions.asc_setLastSelectedPasteProperty(specialPasteHelper.isPasteOptions ? AscCommon.g_specialPasteHelper.specialPasteProps : null);
 			}
 			else
 			{
@@ -3928,6 +4008,7 @@ PasteProcessor.prototype =
 
 		let specialPasteShowOptions = window['AscCommon'].g_specialPasteHelper.buttonInfo;
 		specialPasteShowOptions.asc_setOptions(props);
+		specialPasteShowOptions.asc_setLastSelectedPasteProperty(window['AscCommon'].g_specialPasteHelper.isPasteOptions ? window['AscCommon'].g_specialPasteHelper.specialPasteProps : null);
 
 		let targetDocContent = presentation.Get_TargetDocContent();
 		if(targetDocContent && targetDocContent.Id) {
@@ -9561,6 +9642,9 @@ PasteProcessor.prototype =
 			var font_style = this._getStyle(node, computedStyle, "font-style");
 			if ("italic" === font_style)
 				rPr.Italic = true;
+			var font_variant = this._getStyle(node, computedStyle, "font-variant");
+			if ("small-caps" === font_variant)
+				rPr.SmallCaps = true;
 			var color = this._getStyle(node, computedStyle, "color");
 			if (color && (color = this._ParseColor(color))) {
 				if (PasteElementsId.g_bIsDocumentCopyPaste) {
@@ -11087,12 +11171,14 @@ PasteProcessor.prototype =
 				levelSdt.ApplyComboBoxPr(oPr);
 			}
 
-			if (_type === "complexform" && AscCommon.IsSupportOFormFeature()) {
-				this._applyComplexFormPr(node, levelSdt);
+			if (_type === "complexform" && AscCommon.IsSupportOFormFeature() && isForm) {
+				let complexFormPr = this._createComplexFormPr(node);
+				levelSdt.SetComplexFormPr(complexFormPr);
 			}
 
-			if (_type === "text" && AscCommon.IsSupportOFormFeature()) {
-				this._applyTextFormPr(node, levelSdt);
+			if (_type === "text" && AscCommon.IsSupportOFormFeature() && isForm) {
+				let textFormPr = this._createTextFormPr(node);
+				levelSdt.ApplyTextFormPr(textFormPr);
 			}
 
 			if (_type === "datetime" && AscCommon.IsSupportOFormFeature()) {
@@ -11254,18 +11340,18 @@ PasteProcessor.prototype =
 		return oPr;
 	},
 
-	_applyComplexFormPr: function (node, levelSdt) {
+	_createComplexFormPr: function (node) {
 		let complexFormType = node.attributes["complexformtype"];
 		if (complexFormType && complexFormType.value) {
 			let nType = parseInt(complexFormType.value);
 			if (!isNaN(nType)) {
-				let complexFormPr = new AscWord.CSdtComplexFormPr(nType);
-				levelSdt.SetComplexFormPr(complexFormPr);
+				return new AscWord.CSdtComplexFormPr(nType);
 			}
 		}
+		return new AscWord.CSdtComplexFormPr();
 	},
 
-	_applyTextFormPr: function (node, levelSdt) {
+	_createTextFormPr: function (node) {
 		let textFormNode = null;
 		for (let i = 0; i < node.childNodes.length; i++) {
 			let childNode = node.childNodes[i];
@@ -11274,12 +11360,11 @@ PasteProcessor.prototype =
 				break;
 			}
 		}
-
-		if (!textFormNode) {
-			return;
-		}
-
+		
 		let textFormPr = new AscWord.CSdtTextFormPr();
+		if (!textFormNode) {
+			return textFormPr;
+		}
 
 		let maxCharacters = textFormNode.attributes["maxcharacters"];
 		if (maxCharacters && maxCharacters.value) {
@@ -11363,7 +11448,7 @@ PasteProcessor.prototype =
 			}
 		}
 
-		levelSdt.ApplyTextFormPr(textFormPr);
+		return textFormPr;
 	},
 
 	_createDatePickerPr: function (node) {
@@ -12032,6 +12117,19 @@ PasteProcessor.prototype =
 			//TODO пересмотреть! возможно стоит сделать проверку на computedStyle.
 			var _nodeName = elem.nodeName.toLowerCase();
 			if ("h1" === _nodeName || "h2" === _nodeName || "h3" === _nodeName || "h4" === _nodeName || "h5" === _nodeName || "h6" === _nodeName) {
+				return true;
+			}
+
+			if ("sup" === _nodeName || "sub" === _nodeName ||
+				"b" === _nodeName || "strong" === _nodeName ||
+				"i" === _nodeName || "em" === _nodeName ||
+				"u" === _nodeName ||
+				"s" === _nodeName || "strike" === _nodeName || "del" === _nodeName ||
+				"img" === _nodeName) {
+				return true;
+			}
+
+			if ("font" === _nodeName && elem.hasAttributes()) {
 				return true;
 			}
 
@@ -13484,7 +13582,7 @@ PasteProcessor.prototype =
 
 		//TODO пересмотреть! node.getAttribute("width") в FF возврашает "auto" -> изображения в FF не всталяются
 		if ((!nWidth || !nHeight)) {
-			if (AscBrowser.isMozilla || AscBrowser.isIE) {
+			if (AscBrowser.isMozilla) {
 				nWidth = parseInt(node.width);
 				nHeight = parseInt(node.height);
 			} else if (AscBrowser.isChrome) {
@@ -14401,6 +14499,11 @@ ParseHtmlStyle.prototype.applyStyles = function (textPr) {
 	var font_style = map.get("font-style");
 	if ("italic" === font_style) {
 		textPr.Italic = true;
+	}
+
+	var font_variant = map.get("font-variant");
+	if ("small-caps" === font_variant) {
+		textPr.SmallCaps = true;
 	}
 
 	var spacing = map.get("letter-spacing");

@@ -210,6 +210,155 @@ $(function () {
 		}
 	});
 
+	QUnit.module("Print page order");
+
+	// Lays out the pages of the first sheet through calcPagesPrint, with every column 64 px and every row 20 px
+	// wide; values in cells, given as [row, col], set the printed range. Returns the pages as "c1:r1".
+	function printPageStarts(cells, pageOptions, adjustPrint, skipEmptyPages) {
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = api.wb.getWorksheet(0);
+		let stubs = {
+			_getRowHeight: function () {
+				return 20;
+			},
+			_getHeightForPrint: function () {
+				return 20;
+			},
+			_getColumnWidth: function () {
+				return 64;
+			},
+			_getWidthForPrint: function () {
+				return 64;
+			},
+			// this view cannot measure text: the values are short
+			_prepareCellTextMetricsCache: function () {
+			},
+			_addCellTextToCache: function () {
+				return null;
+			},
+			getZoom: function () {
+				return 1;
+			}
+		};
+		try {
+			for (let name in stubs) {
+				wsView[name] = stubs[name];
+			}
+			cells.forEach(function (cell) {
+				ws.getRange3(cell[0], cell[1], cell[0], cell[1]).setValue("x");
+			});
+			let arrPages = [];
+			wsView.calcPagesPrint(pageOptions, false, 0, arrPages, null, adjustPrint, null, skipEmptyPages);
+			return arrPages.map(function (page) {
+				return page.pageRange.c1 + ":" + page.pageRange.r1;
+			});
+		} finally {
+			for (let name in stubs) {
+				delete wsView[name];
+			}
+			cells.forEach(function (cell) {
+				ws.getRange3(cell[0], cell[1], cell[0], cell[1]).cleanAll();
+			});
+		}
+	}
+
+	// New page options as the print dialog can send them: no fit to page, scale 100, the default page order
+	function newPageOptions() {
+		let pageOptions = new Asc.asc_CPageOptions();
+		pageOptions.asc_getPageSetup().asc_setFitToWidth(0);
+		pageOptions.asc_getPageSetup().asc_setFitToHeight(0);
+		pageOptions.asc_getPageSetup().asc_setScale(100);
+		return pageOptions;
+	}
+
+	QUnit.test("Pages print down, then across unless the sheet asks for across, then down", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldPageOrder = pageSetup.pageOrder;
+		let oldFitToPage = !!(ws.sheetPr && ws.sheetPr.FitToPage), oldScale = pageSetup.scale;
+		// A1:AN200: 40 columns and 200 rows, several pages across and several down
+		let cells = [[0, 0], [199, 39]];
+		// The pages in one order, all pages of the first columns first (down) or of the first rows (across).
+		// The page size of new page options differs from the sheet's, so the starts come from the pages.
+		let ordered = function (pages, down) {
+			let starts = function (part) {
+				return pages.map(function (page) {
+					return Number(page.split(":")[part]);
+				}).filter(function (value, index, all) {
+					return all.indexOf(value) === index;
+				}).sort(function (x, y) {
+					return x - y;
+				});
+			};
+			let cols = starts(0), rows = starts(1), result = [];
+			if (cols.length < 2 || rows.length < 2 || cols.length * rows.length !== pages.length) {
+				return ["not a grid of pages: " + pages.join(" ")];
+			}
+			(down ? cols : rows).forEach(function (outer) {
+				(down ? rows : cols).forEach(function (inner) {
+					result.push(down ? outer + ":" + inner : inner + ":" + outer);
+				});
+			});
+			return result;
+		};
+		let check = function (pages, down, message) {
+			assert.deepEqual(pages, ordered(pages, down), message);
+		};
+		try {
+			ws.setFitToPage(false);
+			pageSetup.scale = 100;
+
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.downThenOver;
+			check(printPageStarts(cells, newPageOptions()), true,
+				"down, then over (Excel's default): all pages of the first columns first");
+			check(printPageStarts(cells, ws.PagePrintOptions), true, "the same with the sheet's page options");
+
+			// The print dialog can pass new page options with the default order: the sheet's own order counts
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.overThenDown;
+			check(printPageStarts(cells, newPageOptions()), false,
+				"over, then down set on the sheet, new page options: all pages of the first rows first");
+			check(printPageStarts(cells, ws.PagePrintOptions), false, "the same with the sheet's page options");
+		} finally {
+			pageSetup.pageOrder = oldPageOrder;
+			ws.setFitToPage(oldFitToPage);
+			pageSetup.scale = oldScale;
+		}
+	});
+
+	QUnit.test("Only the first page with empty pages left out is the first page of the print", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldPageOrder = pageSetup.pageOrder;
+		let oldFitToPage = !!(ws.sheetPr && ws.sheetPr.FitToPage), oldScale = pageSetup.scale;
+		// Values in Z1 (third page across, first down) and A151 (first page across, fourth down) only
+		let cells = [[0, 25], [150, 0]];
+		let skipEmptyPages = function () {
+			return {firstEmptyPage: null, skippedCount: 0, limitReached: false};
+		};
+		let firstPageOnly = function () {
+			let adjustPrint = new Asc.asc_CAdjustPrint();
+			adjustPrint.isOnlyFirstPage = true;
+			return adjustPrint;
+		};
+		try {
+			ws.setFitToPage(false);
+			pageSetup.scale = 100;
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.downThenOver;
+			let all = printPageStarts(cells, ws.PagePrintOptions, new Asc.asc_CAdjustPrint(), skipEmptyPages());
+			assert.deepEqual(all, ["0:144", "20:0"], "down, then over: the pages with values");
+			assert.deepEqual(printPageStarts(cells, ws.PagePrintOptions, firstPageOnly(), skipEmptyPages()), [all[0]],
+				"only the first page: the first of them");
+
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.overThenDown;
+			assert.deepEqual(printPageStarts(cells, ws.PagePrintOptions, firstPageOnly(), skipEmptyPages()), ["20:0"],
+				"over, then down: the first page across");
+		} finally {
+			pageSetup.pageOrder = oldPageOrder;
+			ws.setFitToPage(oldFitToPage);
+			pageSetup.scale = oldScale;
+		}
+	});
+
 	QUnit.module("Print pages of a workbook from an ODS file");
 
 	QUnit.test("Empty pages are left out only for a workbook from an ODS file", function (assert) {

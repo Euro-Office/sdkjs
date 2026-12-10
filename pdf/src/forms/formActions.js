@@ -1,27 +1,44 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
 
 (function(){
     let PDF_TRIGGERS_TYPES = {
@@ -737,92 +754,33 @@
         memory.WriteString(this.script);
     };
 	
+    // Form scripts come from the document and are untrusted; they never run in
+    // the editor's realm.
+    // - A script that is only AF* calls with literal arguments (what the Acrobat
+    //   wizards generate) is parsed, not evaluated, and the trusted AF functions
+    //   run synchronously, so callers read oEvent["rc"] etc. as before.
+    // - Any other script runs in a sandbox Worker (formScriptBridge.js); its
+    //   result is applied asynchronously.
     function EvalScript(str, oParentDoc, oEvent) {
-        let aArgsNamesToDelete = [
-            "window",
-            "setTimeout",
-            "setInterval",
-            "XMLHttpRequest",
-            "Promise",
-            "console"
-        ];
-    
-        let oApiConsole = {
-            "println": function(value) {
-                console.log(value);
-            },
-            "clear": function() {
-                console.clear();
-            },
-            "hide": function() {
-                return false;
-            },
-            "show": function() {
-                return false;
-            }
-        };
-        Object.freeze(oApiConsole);
-    
-        let oApiObjects = AscPDF.Api.Types;
-        let aArgsNamesPdfApi = [
-            "event",
-            "color",
-
-            "AFNumber_Format",
-            "AFNumber_Keystroke",
-            "AFPercent_Format",
-            "AFPercent_Keystroke",
-            "AFDate_Format",
-            "AFDate_Keystroke",
-            "AFDate_FormatEx",
-            "AFDate_KeystrokeEx",
-            "AFTime_Format",
-            "AFTime_Keystroke",
-            "AFTime_FormatEx",
-            "AFTime_KeystrokeEx",
-            "AFSpecial_Format",
-            "AFSpecial_Keystroke",
-            "AFSpecial_KeystrokeEx",
-            "AFSimple_Calculate",
-            "AFRange_Validate",
-        ];
-    
-        if (!oParentDoc.globalEventStack) {
-            oParentDoc.globalEventStack = [];    
+        let aCalls = AscPDF.FormScriptAF.parse(str);
+        if (aCalls) {
+            RunAFCalls(aCalls, oParentDoc, oEvent);
+            return;
         }
 
-        oParentDoc.globalEventStack.push(oParentDoc.event);
-        oParentDoc.event = oEvent;
+        AscPDF.FormScriptBridge.runScriptIsolated(oParentDoc, str, oEvent)
+            .catch(function(err) {
+                console.log("form script sandbox:", err);
+            });
+    }
 
+    function RunAFCalls(aCalls, oParentDoc, oEvent) {
         let oApiFunc = AscPDF.Api.Functions;
-        let aArgsPdfApi = [
-            oEvent,
-            oApiObjects["color"],
 
-            oApiFunc["AFNumber_Format"],
-            oApiFunc["AFNumber_Keystroke"],
-            oApiFunc["AFPercent_Format"],
-            oApiFunc["AFPercent_Keystroke"],
-            oApiFunc["AFDate_Format"],
-            oApiFunc["AFDate_Keystroke"],
-            oApiFunc["AFDate_FormatEx"],
-            oApiFunc["AFDate_KeystrokeEx"],
-            oApiFunc["AFTime_Format"],
-            oApiFunc["AFTime_Keystroke"],
-            oApiFunc["AFTime_FormatEx"],
-            oApiFunc["AFTime_KeystrokeEx"],
-            oApiFunc["AFSpecial_Format"],
-            oApiFunc["AFSpecial_Keystroke"],
-            oApiFunc["AFSpecial_KeystrokeEx"],
-            oApiFunc["AFSimple_Calculate"],
-            oApiFunc["AFRange_Validate"]
-        ];
-    
-        let funcArgs = aArgsNamesToDelete.concat(aArgsNamesPdfApi);
-        funcArgs.push(str);
-    
-        let func = Function.apply(null, funcArgs);
-        func.bind(oParentDoc.GetDocumentApi()).apply(null, new Array(aArgsNamesToDelete.length - 1).concat(oApiConsole, aArgsPdfApi));
+        oParentDoc.event = oEvent;
+        for (let i = 0; i < aCalls.length; i++) {
+            oApiFunc[aCalls[i].fn].apply(null, aCalls[i].args);
+        }
     }
     
 

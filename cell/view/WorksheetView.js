@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -533,6 +548,8 @@ function isAllowPasteLink(pastedWb) {
 
 		//добавляю константы для расчётов без зума
 		this.maxDigitWidthForPrint = null;
+		// the page order of the sheet while calcPagesPrint lays out its pages (pageOrder, ST_PageOrder)
+		this.sheetPrintPageOrder = null;
 		this.defaultColWidthPxForPrint = null;
 
 		this.pagesModeData = null;
@@ -3383,6 +3400,11 @@ function isAllowPasteLink(pastedWb) {
 			}
 		}
 
+		let firstPageIndex = arrPages.length;
+		let printDownFirst = this._isPrintDownFirst(pageSetup);
+		// Only the first page (a thumbnail): with empty pages left out, the first page down is found
+		// only once every page is laid out
+		let stopAfterFirstPage = isOnlyFirstPage && !(skipEmptyPages && printDownFirst);
 		let prepareTextMetricsRowMax = 0;
 		let _range, step = 1000;
 		if (opt_prepareTextMetrics) {
@@ -3391,7 +3413,7 @@ function isAllowPasteLink(pastedWb) {
 			prepareTextMetricsRowMax = range.r1 + step;
 		}
 		while (AscCommonExcel.c_kMaxPrintPages > arrPages.length) {
-			if(isOnlyFirstPage && nCountPages > 0) {
+			if(stopAfterFirstPage && nCountPages > 0) {
 				break;
 			}
 			if (skipEmptyPages && skipEmptyPages.limitReached) {
@@ -3612,7 +3634,41 @@ function isAllowPasteLink(pastedWb) {
 				}
 			}
 		}
+
+		if (printDownFirst) {
+			this._orderPrintPages(arrPages, firstPageIndex);
+		}
+		if (isOnlyFirstPage && arrPages.length > firstPageIndex + 1) {
+			arrPages.length = firstPageIndex + 1;
+		}
     };
+
+	// Whether the pages print down, then across like in Excel and LibreOffice Calc (all pages of the first
+	// columns first): unless the sheet asks for across, then down (pageOrder overThenDown). ODF's default
+	// style:print-page-order "ttb" is the same order. calcPagesPrint keeps the sheet's own order, the page
+	// options it gets can be new ones with the default.
+	WorksheetView.prototype._isPrintDownFirst = function (pageSetup) {
+		let pageOrder = null != this.sheetPrintPageOrder ? this.sheetPrintPageOrder : (pageSetup ? pageSetup.pageOrder : null);
+		return AscCommonExcel.ST_PageOrder.overThenDown !== pageOrder;
+	};
+
+	// The pages are laid out across, then down: order the pages added since firstPageIndex down, then across.
+	WorksheetView.prototype._orderPrintPages = function (arrPages, firstPageIndex) {
+		if (arrPages.length - firstPageIndex < 2) {
+			return;
+		}
+		let pages = arrPages.slice(firstPageIndex).map(function (page, index) {
+			return {page: page, index: index};
+		});
+		pages.sort(function (a, b) {
+			let rangeA = a.page.pageRange, rangeB = b.page.pageRange;
+			return (rangeA.c1 - rangeB.c1) || ((a.page.startOffset || 0) - (b.page.startOffset || 0)) ||
+				(rangeA.r1 - rangeB.r1) || (a.index - b.index);
+		});
+		for (let i = 0; i < pages.length; ++i) {
+			arrPages[firstPageIndex + i] = pages[i].page;
+		}
+	};
 
 	// Spreadsheets from OpenDocument files are printed the way LibreOffice Calc prints them: a page
 	// without content is left out (ScDocument::IsPrintEmpty). Excel prints such pages, so the print path
@@ -3978,6 +4034,9 @@ function isAllowPasteLink(pastedWb) {
 			oldPagePrintOptions = this.model.PagePrintOptions;
 			this.model.PagePrintOptions = pageOptions;
 		}
+		// The page options passed in can be new ones with the default page order: keep the sheet's own
+		this.sheetPrintPageOrder = oldPagePrintOptions && oldPagePrintOptions.pageSetup ?
+			oldPagePrintOptions.pageSetup.pageOrder : null;
 
 		//this.model.PagePrintOptions.pageSetup.scale  = 145;
 
@@ -4116,6 +4175,7 @@ function isAllowPasteLink(pastedWb) {
 		if(oldPagePrintOptions) {
 			this.model.PagePrintOptions = oldPagePrintOptions;
 		}
+		this.sheetPrintPageOrder = null;
 
 		if(this.groupWidth || this.groupHeight) {
 			this.ignoreGroupSize = false;

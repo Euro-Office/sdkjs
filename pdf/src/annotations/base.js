@@ -1,27 +1,44 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
 
 (function(){
 
@@ -279,7 +296,7 @@
         return this._refType;
     };
     CAnnotationBase.prototype.SetRectangleDiff = function(aDiff) {
-        AscCommon.History.Add(new CChangesPDFAnnotRD(this, this.GetRectangleDiff(), aDiff));
+        AscCommon.History.Add(new CChangesPDFAnnotRD(this, this._rectDiff, aDiff));
 
         this._rectDiff = aDiff;
         if (this.IsShapeBased()) {
@@ -311,13 +328,13 @@
         return this._dash;
     };
     CAnnotationBase.prototype.SetFillColor = function(aColor) {
-        AscCommon.History.Add(new CChangesPDFAnnotFill(this, this.GetFillColor(), aColor));
+        AscCommon.History.Add(new CChangesPDFAnnotFill(this, this._fillColor, aColor));
 
         this._fillColor = aColor;
 
         if (this.IsShapeBased()) {
-            let oRGB    = this.GetRGBColor(aColor);
-            let oFill   = AscFormat.CreateSolidFillRGBA(oRGB.r, oRGB.g, oRGB.b, 255);
+            let oRGB    = aColor ? this.GetRGBColor(aColor) : null;
+            let oFill   = oRGB ? AscFormat.CreateSolidFillRGBA(oRGB.r, oRGB.g, oRGB.b, 255) : AscFormat.CreateNoFillUniFill();
             this.setFill(oFill);
             this.SetNeedRecalc(true);
             this.SetNeedUpdateOpacity(true);
@@ -325,6 +342,8 @@
         else {
             this.AddToRedraw();
         }
+
+		this.SetWasChanged(true);
     };
     CAnnotationBase.prototype.GetFillColor = function() {
         return this._fillColor;
@@ -340,6 +359,8 @@
     CAnnotationBase.prototype.private_UpdateLn = function() {
         let nWidthPt = this.GetBorderWidth();
         
+		AscCommon.History.StartNoHistoryMode();
+
         if (this.IsShapeBased()) {
             let oLine = this.spPr.ln;
             oLine.setW(nWidthPt * g_dKoef_pt_to_mm * 36000.0);
@@ -348,13 +369,16 @@
                 oLine.setFill(AscFormat.CreateNoFillUniFill());
             }
             else {
-                AscCommon.History.StartNoHistoryMode();
-                this.SetBorderColor(this.GetBorderColor());
-                AscCommon.History.EndNoHistoryMode();
+                let oRGB    = this.GetRGBColor(this.GetBorderColor(), true);
+				let oFill   = AscFormat.CreateSolidFillRGBA(oRGB.r, oRGB.g, oRGB.b, 255);
+				let oLine   = this.spPr.ln;
+				oLine.setFill(oFill);
             }
 
             this.handleUpdateLn();
         }
+
+		AscCommon.History.EndNoHistoryMode();
     };
     CAnnotationBase.prototype.GetBorderWidth = function() {
         return this._borderWidth;
@@ -584,7 +608,7 @@
         return this._needUpdateOpacity;
     };
 
-    CAnnotationBase.prototype.UpdateOpacity = function() {
+    CAnnotationBase.prototype.private_UpdateOpacity = function() {
         const t = this.GetOpacity() * 100 * 2.55;
 
         if (!this.IsShapeBased()) {
@@ -593,31 +617,21 @@
             return;
         }
 
-        if (this.IsFreeText()) {
-            for (let i = 0; i < this.spTree.length; i++) {
-                const oLine = this.spTree[i].spPr.ln;
-                oLine.Fill.transparent = t;
+        const oLine = this.spPr.ln;
+		if (oLine) {
+			oLine.Fill.transparent = t;
+		}
 
-                const oFill = this.spTree[i].spPr.Fill;
-                oFill.transparent = t;
+		const oFill = this.spPr.Fill;
+		if (oFill) {
+			oFill.transparent = t;
+		}
 
-                this.spTree[i].handleUpdateLn();
-                this.spTree[i].handleUpdateFill();
-            }
-        }
-        else {
-            const oLine = this.spPr.ln;
-            oLine.Fill.transparent = t;
-
-            const oFill = this.spPr.Fill;
-            oFill.transparent = t;
-
-            this.handleUpdateLn();
-            this.handleUpdateFill();
-        }
+		this.handleUpdateLn();
+		this.handleUpdateFill();
 
         this.SetNeedUpdateOpacity(false);
-    }
+    };
     CAnnotationBase.prototype.GetOpacity = function() {
         return this._opacity;
     };
@@ -751,21 +765,11 @@
         if (!oApInfoTmp)
             return null;
 
-        let supportImageDataConstructor = (AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isIeEdge) ? false : true;
-
         let ctx             = canvas.getContext("2d");
         let mappedBuffer    = oFile.getUint8ClampedArray(oApInfoTmp["retValue"], 4 * nWidth * nHeight);
         let imageData       = null;
 
-        if (supportImageDataConstructor)
-        {
-            imageData = new ImageData(mappedBuffer, nWidth, nHeight);
-        }
-        else
-        {
-            imageData = ctx.createImageData(nWidth, nHeight);
-            imageData.data.set(mappedBuffer, 0);                    
-        }
+        imageData = new ImageData(mappedBuffer, nWidth, nHeight);
         if (ctx)
             ctx.putImageData(imageData, 0, 0);
         
@@ -945,6 +949,11 @@
         AscCommon.History.Add(new CChangesPDFAnnotChangedView(this, this._bDrawFromStream, bFromStream));
         this._bDrawFromStream = bFromStream;
     };
+	CAnnotationBase.prototype.private_UpdateRect = function(rect) {
+		if (rect) {
+			this.SetRect(rect);
+		}
+	};
     CAnnotationBase.prototype.SetRect = function(aRect) {
 		if (aRect) {
 			aRect = aRect.slice();
@@ -1102,7 +1111,7 @@
         }
 
         if (this.IsNeedUpdateOpacity()) {
-            this.UpdateOpacity();
+            this.private_UpdateOpacity();
         }
         
         if (this.IsNeedRecalcSizes()) {
@@ -1433,12 +1442,8 @@
 	 * @typeofeditors ["PDF"]
      * @returns {object}
 	 */
-    CAnnotationBase.prototype.GetRGBColor = function(aInternalColor) {
-        let oColor = {
-            r: 255,
-            g: 255,
-            b: 255
-        };
+    CAnnotationBase.prototype.GetRGBColor = function(aInternalColor, isForStroke) {
+        let oColor = isForStroke !== true ? {r: 255, g: 255, b: 255} : {r: 0, g: 0, b: 0};
 
         if (!aInternalColor || aInternalColor.length == 0) {
             return oColor;
@@ -1495,21 +1500,13 @@
     };
 
     CAnnotationBase.prototype.SetBorderColor = function(aColor) {
-        AscCommon.History.Add(new CChangesPDFAnnotStroke(this, this.GetBorderColor(), aColor));
+        AscCommon.History.Add(new CChangesPDFAnnotStroke(this, this._strokeColor, aColor));
 
         this._strokeColor = aColor;
         this.SetWasChanged(true);
 
-        if (!aColor) {
-            aColor = [0, 0, 0];
-        }
-        
         if (this.IsShapeBased()) {
-            let oRGB    = this.GetRGBColor(aColor);
-            let oFill   = AscFormat.CreateSolidFillRGBA(oRGB.r, oRGB.g, oRGB.b, 255);
-            let oLine   = this.spPr.ln;
-            oLine.setFill(oFill);
-            this.handleUpdateLn();
+            this.private_UpdateLn();
             this.SetNeedUpdateOpacity(true);
         }
         else {
@@ -2118,23 +2115,11 @@
 
     window["AscPDF"].startMultiplyMode = function(ctx)
     {
-        if (!AscCommon.AscBrowser.isIE)
-            ctx.globalCompositeOperation = "multiply";
-        else
-        {
-            ctx._multiplyGlobalAlpha = ctx.globalAlpha;
-            ctx.globalAlpha = 0.3 * ctx._multiplyGlobalAlpha;
-        }
+        ctx.globalCompositeOperation = "multiply";
     };
     window["AscPDF"].endMultiplyMode = function(ctx)
     {
-        if (!AscCommon.AscBrowser.isIE)
-            ctx.globalCompositeOperation = "source-over";
-        else
-        {
-            ctx.globalAlpha = ctx._multiplyGlobalAlpha;
-            delete ctx._multiplyGlobalAlpha;
-        }
+        ctx.globalCompositeOperation = "source-over";
     };
 
 })();
