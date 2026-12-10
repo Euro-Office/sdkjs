@@ -104,6 +104,8 @@ const allTests = [
 	'pdf/annotations/annotations.html',
 	'pdf/forms/listbox.html',
 
+	'pdf/personal-information/personal-information.html',
+
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
 	'word/drawings/selectionPane.html',
