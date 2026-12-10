@@ -412,6 +412,7 @@ function (window, undefined) {
 			}
 
 			t.isOpened = false;
+			AscCommon.StartIntervalDrawText(false);
 
 			t._formula = null;
 			t._parseResult = null;
@@ -472,6 +473,8 @@ function (window, undefined) {
 		}
 
 		this.isOpened = false;
+		// Stop the draw timer on every close (Esc too), not only after a save.
+		AscCommon.StartIntervalDrawText(false);
 
 		this._formula = null;
 		this._parseResult = null;
@@ -2587,7 +2590,6 @@ function (window, undefined) {
 			var applyByArray = t.textFlags && t.textFlags.ctrlKey;
 			if (!applyByArray && success) {
 				nRetValue = t.handlers.trigger("applyCloseEvent", event);
-				AscCommon.StartIntervalDrawText(false);
 			}
 		};
 		this.close(true, callback);

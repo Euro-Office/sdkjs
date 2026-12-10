@@ -1925,4 +1925,70 @@ QUnit.config.autostart = false;
 		assert.strictEqual(wsName.getRange4(0, 2).getValueWithFormat(), '2', 'Check calculating value');
 		RemoveWorksheets([0]);
 	});
+
+	QUnit.module('Test cell editor draw timer', {
+		afterEach: function ()
+		{
+			CloseCellEditor();
+		}
+	});
+	QUnit.test('Check the draw timer stops on every close', (assert) =>
+	{
+		function IsDrawTimerRunning()
+		{
+			return undefined !== window.renderIntervalId;
+		}
+
+		function CheckClose(closeHotkey, text, description)
+		{
+			Select(0, 0, 0, 0, 0, 0);
+			OpenCellEditor();
+			assert.true(IsDrawTimerRunning(), description + ': timer runs while the editor is open');
+			if (text)
+			{
+				EnterText(text);
+				// Real key input locks drawing until the next timer tick (text_input2.js), and
+				// CellEditor._renderText then queues itself in TEXT_DRAW_INSTANCE. This harness
+				// stubs _renderText, so set that queued state directly.
+				window.LOCK_DRAW = true;
+				window.TEXT_DRAW_INSTANCE = cellEditor;
+			}
+			ExecuteCellEditorHotkey(closeHotkey);
+			assert.false(cellEditor.isOpened, description + ': editor is closed');
+			assert.false(IsDrawTimerRunning(), description + ': timer is stopped');
+			assert.false(!!window.LOCK_DRAW, description + ': draw is not left locked');
+			assert.strictEqual(window.TEXT_DRAW_INSTANCE, undefined, description + ': no draw left waiting');
+		}
+
+		CheckClose(cellEditorHotkeyTypes.closeWithoutSave, '', 'Esc');
+		CheckClose(cellEditorHotkeyTypes.closeWithoutSave, 'abc', 'Esc after typing');
+		CheckClose(cellEditorHotkeyTypes.saveAndMoveDown, 'abc', 'Enter');
+		CheckClose(cellEditorHotkeyTypes.saveToSelection, 'abc', 'Ctrl+Enter');
+
+		// Starting the timer again must stop the previous one, so only one ever runs.
+		const originalClearInterval = window.clearInterval;
+		const clearedIds = [];
+		window.clearInterval = function (id)
+		{
+			clearedIds.push(id);
+			return originalClearInterval.call(window, id);
+		};
+		try
+		{
+			AscCommon.StartIntervalDrawText(true);
+			const firstId = window.renderIntervalId;
+			AscCommon.StartIntervalDrawText(true);
+			assert.true(clearedIds.indexOf(firstId) !== -1, 'A second start stops the first timer');
+			AscCommon.StartIntervalDrawText(false);
+			assert.false(IsDrawTimerRunning(), 'Stop leaves no timer');
+		}
+		finally
+		{
+			window.clearInterval = originalClearInterval;
+		}
+
+		// Enter and Ctrl+Enter saved 'abc' into A1.
+		ws.getRange4(0, 0).fillData([['']]);
+		assert.strictEqual(GetCellText(0, 0), '', 'A1 is empty again');
+	});
 })(window);
