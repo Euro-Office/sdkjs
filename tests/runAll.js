@@ -156,6 +156,7 @@ const allTests = [
 	'word/js-api/js-api.html',
 	'word/js-api/js-api-forms.html',
 	'word/copypaste/copy-paste-tests.html',
+	'slide/unit-tests/thumbnailsUpdate.html',
 	'word/split-cell/split-cell.html',
 
 	'pdf/viewer/autoScroll.html',
