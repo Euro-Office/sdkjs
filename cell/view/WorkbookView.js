@@ -4172,7 +4172,9 @@
   WorkbookView.prototype._calcPagesPrintSheet = function (index, printPagesData, onlySelection, adjustPrint, skipEmptyPages) {
   	var ws = this.model.getWorksheet(index);
   	var wsView = this.getWorksheet(index);
-  	if (!ws.getHidden()) {
+  	// A sheet LibreOffice does not print (ODS table:print="false") is left out, unless only the
+  	// selection is printed
+  	if (!ws.getHidden() && (onlySelection || !ws.isLeftOutOfPrint())) {
 		var pageOptionsMap = adjustPrint ? adjustPrint.asc_getPageOptionsMap() : null;
   		var pagePrintOptions = pageOptionsMap && pageOptionsMap[index] ? pageOptionsMap[index] : ws.PagePrintOptions;
   		wsView.calcPagesPrint(pagePrintOptions, onlySelection, index, printPagesData.arrPages, null, adjustPrint, null, skipEmptyPages);
