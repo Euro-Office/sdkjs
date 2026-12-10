@@ -960,6 +960,39 @@ $(function () {
 		done();
 	});
 
+	QUnit.test("Paste Word table direction and keep merged cells in logical order", function (assert) {
+		for (const { attributes, rtl } of [
+			{ attributes: 'dir="rtl"', rtl: true },
+			{ attributes: 'style="direction:rtl"', rtl: true },
+			{ attributes: 'dir="rtl" style="direction:ltr"', rtl: false },
+			{ attributes: "", rtl: false }
+		]) {
+			initDocument();
+			const htmlElement = document.createElement("div");
+			htmlElement.innerHTML = '<table ' + attributes + ' class="MsoNormalTable">' +
+				'<tr><td style="width:60px">First</td><td style="width:100px"><p dir="rtl">فارسی</p></td>' +
+				'<td style="width:140px">Last</td></tr><tr><td colspan="2">Merged</td><td>End</td></tr></table>';
+			document.body.appendChild(htmlElement);
+			try {
+				AscTest.Editor.asc_PasteData(AscCommon.c_oAscClipboardDataFormat.HtmlElement, htmlElement);
+				AscTest.Recalculate();
+				const table = logicDocument.Content.find(element => element.IsTable());
+				assert.ok(table, "Paste inserts a table for " + attributes);
+				if (!table)
+					continue;
+				const row = table.GetRow(0);
+				assert.strictEqual(row.GetCellInfo(0).X_grid_start > row.GetCellInfo(2).X_grid_start, rtl,
+					"Visual order follows the table direction for " + attributes);
+				const merged = table.GetRow(1).GetCell(0);
+				assert.strictEqual(merged.GetGridSpan(), 2, "Merged cell retains its logical span");
+				assert.strictEqual(merged.Metrics.X_grid_start > table.GetRow(1).GetCell(1).Metrics.X_grid_start, rtl,
+					"Merged cell is positioned on the correct side");
+			} finally {
+				htmlElement.remove();
+			}
+		}
+	});
+
 	QUnit.test("Paste table HTML", function (assert) {
 		initDocument();
 

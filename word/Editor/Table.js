@@ -2611,6 +2611,14 @@ CTable.prototype.Get_MaxTopBorder = function(RowIndex)
  */
 CTable.prototype.GetTableOffsetCorrection = function()
 {
+	return this.IsBidiVisual() ? -this.private_GetTrailingTableOffsetCorrection() : this.private_GetLeadingTableOffsetCorrection();
+};
+CTable.prototype.GetRightTableOffsetCorrection = function()
+{
+	return this.IsBidiVisual() ? -this.private_GetLeadingTableOffsetCorrection() : this.private_GetTrailingTableOffsetCorrection();
+};
+CTable.prototype.private_GetLeadingTableOffsetCorrection = function()
+{
 	var X = 0;
 
 	if (!this.Parent
@@ -2654,7 +2662,7 @@ CTable.prototype.GetTableOffsetCorrection = function()
 
 	return -X;
 };
-CTable.prototype.GetRightTableOffsetCorrection = function()
+CTable.prototype.private_GetTrailingTableOffsetCorrection = function()
 {
 	var X = 0;
 
@@ -5116,6 +5124,12 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 			var CellSpacing = ( null === Row.Get_CellSpacing() ? 0 : Row.Get_CellSpacing() );
 			var X_min       = null;
 			var X_max       = null;
+			const bidiVisual = this.IsBidiVisual();
+			const gridStart = index => Page.X + this.TableSumGrid[Row.Get_CellInfo(index).StartGridCol - 1];
+			const gridEnd = index => {
+				const end = Row.Get_CellInfo(index).StartGridCol + Row.Get_Cell(index).GetGridSpan();
+				return Page.X + this.TableSumGrid[end - 1];
+			};
 
 			this.Selection.Data2.bCol = true;
 			if (3 === oHitInfo.Border)
@@ -5127,26 +5141,31 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 			{
 				var Margins = Row.Get_Cell(this.Selection.Data2.Index - 1).GetMargins();
 				if (0 != this.Selection.Data2.Index - 1 && this.Selection.Data2.Index != CellsCount)
-					X_min = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index - 1).X_grid_start + Margins.Left.W + Margins.Right.W + CellSpacing;
+					X_min = gridStart(this.Selection.Data2.Index - 1) + Margins.Left.W + Margins.Right.W + CellSpacing;
 				else
-					X_min = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index - 1).X_grid_start + Margins.Left.W + Margins.Right.W + 1.5 * CellSpacing;
+					X_min = gridStart(this.Selection.Data2.Index - 1) + Margins.Left.W + Margins.Right.W + 1.5 * CellSpacing;
 			}
 
 			if (CellsCount != this.Selection.Data2.Index)
 			{
 				var Margins = Row.Get_Cell(this.Selection.Data2.Index).GetMargins();
 				if (CellsCount - 1 != this.Selection.Data2.Index)
-					X_max = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index).X_grid_end - (Margins.Left.W + Margins.Right.W + CellSpacing);
+					X_max = gridEnd(this.Selection.Data2.Index) - (Margins.Left.W + Margins.Right.W + CellSpacing);
 				else
-					X_max = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index).X_grid_end - (Margins.Left.W + Margins.Right.W + 1.5 * CellSpacing);
+					X_max = gridEnd(this.Selection.Data2.Index) - (Margins.Left.W + Margins.Right.W + 1.5 * CellSpacing);
 			}
 
 			// Подправим значение по X, чтобы первоначально точно по границе проходила линия
 			if (CellsCount != this.Selection.Data2.Index)
-				_X = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index).X_grid_start;
+				_X = gridStart(this.Selection.Data2.Index);
 			else
-				_X = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index - 1).X_grid_end;
+				_X = gridEnd(this.Selection.Data2.Index - 1);
 
+			if (bidiVisual)
+			{
+				[X_min, X_max] = [X_max, X_min].map(x => x === null ? null : this.MapTableX(x, Page.X));
+				_X = this.MapTableX(_X, Page.X);
+			}
 			this.Selection.Data2.Min = X_min;
 			this.Selection.Data2.Max = X_max;
 
@@ -5246,7 +5265,8 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 					else
 						Col = Row.Get_CellInfo(Index).StartGridCol;
 
-					var Dx = _X - (Page.X + this.TableSumGrid[Col - 1]);
+					const logicalX = this.MapTableX(_X, Page.X);
+					var Dx = logicalX - (Page.X + this.TableSumGrid[Col - 1]);
 
 					// Строим новую секту для таблицы
 					var Rows_info = [];
@@ -5316,7 +5336,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 						var BeforeSpace2 = null;
 						if (0 === Col)
 						{
-							BeforeSpace2 = _X - Page.X;
+							BeforeSpace2 = logicalX - Page.X;
 
 							if (BeforeSpace2 < 0)
 							{
@@ -5330,9 +5350,9 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 						}
 
 						var BeforeSpace = null;
-						if (0 === Index && 0 != Col && _X < Page.X)
+						if (0 === Index && 0 != Col && logicalX < Page.X)
 						{
-							BeforeSpace = Page.X - _X;
+							BeforeSpace = Page.X - logicalX;
 							Page.X -= BeforeSpace;
 
 							if (true === this.Is_Inline())
@@ -5478,7 +5498,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 						var BeforeSpace2 = null;
 						if (0 === Col)
 						{
-							BeforeSpace2 = Page.X - _X;
+							BeforeSpace2 = Page.X - logicalX;
 
 							if (-BeforeSpace2 > this.TableSumGrid[0])
 							{
@@ -5500,9 +5520,9 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 						}
 
 						var BeforeSpace = null;
-						if (0 === Index && 0 != Col && _X < Page.X)
+						if (0 === Index && 0 != Col && logicalX < Page.X)
 						{
-							BeforeSpace = Page.X - _X;
+							BeforeSpace = Page.X - logicalX;
 							Page.X -= BeforeSpace;
 							if (true === this.Is_Inline())
 								NewTableInd = NewTableInd - BeforeSpace;
@@ -8575,6 +8595,28 @@ CTable.prototype.Get_CompiledPr = function(bCopy)
 
 		return Pr; // Отдаем копию объекта, чтобы никто не поменял извне настройки стиля
 	}
+};
+CTable.prototype.IsBidiVisual = function()
+{
+	return !this.bPresentation && true === this.Get_CompiledPr(false).TablePr.BidiVisual;
+};
+// The grid and cell indices stay in document order. This mapping works in both directions.
+CTable.prototype.MapTableX = function(x, pageX = 0)
+{
+	if (!this.IsBidiVisual())
+		return x;
+
+	return pageX + this.TableSumGrid[this.TableSumGrid.length - 1] + (pageX - x);
+};
+CTable.prototype.GetVisualTableAlign = function()
+{
+	const align = this.Get_TableAlign();
+	if (!this.IsBidiVisual())
+		return align;
+
+	if (align_Left === align)
+		return align_Right;
+	return align_Right === align ? align_Left : align;
 };
 CTable.prototype.Get_Style = function()
 {
@@ -14101,39 +14143,27 @@ CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 	{
 		var RowIndex = NewMarkup.Internal.RowIndex;
 		var Row      = this.Content[RowIndex];
-		var Col      = 0;
-
-		var Dx = 0;
-
-		// границ на 1 больше, чем самих ячеек в строке
-		if (Index === NewMarkup.Cols.length)
-		{
-			Col = Row.Get_CellInfo(Index - 1).StartGridCol + Row.Get_Cell(Index - 1).Get_GridSpan();
-
-			Dx = NewMarkup.Cols[Index - 1] - this.Markup.Cols[Index - 1];
-		}
-		else
-		{
-			Col = Row.Get_CellInfo(Index).StartGridCol;
-
-			if (0 != Index)
-				Dx = NewMarkup.Cols[Index - 1] - this.Markup.Cols[Index - 1];
-			else
-				Dx = NewMarkup.X - this.Markup.X;
-		}
+		const count = NewMarkup.Cols.length;
+		const bidiVisual = this.IsBidiVisual();
+		const visualDelta = Index === 0 ? NewMarkup.X - this.Markup.X : NewMarkup.Cols[Index - 1] - this.Markup.Cols[Index - 1];
+		const Dx = bidiVisual ? -visualDelta : visualDelta;
+		Index = bidiVisual ? count - Index : Index;
+		const Col = Index === count
+			? Row.Get_CellInfo(Index - 1).StartGridCol + Row.Get_Cell(Index - 1).Get_GridSpan()
+			: Row.Get_CellInfo(Index).StartGridCol;
 
 		if (0 === Dx)
 			return;
 
 		if (0 === Col)
 		{
-			Dx = this.Markup.X - NewMarkup.X;
-			this.X_origin -= Dx;
+			const edgeDelta = bidiVisual ? visualDelta : NewMarkup.X - this.Markup.X;
+			this.X_origin += edgeDelta;
 
 			if (true === this.Is_Inline())
 			{
 				this.Set_TableAlign(align_Left);
-				this.Set_TableInd(TablePr.TableInd - Dx);
+				this.Set_TableInd(TablePr.TableInd + (bidiVisual ? -edgeDelta : edgeDelta));
 				this.private_SetTableLayoutFixedAndUpdateCellsWidth(-1);
 				this.SetTableGrid(this.private_CopyTableGridCalc());
 			}
@@ -14506,7 +14536,8 @@ CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 	var Page      = this.Pages[CurPage];
 	var ColsCount = this.TableGridCalc.length;
 
-	var twX     = AscCommon.MMToTwips(X);
+	var isBidi = this.IsBidiVisual();
+	var twX     = AscCommon.MMToTwips(this.MapTableX(X, Page.X));
 	var twPageX = AscCommon.MMToTwips(Page.X);
 	if (twX >= twPageX)
 	{
@@ -14514,7 +14545,7 @@ CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 		{
 			var twColStart = AscCommon.MMToTwips(Page.X + this.TableSumGrid[CurGrid - 1]);
 			var twColEnd   = AscCommon.MMToTwips(Page.X + this.TableSumGrid[CurGrid]);
-			if (twColStart <= twX && twX < twColEnd)
+			if (isBidi ? twColStart < twX && twX <= twColEnd : twColStart <= twX && twX < twColEnd)
 				break;
 		}
 	}
@@ -15619,7 +15650,10 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
 	var nCellsCount  = oRow.GetCellsCount();
 	var nGridBefore  = oRow.GetBefore().Grid;
 
-	this.Markup.X += this.TableSumGrid[nGridBefore - 1];
+	const bidiVisual = this.IsBidiVisual();
+	this.Markup.X += bidiVisual && nCellsCount
+		? oRow.GetCellInfo(nCellsCount - 1).X_grid_start
+		: this.TableSumGrid[nGridBefore - 1];
 	this.Markup.Cols    = [];
 	this.Markup.Margins = [];
 
@@ -15648,6 +15682,14 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
 			nMarginRight += nCellSpacing / 2;
 
 		this.Markup.Margins.push({Left : nMarginLeft, Right : nMarginRight});
+	}
+
+	if (bidiVisual)
+	{
+		this.Markup.Cols.reverse();
+		this.Markup.Margins.reverse();
+		for (const margins of this.Markup.Margins)
+			[margins.Left, margins.Right] = [margins.Right, margins.Left];
 	}
 
 	// Определим какие строки попадают на данную страницу
@@ -15723,8 +15765,9 @@ CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 
 	var oPage = this.Pages[nCurPage];
 
-	var X_cell_start = oPage.X + oCellInfo.X_grid_start;
-	var X_cell_end   = oPage.X + oCellInfo.X_grid_end;
+	X = this.MapTableX(X, oPage.X);
+	var X_cell_start = oPage.X + this.TableSumGrid[oCellInfo.StartGridCol - 1];
+	var X_cell_end   = oPage.X + this.TableSumGrid[oCellInfo.StartGridCol + oCell.GetGridSpan() - 1];
 
 	var Y_cell_start = this.RowsInfo[nCurRow].Y[nCurPage];
 	var Y_cell_end   = this.RowsInfo[nCurRow + nVMergeCountOnPage - 1].Y[nCurPage] + this.RowsInfo[nCurRow + nVMergeCountOnPage - 1].H[nCurPage];
@@ -16369,7 +16412,9 @@ CTable.prototype.private_UpdateTableRulerOnBorderMove = function(Pos)
 	// на другой странице данной таблице, а там Markup может быть совершенно другим. В конце движения границы
 	// произойдет обновление селекта, и Markup обновится по текущему положению курсора.
 	this.private_UpdateTableMarkup(this.Selection.Data2.Pos.Row, this.Selection.Data2.Pos.Cell, this.Selection.Data2.PageNum);
-	this.DrawingDocument.UpdateTableRuler(this.Selection.Data2.bCol, this.Selection.Data2.Index, Pos);
+	const column = this.Selection.Data2.bCol;
+	const index = column && this.IsBidiVisual() ? this.Markup.Cols.length - this.Selection.Data2.Index : this.Selection.Data2.Index;
+	this.DrawingDocument.UpdateTableRuler(column, index, Pos);
 
 	return Pos;
 };

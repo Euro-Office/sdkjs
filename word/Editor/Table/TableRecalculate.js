@@ -1473,7 +1473,9 @@ CTable.prototype.private_RecalculateBorders = function()
 	
 	let layoutCoeff = this.getLayoutScaleCoefficient();
 
-    // Также для каждой ячейки обсчитаем ее метрики и левую и правую границы
+    // Resolve spacing and border conflicts in logical order, then place the cells visually.
+    const bidiVisual = this.IsBidiVisual();
+    const tableWidth = this.TableSumGrid[this.TableSumGrid.length - 1];
     for ( var CurRow = 0; CurRow < this.Content.length; CurRow++  )
     {
         var Row         = this.Content[CurRow];
@@ -1731,12 +1733,21 @@ CTable.prototype.private_RecalculateBorders = function()
                 }
             }
 
-            Cell.Set_Metrics( CurGridCol, X_grid_start, X_grid_end, X_cell_start, X_cell_end, X_content_start, X_content_end );
+            if (bidiVisual)
+                Cell.Set_Metrics(CurGridCol, tableWidth - X_grid_end, tableWidth - X_grid_start,
+                    tableWidth - X_cell_end, tableWidth - X_cell_start,
+                    tableWidth - X_content_end, tableWidth - X_content_start);
+            else
+                Cell.Set_Metrics(CurGridCol, X_grid_start, X_grid_end, X_cell_start, X_cell_end,
+                    X_content_start, X_content_end);
 
             CurGridCol += GridSpan;
         }
 
-        Row.Set_Metrics_X( Row_x_min, Row_x_max );
+        if (bidiVisual)
+            Row.Set_Metrics_X(tableWidth - Row_x_max, tableWidth - Row_x_min);
+        else
+            Row.Set_Metrics_X(Row_x_min, Row_x_max);
     }
 
     this.RecalcInfo.TableBorders = false;
@@ -1978,11 +1989,12 @@ CTable.prototype.private_RecalculatePositionX = function(CurPage)
             this.AnchorPosition.Set_X(this.TableSumGrid[this.TableSumGrid.length - 1], this.X_origin, LD_PageFields.X, LD_PageFields.XLimit, LD_PageLimits.XLimit, PageLimits.X, PageLimits.XLimit);
         }
 
-        switch (TablePr.Jc)
+        const bidiVisual = this.IsBidiVisual();
+        switch (this.GetVisualTableAlign())
         {
             case AscCommon.align_Left :
             {
-                Page.X = Page.X_origin + this.GetTableOffsetCorrection() + tableInd;
+                Page.X = Page.X_origin + this.GetTableOffsetCorrection() + (bidiVisual ? 0 : tableInd);
                 break;
             }
             case AscCommon.align_Right :
@@ -1993,6 +2005,8 @@ CTable.prototype.private_RecalculatePositionX = function(CurPage)
                     Page.X = Page.XLimit - TableWidth + this.GetRightTableOffsetCorrection();
                 else
                     Page.X = Page.XLimit - TableWidth;
+                if (bidiVisual)
+                    Page.X -= tableInd;
                 break;
             }
             case AscCommon.align_Center :
@@ -2122,8 +2136,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 			if (!nCellsCount)
 				continue;
 
-			var nRowX_min = oRow.GetCell(0).Metrics.X_content_start;
-			var nRowX_max = oRow.GetCell(nCellsCount - 1).Metrics.X_content_end;
+			const bidiVisual = this.IsBidiVisual();
+			var nRowX_min = oRow.GetCell(bidiVisual ? nCellsCount - 1 : 0).Metrics.X_content_start;
+			var nRowX_max = oRow.GetCell(bidiVisual ? 0 : nCellsCount - 1).Metrics.X_content_end;
 
 			if (-1 === nTableX_min || nRowX_min < nTableX_min)
 				nTableX_min = nRowX_min;
