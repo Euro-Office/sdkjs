@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined)
@@ -48,7 +53,7 @@
 
 	window['AscFonts'].allocate = function(size)
 	{
-		if (typeof(Uint8Array) != 'undefined' && !window.opera)
+		if (typeof(Uint8Array) != 'undefined')
 			return new Uint8Array(size);
 
 		var arr = new Array(size);
@@ -205,8 +210,6 @@
 	{
 		var isUseMap = false;
 		if (AscCommon.AscBrowser.isAndroidNativeApp)
-			isUseMap = true;
-		else if (AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isArm)
 			isUseMap = true;
 		return isUseMap;
 	};

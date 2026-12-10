@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -207,11 +212,6 @@
 			this.TextureFillTransformScaleX *= (width_px / (width_mm * g_dKoef_mm_to_pix));
 			this.TextureFillTransformScaleY *= (height_px / (height_mm * g_dKoef_mm_to_pix))
 		}
-		*/
-
-		/*
-		if (true == this.m_oContext.mozImageSmoothingEnabled)
-			this.m_oContext.mozImageSmoothingEnabled = false;
 		*/
 
 		this.m_oLastFont.Clear();

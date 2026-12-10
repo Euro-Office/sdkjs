@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (function(window, undefined){
 
@@ -42,13 +47,6 @@
 //c_oAscChartType
 //todo
 //BinaryCommonWriter
-
-	function inherit(proto) {
-		function F() {}
-		F.prototype = proto;
-		return new F;
-	}
-	if (!Object.create || !Object['create']) Object['create'] = Object.create = inherit;
 
 var c_oSerConstants = {
     ErrorFormat: -2,
