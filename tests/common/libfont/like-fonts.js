@@ -56,8 +56,24 @@ $(function ()
 		assert.notOk(dict.CheckLikeFonts("Liberation Sans", "Times"), "no sans for Times");
 		assert.notOk(dict.CheckLikeFonts("Liberation Serif", "Courier"), "no serif for Courier");
 		assert.ok(dict.CheckLikeFonts("Caladea", "Cambria"), "Caladea for Cambria");
-		assert.notOk(dict.CheckLikeFonts("Liberation Serif", "Verdana"), "nothing for Verdana");
+		assert.notOk(dict.CheckLikeFonts("Liberation Serif", "Verdana"), "no serif for Verdana");
 		// Names that only contain a twin's name are not in the groups.
 		assert.notOk(dict.CheckLikeFonts("Liberation Mono", "Courier 10 Pitch"), "no twin for Courier 10 Pitch");
+	});
+
+	// Same checks as core's CFontListNamePicker.UiFontsFindTheClosestWidth.
+	QUnit.test("Microsoft UI fonts get the installed font closest in width", function (assert)
+	{
+		const dict = AscFonts.g_fontApplication.g_fontDictionary;
+
+		assert.ok(dict.CheckLikeFonts("DejaVu Sans", "Verdana"), "DejaVu Sans for Verdana");
+		assert.ok(dict.CheckLikeFonts("Liberation Sans", "Tahoma"), "Liberation Sans for Tahoma");
+		assert.ok(dict.CheckLikeFonts("DejaVu Sans Condensed", "Trebuchet MS"), "DejaVu Sans Condensed for Trebuchet MS");
+		assert.ok(dict.CheckLikeFonts("Liberation Sans", "Segoe UI"), "Liberation Sans for Segoe UI");
+
+		assert.notOk(dict.CheckLikeFonts("Source Sans Pro", "Verdana"), "not the narrower Source Sans Pro for Verdana");
+		assert.notOk(dict.CheckLikeFonts("DejaVu Sans", "Tahoma"), "not DejaVu Sans for Tahoma");
+		assert.notOk(dict.CheckLikeFonts("DejaVu Sans", "Arial"), "Arial keeps its twins only");
+		assert.notOk(dict.CheckLikeFonts("Verdana", "DejaVu Sans"), "a DejaVu Sans request is not redirected");
 	});
 });
