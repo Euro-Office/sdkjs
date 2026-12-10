@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (/**
@@ -14566,7 +14571,7 @@
                 bDocument = true;
                 drawing_objects = editor.WordControl.m_oLogicDocument.DrawingObjects;
             }
-            else if(editor.WordControl.m_oLogicDocument instanceof AscPDF.CPDFDoc) {
+            else if(editor.isPdfEditor() && editor.WordControl.m_oLogicDocument instanceof AscPDF.CPDFDoc) {
                drawing_objects = editor.WordControl.m_oLogicDocument.DrawingObjects;
             }
             else if(editor.WordControl.m_oLogicDocument instanceof CPresentation) {
