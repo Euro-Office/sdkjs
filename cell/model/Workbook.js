@@ -7113,6 +7113,31 @@
 	Worksheet.prototype.getColDataLength = function() {
 		return this.cellsByCol.length;
 	};
+	// A chart sheet (xl/chartsheets in xlsx) is opened as a sheet without cells whose only drawing is a
+	// chart in an absolute anchor, the anchor Excel writes for chart sheets. ODS has no chart sheets, its
+	// charts anchored to the page come in absolute anchors too.
+	Worksheet.prototype.isChartSheet = function() {
+		if (this.Drawings.length !== 1 || this.workbook.isOpenDocumentSource()) {
+			return false;
+		}
+		let drawing = this.Drawings[0];
+		if (drawing.Type !== AscCommon.c_oAscCellAnchorType.cellanchorAbsolute || !drawing.graphicObject ||
+			drawing.graphicObject.getObjectType() !== AscDFH.historyitem_type_ChartSpace) {
+			return false;
+		}
+		// A cell typed in and cleared or undone stays in the storage, empty: look for one that is not.
+		// The search stops at the first such cell.
+		let hasCells = false;
+		if (this.getColDataLength() > 0) {
+			this._forEachCell(function (cell) {
+				if (!cell.isEmpty()) {
+					hasCells = true;
+					return true;
+				}
+			});
+		}
+		return !hasCells;
+	};
 	//returns minimal range containing all no empty cells
 	Worksheet.prototype.getMinimalRange = function() {
 		var oRange = null;

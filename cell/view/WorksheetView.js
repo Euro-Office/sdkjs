@@ -3150,7 +3150,7 @@ function isAllowPasteLink(pastedWb) {
     };
 
     // ----- Drawing for print -----
-    WorksheetView.prototype._calcPagesPrint = function(range, pageOptions, indexWorksheet, arrPages, printScale, adjustPrint, bPrintArea, opt_prepareTextMetrics, skipEmptyPages) {
+    WorksheetView.prototype._calcPagesPrint = function(range, pageOptions, indexWorksheet, arrPages, printScale, adjustPrint, bPrintArea, opt_prepareTextMetrics, skipEmptyPages, opt_fitChartSheet) {
         if (0 > range.r2 || 0 > range.c2) {
 			// Ничего нет
             return;
@@ -3203,6 +3203,11 @@ function isAllowPasteLink(pastedWb) {
             bFitToWidth = pageSetup.asc_getFitToWidth();
             bFitToHeight = pageSetup.asc_getFitToHeight();
         }
+		// A chart sheet fitted to one page by calcPagesPrint: page breaks don't apply, like with any fit
+		if (opt_fitChartSheet) {
+			bFitToWidth = 1;
+			bFitToHeight = 1;
+		}
 
 		if(printScale) {
 			scale = printScale / 100;
@@ -3595,6 +3600,7 @@ function isAllowPasteLink(pastedWb) {
 			} else if(scale) {
 				newPagePrint.scale = scale;
 			}
+			newPagePrint.fitChartSheet = !!opt_fitChartSheet;
 			recalculatePageMargins(newPagePrint);
 			if (this._addPrintPage(arrPages, newPagePrint, skipEmptyPages)) {
 				nCountPages++;
@@ -4060,6 +4066,13 @@ function isAllowPasteLink(pastedWb) {
 		var fitToWidth = pageSetup.asc_getFitToWidth();
 		var fitToHeight = pageSetup.asc_getFitToHeight();
 		var _scale = pageSetup.asc_getScale();
+		// Excel prints a chart sheet on one page: its page setup in the file has no fit or scale. A fit or a
+		// scale set in the editor or in the print options wins.
+		var fitChartSheet = !fitToWidth && !fitToHeight && (!_scale || 100 === _scale) && this.model.isChartSheet();
+		if (fitChartSheet) {
+			fitToWidth = 1;
+			fitToHeight = 1;
+		}
 
 		//проверяем, не пришли ли настройки масштабирование, отличные от тех, которые лежат в модели
 		var checkCustomScaleProps = function() {
@@ -4110,7 +4123,8 @@ function isAllowPasteLink(pastedWb) {
 					range = new asc_Range(range.c1, range.r1, maxCell.col, maxCell.row);
 				}
 
-				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, null, null, skipEmptyPages);
+				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, null, null, skipEmptyPages,
+					fitChartSheet);
 			}
 		} else if(printArea && printAreaRanges) {
 
@@ -4136,7 +4150,8 @@ function isAllowPasteLink(pastedWb) {
 				}
 
 				let _startPages = arrPages.length;
-				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, true, null, skipEmptyPages);
+				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, true, null, skipEmptyPages,
+					fitChartSheet);
 
 				if(arrRanges) {
 					arrRanges.push({range: range, start: _startPages, end: arrPages.length});
@@ -4154,7 +4169,8 @@ function isAllowPasteLink(pastedWb) {
 					tempPrintScale = checkCustomScaleProps();
 				}
 
-				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, null, true, skipEmptyPages);
+				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, null, true, skipEmptyPages,
+					fitChartSheet);
 			} else {
 				range = new asc_Range(0, 0, _maxRowCol.col, _maxRowCol.row);
 
@@ -4168,7 +4184,7 @@ function isAllowPasteLink(pastedWb) {
 				// Measure the rows while laying out the pages: a row with an automatic height (wrapped text) gets its
 				// height only when its text is measured, and the data range above is found without measuring.
 				this._calcPagesPrint(range, pageOptions, indexWorksheet, arrPages, tempPrintScale, adjustPrint, null,
-					!doNotRecalc, skipEmptyPages);
+					!doNotRecalc, skipEmptyPages, fitChartSheet);
 			}
 		}
 
@@ -5593,14 +5609,21 @@ function isAllowPasteLink(pastedWb) {
 	};
 
 
+	WorksheetView.prototype._getHeaderFooterPrintScale = function (printPagesData, headerFooter) {
+		let scaleWithDoc = headerFooter.getScaleWithDoc();
+		scaleWithDoc = scaleWithDoc === null || scaleWithDoc === true;
+		// Excel sizes a chart sheet's chart to the page, its header and footer keep their size
+		if (!scaleWithDoc || (printPagesData && printPagesData.fitChartSheet)) {
+			return 1;
+		}
+		return printPagesData ? printPagesData.scale : this.getPrintScale();
+	};
+
 	/** Рисует текст ячейки */
 	WorksheetView.prototype._drawHeaderFooter = function (drawingCtx, printPagesData, headerFooterData, indexPrintPage, countPrintPages, bFooter, opt_headerFooter) {
 		const t = this;
-		const _printScale = printPagesData ? printPagesData.scale : this.getPrintScale();
 		const hF = opt_headerFooter ? opt_headerFooter : this.model.headerFooter;
-		let scaleWithDoc = hF.getScaleWithDoc();
-		scaleWithDoc =  scaleWithDoc === null || scaleWithDoc === true;
-		let printScale = scaleWithDoc ? _printScale : 1;
+		let printScale = this._getHeaderFooterPrintScale(printPagesData, hF);
 
 		const headerFooterParser = headerFooterData && headerFooterData.parser;
 
