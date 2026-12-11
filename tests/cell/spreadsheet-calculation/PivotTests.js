@@ -32,6 +32,12 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 QUnit.config.autostart = false;
 $(function() {
 
@@ -6049,6 +6055,46 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
 		});
 	}
+	function testPivotSerializeDefaults() {
+		QUnit.test("Test: default data field attributes are not written", function(assert) {
+			const dataField = new Asc.CT_DataField(true);
+			const xml = getXml({toXml: function(writer) {dataField.toXml(writer, "dataField");}}, false);
+			assert.strictEqual(xml.indexOf("baseField"), -1, "no default baseField: " + xml);
+			assert.strictEqual(xml.indexOf("baseItem"), -1, "no default baseItem: " + xml);
+		});
+		QUnit.test("Test: pivot cache without records has no records link", function(assert) {
+			const pivot = api._asc_insertPivot(wb, dataRef, ws, reportRange);
+			const cache = pivot.cacheDefinition;
+			const records = cache.cacheRecords;
+			let writtenId;
+			cache.toXml = function() {
+				writtenId = this.id;
+				return Object.getPrototypeOf(this).toXml.apply(this, arguments);
+			};
+			new AscCommonExcel.BinaryFileWriter(wb).Write(true);
+			assert.strictEqual(writtenId, "rId1", "with records");
+			cache.cacheRecords = null;
+			new AscCommonExcel.BinaryFileWriter(wb).Write(true);
+			assert.strictEqual(writtenId, null, "without records");
+
+			cache.cacheRecords = records;
+			delete cache.toXml;
+			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
+		});
+		QUnit.test("Test: show values as without a base field", function(assert) {
+			const pivot = api._asc_insertPivot(wb, dataRef, ws, reportRange);
+			pivot.asc_addRowField(api, 0);
+			pivot.asc_addRowField(api, 2);
+			pivot.asc_addDataField(api, 5);
+			[Asc.c_oAscShowDataAs.PercentOfParent, Asc.c_oAscShowDataAs.Difference, Asc.c_oAscShowDataAs.Percent].forEach(function(showAs) {
+				const props = new Asc.CT_DataField();
+				props.setShowAs(showAs, -1, 1048832);
+				pivot.asc_getDataFields()[0].asc_set(api, pivot, 0, props);
+				assert.strictEqual(getReportValues(pivot).flat().indexOf("#N/A") >= 0, true, "show as " + showAs + " gives #N/A");
+			});
+			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
+		});
+	}
 	QUnit.module("Pivot");
 
 	function startTests() {
@@ -6114,5 +6160,7 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 		testPivotShowAs();
 
 		testPivotShowDetails();
+
+		testPivotSerializeDefaults();
 	}
 });
