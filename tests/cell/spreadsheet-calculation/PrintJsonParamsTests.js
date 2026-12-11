@@ -573,6 +573,129 @@ $(function () {
 		});
 	});
 
+	// Adds an empty sheet 1 with its own header and footer and makes it the active sheet, then runs runFunction.
+	// Sheet 0 keeps the header and footer of withHeaderFooter.
+	function withSecondActiveSheet(runFunction) {
+		let wb = api.wbModel;
+		let wbView = api.wb;
+		let active = wb.getActive();
+		let ws = wb.createWorksheet(1, "Second");
+		ws.headerFooter.oddHeader = new Asc.CHeaderFooterData();
+		ws.headerFooter.oddHeader.setStr("&CSecond header");
+		ws.headerFooter.oddFooter = new Asc.CHeaderFooterData();
+		ws.headerFooter.oddFooter.setStr("&CSecond footer");
+		wb.setActive(1);
+		// This harness does not lay out the view of sheet 1 either.
+		let wsView = wbView.getWorksheet(1);
+		wsView.stringRender = wsView.stringRender || {
+			addClipRect: function () {},
+			removeClipRect: function () {}
+		};
+		wsView.getZoom = function () {
+			return 1;
+		};
+		try {
+			runFunction();
+		} finally {
+			wb.setActive(active);
+			wb.removeWorksheet(1);
+			wbView.wsViews.splice(1, 1);
+		}
+	}
+
+	// Runs calcPagesPrint as a thumbnail does (the first page of the whole workbook) on empty sheets;
+	// returns the print pages data and the indexes of the sheets laid out.
+	function thumbnailPrintPages() {
+		let wbView = api.wb;
+		let adjustPrint = new Asc.asc_CAdjustPrint();
+		adjustPrint.asc_setPrintType(Asc.c_oAscPrintType.EntireWorkbook);
+		adjustPrint.isOnlyFirstPage = true;
+		let laidOut = [];
+		let wsViews = [wbView.getWorksheet(0), wbView.getWorksheet(1)];
+		wsViews.forEach(function (wsView, index) {
+			// an empty sheet: the layout adds no page
+			wsView.calcPagesPrint = function () {
+				laidOut.push(index);
+			};
+		});
+		wbView.changeZoom = function () {};
+		wbView.getZoom = function () {
+			return 1;
+		};
+		try {
+			return {printPagesData: wbView.calcPagesPrint(adjustPrint), laidOut: laidOut};
+		} finally {
+			wsViews.forEach(function (wsView) {
+				delete wsView.calcPagesPrint;
+			});
+			delete wbView.changeZoom;
+			delete wbView.getZoom;
+		}
+	}
+
+	// Header and footer draws of printSheets on the views of sheets 0 and 1: the sheet and the text drawn.
+	function printedHeaderFooterTexts(printPagesData, opt_beganPages) {
+		let drawn = [];
+		drawnHeaderFooters(function (wbView) {
+			[0, 1].forEach(function (index) {
+				wbView.getWorksheet(index)._drawHeaderFooter = function (drawingCtx, page, headerFooterData, pageIndex, count, bFooter) {
+					drawn.push({sheet: index, text: headerFooterData && headerFooterData.str, footer: bFooter});
+				};
+			});
+			try {
+				wbView.printSheets(printPagesData, null, null);
+			} finally {
+				delete wbView.getWorksheet(1)._drawHeaderFooter;
+			}
+		}, opt_beganPages);
+		return drawn;
+	}
+
+	QUnit.test("The blank page of a thumbnail is the first sheet's, also when another sheet is active", function (assert) {
+		withHeaderFooter(function () {
+			withSecondActiveSheet(function () {
+				let result = thumbnailPrintPages();
+				let blankPage = result.printPagesData.blankPage;
+				let began = [];
+				let drawn = printedHeaderFooterTexts(result.printPagesData, began);
+
+				assert.deepEqual(result.laidOut, [0], "the thumbnail lays out sheet 0 only");
+				assert.strictEqual(result.printPagesData.arrPages.length, 0, "the empty sheet adds no page");
+				assert.strictEqual(blankPage && blankPage.indexWorksheet, 0, "the blank page is sheet 0's, not the active sheet's");
+				assert.deepEqual(began, [{width: 279.4, height: 215.9}], "one page, of the size of sheet 0's page");
+				assert.deepEqual(drawn, [
+					{sheet: 0, text: "&CHeader", footer: false},
+					{sheet: 0, text: "&CPage &P", footer: true}
+				], "header and footer of sheet 0, not of the active sheet 1");
+			});
+		});
+	});
+
+	QUnit.test("The thumbnail of a workbook with a hidden first sheet is a plain blank page", function (assert) {
+		withHeaderFooter(function () {
+			withSecondActiveSheet(function () {
+				let ws = api.wbModel.getWorksheet(0);
+				ws.getHidden = function () {
+					return true;
+				};
+				let result;
+				try {
+					result = thumbnailPrintPages();
+				} finally {
+					delete ws.getHidden;
+				}
+				let began = [];
+				let drawn = printedHeaderFooterTexts(result.printPagesData, began);
+				let defaults = AscCommon.c_oAscPrintDefaultSettings;
+
+				assert.deepEqual(result.laidOut, [], "no sheet is laid out");
+				assert.notOk(result.printPagesData.blankPage, "no blank page of a sheet");
+				assert.deepEqual(began, [{width: defaults.PageWidth, height: defaults.PageHeight}], "one default page");
+				assert.deepEqual(drawn, [], "no header and footer of the active sheet 1");
+			});
+		});
+	});
+
 	QUnit.test("A page range past the last page prints a blank page without header and footer", function (assert) {
 		withHeaderFooter(function () {
 			let drawn = printedHeaderFooters([{indexWorksheet: 0}], {startPageIndex: 5, endPageIndex: 6});
