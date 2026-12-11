@@ -436,8 +436,6 @@
 				this.CommonDiv_Select();
 				return;
 			}
-
-			return false;
 		},
 
 		_private_onbeforecopy : function(e, isAttackEmulate)
