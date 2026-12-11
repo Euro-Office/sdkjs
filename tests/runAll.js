@@ -161,6 +161,8 @@ const allTests = [
 
 	'pdf/viewer/autoScroll.html',
 
+	'pdf/pages/extractPages.html',
+
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
