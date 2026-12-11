@@ -85,6 +85,7 @@ const allTests = [
 
 	'common/charts/chartEx-serialize.html',
 	'common/color-mods/color-mods.html',
+	'common/coauthoring/changes-size.html',
 	'pdf/forms/actions.html',
 	'slide/copypaste/copy-paste-tests.html',
 	'slide/js-api/js-api.html',
