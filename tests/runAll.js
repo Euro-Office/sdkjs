@@ -111,6 +111,7 @@ const allTests = [
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
+	'word/table-gridlines/table-gridlines.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
