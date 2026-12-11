@@ -14397,6 +14397,29 @@
 		return this.getLockedCell(activeCell.col, activeCell.row);
 	};
 
+	// Hidden sheet-local defined name that core writes for a sheet of an ODS file that LibreOffice
+	// does not print (table:print="false" without print ranges; XLSX has no flag for it, see core
+	// OdfFile/Reader/Converter/xlsx_defined_names.h). Core turns it back into table:print="false"
+	// when the workbook is saved as ODS.
+	var c_sNoPrintDefName = "_EuroOffice_NoPrint";
+	Worksheet.prototype.isNotPrinted = function () {
+		return !!this.workbook.getDefinesNames(c_sNoPrintDefName, this.getId(), true);
+	};
+	// Whether printing leaves this sheet out. As in LibreOffice (ScDocument::HasPrintRange), the mark
+	// counts only while some sheet of the workbook, hidden or not, is without it: a workbook where
+	// every sheet has it prints all sheets.
+	Worksheet.prototype.isLeftOutOfPrint = function () {
+		if (!this.isNotPrinted()) {
+			return false;
+		}
+		var wb = this.workbook;
+		for (var i = 0; i < wb.getWorksheetCount(); ++i) {
+			if (!wb.getWorksheet(i).isNotPrinted()) {
+				return true;
+			}
+		}
+		return false;
+	};
 	Worksheet.prototype.getPrintOptionsJson = function () {
 		var printProps = this.PagePrintOptions;
 		printProps.initPrintTitles();
