@@ -1037,6 +1037,10 @@ CopyProcessor.prototype =
             }
         }
     },
+    _TableSidesToHtml : function(sides, bidiVisual)
+    {
+        return sides && bidiVisual ? {...sides, Left: sides.Right, Right: sides.Left} : sides;
+    },
     CopyCell : function(tr, cell, tablePr, width, rowspan)
     {
         var tc = new CopyElement("td");
@@ -1090,10 +1094,11 @@ CopyProcessor.prototype =
             this._MergeProp(oCellMar, cellPr.TableCellMar);
         if(null != tablePr && null != tablePr.TableCellMar)
             this._MergeProp(oCellMar, tablePr.TableCellMar);
-        tcStyle += this._MarginToStyle(oCellMar, "padding");
+        const bidiVisual = cell.GetTable().IsBidiVisual();
+        tcStyle += this._MarginToStyle(this._TableSidesToHtml(oCellMar, bidiVisual), "padding");
 
         var oCellBorder = cell.Get_Borders();
-        tcStyle += this._BordersToStyle(oCellBorder, false, false);
+        tcStyle += this._BordersToStyle(this._TableSidesToHtml(oCellBorder, bidiVisual), false, false);
 
         if("" != tcStyle)
             tc.oAttributes["style"] = tcStyle;
@@ -1214,6 +1219,9 @@ CopyProcessor.prototype =
         var DomTable = new CopyElement("table");
 
 		var compiledPr = table.Get_CompiledPr();
+		const bidiVisual = table.IsBidiVisual();
+		if (bidiVisual)
+			DomTable.oAttributes["dir"] = "rtl";
 
         var Pr = null;
         if(compiledPr && null != compiledPr.TablePr)
@@ -1254,7 +1262,7 @@ CopyProcessor.prototype =
 			}
 			else if(null != Pr.Jc)
             {
-                switch(Pr.Jc)
+                switch(table.GetVisualTableAlign())
                 {
                     case align_Center:align = "center";break;
                     case align_Right:align = "right";break;
@@ -1263,13 +1271,13 @@ CopyProcessor.prototype =
 			if("" != align)
 				DomTable.oAttributes["align"] = align;
             if(null != Pr.TableInd && Pr.Jc !== align_Center)
-                tblStyle += "margin-left:"+(Pr.TableInd * g_dKoef_mm_to_pt)+"pt;";
+                tblStyle += (bidiVisual ? "margin-right:" : "margin-left:")+(Pr.TableInd * g_dKoef_mm_to_pt)+"pt;";
             if (null != Pr.Shd && c_oAscShdNil !== Pr.Shd.Value && (null != Pr.Shd.Color || null != Pr.Shd.Unifill))
                 tblStyle += "background:" + this.RGBToCSS(Pr.Shd.Color, Pr.Shd.Unifill) + ";";
             if(null != Pr.TableCellMar)
-                tblStyle += this._MarginToStyle(Pr.TableCellMar, "mso-padding-alt");
+                tblStyle += this._MarginToStyle(this._TableSidesToHtml(Pr.TableCellMar, bidiVisual), "mso-padding-alt");
             if(null != Pr.TableBorders)
-                tblStyle += this._BordersToStyle(Pr.TableBorders, true, false);
+                tblStyle += this._BordersToStyle(this._TableSidesToHtml(Pr.TableBorders, bidiVisual), true, false);
         }
 		//ищем cellSpacing
         var bAddSpacing = false;
@@ -11615,6 +11623,16 @@ PasteProcessor.prototype =
 		this.needNewSepShape = true;
 
 		var bPresentation = !PasteElementsId.g_bIsDocumentCopyPaste;
+		const parentNode = tableBodyNode.parentNode;
+		const tableNode = parentNode && parentNode.nodeName.toLowerCase() === "table" ? parentNode : tableBodyNode;
+		const computedStyle = this._getComputedStyle(tableNode);
+		const direction = this._getStyle(tableNode, computedStyle, "direction") || tableNode.style.direction || tableNode.getAttribute("dir");
+		const bidiVisual = !bPresentation && direction?.toLowerCase() === "rtl";
+		if (!bPresentation && bidiVisual !== table.IsBidiVisual()) {
+			const tablePr = table.Pr.Copy();
+			tablePr.BidiVisual = bidiVisual;
+			table.SetPr(tablePr);
+		}
 
 		table.SetTableLayout(tbllayout_AutoFit);
 		//Pr
@@ -11631,13 +11649,14 @@ PasteProcessor.prototype =
 			if (-1 !== sTableAlign.indexOf('center'))
 				table.Set_TableAlign(align_Center);
 			else if (-1 !== sTableAlign.indexOf('right'))
+				table.Set_TableAlign(bidiVisual ? align_Left : align_Right);
+			else if (bidiVisual && -1 !== sTableAlign.indexOf('left'))
 				table.Set_TableAlign(align_Right);
 		}
 		var spacing = null;
 		table.Set_TableBorder_InsideH(new CDocumentBorder());
 		table.Set_TableBorder_InsideV(new CDocumentBorder());
 
-		let tableNode = tableBodyNode.parentNode && tableBodyNode.parentNode.nodeName && "table" === tableBodyNode.parentNode.nodeName.toLowerCase() ? tableBodyNode.parentNode : tableBodyNode;
 		var style = tableNode.getAttribute("style");
 		if (style) {
 			var tblPrMso = {};
@@ -11659,7 +11678,7 @@ PasteProcessor.prototype =
 					if (null != right && null != (right = AscCommon.valueToMm(right)))
 						;
 					else
-						right = Pr.TableCellMar.Right.W;
+					right = Pr.TableCellMar[bidiVisual ? "Left" : "Right"].W;
 					var bottom = aMargins[2];
 					if (null != bottom && null != (bottom = AscCommon.valueToMm(bottom)))
 						;
@@ -11669,8 +11688,8 @@ PasteProcessor.prototype =
 					if (null != left && null != (left = AscCommon.valueToMm(left)))
 						;
 					else
-						left = Pr.TableCellMar.Left.W;
-					table.Set_TableCellMar(left, top, right, bottom);
+					left = Pr.TableCellMar[bidiVisual ? "Right" : "Left"].W;
+				table.Set_TableCellMar(bidiVisual ? right : left, top, bidiVisual ? left : right, bottom);
 				}
 			}
 			var insideh = tblPrMso["mso-border-insideh"];
@@ -11715,9 +11734,8 @@ PasteProcessor.prototype =
 			}*/
 		}
 
-		var computedStyle = this._getComputedStyle(tableNode);
 		if (align_Left === table.Get_TableAlign()) {
-			var margin_left = this._getStyle(tableNode, computedStyle, "margin-left");
+			var margin_left = this._getStyle(tableNode, computedStyle, bidiVisual ? "margin-right" : "margin-left");
 			//todo возможно надо еще учесть ширину таблицы
 			if (margin_left && null != (margin_left = AscCommon.valueToMm(margin_left)) && margin_left < Page_Width - X_Left_Margin)
 				table.Set_TableInd(margin_left);
@@ -11726,14 +11744,16 @@ PasteProcessor.prototype =
 		if (null != background_color && (background_color = this._ParseColor(background_color)))
 			table.Set_TableShd(c_oAscShdClear, background_color.r, background_color.g, background_color.b);
 		var oLeftBorder = this._ExecuteBorder(computedStyle, tableNode, "left", "Left", bPresentation);
-		if (null != oLeftBorder)
-			table.Set_TableBorder_Left(oLeftBorder);
+		var oRightBorder = this._ExecuteBorder(computedStyle, bidiVisual ? tableNode : tableBodyNode, "right", "Right", bPresentation);
+		const leadingBorder = bidiVisual ? oRightBorder : oLeftBorder;
+		const trailingBorder = bidiVisual ? oLeftBorder : oRightBorder;
+		if (null != leadingBorder)
+			table.Set_TableBorder_Left(leadingBorder);
+		if (null != trailingBorder)
+			table.Set_TableBorder_Right(trailingBorder);
 		var oTopBorder = this._ExecuteBorder(computedStyle, tableNode, "top", "Top", bPresentation);
 		if (null != oTopBorder)
 			table.Set_TableBorder_Top(oTopBorder);
-		var oRightBorder = this._ExecuteBorder(computedStyle, tableBodyNode, "right", "Right", bPresentation);
-		if (null != oRightBorder)
-			table.Set_TableBorder_Right(oRightBorder);
 		var oBottomBorder = this._ExecuteBorder(computedStyle, tableBodyNode, "bottom", "Bottom", bPresentation);
 		if (null != oBottomBorder)
 			table.Set_TableBorder_Bottom(oBottomBorder);
@@ -11939,15 +11959,18 @@ PasteProcessor.prototype =
 			cell.Set_Shd(Shd);
 		}
 		
+		const bidiVisual = cell.GetTable().IsBidiVisual();
+		const leftSide = bidiVisual ? 1 : 3;
+		const rightSide = bidiVisual ? 3 : 1;
 		var border = this._ExecuteBorder(computedStyle, node, "left", "Left", bAddIfNull, !PasteElementsId.g_bIsDocumentCopyPaste);
 		if (null != border && border.Value !== border_None)
-			cell.Set_Border(border, 3);
+			cell.Set_Border(border, leftSide);
 		border = this._ExecuteBorder(computedStyle, node, "top", "Top", bAddIfNull, !PasteElementsId.g_bIsDocumentCopyPaste);
 		if (null != border && border.Value !== border_None)
 			cell.Set_Border(border, 0);
 		border = this._ExecuteBorder(computedStyle, node, "right", "Right", bAddIfNull, !PasteElementsId.g_bIsDocumentCopyPaste);
 		if (null != border && border.Value !== border_None)
-			cell.Set_Border(border, 1);
+			cell.Set_Border(border, rightSide);
 		border = this._ExecuteBorder(computedStyle, node, "bottom", "Bottom", bAddIfNull, !PasteElementsId.g_bIsDocumentCopyPaste);
 		if (null != border && border.Value !== border_None)
 			cell.Set_Border(border, 2);
@@ -11957,13 +11980,13 @@ PasteProcessor.prototype =
 			cell.Set_Margins({W: top, Type: tblwidth_Mm}, 0);
 		var right = this._getStyle(node, computedStyle, "padding-right");
 		if (null != right && null != (right = AscCommon.valueToMm(right)))
-			cell.Set_Margins({W: right, Type: tblwidth_Mm}, 1);
+			cell.Set_Margins({W: right, Type: tblwidth_Mm}, rightSide);
 		var bottom = this._getStyle(node, computedStyle, "padding-bottom");
 		if (null != bottom && null != (bottom = AscCommon.valueToMm(bottom)))
 			cell.Set_Margins({W: bottom, Type: tblwidth_Mm}, 2);
 		var left = this._getStyle(node, computedStyle, "padding-left");
 		if (null != left && null != (left = AscCommon.valueToMm(left)))
-			cell.Set_Margins({W: left, Type: tblwidth_Mm}, 3);
+			cell.Set_Margins({W: left, Type: tblwidth_Mm}, leftSide);
 
 		var whiteSpace = this._getStyle(node, computedStyle, "white-space");
 		if ("nowrap" === whiteSpace || true === node.noWrap) {

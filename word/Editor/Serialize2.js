@@ -226,7 +226,8 @@ var c_oSerProp_tblPrType = {
 	tblDescription: 18,
 	TableIndTwips: 19,
 	TableCellSpacingTwips: 20,
-	tblOverlap: 21
+	tblOverlap: 21,
+	BidiVisual: 22
 };
 var c_oSer_tblpPrType = {
     Page:0,
@@ -4704,6 +4705,8 @@ Binary_tblPrWriter.prototype =
 		{
 			this.bs.WriteItem(c_oSerProp_tblPrType.tblOverlap, function(){oThis.memory.WriteByte(ETblOverlapType.tbloverlapNever);});
 		}
+		if (undefined !== tblPr.BidiVisual)
+			this.bs.WriteItem(c_oSerProp_tblPrType.BidiVisual, function(){oThis.memory.WriteBool(tblPr.BidiVisual);});
     },
     WriteCellMar: function(cellMar)
     {
@@ -10578,6 +10581,8 @@ Binary_tblPrReader.prototype =
 			});
 			Pr.SetPrChange(tblPrChange, reviewInfo);
 		}
+		else if (c_oSerProp_tblPrType.BidiVisual === type)
+			Pr.BidiVisual = this.stream.GetBool();
 		else if (c_oSerProp_tblPrType.tblOverlap === type && table)
 		{
 			 let overlapType = this.stream.GetUChar();
