@@ -4765,6 +4765,55 @@
 			})
 		}, AscDFH.historydescription_Pdf_ContextMenuRemove);
 	};
+	/**
+	 * Changes the author name of comments, as one undo step, only with asc_setAuthorOverride(true). The user ids stay,
+	 * so the comments can still be edited by their writer.
+	 * Only comments and replies the user may edit are changed: the edit permission of the host for comments
+	 * (permissions.commentGroups) and, with isOwnOnly (permissions.editCommentAuthorOnly), only the user's own ones.
+	 * @param {string} sName the new name
+	 * @param {string[]} [arrIds] the comments to change, only their own author; without ids every comment and reply
+	 * @param {boolean} [isOwnOnly] only comments and replies written by the current user
+	 * @returns {boolean} false when nothing was changed: no permission, or a comment is locked by another user
+	 */
+	PDFEditorApi.prototype.asc_ChangeCommentAuthor = function(sName, arrIds, isOwnOnly) {
+		let oDoc = this.getPDFDoc();
+		if (!this.isAuthorOverride || !oDoc || !sName)
+			return false;
+
+		let t = this;
+		let isAll = !arrIds;
+		let aRoots = isAll ? oDoc.annots.slice() : arrIds.map(function(sId) {return oDoc.GetAnnotById(sId);}).filter(Boolean);
+		let aChange = [];
+		aRoots = aRoots.filter(function(oRoot) {
+			let nCount = aChange.length;
+			(function collect(oAnnot) {
+				if (t.private_CanChangeCommentAuthor(oAnnot.GetUserId(), oAnnot.GetAuthor(), isOwnOnly))
+					aChange.push(oAnnot);
+				isAll && (oAnnot.GetReplies && oAnnot.GetReplies() || []).forEach(collect);
+			})(oRoot);
+			return aChange.length > nCount;
+		});
+		if (!aChange.length)
+			return false;
+
+		// every changed annotation and reply is checked for a lock by another user
+		let bDone = oDoc.DoAction(function() {
+			aChange.forEach(function(oAnnot) {oAnnot.SetAuthor(t.private_GetNewCommentAuthor(oAnnot.GetAuthor(), sName));});
+			return true;
+		}, AscDFH.historydescription_Document_ChangeComment, this, aChange.map(function(oAnnot) {return oAnnot.GetId();}));
+		if (!bDone)
+			return false;
+
+		aRoots.forEach(function(oAnnot) {
+			let oAscData = oAnnot.GetAscCommentData && oAnnot.GetAscCommentData();
+			if (!oAscData)
+				return;
+			let oData = new AscCommon.CCommentData();
+			oData.Read_FromAscCommentData(oAscData);
+			t.sync_ChangeCommentData(oAnnot.GetId(), oData);
+		});
+		return true;
+	};
 	PDFEditorApi.prototype.asc_changeComment = function(Id, AscCommentData)
 	{
 		var oDoc = this.getDocumentRenderer().getPDFDoc();
@@ -5327,6 +5376,7 @@
 	PDFEditorApi.prototype['asc_remove']            	   = PDFEditorApi.prototype.asc_remove;
 	PDFEditorApi.prototype['asc_removeAnnots']             = PDFEditorApi.prototype.asc_removeAnnots;
 	PDFEditorApi.prototype['asc_changeComment']            = PDFEditorApi.prototype.asc_changeComment;
+	PDFEditorApi.prototype['asc_ChangeCommentAuthor']		= PDFEditorApi.prototype.asc_ChangeCommentAuthor;
 	PDFEditorApi.prototype['asc_selectComment']            = PDFEditorApi.prototype.asc_selectComment;
 	PDFEditorApi.prototype['asc_GotoComment']              = PDFEditorApi.prototype.asc_GotoComment;
 	PDFEditorApi.prototype['asc_EditPage']                 = PDFEditorApi.prototype.asc_EditPage;
