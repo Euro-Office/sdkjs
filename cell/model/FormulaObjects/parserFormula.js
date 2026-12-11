@@ -2712,9 +2712,32 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 		return false;
 	};
 	cStrucTable.prototype.changeTableRef = function () {
+		this._syncColumnIndexes();
 		if (!this.isDynamic) {
 			this._updateArea(null, false);
 		}
+	};
+	// Columns inserted into the table move the ones to their right, but the positions stored at
+	// parse time stay. renameTableColumn reads the new name by position, so look them up again
+	// by name here, or a renamed header rewrites every reference to its left neighbour.
+	cStrucTable.prototype._syncColumnIndexes = function () {
+		let table = this.wb.getTableByName(this.tableName);
+		if (!table) {
+			return;
+		}
+		let sync = function (oIndex) {
+			if (oIndex && oIndex.name != null) {
+				let index = table.getTableIndexColumnByName(oIndex.name);
+				if (index !== null) {
+					oIndex.index = index;
+				}
+			}
+		};
+		sync(this.oneColumnIndex);
+		sync(this.colStartIndex);
+		sync(this.colEndIndex);
+		sync(this.hdtcstartIndex);
+		sync(this.hdtcendIndex);
 	};
 	cStrucTable.prototype.renameTableColumn = function () {
 		var bRes = true;
