@@ -99,6 +99,7 @@ const allTests = [
 	'common/libfont/like-fonts.html',
 	'common/fonts/font-like-names.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
+	'common/mouse-button/mouse-button.html',
 
 	'pdf/comments/navigation.html',
 	'pdf/annotations/annotations.html',
