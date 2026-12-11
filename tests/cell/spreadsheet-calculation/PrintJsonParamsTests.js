@@ -580,36 +580,39 @@ $(function () {
 		let wbView = api.wb;
 		let active = wb.getActive();
 		let ws = wb.createWorksheet(1, "Second");
-		ws.headerFooter.oddHeader = new Asc.CHeaderFooterData();
-		ws.headerFooter.oddHeader.setStr("&CSecond header");
-		ws.headerFooter.oddFooter = new Asc.CHeaderFooterData();
-		ws.headerFooter.oddFooter.setStr("&CSecond footer");
-		wb.setActive(1);
-		// This harness does not lay out the view of sheet 1 either.
-		let wsView = wbView.getWorksheet(1);
-		wsView.stringRender = wsView.stringRender || {
-			addClipRect: function () {},
-			removeClipRect: function () {}
-		};
-		wsView.getZoom = function () {
-			return 1;
-		};
 		try {
+			ws.headerFooter.oddHeader = new Asc.CHeaderFooterData();
+			ws.headerFooter.oddHeader.setStr("&CSecond header");
+			ws.headerFooter.oddFooter = new Asc.CHeaderFooterData();
+			ws.headerFooter.oddFooter.setStr("&CSecond footer");
+			wb.setActive(1);
+			// This harness does not lay out the view of sheet 1 either.
+			let wsView = wbView.getWorksheet(1);
+			wsView.stringRender = wsView.stringRender || {
+				addClipRect: function () {},
+				removeClipRect: function () {}
+			};
+			wsView.getZoom = function () {
+				return 1;
+			};
 			runFunction();
 		} finally {
 			wb.setActive(active);
-			wb.removeWorksheet(1);
+			// the later tests use the one-sheet workbook again
+			if (wb.removeWorksheet(1) < 0) {
+				throw new Error("sheet 1 was not removed");
+			}
 			wbView.wsViews.splice(1, 1);
 		}
 	}
 
-	// Runs calcPagesPrint as a thumbnail does (the first page of the whole workbook) on empty sheets;
-	// returns the print pages data and the indexes of the sheets laid out.
-	function thumbnailPrintPages() {
+	// Runs calcPagesPrint on empty sheets for the whole workbook, as a thumbnail does when opt_onlyFirstPage
+	// (its first page only); returns the print pages data and the indexes of the sheets laid out.
+	function workbookPrintPages(opt_onlyFirstPage) {
 		let wbView = api.wb;
 		let adjustPrint = new Asc.asc_CAdjustPrint();
 		adjustPrint.asc_setPrintType(Asc.c_oAscPrintType.EntireWorkbook);
-		adjustPrint.isOnlyFirstPage = true;
+		adjustPrint.isOnlyFirstPage = !!opt_onlyFirstPage;
 		let laidOut = [];
 		let wsViews = [wbView.getWorksheet(0), wbView.getWorksheet(1)];
 		wsViews.forEach(function (wsView, index) {
@@ -654,7 +657,7 @@ $(function () {
 	QUnit.test("The blank page of a thumbnail is the first sheet's, also when another sheet is active", function (assert) {
 		withHeaderFooter(function () {
 			withSecondActiveSheet(function () {
-				let result = thumbnailPrintPages();
+				let result = workbookPrintPages(true);
 				let blankPage = result.printPagesData.blankPage;
 				let began = [];
 				let drawn = printedHeaderFooterTexts(result.printPagesData, began);
@@ -662,6 +665,26 @@ $(function () {
 				assert.deepEqual(result.laidOut, [0], "the thumbnail lays out sheet 0 only");
 				assert.strictEqual(result.printPagesData.arrPages.length, 0, "the empty sheet adds no page");
 				assert.strictEqual(blankPage && blankPage.indexWorksheet, 0, "the blank page is sheet 0's, not the active sheet's");
+				assert.deepEqual(began, [{width: 279.4, height: 215.9}], "one page, of the size of sheet 0's page");
+				assert.deepEqual(drawn, [
+					{sheet: 0, text: "&CHeader", footer: false},
+					{sheet: 0, text: "&CPage &P", footer: true}
+				], "header and footer of sheet 0, not of the active sheet 1");
+			});
+		});
+	});
+
+	QUnit.test("The blank page of an empty workbook is the first sheet's, also when another sheet is active", function (assert) {
+		withHeaderFooter(function () {
+			withSecondActiveSheet(function () {
+				let result = workbookPrintPages();
+				let blankPage = result.printPagesData.blankPage;
+				let began = [];
+				let drawn = printedHeaderFooterTexts(result.printPagesData, began);
+
+				assert.deepEqual(result.laidOut, [0, 1], "both sheets are laid out");
+				assert.strictEqual(result.printPagesData.arrPages.length, 0, "the empty sheets add no page");
+				assert.strictEqual(blankPage && blankPage.indexWorksheet, 0, "the blank page is the first sheet's, not the last one's");
 				assert.deepEqual(began, [{width: 279.4, height: 215.9}], "one page, of the size of sheet 0's page");
 				assert.deepEqual(drawn, [
 					{sheet: 0, text: "&CHeader", footer: false},
@@ -680,7 +703,7 @@ $(function () {
 				};
 				let result;
 				try {
-					result = thumbnailPrintPages();
+					result = workbookPrintPages(true);
 				} finally {
 					delete ws.getHidden;
 				}
