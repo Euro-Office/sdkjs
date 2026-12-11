@@ -142,7 +142,7 @@
 	 */
 	ParagraphContentDrawState.prototype.handleRunElement = function(element, run)
 	{
-		if (!this.complexFields.checkRunElement(element))
+		if (!this.complexFields.checkRunElement(element, run))
 			return;
 		
 		this.bidiFlow.add([element, run], element.getBidiType());
@@ -214,7 +214,7 @@
 		this.themeColor  = null;
 		this.autoColor   = null;
 		
-		if (reviewtype_Common !== run.GetReviewType())
+		if (reviewtype_Common !== run.GetReviewType() && !run.IsReviewMarkupHidden())
 		{
 			this.reviewColor = run.GetReviewColor();
 		}
@@ -413,6 +413,10 @@
 	};
 	ParagraphContentDrawState.prototype.handleNumbering = function()
 	{
+		// hidden paragraph in the editable final view
+		if (this.Paragraph.IsHiddenInReview())
+			return;
+		
 		let graphics = this.Graphics;
 		let BgColor  = this.drawState.getBgColor();
 		let Pr       = this.drawState.getParagraphCompiledPr();
@@ -427,6 +431,11 @@
 		
 		var nReviewType  = para.GetReviewType();
 		var oReviewColor = para.GetReviewColor();
+		
+		// Euro-Office: no review colours or strike-outs on numbers in the editable final view
+		let isHideReviewMarkup = !!(para.LogicDocument && para.LogicDocument.IsHideMarkupInReview && para.LogicDocument.IsHideMarkupInReview());
+		if (isHideReviewMarkup)
+			nReviewType = reviewtype_Common;
 		
 		let numItem = para.Numbering;
 		if (para_Numbering === numItem.Type)
@@ -545,7 +554,7 @@
 					else
 						graphics.b_color1(oReviewColor.r, oReviewColor.g, oReviewColor.b, 255);
 				}
-				else if (isHavePrChange && numPr && !prevNumPr)
+				else if (isHavePrChange && numPr && !prevNumPr && !isHideReviewMarkup)
 				{
 					var oPrReviewColor = para.GetPrReviewColor();
 					graphics.b_color1(oPrReviewColor.r, oPrReviewColor.g, oPrReviewColor.b, 255);
@@ -646,7 +655,7 @@
 						}
 					}
 				}
-				else if (isHavePrChange && numPr && !prevNumPr)
+				else if (isHavePrChange && numPr && !prevNumPr && !isHideReviewMarkup)
 				{
 					let prevColor = para.GetPrReviewColor();
 					graphics.p_color(prevColor.r, prevColor.g, prevColor.b, 255);

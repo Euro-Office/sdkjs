@@ -1357,6 +1357,24 @@ ParaRun.prototype.ClearContent = function()
 };
 ParaRun.prototype.Remove = function(Direction, bOnAddText)
 {
+	// hidden deleted text in the editable final view: step over all of it, so that Backspace/Delete act on the next
+	// visible character (and the hidden text is never removed for real when track changes are off)
+	if (!this.State.Selection.Use && this.IsHiddenInReview())
+	{
+		if (Direction < 0)
+		{
+			this.State.ContentPos = 0;
+		}
+		else
+		{
+			let endPos = this.Content.length;
+			if (endPos > 0 && para_End === this.Content[endPos - 1].Type)
+				endPos--;
+			this.State.ContentPos = endPos;
+		}
+		return false;
+	}
+
     var TrackRevisions = null;
     if (this.Paragraph && this.Paragraph.LogicDocument)
         TrackRevisions = this.Paragraph.LogicDocument.IsTrackRevisions();
@@ -3806,6 +3824,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
 	// TODO: Сделать возможность показывать инструкцию
     var isHiddenCFPart = PRS.ComplexFields.isHiddenComplexFieldPart();
+	var isReviewHidden = this.IsHiddenInReview();
 
     PRS.CheckUpdateLBP(Pos, Depth);
 
@@ -3862,7 +3881,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 				}
 			}
 
-			if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType)
+			if ((isHiddenCFPart || isReviewHidden) && para_End !== ItemType && para_FieldChar !== ItemType)
 				continue;
 
 			// Проверяем, не нужно ли добавить нумерацию к данному элементу
@@ -5325,12 +5344,16 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
 
 	// TODO: Сделать возможность показывать инструкцию
 	var isHiddenCFPart = PRSC.ComplexFields.isHiddenComplexFieldPart();
+	var isReviewHidden = this.IsHiddenInReview();
     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
     {
 		var Item = this.private_CheckInstrText(this.Content[Pos]);
         var ItemType = Item.Type;
 
 		if (PRSC.ComplexFields.isHiddenFieldContent() && para_End !== ItemType && para_FieldChar !== ItemType)
+			continue;
+
+		if (isReviewHidden && para_End !== ItemType && para_FieldChar !== ItemType)
 			continue;
 
 		if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType && para_InstrText !== ItemType)
@@ -5534,10 +5557,18 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 
 	// TODO: Сделать возможность показывать инструкцию
 	var isHiddenCFPart = PRSA.ComplexFields.isHiddenComplexFieldPart();
+	var isReviewHidden = this.IsHiddenInReview();
     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
     {
 		var Item = this.private_CheckInstrText(this.Content[Pos]);
         var ItemType = Item.Type;
+
+		if (isReviewHidden && para_End !== ItemType && para_FieldChar !== ItemType)
+		{
+			// so that the cursor and the selection are placed correctly
+			Item.WidthVisible = 0;
+			continue;
+		}
 
 		if (PRSA.ComplexFields.isHiddenFieldContent() && para_End !== ItemType && para_FieldChar !== ItemType)
 		{
@@ -6984,6 +7015,10 @@ ParaRun.prototype.Get_LastRunInRange = function(_CurLine, _CurRange)
 
 ParaRun.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseContentPos)
 {
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
 	var CurPos = true === UseContentPos ? ContentPos.Get(Depth) : this.Content.length;
 
 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
@@ -7020,6 +7055,10 @@ ParaRun.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseConten
 
 ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseContentPos, StepEnd)
 {
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
 	var CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) : 0 );
 	
 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
@@ -7092,6 +7131,10 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
 
 ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseContentPos)
 {
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
     var CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) - 1 : this.Content.length - 1 );
 
 	SearchPos.UpdatePos = false;
@@ -7196,6 +7239,10 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
 
 ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseContentPos, StepEnd)
 {
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
     var CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) : 0 );
 
 	SearchPos.UpdatePos = false;
@@ -7664,7 +7711,7 @@ ParaRun.prototype.drawSelectionInRange = function(line, range, drawSelectionStat
 	for (let pos = rangeStart; pos < rangeEnd; ++pos)
 	{
 		let item = this.private_CheckInstrText(this.Content[pos]);
-		drawSelectionState.handleRunElement(item, selectionStart <= pos && pos < selectionEnd);
+		drawSelectionState.handleRunElement(item, selectionStart <= pos && pos < selectionEnd, this);
 	}
 };
 
@@ -10882,6 +10929,24 @@ ParaRun.prototype.CompareDrawingsLogicPositions = function(CompareObject)
 ParaRun.prototype.GetReviewType = function()
 {
     return this.ReviewInfo ? this.ReviewInfo.getType() : reviewtype_Common;
+};
+/**
+ * Whether the editable final view is on (tracked changes are kept, but not marked)
+ * @returns {boolean}
+ */
+ParaRun.prototype.IsReviewMarkupHidden = function()
+{
+	let logicDocument = this.Paragraph ? this.Paragraph.LogicDocument : null;
+	return !!(logicDocument && logicDocument.IsHideMarkupInReview && logicDocument.IsHideMarkupInReview());
+};
+/**
+ * Deleted text (also moved-away text) is not shown in the editable final view: it takes no space, is not drawn and
+ * the cursor steps over it. The paragraph mark stays.
+ * @returns {boolean}
+ */
+ParaRun.prototype.IsHiddenInReview = function()
+{
+	return (reviewtype_Remove === this.GetReviewType() && this.IsReviewMarkupHidden());
 };
 ParaRun.prototype.GetReviewMoveType = function()
 {

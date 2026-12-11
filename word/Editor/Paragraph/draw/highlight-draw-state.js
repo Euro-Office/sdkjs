@@ -270,7 +270,7 @@
 	};
 	ParagraphHighlightDrawState.prototype.handleRunElement = function(element, run, collaborationColor)
 	{
-		if (!this.complexFields.checkRunElement(element))
+		if (!this.complexFields.checkRunElement(element, run))
 			return;
 		
 		if (para_Drawing === element.Type && !element.IsInline())
