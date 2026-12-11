@@ -92,6 +92,7 @@ const allTests = [
 	'visio/serialize/sax-serialize.html',
 	'word/image-smartart-placeholder/smartartImagePlaceholders.html',
 
+	'common/scroll/scroll.html',
 	'common/api/api.html',
 	'common/api/api-cell.html',
 	'common/api/api-slide.html',
