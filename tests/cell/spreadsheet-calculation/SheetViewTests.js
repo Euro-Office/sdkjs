@@ -32,6 +32,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 QUnit.config.autostart = false;
 $(function() {
 
@@ -178,11 +182,49 @@ $(function() {
 		});
 	}
 
+	function testTypedNumberAutofitsColumn() {
+		QUnit.test("Test: typed number autofits column", function(assert) {
+			ws.getRange2("A1:Z100").cleanAll();
+			let defaultWidth = wsView.getColumnWidth(0);
+			ws.getRange2("A1").setValue("123456789012345");
+			wsView.canChangeColWidth = AscCommonExcel.c_oAscCanChangeColWidth.numbers;
+			wsView._updateRange(new Asc.Range(0, 0, 0, 0));
+			wsView._recalculate();
+			assert.ok(wsView.getColumnWidth(0) > defaultWidth, "long number widens column");
+			wsView.canChangeColWidth = AscCommonExcel.c_oAscCanChangeColWidth.none;
+		});
+	}
+
+	function testSortUndoKeepsBorders() {
+		QUnit.test("Test: sort and undo keep borders", function(assert) {
+			ws.getRange2("A1:Z100").cleanAll();
+			ws.getRange2("A1:B2").fillData([[2, "b"], [1, "a"]]);
+
+			let border = new AscCommonExcel.Border();
+			border.b = new AscCommonExcel.BorderProp();
+			border.b.setStyle(Asc.c_oAscBorderStyles.Thin);
+			ws.getRange2("A1:B1").setBorder(border);
+
+			ws.getRange2("A1:B2").sort(Asc.c_oAscSortOptions.Ascending, 0);
+			assert.strictEqual(ws.getRange2("A1").getValue(), 1, "sort moves values");
+			assert.strictEqual(ws.getRange2("A1:B1").getBorder().b.s, Asc.c_oAscBorderStyles.Thin,
+				"border stays on first row after sort");
+
+			AscCommon.History.Undo();
+			updateView();
+			assert.strictEqual(ws.getRange2("A1").getValue(), 2, "undo restores values");
+			assert.strictEqual(ws.getRange2("A1:B1").getBorder().b.s, Asc.c_oAscBorderStyles.Thin,
+				"border stays on first row after undo");
+		});
+	}
+
 	QUnit.module("Sheet view");
 
 	function startTests() {
 		QUnit.start();
 		testShowFormulasOption();
+		testTypedNumberAutofitsColumn();
+		testSortUndoKeepsBorders();
 	}
 
 });
