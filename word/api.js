@@ -5805,6 +5805,14 @@ background-repeat: no-repeat;\
 			this.WordControl.m_oLogicDocument.FinalizeAction(undefined, {col: col, row: row, style: tableStyleName, tableGrid: tableGrid});
 		}
 	};
+	asc_docs_api.prototype.asc_IsTable = function()
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		if (!logicDocument || !logicDocument.IsDocumentEditor())
+			return false;
+		
+		return !!logicDocument.GetCurrentTable();
+	};
 	asc_docs_api.prototype.addRowAbove             = function(nCount)
 	{
 		if (false === this.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(changestype_Table_Properties))
@@ -10559,9 +10567,8 @@ background-repeat: no-repeat;\
 					oLogicDocument.UpdateSelection();
 
 					oResult = oContentControl.GetContentControlPr();
+					oLogicDocument.AddMacroData(AscDFH.historydescription_Document_AddBlockLevelContentControl, oResult.GetPlaceholderText());
 				}
-
-				oLogicDocument.AddMacroData(AscDFH.historydescription_Document_AddBlockLevelContentControl, oResult.PlaceholderText);
 				oLogicDocument.FinalizeAction();
 			}
 		}
@@ -10582,9 +10589,8 @@ background-repeat: no-repeat;\
 					oLogicDocument.UpdateSelection();
 
 					oResult = oContentControl.GetContentControlPr();
+					oLogicDocument.AddMacroData(AscDFH.historydescription_Document_AddInlineLevelContentControl, oResult.GetPlaceholderText());
 				}
-
-				oLogicDocument.AddMacroData(AscDFH.historydescription_Document_AddInlineLevelContentControl, oResult.PlaceholderText);
 				oLogicDocument.FinalizeAction();
 			}
 		}
@@ -13940,6 +13946,8 @@ background-repeat: no-repeat;\
 				continue;
 			this["asc_nativePrint"](_renderer, i, options);
 		}
+		
+		_renderer.AddHeadings(this.WordControl.m_oLogicDocument, true);
 
 		this.ShowParaMarks = _bOldShowMarks;
 
@@ -15442,6 +15450,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['sync_PageOrientCallback']                   = asc_docs_api.prototype.sync_PageOrientCallback;
 	asc_docs_api.prototype['sync_HeadersAndFootersPropCallback']        = asc_docs_api.prototype.sync_HeadersAndFootersPropCallback;
 	asc_docs_api.prototype['put_Table']                                 = asc_docs_api.prototype.put_Table;
+	asc_docs_api.prototype['asc_IsTable']                               = asc_docs_api.prototype.asc_IsTable;
 	asc_docs_api.prototype['addRowAbove']                               = asc_docs_api.prototype.addRowAbove;
 	asc_docs_api.prototype['addRowBelow']                               = asc_docs_api.prototype.addRowBelow;
 	asc_docs_api.prototype['addColumnLeft']                             = asc_docs_api.prototype.addColumnLeft;
@@ -15728,6 +15737,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype["asc_addOleObjectAction"]                    = asc_docs_api.prototype.asc_addOleObjectAction;
 	asc_docs_api.prototype["asc_InputClearKeyboardElement"]             = asc_docs_api.prototype.asc_InputClearKeyboardElement;
 	asc_docs_api.prototype["asc_SpecialPaste"]                          = asc_docs_api.prototype.asc_SpecialPaste;
+	asc_docs_api.prototype["asc_getPasteOptions"]			     		= asc_docs_api.prototype.asc_getPasteOptions;
 
 	asc_docs_api.prototype["SetDrawImagePlaceContents"]					= asc_docs_api.prototype.SetDrawImagePlaceContents;
 	asc_docs_api.prototype["SetDrawImagePlaceTableOfFigures"]			= asc_docs_api.prototype.SetDrawImagePlaceTableOfFigures;
