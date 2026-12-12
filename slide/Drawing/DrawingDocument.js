@@ -6966,7 +6966,7 @@ function CNotesDrawer(page)
 
 		if (AscCommon.GlobalSkin.Type === "dark")
 		{
-			g.setDarkMode(4, AscCommon.RgbaHexToRGBA(AscCommon.GlobalSkin.BackgroundColor));
+			g.setDarkMode(4, AscCommon.RgbaHexToRGBA(AscCommon.GlobalSkin.BackgroundColorNotes));
 		}
 
 		g.SaveGrState();
