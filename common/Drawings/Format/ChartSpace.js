@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 
 "use strict";
 (/**
@@ -14206,7 +14211,7 @@ function(window, undefined) {
 			sFormula = sFormula.slice(0, -1);
 
 		const f1 = sFormula;
-		const arrF = f1.split(",");
+		const arrF = AscCommon.parserHelp.splitRefs(f1);
 		for (let i = 0; i < arrF.length; i++) {
 			let parsedRef = fGetParsedRef(arrF[i], result);
 			if (parsedRef) {
