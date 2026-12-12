@@ -14571,7 +14571,7 @@
                 bDocument = true;
                 drawing_objects = editor.WordControl.m_oLogicDocument.DrawingObjects;
             }
-            else if(editor.WordControl.m_oLogicDocument instanceof AscPDF.CPDFDoc) {
+            else if(editor.isPdfEditor() && editor.WordControl.m_oLogicDocument instanceof AscPDF.CPDFDoc) {
                drawing_objects = editor.WordControl.m_oLogicDocument.DrawingObjects;
             }
             else if(editor.WordControl.m_oLogicDocument instanceof CPresentation) {
