@@ -455,4 +455,91 @@ $(function ()
 		assert.strictEqual(logicDocument.Footnotes.Pages[0].Columns[0].Elements.length, 1,
 			"The footnote is on the page once");
 	});
+
+	QUnit.module("Inline table after a floating drawing");
+
+	// A paragraph of one line with a floating drawing that starts 1 mm below the paragraph, that is 1 mm below the
+	// top of the table that follows the paragraph
+	function prepareDrawingBeforeTable(wrappingType, drawingX, tableGrid)
+	{
+		prepareDocument();
+
+		let p = AscTest.CreateParagraph();
+		p.SetParagraphSpacing({Before : 0, After : 0, LineRule : linerule_Auto, Line : 1});
+		logicDocument.AddToContent(0, p);
+
+		let drawing = AscTest.CreateImage(30, 25);
+		let run     = new AscWord.CRun();
+		p.AddToContent(0, run);
+		run.AddToContent(0, drawing);
+		drawing.Set_DrawingType(drawing_Anchor);
+		drawing.Set_Distance(0, 0, 0, 0);
+		drawing.Set_WrappingType(wrappingType);
+		drawing.Set_PositionH(Asc.c_oAscRelativeFromH.Column, false, drawingX);
+		drawing.Set_PositionV(Asc.c_oAscRelativeFromV.Paragraph, false, AscTest.FontHeight + 1);
+
+		let table = AscTest.CreateTable(2, 2, tableGrid);
+		AscTest.RemoveTableBorders(table);
+		logicDocument.AddToContent(1, table);
+		AscTest.Recalculate();
+		return {drawing : drawing, table : table};
+	}
+
+	QUnit.test("Inline table and a drawing that starts inside its first row", function (assert)
+	{
+		const wrappingTypes = [
+			[WRAPPING_TYPE_SQUARE, "square"],
+			[WRAPPING_TYPE_TOP_AND_BOTTOM, "top and bottom"]
+		];
+		for (let index = 0; index < wrappingTypes.length; ++index)
+		{
+			let objects = prepareDrawingBeforeTable(wrappingTypes[index][0], 0, [30, 30]);
+			let drawingBottom = objects.drawing.Y + 25;
+			assert.close(objects.drawing.Y, 20 + AscTest.FontHeight + 1, epsilon, "The drawing stays at its position");
+			assert.close(objects.table.GetPageBounds(0).Top, drawingBottom, epsilon,
+				"Wrapping " + wrappingTypes[index][1] + ": the table starts below the drawing");
+		}
+
+		let objects = prepareDrawingBeforeTable(WRAPPING_TYPE_NONE, 0, [30, 30]);
+		assert.close(objects.table.GetPageBounds(0).Top, 20 + AscTest.FontHeight, epsilon,
+			"No wrapping: the table does not move");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	QUnit.test("Inline table and a drawing beside it", function (assert)
+	{
+		let objects = prepareDrawingBeforeTable(WRAPPING_TYPE_SQUARE, 32, [15, 15]);
+		assert.close(objects.table.GetPageBounds(0).Top, 20 + AscTest.FontHeight, epsilon,
+			"Square wrapping: a drawing beside the table does not move it");
+
+		objects = prepareDrawingBeforeTable(WRAPPING_TYPE_TOP_AND_BOTTOM, 32, [15, 15]);
+		assert.close(objects.table.GetPageBounds(0).Top, objects.drawing.Y + 25, epsilon,
+			"Top and bottom wrapping: no text beside the drawing, the table starts below it");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	QUnit.test("Drawing anchored in the first cell of an inline table", function (assert)
+	{
+		prepareDocument();
+
+		let table = AscTest.CreateTable(2, 2, [30, 30]);
+		AscTest.RemoveTableBorders(table);
+		logicDocument.AddToContent(0, table);
+
+		let drawing = AscTest.CreateImage(30, 25);
+		let run     = new AscWord.CRun();
+		table.GetRow(0).GetCell(0).GetContent().GetElement(0).AddToContent(0, run);
+		run.AddToContent(0, drawing);
+		drawing.Set_DrawingType(drawing_Anchor);
+		drawing.Set_WrappingType(WRAPPING_TYPE_SQUARE);
+		drawing.Set_PositionH(Asc.c_oAscRelativeFromH.Column, false, 0);
+		drawing.Set_PositionV(Asc.c_oAscRelativeFromV.Paragraph, false, 2);
+		AscTest.Recalculate();
+
+		assert.close(table.GetPageBounds(0).Top, 20, epsilon, "The table does not move below a drawing it contains");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
 });
