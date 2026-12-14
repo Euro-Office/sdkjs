@@ -7002,5 +7002,44 @@ $(function () {
 		}
 	});
 
+	QUnit.test("Test: unclosed lookup formula in a cell is reported, not checked for recursion", function (assert) {
+		// The cell editor closes missing parentheses itself. The recursion check used to run on that half-built
+		// formula first and threw on the missing VLOOKUP and HLOOKUP arguments (bug 80656).
+		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 0, 0);
+		["VLOOKUP(B1,B1:C3", "HLOOKUP(B1,B1:C3"].forEach(function (formula) {
+			let parseResult = new AscCommonExcel.ParseResult([]);
+			let parser = new parserFormula(formula, cellWithFormula, ws);
+			let parsed;
+			try {
+				parsed = parser.parse(true, null, parseResult);
+			} catch (e) {
+				parsed = e;
+			}
+			assert.strictEqual(parsed, false, formula + " is not parsed");
+			assert.strictEqual(parseResult.error, Asc.c_oAscError.ID.FrmlParenthesesCorrectCount, formula + " reports the missing parenthesis");
+		});
+	});
+
+	QUnit.test("Test: recursion check follows every formula cell of a range", function (assert) {
+		// The cycle D610 -> B601 -> C602 -> D610 runs through the second cell of B602:C602. The check used to skip that
+		// cell after visiting B602, so the cycle was not found (bug 80715).
+		const g_cCalcRecursion = AscCommonExcel.g_cCalcRecursion;
+		ws.getRange2("B601").setValue("=SUM(B602:C602)");
+		ws.getRange2("B602").setValue("=SUM(B603:C603)");
+		ws.getRange2("C602").setValue("=D610");
+		ws.getRange2("D610").setValue("=B601");
+		try {
+			g_cCalcRecursion.clearCheckedCells();
+			let isRecursive = false;
+			ws._getCell(600, 1, function (cell) {
+				isRecursive = cell.checkRecursiveFormula(new AscCommonExcel.CCellWithFormula(ws, 609, 3));
+			});
+			assert.strictEqual(isRecursive, true, "B601 reaches D610 through C602");
+		} finally {
+			g_cCalcRecursion.clearCheckedCells();
+			ws.getRange2("B601:D610").cleanAll();
+		}
+	});
+
 	wb.dependencyFormulas.unlockRecal();
 });
