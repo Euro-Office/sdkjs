@@ -9943,6 +9943,26 @@ background-repeat: no-repeat;\
 			});
 		}
 	};
+	/**
+	 * Lets the user pick a CSV/TXT file of mail merge recipients and passes it to callback
+	 * as asc_CAdvancedOptions for the text import dialog. Works without a server, so the
+	 * desktop app can load recipients from a local file.
+	 */
+	asc_docs_api.prototype.asc_StartMailMergeFromTextFile = function(callback)
+	{
+		this._getTextFromFile(null, callback);
+	};
+	/**
+	 * Starts mail merge from the bytes of a CSV/TXT file, decoded with the code page and split
+	 * with the delimiters of textOptions (asc_CTextOptions). The first row holds the field names.
+	 */
+	asc_docs_api.prototype.asc_StartMailMergeFromText = function(data, textOptions)
+	{
+		var t = this;
+		this.asc_decodeBuffer(data, textOptions.asc_getCodePage(), function(text) {
+			t.asc_StartMailMergeByList(t.asc_parseText(text, textOptions));
+		});
+	};
 	function trimMailMergeList(aList) {
 		// Handle empty or invalid lists
 		if (!aList || !aList.length || aList.length <= 0)
@@ -15659,6 +15679,8 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['asc_AddPageCount']                          = asc_docs_api.prototype.asc_AddPageCount;
 	asc_docs_api.prototype['asc_StartMailMerge']                        = asc_docs_api.prototype.asc_StartMailMerge;
 	asc_docs_api.prototype['asc_StartMailMergeByList']                  = asc_docs_api.prototype.asc_StartMailMergeByList;
+	asc_docs_api.prototype['asc_StartMailMergeFromTextFile']            = asc_docs_api.prototype.asc_StartMailMergeFromTextFile;
+	asc_docs_api.prototype['asc_StartMailMergeFromText']                = asc_docs_api.prototype.asc_StartMailMergeFromText;
 	asc_docs_api.prototype['asc_GetReceptionsCount']                    = asc_docs_api.prototype.asc_GetReceptionsCount;
 	asc_docs_api.prototype['asc_GetMailMergeFieldsNameList']            = asc_docs_api.prototype.asc_GetMailMergeFieldsNameList;
 	asc_docs_api.prototype['asc_AddMailMergeField']                     = asc_docs_api.prototype.asc_AddMailMergeField;
