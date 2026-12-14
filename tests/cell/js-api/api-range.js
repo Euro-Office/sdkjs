@@ -1426,14 +1426,14 @@ $(function () {
         // formula string
         assert.strictEqual(ws.GetRange("A1").SetFormula("=1+2"), true, "SetFormula(formula) returns true");
         assert.strictEqual(ws.GetRange("A1").GetValue(), 3, "formula =1+2: GetValue returns 3");
-        assert.strictEqual(ws.GetRange("A1").GetFormula(), "= 1+2", "formula =1+2: GetFormula returns formula text");
+        assert.strictEqual(ws.GetRange("A1").GetFormula(), "=1+2", "formula =1+2: GetFormula returns formula text");
 
         // formula referencing other cells
         ws.GetRange("B1").SetValue(10);
         ws.GetRange("B2").SetValue(20);
         ws.GetRange("A1").SetFormula("=SUM(B1:B2)");
         assert.strictEqual(ws.GetRange("A1").GetValue(), 30, "=SUM(B1:B2): GetValue returns 30");
-        assert.strictEqual(ws.GetRange("A1").GetFormula(), "= SUM(B1:B2)", "=SUM(B1:B2): GetFormula returns formula text");
+        assert.strictEqual(ws.GetRange("A1").GetFormula(), "=SUM(B1:B2)", "=SUM(B1:B2): GetFormula returns formula text");
 
         // overwrite formula with plain value clears formula
         ws.GetRange("A1").SetFormula("=10+5");
@@ -1445,8 +1445,39 @@ $(function () {
         // Formula property getter / setter
         ws.GetRange("A1").Formula = "=2*3";
         assert.strictEqual(ws.GetRange("A1").GetValue(), 6, "Formula setter: evaluates =2*3 to 6");
-        assert.strictEqual(ws.GetRange("A1").Formula, "= 2*3", "Formula getter: returns formula text");
+        assert.strictEqual(ws.GetRange("A1").Formula, "=2*3", "Formula getter: returns formula text");
         ws.GetRange("A1").Formula = 7;
         assert.strictEqual(ws.GetRange("A1").Formula, "7", "Formula getter: falls back to string value when no formula");
+    });
+
+    QUnit.test("FillDown / FillUp / FillRight / FillLeft", function (assert) {
+        initializeTest();
+        ws.GetRange("A1").SetValue("1");
+        assert.strictEqual(ws.GetRange("A1:A3").FillDown(), true, "FillDown returns true");
+        assert.strictEqual(ws.GetRange("A3").GetValue(), 1, "FillDown copies the top row into the last row");
+
+        ws.GetRange("B3").SetValue("2");
+        assert.strictEqual(ws.GetRange("B1:B3").FillUp(), true, "FillUp returns true");
+        assert.strictEqual(ws.GetRange("B1").GetValue(), 2, "FillUp copies the bottom row into the first row");
+
+        ws.GetRange("C1").SetValue("3");
+        assert.strictEqual(ws.GetRange("C1:E1").FillRight(), true, "FillRight returns true");
+        assert.strictEqual(ws.GetRange("E1").GetValue(), 3, "FillRight copies the first column into the last column");
+
+        ws.GetRange("H1").SetValue("4");
+        assert.strictEqual(ws.GetRange("F1:H1").FillLeft(), true, "FillLeft returns true");
+        assert.strictEqual(ws.GetRange("F1").GetValue(), 4, "FillLeft copies the last column into the first column");
+    });
+
+    QUnit.test("InsertRows / InsertColumns", function (assert) {
+        initializeTest();
+        ws.GetRange("A1").SetValue("top");
+        ws.GetRange("A2").SetValue("bottom");
+        ws.GetRange("A2").InsertRows();
+        assert.strictEqual(ws.GetRange("A3").GetValue(), "bottom", "InsertRows shifts cells down");
+
+        ws.GetRange("B1").SetValue("left");
+        ws.GetRange("B1").InsertColumns();
+        assert.strictEqual(ws.GetRange("C1").GetValue(), "left", "InsertColumns shifts cells right");
     });
 });
