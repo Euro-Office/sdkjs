@@ -784,18 +784,10 @@
 			oDoc.FinalizeAction(true);
 			return false;
 		}
-		
-		const fEndCallback = function() {
-			oDoc.FinalizeAction();
-            oDoc.Viewer.file.removeSelection();
-            oDoc.Viewer.paint(function() {
-                oDoc.Viewer.thumbnails._repaintPage(oViewer.currentPage);
-            });
-            Asc.editor.canSave = true;
-        };
 
-		let result = oDoc.EditPage(oViewer.currentPage);
-		this.pre_Paste(result.fonts, result.images, fEndCallback);
+		if (!oDoc.EditPage(oViewer.currentPage)) {
+			oDoc.FinalizeAction(true);
+		}
 	};
 	PDFEditorApi.prototype.asc_AddPage = function(nPos) {
 		let oViewer = this.getDocumentRenderer();
