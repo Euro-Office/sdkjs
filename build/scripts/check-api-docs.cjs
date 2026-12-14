@@ -43,11 +43,15 @@ const API_FILES = [
 	'pdf/plugin-events.js',
 ];
 
+// jsdoc's default excludePattern skips any path with a folder starting with "_", like a runner's _work.
+const JSDOC_CONF = path.join(require('node:os').tmpdir(), 'check-api-docs.jsdoc.json');
+fs.writeFileSync(JSDOC_CONF, JSON.stringify({ source: { excludePattern: '' } }));
+
 const PUBLIC_CLASS  = /^(Api\w*|Plugin)$/;
 const PUBLIC_METHOD = /^([A-Z]|pluginMethod_)/;
 
 function runJsdoc(files, root) {
-	const res = spawnSync(process.execPath, [require.resolve('jsdoc/jsdoc.js'), '-X', ...files], {
+	const res = spawnSync(process.execPath, [require.resolve('jsdoc/jsdoc.js'), '-c', JSDOC_CONF, '-X', ...files], {
 		cwd: root,
 		encoding: 'utf8',
 		maxBuffer: 1 << 30,
