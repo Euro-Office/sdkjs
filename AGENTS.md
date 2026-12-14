@@ -116,7 +116,7 @@ whole suite via the aggregate runner (`npm test --prefix tests`) in its `unit-te
 that can't pass yet are listed with reasons in `skippedTests` at the top of `tests/runAll.js`,
 not silently dropped.
 
-Test dependencies are pinned in `tests/package.json` + `tests/npm-shrinkwrap.json`, kept out of
+Test dependencies are pinned in `tests/package.json` + `tests/package-lock.json`, kept out of
 `build/` so production `npm ci` there does not download Chromium. Test pages load QUnit and
 jQuery from `tests/node_modules`, never from a CDN
 (`build/test/test-pages-offline.test.cjs` enforces this). New pages: copy those relative
@@ -253,7 +253,7 @@ Each editor dir has the same set of API files:
   mangling is not actually applied. Keep using bracket access anyway; don't rely on this as
   license to switch to dot-access-only code.
 - `make` pulls in `../web-apps`; for SDK-only work use `npm run build` in `build/`.
-- Use `npm ci` (not `npm install`) in `build/` to respect the committed `npm-shrinkwrap.json`.
+- Use `npm ci` (not `npm install`) in `build/` to respect the committed `package-lock.json`.
 - No Java/Closure Compiler dependency anymore — `npm run build` and `npm run develop` both only
   need Node.js.
 
