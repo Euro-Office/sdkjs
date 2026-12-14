@@ -55,8 +55,12 @@ const FIXTURE = `
 })(window);
 `;
 
+const roots = [];
+test.after(() => roots.forEach((r) => fs.rmSync(r, { recursive: true, force: true })));
+
 function fixtureRoot(source) {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-api-docs-'));
+	roots.push(root);
 	fs.writeFileSync(path.join(root, 'api.js'), source);
 	return root;
 }
@@ -76,6 +80,39 @@ test('reports a missing @typeofeditors', () => {
 	const src = FIXTURE.replace('@typeofeditors ["CDE"]\n\t * @param {string}', '@param {string}');
 	const { violations } = collect(['api.js'], fixtureRoot(src));
 	assert.ok(violations.includes('api.js:ApiFoo#Documented:missing-typeofeditors'));
+});
+
+test('checks bracket-defined members like the plugin methods', () => {
+	const src = `
+(function(window) {
+	/** @class */
+	function Api() {}
+
+	Api.prototype["pluginMethod_NoBlock"] = function(text) {};
+
+	/**
+	 * Block without @alias or @typeofeditors.
+	 * @memberof Api
+	 * @param {string} text - The text.
+	 */
+	Api.prototype["pluginMethod_NoAlias"] = function(text) {};
+
+	Api.prototype['Quoted'] = function() {};
+})(window);
+`;
+	const { violations } = collect(['api.js'], fixtureRoot(src));
+	assert.deepEqual(violations, [
+		'api.js:Api#Quoted:missing-description',
+		'api.js:Api#pluginMethod_NoAlias:missing-typeofeditors',
+		'api.js:Api#pluginMethod_NoBlock:missing-description',
+	]);
+});
+
+test('skips members hidden with @undocumented', () => {
+	const src = FIXTURE.replace('Hidden.\n\t * @memberof ApiFoo\n\t * @access private', 'Hidden.\n\t * @memberof ApiFoo\n\t * @undocumented');
+	assert.notEqual(src, FIXTURE);
+	const { violations } = collect(['api.js'], fixtureRoot(src));
+	assert.ok(!violations.some((k) => k.includes('Hidden')), violations.join('\n'));
 });
 
 test('reports jsdoc parse errors', () => {
