@@ -35,10 +35,10 @@ $(function ()
 		{
 			doc.SetAssistantTrackRevisions(true, 'Assistant');
 			checkUserColor(assert, 'uid-Assistant');
-			doc.SetAssistantTrackRevisions(false);
 		}
 		finally
 		{
+			doc.SetAssistantTrackRevisions(false);
 			editor.DocInfo = savedDocInfo;
 		}
 	});
