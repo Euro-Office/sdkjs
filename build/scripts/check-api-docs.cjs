@@ -62,16 +62,21 @@ function runJsdoc(files, root) {
 function publicName(d) {
 	if (d.access === 'private' || d.scope === 'inner' || !d.memberof)
 		return null;
+	// An explicit @undocumented tag hides a described member from the reference on purpose.
+	if (d.undocumented && d.description)
+		return null;
 	const cls = d.memberof.split('~').pop();
 	if (d.kind === 'event')
 		return d.undocumented ? null : d.longname;
-	if (d.kind !== 'function' || !PUBLIC_CLASS.test(cls) || !PUBLIC_METHOD.test(d.name))
+	// jsdoc names Api.prototype["pluginMethod_X"] as ["pluginMethod_X"] or "pluginMethod_X".
+	const name = d.name.replace(/^\[?(["'])(.*)\1\]?$/, '$2');
+	if (d.kind !== 'function' || !PUBLIC_CLASS.test(cls) || !PUBLIC_METHOD.test(name))
 		return null;
-	return cls + (d.scope === 'static' ? '.' : '#') + d.name;
+	return cls + (d.scope === 'static' ? '.' : '#') + name;
 }
 
 function violationsOf(d) {
-	if (d.undocumented || !d.description)
+	if (!d.description)
 		return ['missing-description'];
 	const out = [];
 	if ((d.params || []).some((p) => !p.type))
