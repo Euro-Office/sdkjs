@@ -2120,4 +2120,137 @@ QUnit.config.autostart = false;
 		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToEndLine);
 		assert.strictEqual(cellEditor.cursorPos, 4, 'End moves to logical end (pos=4)');
 	});
+
+	QUnit.module('Test cell editor text fixes', {
+		afterEach: function ()
+		{
+			CloseCellEditor();
+		}
+	});
+
+	function ClickCellEditor(clickCount, x, y)
+	{
+		const counter = cellEditor.clickCounter;
+		const originalCoordinates = cellEditor._getCoordinates;
+		const originalMouseDown = counter.mouseDownEvent;
+		const originalClickCount = counter.getClickCount;
+		cellEditor._getCoordinates = () => ({x: x || 0, y: y || 0});
+		counter.mouseDownEvent = () => {};
+		counter.getClickCount = () => clickCount;
+		try
+		{
+			cellEditor._onMouseDown({button: 0, shiftKey: false});
+			cellEditor._onMouseUp({button: 0});
+		}
+		finally
+		{
+			cellEditor._getCoordinates = originalCoordinates;
+			counter.mouseDownEvent = originalMouseDown;
+			counter.getClickCount = originalClickCount;
+		}
+	}
+
+	QUnit.test('Word end search uses letters and numbers', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abc def');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(0), 3, 'ASCII word ends before the space');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(4), 7, 'Last word ends at the text end');
+		CloseCellEditor();
+
+		OpenCellEditor();
+		EnterText('äöü1,x');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(0), 4, 'Non-ASCII letters and digits are word chars');
+		CloseCellEditor();
+
+		OpenCellEditor();
+		EnterText('don\'t x');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(0), 5, 'An apostrophe does not end a word');
+	});
+
+	QUnit.test('Double click selects the word without the trailing space', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abc def');
+		cellEditor._moveCursor(-1);
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToRightChar);
+		ClickCellEditor(2);
+		assert.strictEqual(GetSelectedCellEditorText(), 'abc', 'Double click selects only the word');
+	});
+
+	QUnit.test('Triple click selects all text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abc def');
+		ClickCellEditor(3);
+		assert.strictEqual(GetSelectedCellEditorText(), 'abc def', 'Triple click selects everything');
+	});
+
+	QUnit.test('Undo restores the format of a single styled char', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abcd');
+		const wasBold = !!cellEditor._getFragments(1, 1)[0].format.getBold();
+		cellEditor._moveCursor(-1);
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToRightChar);
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.selectRightChar);
+		assert.strictEqual(GetSelectedCellEditorText(), 'b', 'One char is selected');
+
+		cellEditor.setTextStyle('b', !wasBold);
+		assert.strictEqual(!!cellEditor._getFragments(1, 1)[0].format.getBold(), !wasBold, 'Bold is toggled on the selected char');
+
+		ExecuteShortcut(Asc.c_oAscSpreadsheetShortcutType.EditUndo);
+		assert.strictEqual(GetCellEditorText(), 'abcd', 'Undo keeps the text');
+		assert.strictEqual(!!cellEditor._getFragments(1, 1)[0].format.getBold(), wasBold, 'Undo restores bold');
+
+		ExecuteShortcut(Asc.c_oAscSpreadsheetShortcutType.EditRedo);
+		assert.strictEqual(GetCellEditorText(), 'abcd', 'Redo keeps the text');
+		assert.strictEqual(!!cellEditor._getFragments(1, 1)[0].format.getBold(), !wasBold, 'Redo toggles bold again');
+	});
+
+	QUnit.test('Cursor moves over trailing spaces in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('של  ');
+		const tr = cellEditor.textRender;
+		const offset2 = tr.calcCharOffset(2);
+		const offset3 = tr.calcCharOffset(3);
+		const offset4 = tr.calcCharOffset(4);
+		assert.ok(offset2.left > offset3.left, 'First trailing space moves the cursor left');
+		assert.ok(offset3.left > offset4.left, 'Second trailing space moves the cursor left');
+	});
+
+	QUnit.test('Unwrapped LTR line width keeps trailing spaces', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('ab  ');
+		const tr = cellEditor.textRender;
+		assert.ok(tr._calcLineWidth(0) > tr._calcLineWidth(0, 1), 'Trailing spaces count in the line width');
+		assert.strictEqual(tr._calcLineWidth(0, undefined, true), tr._calcLineWidth(0, 1), 'Trailing spaces are skipped on request');
+	});
+
+	QUnit.test('RTL text in a general aligned cell is right aligned in the editor', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		const range = ws.getRange4(0, 0);
+		const originalAlign = range.getAlign().getAlignHorizontal();
+		range.setAlignHorizontal(null);
+		try
+		{
+			OpenCellEditor();
+			EnterText('\u05E9\u05DC\u05D5\u05DD');
+			assert.strictEqual(cellEditor.textFlags.textAlign, AscCommon.align_Right, 'Editor aligns RTL text to the right');
+		}
+		finally
+		{
+			CloseCellEditor();
+			range.setAlignHorizontal(originalAlign);
+		}
+	});
 })(window);
