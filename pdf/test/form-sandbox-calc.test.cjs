@@ -39,7 +39,6 @@ function loadDoCalculateFields() {
 	const end = src.indexOf('CPDFDoc.prototype.IsCalcFieldsLocked', start);
 	assert.ok(start !== -1 && end !== -1, 'DoCalculateFields not found in document.js');
 	const body = src.slice(start, end).replace('CPDFDoc.prototype.DoCalculateFields = ', '').trim().replace(/;$/, '');
-	// eslint-disable-next-line no-new-func
 	return new Function('AscPDF', 'return (' + body + ');')(globalThis.AscPDF);
 }
 const DoCalculateFields = loadDoCalculateFields();

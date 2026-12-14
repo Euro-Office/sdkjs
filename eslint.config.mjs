@@ -7,6 +7,8 @@
 // eslint-suppressions.json (existing errors) and eslint-metrics-baseline.json
 // (complexity/size ratchet). The metric rules are warnings so the plain
 // `eslint` CLI stays usable; the script turns regressions into failures.
+// noInlineConfig: an inline comment could hide a regression from the ratchet,
+// so exceptions go here or in the baselines instead.
 export default [
 	{
 		ignores: [
@@ -26,6 +28,7 @@ export default [
 	{
 		linterOptions: {
 			reportUnusedDisableDirectives: 'off',
+			noInlineConfig: true,
 		},
 	},
 	{
