@@ -61,12 +61,15 @@ function makeCalcDoc(fields) {
 
 	let bInProgress = false;
 	let oSource = null;
+	let oCurrent = null;
 	doc.calculateInfo = {
 		ids: names.filter((n) => fields[n].calc),
 		SetIsInProgress(b) { bInProgress = b; },
 		IsInProgress() { return bInProgress; },
 		SetSourceField(f) { oSource = f; },
 		GetSourceField() { return oSource; },
+		SetCurrentField(f) { oCurrent = f; },
+		GetCurrentField() { return oCurrent; },
 	};
 
 	// CreateEvent: Calculate's event.value writes the field, Format's sets the
