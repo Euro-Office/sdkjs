@@ -1485,4 +1485,30 @@ $(function () {
         ws.GetRange("B1").InsertColumns();
         assert.strictEqual(ws.GetRange("C1").GetValue(), "left", "InsertColumns shifts cells right");
     });
+
+    QUnit.test("Replace: replaces text in a range and reports whether a match was found", function (assert) {
+        const done = assert.async();
+        // far from the cells other tests use, cleared at the end: the shared search state must stay untouched
+        const sheet = ws;
+        sheet.GetRange("AA201").SetValue("foo");
+        sheet.GetRange("AB202").SetValue("foo");
+        sheet.GetRange("AC203").SetValue("foo");
+
+        const range = sheet.GetRange("AA201:AB202");
+        assert.strictEqual(range.Replace({What: "missing", Replacement: "x", ReplaceAll: true}), false, "Replace returns false when nothing matches");
+        assert.strictEqual(range.Replace({What: "foo", Replacement: "bar", ReplaceAll: true}), true, "Replace returns true when a match is found");
+
+        let attempts = 0;
+        const check = function () {
+            if (sheet.GetRange("AB202").GetValue() !== "bar" && ++attempts < 100) {
+                return setTimeout(check, 20);
+            }
+            assert.strictEqual(sheet.GetRange("AA201").GetValue(), "bar", "AA201 replaced");
+            assert.strictEqual(sheet.GetRange("AB202").GetValue(), "bar", "AB202 replaced");
+            assert.strictEqual(sheet.GetRange("AC203").GetValue(), "foo", "AC203 outside the range is untouched");
+            sheet.GetRange("AA201:AC203").Clear();
+            done();
+        };
+        check();
+    });
 });
