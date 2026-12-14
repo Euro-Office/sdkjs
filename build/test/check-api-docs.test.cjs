@@ -131,3 +131,14 @@ test('baseline suppresses known violations and catches new ones', () => {
 		fixed: [stale],
 	});
 });
+
+test('reads files under a folder that starts with an underscore', () => {
+	const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'check-api-docs-'));
+	roots.push(parent);
+	const root = path.join(parent, '_work');
+	fs.mkdirSync(root);
+	fs.writeFileSync(path.join(root, 'api.js'), FIXTURE);
+	const { violations, errors } = collect(['api.js'], root);
+	assert.deepEqual(errors, []);
+	assert.equal(violations.length, 3);
+});
