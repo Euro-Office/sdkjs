@@ -806,33 +806,37 @@ $(function () {
 		}, opt_beganPages);
 	}
 
-	// Header and footer draws of the print preview of page index, on a stub preview canvas.
+	// Draws page index of the print preview of printPagesData on a stub preview canvas.
+	function drawPrintPreview(wbView, printPagesData, index) {
+		let previewState = wbView.printPreviewState;
+		let saved = {ctx: previewState.getCtx(), pages: previewState.getPages()};
+		let fillCtx = {
+			fillRect: function () {}
+		};
+		previewState.setCtx({
+			clear: function () {},
+			setFillStyle: function () {
+				return fillCtx;
+			},
+			getWidth: function () {
+				return 0;
+			},
+			getHeight: function () {
+				return 0;
+			}
+		});
+		previewState.setPages(printPagesData);
+		try {
+			wbView.printSheetPrintPreview(index);
+		} finally {
+			previewState.setCtx(saved.ctx);
+			previewState.setPages(saved.pages);
+		}
+	}
+	// Header and footer draws of the print preview of page index.
 	function previewHeaderFooters(arrPages, index, opt_blankPage) {
 		return drawnHeaderFooters(function (wbView) {
-			let previewState = wbView.printPreviewState;
-			let saved = {ctx: previewState.getCtx(), pages: previewState.getPages()};
-			let fillCtx = {
-				fillRect: function () {}
-			};
-			previewState.setCtx({
-				clear: function () {},
-				setFillStyle: function () {
-					return fillCtx;
-				},
-				getWidth: function () {
-					return 0;
-				},
-				getHeight: function () {
-					return 0;
-				}
-			});
-			previewState.setPages({arrPages: arrPages, blankPage: opt_blankPage || null});
-			try {
-				wbView.printSheetPrintPreview(index);
-			} finally {
-				previewState.setCtx(saved.ctx);
-				previewState.setPages(saved.pages);
-			}
+			drawPrintPreview(wbView, {arrPages: arrPages, blankPage: opt_blankPage || null}, index);
 		});
 	}
 
@@ -1001,8 +1005,8 @@ $(function () {
 		}
 	}
 
-	// Header and footer draws of printSheets on the views of sheets 0 and 1: the sheet and the text drawn.
-	function printedHeaderFooterTexts(printPagesData, opt_beganPages) {
+	// Header and footer draws of drawFunction on the views of sheets 0 and 1: the sheet and the text drawn.
+	function headerFooterTexts(drawFunction, opt_beganPages) {
 		let drawn = [];
 		drawnHeaderFooters(function (wbView) {
 			[0, 1].forEach(function (index) {
@@ -1011,12 +1015,24 @@ $(function () {
 				};
 			});
 			try {
-				wbView.printSheets(printPagesData, null, null);
+				drawFunction(wbView);
 			} finally {
 				delete wbView.getWorksheet(1)._drawHeaderFooter;
 			}
 		}, opt_beganPages);
 		return drawn;
+	}
+	// The same for printSheets.
+	function printedHeaderFooterTexts(printPagesData, opt_beganPages) {
+		return headerFooterTexts(function (wbView) {
+			wbView.printSheets(printPagesData, null, null);
+		}, opt_beganPages);
+	}
+	// The same for the first page of the print preview.
+	function previewedHeaderFooterTexts(printPagesData) {
+		return headerFooterTexts(function (wbView) {
+			drawPrintPreview(wbView, printPagesData, 0);
+		});
 	}
 
 	QUnit.test("The blank page of a thumbnail is the first sheet's, also when another sheet is active", function (assert) {
@@ -1055,6 +1071,24 @@ $(function () {
 					{sheet: 0, text: "&CHeader", footer: false},
 					{sheet: 0, text: "&CPage &P", footer: true}
 				], "header and footer of sheet 0, not of the active sheet 1");
+			});
+		});
+	});
+
+	QUnit.test("The print preview of an empty workbook shows the first sheet's header and footer, also when another sheet is active", function (assert) {
+		withHeaderFooter(function () {
+			withSecondActiveSheet(function () {
+				let result = workbookPrintPages();
+				let blankPage = result.printPagesData.blankPage;
+				let printed = printedHeaderFooterTexts(result.printPagesData);
+				let previewed = previewedHeaderFooterTexts(result.printPagesData);
+
+				assert.strictEqual(blankPage && blankPage.indexWorksheet, 0, "the blank page is sheet 0's");
+				assert.deepEqual(previewed, [
+					{sheet: 0, text: "&CHeader", footer: false},
+					{sheet: 0, text: "&CPage &P", footer: true}
+				], "the preview draws the header and footer of sheet 0, not of the active sheet 1");
+				assert.deepEqual(previewed, printed, "as the printout");
 			});
 		});
 	});
