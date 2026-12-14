@@ -69,9 +69,20 @@ CTable.prototype.Recalculate_Page = function(PageIndex)
 
 	this.private_RecalculatePositionX(PageIndex);
 	
+	// Laying out the page again adds the footnotes of its rows again, so they are restored before each new run. Unlike
+	// the row-level runs in private_RecalculatePage, this also applies to a table in a table cell: it moves on its own.
+	let topDocument    = this.Parent.Is_TopDocument(true);
+	let footnotes      = topDocument instanceof CDocument ? topDocument.Footnotes : null;
+	let pageAbs        = this.GetAbsolutePage(PageIndex);
+	let columnAbs      = this.GetAbsoluteColumn(PageIndex);
+	let footnotesState = footnotes ? footnotes.SaveRecalculateObject(pageAbs, columnAbs) : null;
 	result = this.private_RecalculatePage(PageIndex);
 	while (!(result & recalcresult_CurPage) && this.private_RecalculateMoveBelowFlowTables(PageIndex))
+	{
+		if (footnotesState)
+			footnotes.LoadRecalculateObject(pageAbs, columnAbs, footnotesState);
 		result = this.private_RecalculatePage(PageIndex);
+	}
 
 	if (result & recalcresult_CurPage)
 		return result;

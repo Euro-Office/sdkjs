@@ -391,4 +391,68 @@ $(function ()
 
 		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
 	});
+
+	// A footnote finds its document only in the document editor
+	let isDocumentEditor;
+
+	QUnit.module("Inline table after a flow table: footnotes", {
+		beforeEach : function()
+		{
+			isDocumentEditor = editor.isDocumentEditor;
+			editor.isDocumentEditor = true;
+		},
+		afterEach : function()
+		{
+			AscTest.ClearDocument();
+			AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+			editor.isDocumentEditor = isDocumentEditor;
+		}
+	});
+
+	function addFootnoteToCell(table, rowIndex, cellIndex)
+	{
+		logicDocument.SetDocPosType(docpostype_Content);
+		AscTest.MoveCursorToParagraph(table.GetRow(rowIndex).GetCell(cellIndex).GetContent().GetElement(0), false);
+		let footnote = logicDocument.AddFootnote();
+		AscTest.AddTextToParagraph(footnote.GetElement(0), "Footnote");
+		logicDocument.SetDocPosType(docpostype_Content);
+	}
+
+	QUnit.test("Footnote in the first row of an inline table moved below a flow table", function (assert)
+	{
+		prepareDocument();
+
+		let flowTable   = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		logicDocument.AddToContent(0, flowTable);
+		logicDocument.AddToContent(1, inlineTable);
+		addFootnoteToCell(inlineTable, 0, 0);
+		AscTest.Recalculate();
+
+		assert.close(inlineTable.GetPageBounds(0).Top, flowTable.GetPageBounds(0).Bottom, epsilon,
+			"The inline table starts below the flow table");
+		assert.strictEqual(logicDocument.Footnotes.Pages[0].Columns[0].Elements.length, 1,
+			"The footnote is on the page once");
+	});
+
+	QUnit.test("Footnote in a nested inline table moved below a nested flow table", function (assert)
+	{
+		prepareDocument();
+
+		let outerTable = AscTest.CreateTable(1, 1, [50]);
+		logicDocument.AddToContent(0, outerTable);
+
+		let cellContent = outerTable.GetRow(0).GetCell(0).GetContent();
+		let flowTable   = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		cellContent.AddToContent(0, flowTable);
+		cellContent.AddToContent(1, inlineTable);
+		addFootnoteToCell(inlineTable, 0, 0);
+		AscTest.Recalculate();
+
+		assert.close(inlineTable.GetPageBounds(0).Top, flowTable.GetPageBounds(0).Bottom, epsilon,
+			"The nested inline table starts below the nested flow table");
+		assert.strictEqual(logicDocument.Footnotes.Pages[0].Columns[0].Elements.length, 1,
+			"The footnote is on the page once");
+	});
 });
