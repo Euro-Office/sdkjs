@@ -6387,6 +6387,27 @@ var CPresentation = CPresentation || function(){};
             }
         }
 
+		AscCommon.History.Add(new CChangesEmbedFontsMap(_this, sOldEmbedFontsMap, JSON.stringify(Asc.editor.embeddedFontsMap)));
+
+		for (let idx = 0; idx < aPageDrawings.length; idx++) {
+			const drawing = aPageDrawings[idx];
+			drawing.SetFromScan(true);
+			this.AddDrawing(drawing, nPage, idx);
+			drawing.SetNeedRecalc(true);
+		}
+
+        const fEndCallback = function() {
+            _this.FinalizeAction();
+            _this.Viewer.file.removeSelection();
+            _this.Viewer.paint(function() {
+                _this.Viewer.thumbnails._repaintPage(nPage);
+            });
+            Asc.editor.canSave = true;
+        };
+        const fLoadAndFinish = function() {
+            Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+        };
+
         if (allImages.length > 0) {
             AscCommon.sendImgUrls(Asc.editor, allImages, function(data) {
                 let oObjectsForDownload = AscCommon.GetObjectsForImageDownload(aResetBuilderImages);
@@ -6402,19 +6423,15 @@ var CPresentation = CPresentation || function(){};
                 for (let nIdx = 0; nIdx < data.length; ++nIdx) {
                     _file.nativeFile["changeImageUrl"](allImages[nIdx], AscCommon.g_oDocumentUrls.imagePath2Local(data[nIdx].path));
                 }
+
+                fLoadAndFinish();
             });
         }
+        else {
+            fLoadAndFinish();
+        }
 
-		AscCommon.History.Add(new CChangesEmbedFontsMap(_this, sOldEmbedFontsMap, JSON.stringify(Asc.editor.embeddedFontsMap)));
-
-		for (let idx = 0; idx < aPageDrawings.length; idx++) {
-			const drawing = aPageDrawings[idx];
-			drawing.SetFromScan(true);
-			this.AddDrawing(drawing, nPage, idx);
-			drawing.SetNeedRecalc(true);
-		}
-
-        return {fonts: aFonts, images: oLoadUrls};
+        return true;
     };
 
 
