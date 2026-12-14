@@ -29,7 +29,7 @@ FROM web-base AS sdkjs-sources
 
     ARG PRODUCT_VERSION
 
-    COPY sdkjs/build/package*.json sdkjs/build/npm-shrinkwrap.json /app/build/
+    COPY sdkjs/build/package*.json /app/build/
 
     RUN --mount=type=cache,target=/root/.npm \
         cd app/build && \
