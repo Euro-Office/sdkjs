@@ -742,6 +742,41 @@ $(function () {
 
     QUnit.module("Test api range find for all editors");
 
+    QUnit.test("Replace: replaces text in a range and leaves later searches unaffected", function (assert) {
+        const done = assert.async();
+        const sheet = ws;
+        const address = function (found) {
+            return found && found.GetAddress(true, true, "xlA1", false);
+        };
+        sheet.GetRange("AA201").SetValue("foo");
+        sheet.GetRange("AB202").SetValue("foo");
+        sheet.GetRange("AC203").SetValue("foo");
+        sheet.GetRange("AD201").SetValue("baz");
+
+        const range = sheet.GetRange("AA201:AB202");
+        assert.strictEqual(range.Replace({What: "missing", Replacement: "x", ReplaceAll: true}), false, "Replace returns false when nothing matches");
+        assert.strictEqual(range.Replace({What: "foo", Replacement: "bar", ReplaceAll: true}), true, "Replace returns true when a match is found");
+
+        // the replace goes on in a timer, a Find in the same run must not see its matches
+        const other = sheet.GetRange("AD201:AD203");
+        assert.strictEqual(address(other.Find("zzz", "AD201", "xlValues", "xlWhole", "xlByRows", "xlNext", false)), null, "Find right after Replace returns null when nothing matches");
+        assert.strictEqual(address(other.Find("baz", "AD201", "xlValues", "xlWhole", "xlByRows", "xlNext", false)), "$AD$201", "Find right after Replace finds its own match");
+
+        let attempts = 0;
+        const check = function () {
+            if (sheet.GetRange("AB202").GetValue() !== "bar" && ++attempts < 100) {
+                return setTimeout(check, 20);
+            }
+            assert.strictEqual(sheet.GetRange("AA201").GetValue(), "bar", "AA201 replaced");
+            assert.strictEqual(sheet.GetRange("AB202").GetValue(), "bar", "AB202 replaced");
+            assert.strictEqual(sheet.GetRange("AC203").GetValue(), "foo", "AC203 outside the range is untouched");
+            assert.strictEqual(address(sheet.GetRange("AA201:AC203").Find("foo", "AA201", "xlValues", "xlWhole", "xlByRows", "xlNext", false)), "$AC$203", "Find after the replace sees only the remaining match");
+            sheet.GetRange("AA201:AD203").Clear();
+            done();
+        };
+        check();
+    });
+
     QUnit.test("Find: finds first exact match by rows", function (assert) {
         initializeTest();
         ws.GetRange("A1").SetValue("100");
@@ -1484,31 +1519,5 @@ $(function () {
         ws.GetRange("B1").SetValue("left");
         ws.GetRange("B1").InsertColumns();
         assert.strictEqual(ws.GetRange("C1").GetValue(), "left", "InsertColumns shifts cells right");
-    });
-
-    QUnit.test("Replace: replaces text in a range and reports whether a match was found", function (assert) {
-        const done = assert.async();
-        // far from the cells other tests use, cleared at the end: the shared search state must stay untouched
-        const sheet = ws;
-        sheet.GetRange("AA201").SetValue("foo");
-        sheet.GetRange("AB202").SetValue("foo");
-        sheet.GetRange("AC203").SetValue("foo");
-
-        const range = sheet.GetRange("AA201:AB202");
-        assert.strictEqual(range.Replace({What: "missing", Replacement: "x", ReplaceAll: true}), false, "Replace returns false when nothing matches");
-        assert.strictEqual(range.Replace({What: "foo", Replacement: "bar", ReplaceAll: true}), true, "Replace returns true when a match is found");
-
-        let attempts = 0;
-        const check = function () {
-            if (sheet.GetRange("AB202").GetValue() !== "bar" && ++attempts < 100) {
-                return setTimeout(check, 20);
-            }
-            assert.strictEqual(sheet.GetRange("AA201").GetValue(), "bar", "AA201 replaced");
-            assert.strictEqual(sheet.GetRange("AB202").GetValue(), "bar", "AB202 replaced");
-            assert.strictEqual(sheet.GetRange("AC203").GetValue(), "foo", "AC203 outside the range is untouched");
-            sheet.GetRange("AA201:AC203").Clear();
-            done();
-        };
-        check();
     });
 });

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, builder) {
@@ -12017,6 +12022,9 @@
 					this.range.worksheet.workbook.oApi.wb.SelectSearchElement(id);
 
 				this.range.worksheet.workbook.oApi.wb.replaceCellText(options);
+				// The replace has collected its cells and goes on in a timer: free the search engine for later searches
+				engine.replaceEnd();
+				engine.Clear();
 			}
 			return hasMatches;
 		} else {
