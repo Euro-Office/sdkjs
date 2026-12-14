@@ -796,5 +796,29 @@ $(function () {
 		clearData(0, 0, 1, 2);
 	});
 
+	QUnit.test('Conditional formatting: duplicate priorities are renumbered on open', function (assert) {
+		let rules = [1, 1, 2].map(function (priority) {
+			let rule = new AscCommonExcel.CConditionalFormattingRule();
+			rule.priority = priority;
+			ws.addConditionalFormattingRule(rule);
+			return rule;
+		});
+
+		AscCommonExcel.InitOpenManager.prototype.PostLoadPrepareConditionalFormatting.call(null, wb);
+
+		let modelRules = ws.getConditionalFormattingRules();
+		let othersWithPriority = Object.keys(modelRules).filter(function (id) {
+			return modelRules[id] !== rules[1] && modelRules[id].priority === rules[1].priority;
+		});
+		assert.strictEqual(rules[0].priority, 1, "the first rule keeps its priority");
+		assert.strictEqual(rules[2].priority, 2, "a unique priority is kept");
+		assert.ok(rules[1].priority > 2, "the duplicate gets a priority above the highest one");
+		assert.strictEqual(othersWithPriority.length, 0, "the new priority is unique on the sheet");
+
+		rules.forEach(function (rule) {
+			delete modelRules[rule.id];
+		});
+	});
+
 	QUnit.module("Conditional formatting");
 });
