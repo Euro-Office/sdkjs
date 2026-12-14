@@ -2712,6 +2712,14 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 		return false;
 	};
 	cStrucTable.prototype.changeTableRef = function () {
+		// inserted or moved columns shift positions; renameTableColumn maps names by these indexes
+		const t = this;
+		[this.oneColumnIndex, this.colStartIndex, this.colEndIndex, this.hdtcstartIndex, this.hdtcendIndex].forEach(function (oIndex) {
+			const actual = oIndex && t.wb.getTableIndexColumnByName(t.tableName, oIndex.name);
+			if (actual) {
+				oIndex.index = actual.index;
+			}
+		});
 		if (!this.isDynamic) {
 			this._updateArea(null, false);
 		}
