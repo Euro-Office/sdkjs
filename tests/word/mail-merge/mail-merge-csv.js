@@ -10,7 +10,9 @@ $(function () {
 	{
 		const api = Object.create(Asc.asc_docs_api.prototype);
 		api.lists = [];
+		api.errors = [];
 		api.asc_StartMailMergeByList = function (list) { this.lists.push(list); };
+		api.sendEvent = function (name, id) { if ('asc_onError' === name) this.errors.push(id); };
 		return api;
 	}
 
@@ -22,7 +24,7 @@ $(function () {
 		api.asc_decodeBuffer = function (buffer, cp, callback) {
 			Asc.asc_docs_api.prototype.asc_decodeBuffer.call(this, buffer, cp, function (text) {
 				callback(text);
-				check(api.lists);
+				check(api.lists, api.errors);
 				done();
 			});
 		};
@@ -57,6 +59,29 @@ $(function () {
 		const bytes = new Uint8Array([0x4E, 0x61, 0x76, 0x6E, 0x0A, 0x53, 0xF8, 0x72, 0x65, 0x6E, 0x0A]);
 		run(assert, bytes, WINDOWS_1252, Comma, function (lists) {
 			assert.deepEqual(lists, [[['Navn'], ['Søren']]]);
+		});
+	});
+
+	QUnit.test('a header row alone starts mail merge without recipients', function (assert) {
+		const bytes = new TextEncoder().encode('Name;City\r\n');
+		run(assert, bytes, UTF8, Semicolon, function (lists, errors) {
+			assert.deepEqual(lists, [[['Name', 'City']]]);
+			assert.deepEqual(errors, []);
+		});
+	});
+
+	const loadError = Asc.c_oAscError.ID.MailMergeLoadFile;
+	[
+		['an empty file', new Uint8Array(0)],
+		['a file with only blank lines and delimiters', new TextEncoder().encode('\r\n\r\n;;\r\n  \r\n')],
+		['a binary file', new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52])],
+		['a zip file such as xlsx', new Uint8Array([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00, 0x08, 0x00, 0x00, 0x00, 0x21, 0x00])],
+	].forEach(function (testCase) {
+		QUnit.test(testCase[0] + ' reports a load error and keeps the recipients', function (assert) {
+			run(assert, testCase[1], WINDOWS_1252, Semicolon, function (lists, errors) {
+				assert.deepEqual(lists, []);
+				assert.deepEqual(errors, [loadError]);
+			});
 		});
 	});
 });
