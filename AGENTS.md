@@ -136,9 +136,12 @@ correctness rules (`no-unreachable`, `no-dupe-else-if`, `no-duplicate-case`, ...
 on `complexity` (20), `max-lines-per-function` (300) and `max-lines` (10000). It fails only on new
 problems: existing errors are in `eslint-suppressions.json` (ESLint bulk suppressions), existing
 metric values per function/file in `eslint-metrics-baseline.json`. A function that gets more
-complex than its baseline fails too (line counts get 10% slack). After fixing something, or
-when a renamed function shows up as new, run `npm run lint:update` and commit both files.
-Growing them for a new problem needs a reason in the PR.
+complex than its baseline fails too (line counts get 10% slack). An improvement fails until
+the baseline shrinks: run `npm run lint:update` and commit both files. `lint:update` refuses
+to add entries or raise values; for a renamed function or an accepted new problem run
+`npm run lint:update -- --accept`, and give the reason in the PR. Inline `eslint-disable` and
+`/* eslint */` comments are switched off (`noInlineConfig`) and fail the gate. Needs Node
+20.19, 22.13 or 24+ (ESLint 10).
 
 **`check.py`** is `python tests/code-style/check.py` (run from repo root). It checks every
 `.js`/`.cjs`/`.mjs` file (outside `vendor/`, `externs/`, `node_modules/`, `.webpack-cache/`) —
