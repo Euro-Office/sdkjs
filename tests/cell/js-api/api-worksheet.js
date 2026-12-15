@@ -315,6 +315,47 @@
 		assert.strictEqual(sheet.GetPrintGridlines(), false, "GetPrintGridlines returns false after SetPrintGridlines(false)");
 	});
 
+	QUnit.test("FreezeActiveRange", function (assert) {
+		const sheet = AscTest.JsApi.GetActiveSheet();
+		const editor = AscTest.Editor;
+		const freezePane = editor.asc_freezePane;
+		const calls = [];
+		// The test page has no visible sheet view to freeze, so record the call instead
+		editor.asc_freezePane = function () { calls.push(Array.prototype.slice.call(arguments)); };
+		try {
+			sheet.GetRange("C3").Select();
+			sheet.FreezeActiveRange();
+		} finally {
+			editor.asc_freezePane = freezePane;
+			sheet.GetRange("A1").Select();
+		}
+		assert.deepEqual(calls, [[null, 2, 2]], "Freezes panes at the active cell C3");
+	});
+
+	QUnit.test("Builder classes are exported", function (assert) {
+		["ApiDrawing", "ApiWorksheet", "ApiRange", "ApiName", "ApiAutoFilter", "ApiColor", "ApiWorkbook",
+			"ApiPivotTable", "ApiPivotField", "ApiPivotDataField", "ApiPivotItem", "ApiPivotFilters"].forEach(function (name) {
+			assert.strictEqual(typeof AscBuilder.Cell[name], "function", "AscBuilder.Cell." + name + " is exported");
+		});
+		assert.ok(AscTest.JsApi.GetActiveSheet() instanceof AscBuilder.Cell.ApiWorksheet, "Exported ApiWorksheet is the class of the sheet objects");
+	});
+
+	QUnit.test("GetComments: comments get the workbook view without an editor this (bug 80503)", function (assert) {
+		const comments = AscTest.Editor.wbModel.aComments;
+		const data = new Asc.asc_CCommentData();
+		data.asc_putText("Comment for bug 80503");
+		data.asc_putDocumentFlag(true);
+		comments.push(data);
+		try {
+			const result = AscBuilder.Cell.Api.GetComments.call({});
+			const found = result.filter(function (comment) { return comment.GetText() === "Comment for bug 80503"; });
+			assert.strictEqual(found.length, 1, "GetComments returns the comment");
+			assert.ok(found.length && found[0].WB === AscTest.Editor.wb, "Returned comment holds the workbook view, needed by SetText and Delete");
+		} finally {
+			comments.splice(comments.indexOf(data), 1);
+		}
+	});
+
 	QUnit.test("Delete", function (assert) {
 		const sheetName = "TestDelete_" + Date.now();
 		const sheet = AscTest.JsApi.AddSheet(sheetName);

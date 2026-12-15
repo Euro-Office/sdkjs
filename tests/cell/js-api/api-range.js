@@ -1428,6 +1428,25 @@ $(function () {
 		assert.strictEqual(range.SetBorders("Bottom", "Thin", color), true, "SetBorders returns true");
 	});
 
+	QUnit.test("SetBorders: any case and All", function (assert) {
+		const color = AscTest.JsApi.CreateColorFromRGB(0, 0, 0);
+		const thin = Asc.c_oAscBorderStyles.Thin;
+		ws.GetRange("A1:Z100").Clear();
+
+		ws.GetRange("E5").SetBorders("bottom", "Thin", color);
+		assert.strictEqual(ws.GetRange("E5").range.getBorder().b.s, thin, "Lower case \"bottom\" sets the bottom border");
+
+		ws.GetRange("B2:C3").SetBorders("All", "Thin", color);
+		const b2 = ws.GetRange("B2").range.getBorder();
+		const c3 = ws.GetRange("C3").range.getBorder();
+		assert.strictEqual(b2.t.s, thin, "\"All\" sets the top border");
+		assert.strictEqual(b2.l.s, thin, "\"All\" sets the left border");
+		assert.strictEqual(b2.r.s, thin, "\"All\" sets the inside vertical border");
+		assert.strictEqual(c3.b.s, thin, "\"All\" sets the bottom border");
+		assert.strictEqual(c3.t.s, thin, "\"All\" sets the inside horizontal border");
+		ws.GetRange("A1:Z100").Clear();
+	});
+
 	QUnit.test("Merge / UnMerge", function (assert) {
 		const range = ws.GetRange("B2:C3");
 		assert.strictEqual(range.Merge(false), true, "Merge returns true");
