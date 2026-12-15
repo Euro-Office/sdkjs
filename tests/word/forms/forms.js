@@ -877,4 +877,23 @@ $(function () {
 		});
 	});
 
+	QUnit.test("Check the form type correction of forms read from a document", function (assert)
+	{
+		let form = new AscWord.CInlineLevelSdt();
+		form.SetFormPr(new AscWord.CSdtFormPr("untyped"));
+		assert.notOk(form.IsTextForm(), "Form without a form type is not a text form");
+		form.CheckFormType();
+		assert.ok(form.IsTextForm(), "Form without a form type becomes a text form");
+
+		let checkBox = new AscWord.CInlineLevelSdt();
+		checkBox.ApplyCheckBoxPr(new AscWord.CSdtCheckBoxPr(), new AscWord.CTextPr());
+		checkBox.SetFormPr(new AscWord.CSdtFormPr("checkBox"));
+		checkBox.CheckFormType();
+		assert.ok(checkBox.IsCheckBox() && !checkBox.IsTextForm(), "Check box form keeps its form type");
+
+		let control = new AscWord.CInlineLevelSdt();
+		control.CheckFormType();
+		assert.notOk(control.IsTextForm(), "Content control that is not a form stays as it is");
+	});
+
 });

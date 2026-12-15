@@ -175,4 +175,37 @@ $(function ()
 			assert.deepEqual(tableState(table), before, "column borders and table position stay");
 		});
 	});
+
+	QUnit.module("Table move handle and current table");
+
+	QUnit.test("Table move handle is shown only when the document can be edited", function (assert)
+	{
+		let table = setup(false);
+		let drawingDocument = logicDocument.GetDrawingDocument();
+		let startTrackTable = drawingDocument.StartTrackTable;
+		let shown = 0;
+		drawingDocument.StartTrackTable = function() { ++shown; };
+		try
+		{
+			logicDocument.CanEdit = function() { return false; };
+			table.StartTrackTable();
+			assert.strictEqual(shown, 0, "no move handle in read mode");
+
+			delete logicDocument.CanEdit;
+			table.StartTrackTable();
+			assert.strictEqual(shown, 1, "move handle when editing");
+		}
+		finally
+		{
+			delete logicDocument.CanEdit;
+			drawingDocument.StartTrackTable = startTrackTable;
+		}
+	});
+
+	QUnit.test("Table without parent can't become the current element", function (assert)
+	{
+		let table = AscTest.CreateTable(2, 2);
+		table.Document_SetThisElementCurrent(false);
+		assert.ok(true, "no error for a table that is not in a document yet");
+	});
 });
