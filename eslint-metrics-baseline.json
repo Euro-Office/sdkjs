@@ -367,7 +367,7 @@
 		"cell/model/Workbook.js | Workbook.prototype.removeMetadataByVmIndex = function(vmIndex) {": 76,
 		"cell/model/Workbook.js | Worksheet.prototype._findAllCells = function (options, searchEngine) {": 41,
 		"cell/model/Workbook.js | Worksheet.prototype._insertColsBefore=function(index, count){": 21,
-		"cell/model/Workbook.js | Worksheet.prototype._updateConditionalFormatting = function() {": 69,
+		"cell/model/Workbook.js | Worksheet.prototype._updateConditionalFormatting = function() {": 71,
 		"cell/model/Workbook.js | Worksheet.prototype._updatePivotTableCellsHeader = function (pivotTable) {": 21,
 		"cell/model/Workbook.js | Worksheet.prototype._updatePivotTableCellsRowColLables = function(pivotTable, rowFieldsOffset) {": 43,
 		"cell/model/Workbook.js | Worksheet.prototype._updatePivotTableCellsRowHeaderLabels = function(pivotTable) {": 22,
