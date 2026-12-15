@@ -1441,5 +1441,161 @@ $(function ()
 			sf.Key = ws.GetRange("B1:B3");
 			assert.equal(sf.GetKey().GetAddress(true, true), "$B$1:$B$3", "Key setter changed key to column B");
 		});
+
+		QUnit.test("AddListColumn - first position (bug 81174)", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("B2").SetValue("Name");
+			ws.GetRange("C2").SetValue("Age");
+			ws.GetRange("B3").SetValue("Alice");
+			ws.GetRange("C3").SetValue(30);
+			var tbl = ws.AddListObject("xlSrcRange", "B2:C3");
+
+			var newCol = tbl.AddListColumn(1);
+			var cols = tbl.GetListColumns();
+			assert.equal(cols.length, 3, "Count is 3 after AddListColumn(1)");
+			assert.equal(newCol.GetIndex(), 1, "New column is the first one");
+			assert.equal(tbl.GetRange().GetAddress(true, true), "$B$2:$D$3", "Table grows by one column");
+			assert.equal(ws.GetRange("B2").GetValue(), newCol.GetName(), "Header cell holds the new column name");
+			assert.equal(cols[1].GetName(), "Name", "Former first column is now second");
+			assert.equal(ws.GetRange("C3").GetValue(), "Alice", "Data moves right with its column");
+		});
+
+		QUnit.test("ListColumn - SetName writes the header cell (bug 81172)", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("A1").SetValue("Name");
+			ws.GetRange("B1").SetValue("Age");
+			var tbl = ws.AddListObject("xlSrcRange", "A1:B3");
+
+			tbl.GetListColumns()[1].SetName("Years");
+			assert.equal(ws.GetRange("B1").GetValue(), "Years", "Header cell shows the new name");
+			assert.equal(tbl.GetListColumns()[1].GetName(), "Years", "Column reports the new name");
+		});
+
+		QUnit.test("SetName - rejects names in use (bug 81141)", function (assert)
+		{
+			initializeTest();
+
+			var tbl1 = ws.AddListObject("xlSrcRange", "A1:B3");
+			var tbl2 = ws.AddListObject("xlSrcRange", "D1:E3");
+			tbl1.SetName("Sales");
+			var name2 = tbl2.GetName();
+
+			assert.strictEqual(tbl2.SetName("sales"), false, "Name of another table in other case is rejected");
+			assert.equal(tbl2.GetName(), name2, "Name is unchanged after a rejected rename");
+
+			AscTest.JsApi.AddDefName("UsedName", "Sheet1!$A$10");
+			assert.strictEqual(tbl2.SetDisplayName("usedname"), false, "Name of a defined name is rejected");
+			assert.equal(tbl2.GetName(), name2, "Name is unchanged after a rejected rename");
+			AscTest.JsApi.GetDefName("UsedName").Delete();
+
+			assert.notStrictEqual(tbl2.SetName("Costs"), false, "A free name is accepted");
+			assert.equal(tbl2.GetName(), "Costs", "Free name is applied");
+		});
+
+		QUnit.test("Delete - clears the table cells (bug 81223)", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("A1").SetValue("Header");
+			ws.GetRange("A2").SetValue(1);
+			var tbl = ws.AddListObject("xlSrcRange", "A1:A2");
+			assert.strictEqual(tbl.Delete(), true, "Delete returns true");
+
+			assert.equal(ws.GetListObjects().length, 0, "No tables after Delete");
+			assert.equal(ws.GetRange("A1").GetValue(), "", "Header cell is cleared");
+			assert.equal(ws.GetRange("A2").GetValue(), "", "Data cell is cleared");
+		});
+
+		QUnit.test("Unlist - shows hidden table rows and keeps the data (bug 81222)", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("A1").SetValue("Header");
+			ws.GetRange("A2").SetValue(1);
+			ws.GetRange("A3").SetValue(2);
+			var tbl = ws.AddListObject("xlSrcRange", "A1:A3");
+			ws.GetRange("3:3").SetHidden(true);
+			assert.strictEqual(ws.GetRange("3:3").GetHidden(), true, "Row 3 is hidden before Unlist");
+
+			tbl.Unlist();
+
+			assert.equal(ws.GetListObjects().length, 0, "No tables after Unlist");
+			assert.strictEqual(ws.GetRange("3:3").GetHidden(), false, "Row 3 is shown again after Unlist");
+			assert.equal(ws.GetRange("A3").GetValue(), "2", "Cell data preserved after Unlist");
+			ws.GetRange("3:3").SetHidden(false);
+		});
+
+		QUnit.test("AddListColumn - first position survives undo and redo (bug 81174)", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("B2").SetValue("Name");
+			ws.GetRange("C2").SetValue("Age");
+			ws.GetRange("B3").SetValue("Alice");
+			ws.GetRange("C3").SetValue(30);
+			ws.AddListObject("xlSrcRange", "B2:C3");
+			var history = AscCommon.History;
+			var index = history.Index;
+
+			ws.GetListObjects()[0].AddListColumn(1);
+			while (history.Index > index) {
+				history.Undo();
+			}
+			var table = ws.worksheet.TableParts[0];
+			assert.equal(table.TableColumns.length, 2, "Undo: 2 columns");
+			assert.equal(table.Ref.getName(), "B2:C3", "Undo: range is B2:C3");
+
+			while (history.Can_Redo()) {
+				history.Redo();
+			}
+			table = ws.worksheet.TableParts[0];
+			assert.equal(table.TableColumns.length, 3, "Redo: 3 columns");
+			assert.equal(table.Ref.getName(), "B2:D3", "Redo: range is B2:D3");
+		});
+
+		QUnit.test("ListColumn - SetName updates structured references (bug 81172)", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("A1").SetValue("Name");
+			ws.GetRange("B1").SetValue("Age");
+			ws.GetRange("B2").SetValue(3);
+			ws.GetRange("B3").SetValue(4);
+			var tbl = ws.AddListObject("xlSrcRange", "A1:B3");
+			var name = tbl.GetName();
+			ws.GetRange("E5").SetFormula("=SUM(" + name + "[Age])");
+			assert.equal(ws.GetRange("E5").GetValue(), 7, "Sum before the rename");
+
+			tbl.GetListColumns()[1].SetName("Years");
+			assert.equal(ws.GetRange("E5").GetFormula(), "=SUM(" + name + "[Years])", "Formula follows the rename");
+			assert.equal(ws.GetRange("E5").GetValue(), 7, "Sum after the rename");
+			ws.GetRange("E5").Clear();
+		});
+
+		QUnit.test("Sort from the editor on a sheet with a table (bug 81286)", function (assert)
+		{
+			initializeTest();
+
+			ws.AddListObject("xlSrcRange", "B2:C3");
+			ws.GetRange("F1").SetValue(3);
+			ws.GetRange("F2").SetValue(1);
+			ws.GetRange("F3").SetValue(2);
+			ws.GetRange("F1:F3").Select();
+
+			var error = null;
+			try {
+				AscTest.Editor.asc_sortColFilter(Asc.c_oAscSortOptions.Ascending, '', undefined, undefined, false);
+			} catch (e) {
+				error = String(e);
+			}
+			assert.strictEqual(error, null, "Sorting without a table name does not throw");
+			assert.equal(ws.GetRange("F1").GetValue(), "1", "F1:F3 is sorted");
+			ws.GetRange("F1:F3").Clear();
+			ws.GetRange("A1").Select();
+		});
 	});
 });
