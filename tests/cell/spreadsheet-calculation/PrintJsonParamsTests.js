@@ -519,4 +519,80 @@ $(function () {
 			ws.getRange3(r1, col, r2, col).cleanAll();
 		}
 	});
+
+	QUnit.test("A sheet marked as not printed (ODS table:print=\"false\") is left out", function (assert) {
+		let wb = api.wbModel;
+		let calcPagesPrint = AscCommonExcel.WorksheetView.prototype.calcPagesPrint;
+		let changeZoom = api.wb.changeZoom;
+		let getZoom = api.wb.getZoom;
+		let defNames = wb.dependencyFormulas;
+		let name = "_EuroOffice_NoPrint";
+		let ws = wb.getWorksheet(0);
+		let ws2 = null;
+		// One page per sheet that is laid out: the indexes of the printed sheets
+		let printedSheets = function (printType, activeSheets) {
+			let adjustPrint = new Asc.asc_CAdjustPrint();
+			adjustPrint.asc_setPrintType(printType);
+			if (activeSheets) {
+				adjustPrint.asc_setActiveSheetsArray(activeSheets);
+			}
+			return api.wb.calcPagesPrint(adjustPrint).arrPages.map(function (page) {
+				return page.indexWorksheet;
+			});
+		};
+		let mark = function (sheet) {
+			defNames.addDefNameOpen(name, "TRUE", sheet.getIndex(), true);
+		};
+		let unmark = function (sheet) {
+			defNames._delDefName(name, sheet.getId());
+		};
+		try {
+			AscCommonExcel.WorksheetView.prototype.calcPagesPrint = function (pageOptions, printOnlySelection, indexWorksheet, arrPages) {
+				let page = new AscCommonExcel.CPagePrint();
+				page.indexWorksheet = indexWorksheet;
+				arrPages.push(page);
+			};
+			api.wb.changeZoom = function () {
+			};
+			api.wb.getZoom = function () {
+				return 1;
+			};
+			ws2 = wb.createWorksheet(null, "NotPrintedTest");
+			let entire = Asc.c_oAscPrintType.EntireWorkbook;
+			assert.strictEqual(wb.getWorksheetCount(), 2, "two sheets");
+			assert.deepEqual(printedSheets(entire), [0, 1], "no mark: the workbook prints both sheets");
+
+			mark(ws2);
+			assert.strictEqual(ws2.isNotPrinted(), true, "the sheet-local name marks the sheet");
+			assert.strictEqual(ws.isNotPrinted(), false, "and only that sheet");
+			assert.deepEqual(printedSheets(entire), [0], "the workbook leaves the marked sheet out");
+			assert.deepEqual(printedSheets(entire, [1]), [], "printing the marked sheet by its index leaves it out");
+			assert.deepEqual(printedSheets(entire, [0, 1]), [0], "printing both sheets by their index leaves it out");
+			assert.deepEqual(printedSheets(Asc.c_oAscPrintType.Selection, [1]), [1], "the selection of the marked sheet is still printed");
+
+			mark(ws);
+			assert.deepEqual(printedSheets(entire), [0, 1], "every sheet marked: all sheets are printed, as in LibreOffice");
+			unmark(ws);
+
+			ws.setHidden(true);
+			assert.deepEqual(printedSheets(entire), [], "a hidden sheet without the mark still counts, as in LibreOffice");
+			ws.setHidden(false);
+			unmark(ws2);
+
+			defNames.addDefNameOpen(name, "TRUE", -1, true);
+			assert.strictEqual(ws2.isNotPrinted(), false, "a workbook-level name of the same name does not mark a sheet");
+			assert.deepEqual(printedSheets(entire), [0, 1], "the workbook prints both sheets with a workbook-level name");
+		} finally {
+			AscCommonExcel.WorksheetView.prototype.calcPagesPrint = calcPagesPrint;
+			api.wb.changeZoom = changeZoom;
+			api.wb.getZoom = getZoom;
+			ws.setHidden(false);
+			unmark(ws);
+			defNames._delDefName(name, null);
+			if (ws2) {
+				unmark(ws2);
+				wb.removeWorksheet(ws2.getIndex());
+			}
+		}
+	});
 });
