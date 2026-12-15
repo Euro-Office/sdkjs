@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function ()
 {
 	QUnit.module("ApiParagraph");
@@ -103,6 +108,26 @@ $(function ()
 		const partialRange = apiParagraph.GetRange(0, 5);
 		assert.ok(partialRange !== null, "GetRange with bounds returns non-null range");
 		assert.strictEqual(partialRange.GetText(), "Hello", "Partial range text matches expected substring");
+	});
+	
+	QUnit.test('Search', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		const apiParagraph = AscTest.JsApi.CreateParagraph();
+		apiParagraph.AddText("one two three four");
+		doc.Push(apiParagraph);
+		apiParagraph.GetRange(4, 17).AddHyperlink("https://example.com");
+		apiParagraph.GetRange(8, 12).AddBookmark("third");
+		
+		["two", "three", "four"].forEach(function(text)
+		{
+			const found = apiParagraph.Search(text);
+			assert.strictEqual(found.length, 1, "Search finds '" + text + "' inside a hyperlink with a bookmark");
+			assert.strictEqual(found.length && found[0].GetText(), text, "Range of '" + text + "' has the found text");
+		});
+		
+		// The test editor has no search callbacks: clear the results quietly for the next tests
+		doc.Document.SearchEngine.Clear();
 	});
 	
 	QUnit.test('SetColor, GetColor', function (assert) {
