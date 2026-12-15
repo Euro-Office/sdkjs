@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
 	Asc.spreadsheet_api.prototype._init = function () {
@@ -2358,6 +2363,89 @@ $(function () {
 		clearData(8, 1, 12, 5);
 
 		wsView.af_setDialogProp = fOld_af_setDialogProp;
+	});
+
+	QUnit.module("Structured references after table columns are inserted");
+
+	// Table U101:W104 (Prio, Points, Total = this row's Points + Prio), U107 = SUM(table[Points]);
+	// then two table columns are inserted left of Points, as Insert > Table columns left does
+	const insertTableColumnsBeforePoints = function () {
+		ws.getRange2("U101").fillData([["Prio", "Points", "Total"], ["1", "10"], ["2", "20"], ["3", "30"]]);
+		ws.autoFilters.addAutoFilter("TableStyleLight9", getRange(20, 100, 22, 103));
+		const tableName = ws.autoFilters.getTablesIntersectionRange(getRange(20, 100, 20, 100))[0].DisplayName;
+		["W102", "W103", "W104"].forEach(function (ref) {
+			ws.getRange2(ref).setValue("=" + tableName + "[[#This Row],[Points]]+" + tableName + "[[#This Row],[Prio]]");
+		});
+		ws.getRange2("U107").setValue("=SUM(" + tableName + "[Points])");
+
+		AscCommon.History.Create_NewPoint();
+		ws.getRange3(100, 21, 103, 22).addCellsShiftRight();
+		return tableName;
+	};
+	const removeTable = function () {
+		ws.autoFilters.isEmptyAutoFilters(getRange(20, 100, 30, 110));
+		ws.getRange3(100, 20, 110, 30).cleanAll();
+	};
+
+	QUnit.test("Renaming a header after the insert keeps the references", function (assert) {
+		const tableName = insertTableColumnsBeforePoints();
+		assert.strictEqual(ws.getRange2("X101").getValue(), "Points", "Points moved to X");
+
+		ws.getRange2("V101").setValue("Extra");
+		ws.checkChangeTablesContent(getRange(21, 100, 21, 100));
+
+		assert.strictEqual(ws.getRange2("U107").getFormula(), "SUM(" + tableName + "[Points])", "Formula below the table keeps [Points]");
+		assert.strictEqual(ws.getRange2("U107").getValue(), "60", "SUM of Points");
+		assert.strictEqual(ws.getRange2("Y102").getFormula(), tableName + "[[#This Row],[Points]]+" + tableName + "[[#This Row],[Prio]]", "This-row formula keeps its columns");
+		assert.strictEqual(ws.getRange2("Y102").getValue(), "11", "This-row formula value");
+
+		removeTable();
+	});
+
+	// Insert 4 table columns left of the region columns; control sums sit below the table.
+	// Saving replays the recorded changes on the original file (redo path); the sums must still match.
+	QUnit.test("Inserted table columns keep the sums when the changes are applied again", function (assert) {
+		ws.getRange2("U121").fillData([
+			["Item", "Prio - North", "Points - North", "Prio - South", "Points - South", "Total"],
+			["a", "1", "10", "2", "5"], ["b", "2", "20", "1", "6"], ["c", "3", "30", "3", "7"]
+		]);
+		ws.autoFilters.addAutoFilter("TableStyleLight9", getRange(20, 120, 25, 123));
+		const tableName = ws.autoFilters.getTablesIntersectionRange(getRange(20, 120, 20, 120))[0].DisplayName;
+		["Z122", "Z123", "Z124"].forEach(function (ref) {
+			ws.getRange2(ref).setValue("=" + tableName + "[[#This Row],[Points - North]]+" + tableName + "[[#This Row],[Points - South]]");
+		});
+		const sums = {U127: "Points - North", U128: "Points - South", U129: "Total"};
+		const expected = ["60", "18", "78"];
+		Object.keys(sums).forEach(function (ref) {
+			ws.getRange2(ref).setValue("=SUM(" + tableName + "[" + sums[ref] + "])");
+		});
+		const sumValues = function () {
+			return Object.keys(sums).map(function (ref) { return ws.getRange2(ref).getValue(); });
+		};
+
+		// Insert > Table columns left on V:Y, recorded alone so only this step is applied again
+		AscCommon.History.Clear();
+		AscCommon.History.Create_NewPoint();
+		ws.getRange3(120, 21, 123, 24).addCellsShiftRight();
+		assert.strictEqual(ws.getRange2("Z121").getValue(), "Prio - North", "Prio - North moved to Z");
+		assert.deepEqual(sumValues(), expected, "Sums after the insert");
+
+		const changes = api.wbModel.SerializeHistory()[0];
+		const recalculateDrawingObjects = api.wb.recalculateDrawingObjects;
+		api.wb.recalculateDrawingObjects = function () {};
+		AscCommon.History.Undo();
+		assert.strictEqual(ws.getRange2("V121").getValue(), "Prio - North", "Undo restores the layout");
+		api.wbModel.DeserializeHistory(changes);
+		api.wb.recalculateDrawingObjects = recalculateDrawingObjects;
+
+		assert.strictEqual(ws.getRange2("Z121").getValue(), "Prio - North", "Applied changes move Prio - North to Z");
+		assert.strictEqual(ws.getRange2("U127").getFormula(), "SUM(" + tableName + "[Points - North])", "Sum keeps [Points - North]");
+		assert.deepEqual(sumValues(), expected, "Sums after the changes are applied");
+		ws.getRange2("AA122").setValue("15");
+		assert.deepEqual(sumValues(), ["65", "18", "83"], "Sums follow an edit in the moved column");
+
+		ws.autoFilters.isEmptyAutoFilters(getRange(20, 120, 35, 130));
+		ws.getRange3(120, 20, 130, 35).cleanAll();
 	});
 
 	QUnit.module("Filters");

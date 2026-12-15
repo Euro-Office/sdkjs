@@ -4259,13 +4259,11 @@
                     }
                 }
 
-                if (off) {
-                    off = jQuery(off).offset();
-                    if (off)
-                    {
-                        ret.X += off.left;
-                        ret.Y += off.top;
-                    }
+                if (off && off.getClientRects().length) {
+                    var offRect = off.getBoundingClientRect();
+                    var offWindow = off.ownerDocument.defaultView;
+                    ret.X += offRect.left + offWindow.pageXOffset;
+                    ret.Y += offRect.top + offWindow.pageYOffset;
                 }
 
                 ret.X >>= 0;
@@ -6293,7 +6291,7 @@
 		loader.map_font_index = AscFonts.g_map_font_index;
 
 		window["InitNativeObject"]();
-		if (window["InitNativeTextMeasurer"]) // fonts_ie.js
+		if (window["InitNativeTextMeasurer"]) // fonts_native.js
 			window["InitNativeTextMeasurer"]();
 		window["InitNativeZLib"]();
 	};
