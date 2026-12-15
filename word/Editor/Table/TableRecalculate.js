@@ -69,7 +69,21 @@ CTable.prototype.Recalculate_Page = function(PageIndex)
 
 	this.private_RecalculatePositionX(PageIndex);
 	
+	// Laying out the page again adds the footnotes of its rows again, so they are restored before each new run. Unlike
+	// the row-level runs in private_RecalculatePage, this also applies to a table in a table cell: it moves on its own.
+	let topDocument    = this.Parent.Is_TopDocument(true);
+	let footnotes      = topDocument instanceof CDocument ? topDocument.Footnotes : null;
+	let pageAbs        = this.GetAbsolutePage(PageIndex);
+	let columnAbs      = this.GetAbsoluteColumn(PageIndex);
+	let footnotesState = footnotes ? footnotes.SaveRecalculateObject(pageAbs, columnAbs) : null;
 	result = this.private_RecalculatePage(PageIndex);
+	while (!(result & recalcresult_CurPage) && this.private_RecalculateMoveBelowFloatingObjects(PageIndex))
+	{
+		if (footnotesState)
+			footnotes.LoadRecalculateObject(pageAbs, columnAbs, footnotesState);
+		result = this.private_RecalculatePage(PageIndex);
+	}
+
 	if (result & recalcresult_CurPage)
 		return result;
 
@@ -3654,6 +3668,96 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
         return recalcresult_NextPage;
     else
         return recalcresult_NextElement;
+};
+/**
+ * An inline table must not overlap a floating table or a floating drawing that text wraps around.
+ * private_RecalculatePage only checks the top edge of the table, but a floating table placed directly before this
+ * table starts at the same position plus tblpY (and the 1 twip added by CFlowTable), and a drawing can start
+ * anywhere inside the first row, so they are found only after the first row has been laid out. Moves the table on
+ * this page below the floating objects that its first row overlaps.
+ * @param {number} curPage
+ * @returns {boolean} true if the table was moved and the page has to be calculated again
+ */
+CTable.prototype.private_RecalculateMoveBelowFloatingObjects = function(curPage)
+{
+	let logicDocument = this.GetLogicDocument();
+	if (!logicDocument || !logicDocument.IsDocumentEditor() || !this.IsInline() || !this.Parent)
+		return false;
+
+	let page     = this.Pages[curPage];
+	let firstRow = page.FirstRow;
+	if (firstRow < 0
+		|| firstRow > page.LastRow
+		|| !this.TableRowsBottom[firstRow]
+		|| undefined === this.TableRowsBottom[firstRow][curPage])
+		return false;
+
+	let graphicPage = logicDocument.DrawingObjects.graphicPages[this.GetAbsolutePage(curPage)];
+	if (graphicPage && this.Parent.IsHdrFtr(true))
+		graphicPage = graphicPage.hdrFtrPage;
+
+	if (!graphicPage)
+		return false;
+
+	let top    = page.Y;
+	let bottom = this.TableRowsBottom[firstRow][curPage];
+	let left   = page.Bounds.Left;
+	let right  = page.Bounds.Right;
+	let newTop = top;
+	for (let index = 0, count = graphicPage.flowTables.length; index < count; ++index)
+	{
+		// Floating tables nested in this table belong to the content of a cell and are skipped here
+		let flowTable = graphicPage.flowTables[index];
+		if (!flowTable.IsFlowTable() || !flowTable.CheckDocumentContent(this.Parent))
+			continue;
+
+		// As in Word, the distance from text is not part of the overlap, it only adds to the shift
+		if (flowTable.Y < bottom
+			&& flowTable.Y + flowTable.H > top
+			&& flowTable.X < right
+			&& flowTable.X + flowTable.W > left)
+			newTop = Math.max(newTop, flowTable.Y + flowTable.H + flowTable.Get_Distance().B);
+	}
+
+	// Drawings with square, tight, through or top-and-bottom wrapping. Drawings anchored in the cells of this table
+	// belong to the content of a cell and are skipped here.
+	let drawings = graphicPage.behindDocObjects.concat(graphicPage.beforeTextObjects);
+	for (let index = 0, count = drawings.length; index < count; ++index)
+	{
+		let paraDrawing = drawings[index].parent;
+		let docContent  = paraDrawing ? paraDrawing.GetDocumentContent() : null;
+		if (!docContent
+			|| paraDrawing.IsInline()
+			|| true !== paraDrawing.useWrap
+			|| WRAPPING_TYPE_NONE === paraDrawing.wrappingType
+			|| (docContent !== this.Parent
+				&& docContent.GetDocumentContentForRecalcInfo() !== this.Parent.GetDocumentContentForRecalcInfo()))
+			continue;
+
+		// The wrap polygon includes the distance from text, which again only adds to the shift
+		let polygon      = paraDrawing.wrappingPolygon;
+		let distance     = paraDrawing.Get_Distance();
+		let drawingLeft  = polygon.left + distance.L;
+		let drawingRight = polygon.right - distance.R;
+		if (polygon.top + distance.T >= bottom || polygon.bottom - distance.B <= top)
+			continue;
+
+		// No text is beside a drawing with top-and-bottom wrapping, so it moves the table wherever it is in the column
+		if (WRAPPING_TYPE_TOP_AND_BOTTOM === paraDrawing.wrappingType
+			? (drawingRight < page.X_origin || drawingLeft > page.XLimit)
+			: (drawingLeft >= right || drawingRight <= left))
+			continue;
+
+		newTop = Math.max(newTop, polygon.bottom);
+	}
+
+	if (newTop <= top)
+		return false;
+
+	let shift = newTop + 0.001 - top;
+	page.Y          += shift;
+	page.Bounds.Top += shift;
+	return true;
 };
 CTable.prototype.private_RecalculatePrepareHeaderPageRows = function(headerPage)
 {
