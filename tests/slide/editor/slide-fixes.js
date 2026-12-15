@@ -113,6 +113,14 @@ $(function ()
 		assert.notOk(borders.Top.Unifill.isNoFill(), "Single border keeps its color");
 	});
 
+	QUnit.test("GetSlide returns the same slide as GetSlideByIndex", function (assert)
+	{
+		const slide = AddSlide();
+		const presentation = builderApi.GetPresentation();
+		assert.ok(presentation.GetSlide(slide.num), "GetSlide returns a slide");
+		assert.strictEqual(presentation.GetSlide(slide.num).Slide, presentation.GetSlideByIndex(slide.num).Slide, "Both return the same slide");
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{
