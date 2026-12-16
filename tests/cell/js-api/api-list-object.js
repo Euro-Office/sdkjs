@@ -1548,6 +1548,10 @@ $(function ()
 			var table = ws.worksheet.TableParts[0];
 			assert.equal(table.TableColumns.length, 2, "Undo: 2 columns");
 			assert.equal(table.Ref.getName(), "B2:C3", "Undo: range is B2:C3");
+			assert.equal(ws.GetRange("B2").GetValue(), "Name", "Undo: B2 keeps its header");
+			assert.equal(ws.GetRange("C2").GetValue(), "Age", "Undo: C2 keeps its header");
+			assert.equal(ws.GetRange("B3").GetValue(), "Alice", "Undo: B3 keeps its data");
+			assert.equal(ws.GetRange("C3").GetValue(), "30", "Undo: C3 keeps its data");
 
 			while (history.Can_Redo()) {
 				history.Redo();
@@ -1555,6 +1559,10 @@ $(function ()
 			table = ws.worksheet.TableParts[0];
 			assert.equal(table.TableColumns.length, 3, "Redo: 3 columns");
 			assert.equal(table.Ref.getName(), "B2:D3", "Redo: range is B2:D3");
+			assert.equal(ws.GetRange("C2").GetValue(), "Name", "Redo: header moved to C2");
+			assert.equal(ws.GetRange("D2").GetValue(), "Age", "Redo: header moved to D2");
+			assert.equal(ws.GetRange("C3").GetValue(), "Alice", "Redo: data moved to C3");
+			assert.equal(ws.GetRange("D3").GetValue(), "30", "Redo: data moved to D3");
 		});
 
 		QUnit.test("AddListColumn - rejects positions below 1", function (assert)
