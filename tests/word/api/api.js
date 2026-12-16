@@ -703,4 +703,55 @@ $(function () {
 		let stats = logicDocument.GetSelectionStatistics();
 		assert.deepEqual(Object.assign({}, info), stats, "Returns the selection statistics");
 	});
+	QUnit.test("Macro recorder records Tab in a table only for text", function (assert)
+	{
+		AscTest.ClearDocument();
+		let table = AscTest.CreateTable(1, 2);
+		logicDocument.AddToContent(0, table);
+		let cellParagraph = table.GetRow(0).GetCell(0).GetContent().GetElement(0);
+		let drawing = AscTest.CreateImage(10, 10);
+		let run = AscTest.CreateRun();
+		run.Add_ToContent(0, drawing);
+		cellParagraph.AddToContent(0, run);
+		AscTest.Recalculate();
+
+		let steps = [];
+		let recorder = new AscCommon.MacroRecorder({
+			editorId : AscCommon.c_oEditorId.Word,
+			getLogicDocument : function() {return logicDocument;}
+		});
+		recorder.addStepData = function(name) {steps.push(name);};
+		recorder.initEvents();
+		let pressTab = function()
+		{
+			steps.length = 0;
+			recorder.onKeyDown({KeyCode : 9, IsShift : function() {return false;}, IsCtrl : function() {return false;}});
+			return steps.slice();
+		};
+
+		AscTest.MoveCursorToParagraph(cellParagraph, false);
+		assert.deepEqual(pressTab(), ["moveCursorRight"], "Tab in cell text moves to the next cell");
+
+		logicDocument.SelectDrawings([drawing], logicDocument);
+		assert.ok(logicDocument.GetCurrentTable(), "The selected picture is inside the table");
+		assert.deepEqual(pressTab(), [], "Tab with a picture in the cell selected is not recorded as a move");
+
+		let textBox = new ParaDrawing(20, 10, null, logicDocument.GetDrawingDocument(), logicDocument, null);
+		let shapeTrack = new AscFormat.NewShapeTrack("rect", 0, 0, logicDocument.theme, null, null, null, 0);
+		shapeTrack.track({}, 20, 10);
+		let shape = shapeTrack.getShape(true, logicDocument.GetDrawingDocument(), null);
+		shape.setBDeleted(false);
+		shape.setParent(textBox);
+		textBox.Set_GraphicObject(shape);
+		shape.createTextBody();
+		run.Add_ToContent(1, textBox);
+		AscTest.Recalculate();
+		let textBoxContent = shape.getDocContent();
+		textBoxContent.MoveCursorToStartPos(false);
+		textBoxContent.Set_CurrentElement(0, true);
+		assert.ok(logicDocument.IsDrawingSelected() && logicDocument.GetCurrentTable(), "The cursor is in a text box inside the table");
+		assert.deepEqual(pressTab(), [], "Tab in a text box in the cell is not recorded as a move");
+		logicDocument.RemoveSelection();
+	});
+
 });
