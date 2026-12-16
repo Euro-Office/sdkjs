@@ -864,8 +864,8 @@
 			rect:			[X1, Y1, X2, Y2],
 			name:           AscCommon.CreateGUID(),
 			type:           AscPDF.ANNOTATIONS_TYPES.Stamp,
-			creationDate:   creationDate ? creationDate : new Date().getTime(),
-			modDate:        creationDate ? creationDate : new Date().getTime(),
+			creationDate:   creationDate != null ? creationDate : new Date().getTime(),
+			modDate:        creationDate != null ? creationDate : new Date().getTime(),
 			hidden:         false
 		}
 

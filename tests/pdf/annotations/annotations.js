@@ -185,4 +185,11 @@ $(function ()
 		let polygon = AscBuilder.Pdf.Api.CreatePolygonAnnot([0, 0, 200, 200], [{x : 0, y : 0}, {x : 200, y : 0}, {x : 100, y : 200}]);
 		assert.ok(polygon, "The polygon is created with a point at x 0 and y 0");
 	});
+
+	QUnit.test("A stamp created through the API with creation date 0 keeps it", function (assert)
+	{
+		let stamp = createStamp(0);
+		assert.strictEqual(Number(stamp.GetCreationDate()), 0, "Creation date is 0");
+		assert.strictEqual(Number(stamp.GetModDate()), 0, "Modification date is 0");
+	});
 });
