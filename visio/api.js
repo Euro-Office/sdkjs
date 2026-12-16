@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, document)
@@ -279,7 +284,7 @@
 		}
 		this.canvas = document.getElementById("id_viewer");
 	};
-	// работа с шрифтами
+	// working with fonts
 	VisioEditorApi.prototype.asyncFontsDocumentStartLoaded = function(blockType)
 	{
 		this.sync_StartAction(undefined === blockType ? Asc.c_oAscAsyncActionType.BlockInteraction : blockType, Asc.c_oAscAsyncAction.LoadDocumentFonts);
@@ -312,7 +317,7 @@
 			// this.sendColorThemes(this.WordControl.m_oLogicDocument.themes[0]);
 		}
 
-		// открытие после загрузки документа
+		// opening after the document is loaded
 
 		var _loader_object = this.WordControl.m_oLogicDocument;
 		if (null == _loader_object)
@@ -335,7 +340,7 @@
 	{
 		this.ImageLoader.bIsLoadDocumentFirst = false;
 
-		// на методе _openDocumentEndCallback может поменяться this.EndActionLoadImages
+		// this.EndActionLoadImages may change in the _openDocumentEndCallback method
 		if (this.EndActionLoadImages == 1)
 		{
 			this.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.LoadDocumentImages);
@@ -368,7 +373,7 @@
 		if (this.isViewMode)
 			this.asc_setViewMode(true);
 
-		// Меняем тип состояния (на никакое)
+		// Change the state type (to none)
 		this.advancedOptionsAction = AscCommon.c_oAscAdvancedOptionsAction.None;
 
 		this.WordControl.GoToPage(this.Document.getCurrentPage());
@@ -712,7 +717,7 @@
 		return false;
 		if (!this.canSave)
 		{
-			// Пока идет сохранение, мы не закрываем документ
+			// While saving is in progress, we do not close the document
 			return true;
 		}
 		return this.isDocumentModify;
