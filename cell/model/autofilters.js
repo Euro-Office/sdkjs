@@ -3462,6 +3462,7 @@
 				});
 
 				History.EndTransaction();
+				return true;
 			},
 
 			checkDeleteAllRowsFormatTable: function (range, emptyRange) {

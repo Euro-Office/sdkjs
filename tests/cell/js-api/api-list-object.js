@@ -1492,7 +1492,7 @@ $(function ()
 			assert.equal(tbl2.GetName(), name2, "Name is unchanged after a rejected rename");
 			AscTest.JsApi.GetDefName("UsedName").Delete();
 
-			assert.notStrictEqual(tbl2.SetName("Costs"), false, "A free name is accepted");
+			assert.strictEqual(tbl2.SetName("Costs"), true, "A free name is accepted");
 			assert.equal(tbl2.GetName(), "Costs", "Free name is applied");
 		});
 
