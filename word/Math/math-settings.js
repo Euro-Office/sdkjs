@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -252,7 +257,7 @@
 		this.brkBin     = null;
 		
 		this.defJc      = null;
-		this.dispDef    = null;  // свойство: применять/ не применять paragraph settings (в тч defJc)
+		this.dispDef    = null;  // property: apply / do not apply paragraph settings (including defJc)
 		
 		this.intLim     = null;
 		this.naryLim    = null;
@@ -264,7 +269,7 @@
 		
 		this.smallFrac  = null;
 		
-		//   не реализовано    //
+		//   not implemented    //
 		
 		// for minus operator
 		// when brkBin is set to repeat
@@ -272,8 +277,8 @@
 		
 		//***** WORD IGNORES followings parameters *****//
 		
-		// mathFont: в качестве font поддерживается только Cambria Math
-		// остальные шрифты  возможно будут поддержаны MS Word в будущем
+		// mathFont: only Cambria Math is supported as font
+		// other fonts may possibly be supported by MS Word in the future
 		
 		this.mathFont   = null;
 		
