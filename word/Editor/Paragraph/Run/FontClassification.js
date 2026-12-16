@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 const fontslot_None     = 0x00;
@@ -192,8 +197,8 @@ const fontslot_Unknown  = 0x10;
 		// Halfwidth and Fullwidth Forms
 		FillRange(0xFF00, 0xFFEF, [fontslot_EastAsia, fontslot_EastAsia, fontslot_EastAsia]);
 
-		// Все, что выше, сделано согласно документу DR 09-0040
-		// Все, что ниже, получено опытным путем
+		// Everything above was done according to the document DR 09-0040
+		// Everything below was obtained empirically
 
 		// Devanagari
 		// Bengali

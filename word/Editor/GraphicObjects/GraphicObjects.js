@@ -269,9 +269,9 @@ CGraphicObjects.prototype =
 					if (isDrawHandles && oInnerForm.IsFormLocked())
 						isDrawHandles = false;
 
-					// Данная ситуация обрабатывается отдельно, т.к. картиночная форма находится внутри другой
-					// автофигуры и мы специально не даем заходить во внутреннюю, поэтому дополнительно здесь
-					// обрабатываем попадание в ContentControl
+					// This situation is handled separately, since the picture form is located inside another
+					// shape and we deliberately do not allow entering the inner one, so additionally here
+					// we handle the hit on the ContentControl
 					var oPara;
 					if (oInnerForm.IsPictureForm() && oInnerForm.IsFixedForm() && (oPara = oInnerForm.GetParagraph()))
 					{
@@ -1012,7 +1012,7 @@ CGraphicObjects.prototype =
             || AscFormat.isRealBool(oApplyProps.flipHInvert)|| AscFormat.isRealBool(oApplyProps.flipVInvert) || (typeof oApplyProps.type === "string")
             || AscCommon.isRealObject(oApplyProps.shadow) || oApplyProps.shadow === null || oApplyProps.bSetOriginalSize)
         {
-            /*в случае если в насторойках ParaDrawing стоит UseAlign - пересчитываем drawing, т. к. ширина и высото ParaDrawing рассчитывается по bounds*/
+            /*if UseAlign is set in the ParaDrawing settings - recalculate the drawing, since the width and height of the ParaDrawing are calculated from bounds*/
             var aSelectedObjects = this.selectedObjects;
             for(i = 0; i < aSelectedObjects.length; ++i)
             {
@@ -1055,7 +1055,7 @@ CGraphicObjects.prototype =
         }
     },
 
-    bringToFront : function()//перемещаем заселекченые объекты наверх
+    bringToFront : function()// move the selected objects to the top
     {
         if(false === this.document.Document_Is_SelectionLocked(changestype_Drawing_Props))
         {
@@ -1092,7 +1092,7 @@ CGraphicObjects.prototype =
         oDrawing.Set_RelativeHeight2(nNewZIndex);
     },
 
-    insertBetween: function(aToInsert/*массив в котрый вставляем*/, aDrawings/*массив куда вставляем*/, nPos, oDrawingMap)
+    insertBetween: function(aToInsert/*array into which we insert*/, aDrawings/*array where we insert*/, nPos, oDrawingMap)
     {
         if(nPos > aDrawings.length || nPos < 0)
             return;
@@ -1116,7 +1116,7 @@ CGraphicObjects.prototype =
                 nBetweenMin = -1;
             }
             nBetweenMax = aDrawings[nPos].RelativeHeight;
-            if(aToInsert.length < nBetweenMax - nBetweenMin)//интервала хватает для вставки
+            if(aToInsert.length < nBetweenMax - nBetweenMin)// the interval is enough for insertion
             {
                 for(i = 0; i < aToInsert.length; ++i)
                 {
@@ -1127,7 +1127,7 @@ CGraphicObjects.prototype =
             }
             else
             {
-                nDelta =  nBetweenMax - nBetweenMin - aToInsert.length + 1; //сколько нам не хватает для вставки
+                nDelta =  nBetweenMax - nBetweenMin - aToInsert.length + 1; // how much we lack for insertion
                 for(i = nPos; i < aDrawings.length; ++i)
                 {
                     this.checkZIndexMap(aDrawings[i], oDrawingMap, aDrawings[i].RelativeHeight + nDelta);
@@ -1173,7 +1173,7 @@ CGraphicObjects.prototype =
         }
     },
 
-    bringForward : function()//перемещаем заселекченные объекты на один уровень выше
+    bringForward : function()// move the selected objects one level up
     {
         if(this.selection.groupSelection)
         {
@@ -2110,7 +2110,7 @@ CGraphicObjects.prototype =
             {
                 selectedObjects = this.selection.groupSelection.selectedObjects;
                 var groupParaDrawing = this.selection.groupSelection.parent;
-                //TODO: в случае инлановой группы для определения позиции нужно чтобы докуметн был рассчитан. Не понятно можно ли использовать рассчитаные позиции. Пока создаем инлайновые ParaDrawing.
+                // TODO: in the case of an inline group, the document must be calculated to determine the position. It is unclear whether the calculated positions can be used. For now we create inline ParaDrawing objects.
                 for(i = 0; i < selectedObjects.length; ++i)
                 {
                     run =  new ParaRun(para, false);
@@ -3534,7 +3534,7 @@ CGraphicObjects.prototype =
 
             	if (oLogicDocument && !oLogicDocument.Selection.Start)
 				{
-					// Обновляем позицию курсора, чтобы проскроллиться к заданной позиции
+					// Update the cursor position to scroll to the given position
 					var oDrawingDocument = oLogicDocument.GetDrawingDocument();
 					oDrawingDocument.m_oWordControl.ScrollToPosition(oParaDrawing.GraphicObj.transform.tx, oParaDrawing.GraphicObj.transform.ty, oParaDrawing.PageNum, oParaDrawing.GraphicObj.extY);
 					
@@ -4801,7 +4801,7 @@ CGraphicObjects.prototype =
 
             var ResultRanges = [];
 
-            // Уберем лишние отрезки
+            // Remove the extra segments
             var Count = Ranges.length;
             for ( var Index = 0; Index < Count; Index++ )
             {

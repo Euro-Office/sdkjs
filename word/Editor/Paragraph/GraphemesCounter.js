@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Данный класс считает количество графем у заданной строки в заданном шрифте
+	 * This class counts the number of graphemes of the given string in the given font
 	 * @constructor
 	 */
 	function CGraphemesCounter()

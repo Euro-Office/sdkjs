@@ -33,16 +33,21 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 
-// TODO: На самом деле этот класс не нужен. Его нужно совместить с классом CHeaderFooterController, пока он будет сделан
-// как оберточный класс над CHeaderFooterController
+// TODO: Actually this class is not needed. It should be merged with the CHeaderFooterController class; for now it is made
+// as a wrapper class over CHeaderFooterController
 
 /**
- * Специальный класс-обработчик команд в колонтитулах
- * @param {CDocument} LogicDocument - Ссылка на главный документ.
- * @param {CHeaderFooterController} HdrFtr - ССылка на объект, управляющий колонтитулами
+ * Special handler class for commands in headers/footers
+ * @param {CDocument} LogicDocument - Reference to the main document.
+ * @param {CHeaderFooterController} HdrFtr - Reference to the object that manages headers/footers
  * @constructor
  * @extends {CDocumentControllerBase}
  */
@@ -143,8 +148,8 @@ CHdrFtrController.prototype.Remove = function(Count, bOnlyText, bRemoveOnlySelec
 {
 	var nResult = this.HdrFtr.Remove(Count, bOnlyText, bRemoveOnlySelection, bOnTextAdd, isWord);
 
-	// TODO: Проверить зачем была добавлена эта заглушка. При удалении могут быть выставлены новые позиции курсора
-	//       и селекта, поэтому странно убирать селект здесь.
+	// TODO: Check why this stub was added. On deletion new cursor and selection positions may be set,
+	//       so it is strange to remove the selection here.
 
 	// if (null !== this.HdrFtr.CurHdtr && docpostype_DrawingObjects !== this.HdrFtr.CurHdrFtr.Content.CurPos.Type)
 	// {
@@ -575,7 +580,7 @@ CHdrFtrController.prototype.GetPlaceHolderObject = function()
 };
 CHdrFtrController.prototype.GetAllFields = function(isUseSelection, arrFields)
 {
-	// Поиск по всем колонтитулам должен происходить не здесь
+	// Searching across all headers/footers should not happen here
 	if (!isUseSelection)
 		return arrFields ? arrFields : [];
 

@@ -33,10 +33,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
- * Класс для отображения изменения сделанного в режиме рецензирования
+ * Class for displaying a change made in review mode
  * @constructor
  */
 var c_oAscRevisionsChangeType = Asc.c_oAscRevisionsChangeType;
@@ -346,8 +351,8 @@ CRevisionsChange.prototype.CheckHitByParagraphContentPos = function(oParagraph, 
 	}
 };
 /**
- * Данная функция возвращает вес изменения. Если в текущей позиции у нас есть несколько изменений, чтобы мы использовали
- * изменения в соответствии с их весом
+ * This function returns the weight of the change. If there are several changes at the current position, we use
+ * the changes according to their weight
  * @returns {number}
  */
 CRevisionsChange.prototype.GetWeight = function()

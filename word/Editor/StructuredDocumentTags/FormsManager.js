@@ -33,21 +33,26 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
-	// TODO: Сейчас массив Forms содержит все формы, те что используются и те, что нет, из-за того что
-	//       нет нормальной событийной системы, о том, что содержимое документа изменилось. Как только добавим такую
-	//       систему, то данный класс на неё подпишется и будет обновлять массив Forms с проверкой IsUseInDocument, и
-	//       на функции GetForms мы будем отдавать его сразу, а не формировать каждый раз новый массив с проверками
-	//       IsUseInDocument. Это ускорит ситуации, где многократно вызываеется GetForms без изменения струкутуры
-	//       документа.
+	// TODO: Currently the Forms array contains all the forms, both those that are used and those that are not, because
+	//       there is no proper event system about the document content having changed. As soon as we add such
+	//       a system, this class will subscribe to it and will update the Forms array with the IsUseInDocument check, and
+	//       in the GetForms function we will return it right away, rather than forming a new array with the IsUseInDocument
+	//       checks every time. This will speed up situations where GetForms is called many times without a change in the structure of
+	//       the document.
 
 
 
 	/**
-	 * Класс для работы со всеми специальными формами внунтри документа
+	 * Class for working with all the special forms inside the document
 	 * @param {AscWord.CDocument} oLogicDocument
 	 * @constructor
 	 */
@@ -55,8 +60,8 @@
 	{
 		this.LogicDocument = oLogicDocument;
 
-		// В мапе форм находятся вообще все формы. В списке находятся только самостоятельные формы, которые
-		// не являются частью другой формы
+		// The forms map contains absolutely all the forms. The list contains only standalone forms, which
+		// are not part of another form
 		this.FormsMap     = {};
 		this.Forms        = [];
 		this.UpdateList   = false;
@@ -122,7 +127,7 @@
 		return result;
 	};
 	/**
-	 * Получаем ключи форм по заданным параметрам
+	 * Get the form keys by the given parameters
 	 * @param oPr
 	 * @returns {Array.string}
 	 */
@@ -178,7 +183,7 @@
 		return arrKeys;
 	};
 	/**
-	 * Получаем массив всех специальных форм с заданным ключом
+	 * Get an array of all special forms with the given key
 	 * @param sKey
 	 * @param [formType=undefined] {Asc.c_oAscContentControlSpecificType}
 	 * @returns {[]}
@@ -203,7 +208,7 @@
 		return arrResult;
 	};
 	/**
-	 * Получаем массив всех специальных радио кнопок
+	 * Get an array of all special radio buttons
 	 * @param sGroupKey
 	 * @returns {[]}
 	 */
@@ -233,7 +238,7 @@
 		return forms.length ? forms[0].IsFormRequired() : false;
 	};
 	/**
-	 * Все ли обязательные поля заполнены
+	 * Whether all the required fields are filled
 	 * @param {boolean} [checkAll=false]
 	 * @returns {boolean}
 	 */
@@ -246,9 +251,9 @@
 			roleName = oform ? oform.getCurrentRole() : null;
 		}
 		
-		// TODO: Сейчас у нас здесь идет проверка и на правильность заполнения форм с форматом
-		// Возможно стоит разделить на 2 разные проверки и добавить одну общую проверку на правильность
-		// заполненности формы, куда будут входить обе предыдущие проверки
+		// TODO: Currently here we also check the correctness of filling in the forms with a format
+		// Maybe it is worth splitting it into 2 different checks and adding one common check of the correctness of
+		// form filling, which would include both previous checks
 
 		let arrForms = this.GetAllForms();
 		for (let nIndex = 0, nCount = arrForms.length; nIndex < nCount; ++nIndex)
@@ -269,7 +274,7 @@
 		return true;
 	};
 	/**
-	 * Проверяем залоченность форм по заданному ключу
+	 * Check whether the forms are locked by the given key
 	 * @param nCheckType
 	 * @param sKey
 	 * @param oSkipParagraph
@@ -302,7 +307,7 @@
 		}
 	};
 	/**
-	 * Изменяем другие формы, из-за изменения заданной формы
+	 * Change other forms because of the change of the given form
 	 * @param oForm
 	 */
 	CFormsManager.prototype.OnChange = function(oForm)
@@ -350,7 +355,7 @@
 		AscCommon.History.skipFormFillingLockCheck(false);
 	};
 	/**
-	 * Проверяем корректность изменения формы
+	 * Check the correctness of the form change
 	 * @param oForm
 	 */
 	CFormsManager.prototype.ValidateChangeOnFly = function(oForm)
@@ -372,7 +377,7 @@
 		return this.KeyGenerator;
 	};
 	/**
-	 * Получаем данные всех форм
+	 * Get the data of all forms
 	 * @returns {array}
 	 */
 	CFormsManager.prototype.GetAllFormsData = function()
@@ -520,7 +525,7 @@
 		return form.GetFormValue();
 	};
 	/**
-	 * Получем роль по текущему ключу и возможно заданному типу формы
+	 * Get the role by the current key and possibly the given form type
 	 * @param key
 	 * @param [formType=undefined] {Asc.c_oAscContentControlSpecificType}
 	 * @returns {string}
@@ -543,7 +548,7 @@
 	};
 	CFormsManager.prototype.OnEndLoad = function()
 	{
-		// Проверим, что у всех форм есть ключи
+		// Check that all forms have keys
 		let keyGenerator = this.GetKeyGenerator();
 		let allForms     = this.GetAllForms();
 		for (let index = 0, count = allForms.length; index < count; ++index)
@@ -746,8 +751,8 @@
 				|| userMaster !== this.GetUserMasterByForm(oTempForm))
 				continue;
 
-			// TODO: Сейчас мы полностью перезаписываем содержимое поля. Можно проверить, что поле состоит из таких
-			//       же базовых подклассов и попробовать обновить их каждый по отдельности, что бы было меньше изменений
+			// TODO: Currently we completely overwrite the content of the field. We could check that the field consists of the same
+			//       basic subclasses and try to update each of them separately, so that there are fewer changes
 
 			oTempForm.SetShowingPlcHdr(isPlaceholder);
 			oTempForm.RemoveAll();
@@ -799,7 +804,7 @@
 		return (form && form.IsUseInDocument());
 	};
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Здесь мы копим список форм, которые еще никуда не добавлены и надо будет их обработать при первом обращении
+	// Here we accumulate the list of forms that have not been added anywhere yet and will need to be processed on first access
 	let formToCheck = [];
 	function _registerForm(form)
 	{

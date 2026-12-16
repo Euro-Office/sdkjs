@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 var numbering_lvltext_Text = 1;
@@ -103,7 +108,7 @@ c_oAscNumberingLevel["LowerRussian_Bracket_Left"] = c_oAscNumberingLevel.LowerRu
 c_oAscNumberingLevel["UpperRussian_Dot_Left"]     = c_oAscNumberingLevel.UpperRussian_Dot_Left;
 c_oAscNumberingLevel["UpperRussian_Bracket_Left"] = c_oAscNumberingLevel.UpperRussian_Bracket_Left;
 
-// Преобразовываем число в буквенную строку :
+// Convert a number to a letter string:
 //  1 -> a
 //  2 -> b
 //   ...
@@ -133,13 +138,13 @@ function Numbering_Number_To_Alpha(Num, bLowerCase)
 	return T;
 }
 
-// Преобразовываем число в обычную строку :
+// Convert a number to a regular string:
 function Numbering_Number_To_String(Num)
 {
 	return "" + Num;
 }
 
-// Преобразовываем число в римскую систему исчисления :
+// Convert a number to the Roman numeral system:
 //    1 -> i
 //    4 -> iv
 //    5 -> v
@@ -155,7 +160,7 @@ function Numbering_Number_To_String(Num)
 // 1000 -> m
 function Numbering_Number_To_Roman(Num, bLowerCase)
 {
-	// Переводим число Num в римскую систему исчисления
+	// Convert the number Num to the Roman numeral system
 	var Rims;
 
 	if ( true === bLowerCase )
@@ -187,8 +192,8 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 (function(window)
 {
 	/**
-	 * Получаем набор символов используемых в заданной нумерации
-	 * @param numInfo {object} нумерация заданная в виде объекта
+	 * Get the set of characters used in the given numbering
+	 * @param numInfo {object} numbering given as an object
 	 * @returns {string}
 	 */
 	function GetNumberingSymbols(numInfo)
@@ -207,30 +212,30 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		return symbols;
 	}
 	/**
-	 * Получаем объект нумерации по устаревшим типам
+	 * Get the numbering object by deprecated types
 	 * @param type {number}
 	 * @param subtype {number}
 	 * @returns {object}
 	 */
 	function GetNumberingObjectByDeprecatedTypes(type, subtype)
 	{
-		// Во всех случаях SubType = 0 означает, что нажали просто на кнопку
-		// c выбором типа списка, без выбора подтипа.
+		// In all cases SubType = 0 means that the button was simply clicked
+		// with the list type selected, without selecting a subtype.
 		//
-		// Маркированный список Type = 0
-		// нет          - SubType = -1
-		// черная точка - SubType = 1
-		// круг         - SubType = 2
-		// квадрат      - SubType = 3
-		// картинка     - SubType = -1
-		// 4 ромба      - SubType = 4
-		// ч/б стрелка  - SubType = 5
-		// галка        - SubType = 6
-		// ромб         - SubType = 7
-		// минус        - SubType = 8
+		// Bulleted list Type = 0
+		// none         - SubType = -1
+		// black dot    - SubType = 1
+		// circle       - SubType = 2
+		// square       - SubType = 3
+		// picture      - SubType = -1
+		// 4 diamonds   - SubType = 4
+		// b/w arrow    - SubType = 5
+		// check mark   - SubType = 6
+		// diamond      - SubType = 7
+		// minus        - SubType = 8
 		//
-		// Нумерованный список Type = 1
-		// нет - SubType = -1
+		// Numbered list Type = 1
+		// none - SubType = -1
 		// 1.  - SubType = 1
 		// 1)  - SubType = 2
 		// I.  - SubType = 3
@@ -244,11 +249,11 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		// ж)  - SubType = 11
 		//
 		//
-		// Многоуровневый список Type = 2
-		// нет           - SubType = -1
+		// Multilevel list Type = 2
+		// none          - SubType = -1
 		// 1)a)i)        - SubType = 1
 		// 1.1.1         - SubType = 2
-		// маркированный - SubType = 3
+		// bulleted      - SubType = 3
 		//
 		// SubType = 4: (Headings)
 		//  Article I
@@ -256,7 +261,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		// 		 (a)
 		//
 		// SubType = 5 : (Headings)
-		// 1.1.1  (аналогичен SubType = 2)
+		// 1.1.1  (similar to SubType = 2)
 		//
 		// SubType = 6: (Headings)
 		// I. A. 3. a) (1)
@@ -324,7 +329,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		return AscWord.CNumInfo.Parse(value);
 	}
 	/**
-	 * Проверяем является ли данный тип списка маркированным
+	 * Check whether the given list type is bulleted
 	 * @param {Asc.c_oAscNumberingFormat} type
 	 * @returns {boolean}
 	 */
@@ -333,7 +338,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		return (Asc.c_oAscNumberingFormat.Bullet === type || Asc.c_oAscNumberingFormat.None === type);
 	}
 	/**
-	 * Проверяем является ли данный тип списка нумерованным
+	 * Check whether the given list type is numbered
 	 * @param {Asc.c_oAscNumberingFormat} type
 	 * @returns {boolean}
 	 */
@@ -343,7 +348,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 	}
 	
 	/**
-	 * Получаем набор символов используемых в заданном формате
+	 * Get the set of characters used in the given format
 	 * @param format {Asc.c_oAscNumberingFormat}
 	 * @returns {string}
 	 */

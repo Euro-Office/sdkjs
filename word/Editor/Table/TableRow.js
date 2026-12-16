@@ -33,16 +33,21 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 //----------------------------------------------------------------------------------------------------------------------
-// Класс CTableRow
+// Class CTableRow
 //----------------------------------------------------------------------------------------------------------------------
 function CTableRow(Table, Cols, TableGrid)
 {
     this.Id = AscCommon.g_oIdCounter.Get_NewId();
 
-    this.Table = Table; // Родительский класс таблицы
+    this.Table = Table; // Parent class of the table
 
     this.Next = null;
     this.Prev = null;
@@ -56,17 +61,17 @@ function CTableRow(Table, Cols, TableGrid)
 
     this.Internal_ReIndexing();
 
-    // Информация о рассчитанных метриках ячеек
+    // Information about the calculated cell metrics
     this.CellsInfo = [];
 
-    // Метрика строки
+    // Row metric
     this.Metrics =
     {
         X_min : 0,
         X_max : 0
     };
 
-    // Информация о spacing до и после текущей строки
+    // Information about spacing before and after the current row
     this.SpacingInfo = { Top : false, Bottom : false };
 
     this.CompiledPr =
@@ -77,15 +82,15 @@ function CTableRow(Table, Cols, TableGrid)
 
     this.Pr = new CTableRowPr();
 
-    // Данные два параметра нужны для контроля кардинальности изменений, которые
-    // происходят внутри ячеек данной строки.
+    // These two parameters are needed to control the magnitude of the changes that
+    // happen inside the cells of this row.
     this.Height     = 0;
     this.PagesCount = 1;
 
-    // Добавляем данный класс в список DocumentContent'ов
+    // Add this class to the list of DocumentContents
     if (typeof AscCommon.CollaborativeEditing !== "undefined")
         AscCommon.CollaborativeEditing.Add_NewDC(this);
-    this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+    this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
     this.Index = 0;
 
@@ -103,7 +108,7 @@ function CTableRow(Table, Cols, TableGrid)
 		this.ReviewInfo.Update();
 	}
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -119,15 +124,15 @@ CTableRow.prototype =
 		return this.Id;
 	},
 
-	// Создаем копию данного объекта
+	// Create a copy of this object
 	Copy : function(Table, oPr)
 	{
 		var Row = new CTableRow(Table, 0);
 
-		// Копируем настройки строки
+		// Copy the row settings
 		Row.Set_Pr(this.Pr.Copy());
 
-		// Копируем ячейки
+		// Copy the cells
 		var CellsCount = this.Content.length;
 		for (var Index = 0; Index < CellsCount; Index++)
 		{
@@ -228,7 +233,7 @@ CTableRow.prototype =
 		}
     },
     //-----------------------------------------------------------------------------------
-    // Работаем с стилем строки
+    // Work with the row style
     //-----------------------------------------------------------------------------------
     Recalc_CompiledPr : function()
     {
@@ -239,7 +244,7 @@ CTableRow.prototype =
         	oTable.RecalcInfo.RecalcBorders();
     },
 
-    // Формируем конечные свойства параграфа на основе стиля и прямых настроек.
+    // Form the final paragraph properties based on the style and direct settings.
     Get_CompiledPr : function(bCopy)
     {
 		let forceCompile = false;
@@ -269,7 +274,7 @@ CTableRow.prototype =
         if ( false === bCopy )
             return this.CompiledPr.Pr;
         else
-            return this.CompiledPr.Pr.Copy(); // Отдаем копию объекта, чтобы никто не поменял извне настройки стиля
+            return this.CompiledPr.Pr.Copy(); // Return a copy of the object so that nobody changes the style settings from outside
     },
 
     Internal_Compile_Pr : function()
@@ -278,12 +283,12 @@ CTableRow.prototype =
         var TableLook = this.Table.Get_TableLook();
         var CurIndex  = this.Index;
 
-        // Сначала возьмем настройки по умолчанию для строки
+        // First take the default settings for the row
         var RowPr = TablePr.TableRowPr.Copy();
         if (undefined !== TablePr.TablePr.TableCellSpacing)
             RowPr.TableCellSpacing = TablePr.TablePr.TableCellSpacing;
 
-        // Совместим настройки с настройками для групп строк
+        // Merge the settings with the settings for row groups
         if ( true === TableLook.IsBandHor() )
         {
             var RowBandSize = TablePr.TablePr.TableStyleRowBandSize;
@@ -295,29 +300,29 @@ CTableRow.prototype =
                 RowPr.Merge(TablePr.TableBand2Horz.TableRowPr);
         }
 
-        // Совместим настройки с настройками для последней строки
+        // Merge the settings with the settings for the last row
         if ( true === TableLook.IsLastRow() && this.Table.Content.length - 1 === CurIndex )
         {
             RowPr.Merge(TablePr.TableLastRow.TableRowPr);
         }
 
-        // Совместим настройки с настройками для первой строки
+        // Merge the settings with the settings for the first row
         if ( true === TableLook.IsFirstRow() && ( 0 === CurIndex || true === this.Pr.TableHeader )  )
         {
             RowPr.Merge(TablePr.TableFirstRow.TableRowPr);
         }
 
-        // Полученные настройки совместим с прямыми настройками
+        // Merge the resulting settings with the direct settings
         RowPr.Merge(this.Pr);
 
         return RowPr;
     },
     //-----------------------------------------------------------------------------------
-    // Работаем с настройками строки
+    // Work with the row settings
     //-----------------------------------------------------------------------------------
     Clear_DirectFormatting : function(bClearMerge)
     {
-        // Очищаем все строки и всех ее ячеек
+        // Clear the whole row and all its cells
         if (true === bClearMerge)
         {
             this.Set_After(undefined, undefined);
@@ -362,7 +367,7 @@ CTableRow.prototype =
 
 	Set_Before : function(GridBefore, WBefore)
 	{
-		// Если парметр WBefore === false, значит значение WBefore мы не меняем
+		// If the WBefore parameter === false, then we do not change the WBefore value
 		if (this.Pr.GridBefore !== GridBefore || this.Pr.WBefore !== WBefore)
 		{
 			var OldBefore = {
@@ -409,7 +414,7 @@ CTableRow.prototype =
 
 	Set_After : function(GridAfter, WAfter)
 	{
-		// Если парметр WAfter === false, значит значение WAfter мы не меняем
+		// If the WAfter parameter === false, then we do not change the WAfter value
 		if (this.Pr.GridAfter !== GridAfter || this.Pr.WAfter !== WAfter)
 		{
 			var OldAfter = {
@@ -528,7 +533,7 @@ CTableRow.prototype =
     },
 
     //-----------------------------------------------------------------------------------
-    // Работаем с ячейками строки
+    // Work with the cells of the row
     //-----------------------------------------------------------------------------------
     Get_Cell : function(Index)
     {
@@ -666,7 +671,7 @@ CTableRow.prototype =
         this.m_oContentChanges.Refresh();
     },
     //-----------------------------------------------------------------------------------
-    // Внутренние функции
+    // Internal functions
     //-----------------------------------------------------------------------------------
     Internal_ReIndexing : function(StartIndex)
     {
@@ -683,7 +688,7 @@ CTableRow.prototype =
     },
 
     //-----------------------------------------------------------------------------------
-    // Undo/Redo функции
+    // Undo/Redo functions
     //-----------------------------------------------------------------------------------
     Get_ParentObject_or_DocumentPos : function()
     {
@@ -729,16 +734,16 @@ CTableRow.prototype =
         this.Table.Refresh_RecalcData2( this.Index, Page_rel );
     },
     //-----------------------------------------------------------------------------------
-    // Функции для работы с совместным редактирования
+    // Functions for working with co-editing
     //-----------------------------------------------------------------------------------
     Write_ToBinary2 : function(Writer)
 	{
 		Writer.WriteLong(AscDFH.historyitem_type_TableRow);
 
-		// String        : Id строки
-		// Variable      : свойства строки
-		// Long          : количество ячеек
-		// Array strings : Id ячеек
+		// String        : Id of the row
+		// Variable      : row properties
+		// Long          : number of cells
+		// Array strings : Ids of the cells
 		// Long          : ReviewType
 		// AscWord.ReviewInfo   : ReviewType
 
@@ -759,10 +764,10 @@ CTableRow.prototype =
 
     Read_FromBinary2 : function(Reader)
 	{
-		// String          : Id строки
-		// Variable        : свойства строки
-		// Long            : количество ячеек
-		// Array variables : сами ячейки
+		// String          : Id of the row
+		// Variable        : row properties
+		// Long            : number of cells
+		// Array variables : the cells themselves
 		// Long            : ReviewType
 		// AscWord.ReviewInfo     : ReviewType
 
@@ -788,7 +793,7 @@ CTableRow.prototype =
 };
 CTableRow.prototype.constructor = CTableRow;
 /**
- * Доступ к родительской таблице
+ * Access to the parent table
  * @returns {null | CTable}
  */
 CTableRow.prototype.GetTable = function()
@@ -796,7 +801,7 @@ CTableRow.prototype.GetTable = function()
 	return this.Table;
 };
 /**
- * Доступ к главному классу документа
+ * Access to the main document class
  * @returns {CDocument|null}
  */
 CTableRow.prototype.GetLogicDocument = function()
@@ -808,7 +813,7 @@ CTableRow.prototype.GetLogicDocument = function()
 	return null;
 };
 /**
- * Получаем номер данной строки в родительской таблице
+ * Get the index of this row in the parent table
  * @returns {number}
  */
 CTableRow.prototype.GetIndex = function()
@@ -816,7 +821,7 @@ CTableRow.prototype.GetIndex = function()
 	return this.Index;
 };
 /**
- * Выставляем номер данной строки в родительской таблице
+ * Set the index of this row in the parent table
  * @param {number} nIndex
  */
 CTableRow.prototype.SetIndex = function(nIndex)
@@ -850,7 +855,7 @@ CTableRow.prototype.GetDocumentPositionFromObject = function(arrPos)
     return arrPos;
 };
 /**
- * Получаем ячейку с заданным номером в строке
+ * Get the cell with the given index in the row
  * @param nCellIndex
  * @returns {CTableCell}
  */
@@ -879,7 +884,7 @@ CTableRow.prototype.GetCellSpacing = function()
 	return this.Get_CellSpacing();
 };
 /**
- * Получаем высоту строки
+ * Get the row height
  * @returns {CTableRowHeight}
  */
 CTableRow.prototype.GetHeight = function()
@@ -887,7 +892,7 @@ CTableRow.prototype.GetHeight = function()
 	return this.Get_Height();
 };
 /**
- * Устанавливаем высоту строки
+ * Set the row height
  * @param nValue
  * @param nHRule
  */
@@ -896,7 +901,7 @@ CTableRow.prototype.SetHeight = function(nValue, nHRule)
 	return this.Set_Height(nValue, nHRule);
 };
 /**
- * Получаем информацию о отступе сетки в начале строки
+ * Get information about the grid indent at the start of the row
  * @returns {{W, Grid}}
  */
 CTableRow.prototype.GetBefore = function()
@@ -909,16 +914,16 @@ CTableRow.prototype.GetBefore = function()
 	};
 };
 /**
- * Задаем информацию об отступе сетки в начале строки
- * @param {number} Grid - сколько колонок занимает отступ
- * @param {CTableMeasurement | 'false'} W - желаемая ширина (если задано значение false, тогда не меняем ширину)
+ * Set information about the grid indent at the start of the row
+ * @param {number} Grid - how many columns the indent occupies
+ * @param {CTableMeasurement | 'false'} W - desired width (if the value false is set, then we do not change the width)
  */
 CTableRow.prototype.SetBefore = function(Grid, W)
 {
 	this.Set_Before(Grid, W);
 };
 /**
- * Получаем информацию об отступе сетки в конце строки
+ * Get information about the grid indent at the end of the row
  * @returns {{W, Grid}}
  */
 CTableRow.prototype.GetAfter = function()
@@ -931,16 +936,16 @@ CTableRow.prototype.GetAfter = function()
 	};
 };
 /**
- * Задаем информацию об отступе сетки в конце строки
- * @param {number} Grid - сколько колонок занимает отступ
- * @param {CTableMeasurement | 'false'} W - желаемая ширина (если задано значение false, тогда не меняем ширину)
+ * Set information about the grid indent at the end of the row
+ * @param {number} Grid - how many columns the indent occupies
+ * @param {CTableMeasurement | 'false'} W - desired width (if the value false is set, then we do not change the width)
  */
 CTableRow.prototype.SetAfter = function(Grid, W)
 {
 	this.Set_After(Grid, W);
 };
 /**
- * Получаем общий отступ сверху у строки (максимальный отступ сверху среди всех ячеек)
+ * Get the overall top margin of the row (the maximum top margin among all cells)
  * @returns {number}
  */
 CTableRow.prototype.GetTopMargin = function()
@@ -963,12 +968,12 @@ CTableRow.prototype.GetTopMargin = function()
 	return nTopMargin;
 };
 /**
- * Получаем общий отступ снизу у строки (максимальный отступ снизу среди всех ячеек)
+ * Get the overall bottom margin of the row (the maximum bottom margin among all cells)
  * @returns {number}
  */
 CTableRow.prototype.GetBottomMargin = function()
 {
-	// Ячейки, участвующие в вертикальном объединении, не влияют на отступ снизу
+	// Cells participating in a vertical merge do not affect the bottom margin
 
 	var nBottomMargin = 0;
 
@@ -992,7 +997,7 @@ CTableRow.prototype.GetBottomMargin = function()
 	return nBottomMargin;
 };
 /**
- * Проверяем является ли данная строка строкой заголовка таблицы
+ * Check whether this row is a table header row
  * @returns {boolean}
  */
 CTableRow.prototype.IsHeader = function()
@@ -1000,7 +1005,7 @@ CTableRow.prototype.IsHeader = function()
 	return this.Get_CompiledPr(false).TableHeader;
 };
 /**
- * Устанавливаем является ли данная строка строкой заголовка таблицы
+ * Set whether this row is a table header row
  * @param isHeader {boolean}
  */
 CTableRow.prototype.SetHeader = function(isHeader)
@@ -1015,7 +1020,7 @@ CTableRow.prototype.SetHeader = function(isHeader)
 	this.RecalcCopiledPrCells();
 };
 /**
- * Пересчитываем рассчитанные настройки для ячеек
+ * Recalculate the calculated settings for the cells
  */
 CTableRow.prototype.RecalcCopiledPrCells = function()
 {
@@ -1025,7 +1030,7 @@ CTableRow.prototype.RecalcCopiledPrCells = function()
 	}
 };
 /**
- * Возвращаем тип рецензирования
+ * Return the review type
  * @returns {reviewtype_Common | reviewtype_Add | reviewtype_Remove}
  */
 CTableRow.prototype.GetReviewType = function()
@@ -1033,7 +1038,7 @@ CTableRow.prototype.GetReviewType = function()
 	return this.ReviewType;
 };
 /**
- * Возвращаем информацию о рецензенте
+ * Return the information about the reviewer
  * @returns {AscWord.ReviewInfo}
  */
 CTableRow.prototype.GetReviewInfo = function()
@@ -1041,9 +1046,9 @@ CTableRow.prototype.GetReviewInfo = function()
 	return this.ReviewInfo;
 };
 /**
- * Меняем тип рецензирования для данного рана
+ * Change the review type for this run
  * @param {number} nType
- * @param {boolean} [isCheckDeleteAdded=false] - нужно ли проверять, что происходит удаление добавленного ранее
+ * @param {boolean} [isCheckDeleteAdded=false] - whether to check that this is a deletion of something added earlier
  * @constructor
  */
 CTableRow.prototype.SetReviewType = function(nType, isCheckDeleteAdded)
@@ -1073,7 +1078,7 @@ CTableRow.prototype.SetReviewType = function(nType, isCheckDeleteAdded)
 	}
 };
 /**
- * Меняем тип рецензирования вместе с информацией о рецензента
+ * Change the review type together with the information about the reviewer
  * @param {number} nType
  * @param {AscWord.ReviewInfo} oInfo
  */
@@ -1182,7 +1187,7 @@ CTableRow.prototype.private_CheckCurCell = function()
 		this.GetTable().private_CheckCurCell();
 };
 /**
- * Запрашиваем пересчет сетки таблицы
+ * Request a recalculation of the table grid
  */
 CTableRow.prototype.private_UpdateTableGrid = function()
 {

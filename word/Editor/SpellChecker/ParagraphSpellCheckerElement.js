@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Отдельный элемент проверки орфографии внутри параграфа
+	 * A separate spell checking element inside a paragraph
 	 * @constructor
 	 */
 	function CParagraphSpellCheckerElement(startRun, startInRunPos, endRun, endInRunPos,  Word, Lang, Prefix, Ending, apostrophe)
@@ -50,15 +55,15 @@
 		
 		this.Word       = Word;
 		this.Lang       = Lang;
-		this.Checked    = null; // null - неизвестно, true - правильное слово, false - неправильное слово
+		this.Checked    = null; // null - unknown, true - correct word, false - incorrect word
 		this.CurPos     = false;
 		this.Variants   = null;
-		this.apostrophe = apostrophe; // апостроф, который реально шел в слове (в this.Word мы все апострофы заменили на 0x0027)
+		this.apostrophe = apostrophe; // the apostrophe that was actually in the word (in this.Word we replaced all apostrophes with 0x0027)
 
-		// В некоторых языках слова идут вместе со знаками пунктуации до или после, например,
-		// -abwicklung и bwz. (в немецком языке)
-		this.Prefix = Prefix; // Символ приставки, если есть, например, "-"
-		this.Ending = Ending; // Символ окончания, если есть, например, "."
+		// In some languages words come together with punctuation marks before or after, for example,
+		// -abwicklung and bwz. (in German)
+		this.Prefix = Prefix; // Prefix character, if any, for example, "-"
+		this.Ending = Ending; // Ending character, if any, for example, "."
 	}
 	CParagraphSpellCheckerElement.prototype.GetStartPos = function()
 	{

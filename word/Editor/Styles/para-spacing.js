@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -43,16 +48,16 @@
 	 */
 	function ParaSpacing()
 	{
-		this.Line              = undefined; // Расстояние между строками внутри абзаца
-		this.LineRule          = undefined; // Тип расстрояния между строками
-		this.Before            = undefined; // Дополнительное расстояние до абзаца
-		this.BeforePct         = undefined; // Расстояние до абзаца в процентах от высоты строки
-		this.BeforeAutoSpacing = undefined; // Использовать ли автоматический расчет расстояния до параграфа
-		this.After             = undefined; // Дополнительное расстояние после абзаца
-		this.AfterPct          = undefined; // Расстояние после абзаца в процентах от высоты строки
-		this.AfterAutoSpacing  = undefined; // Использовать ли автоматический расчет расстояния после параграфа
-		this.BeforeLines       = undefined; // Расстояние до абзаца в строках
-		this.AfterLines        = undefined; // Расстояние после абзаца в строках
+		this.Line              = undefined; // Line spacing within the paragraph
+		this.LineRule          = undefined; // Type of line spacing
+		this.Before            = undefined; // Additional spacing before the paragraph
+		this.BeforePct         = undefined; // Spacing before the paragraph as a percentage of the line height
+		this.BeforeAutoSpacing = undefined; // Whether to use automatic calculation of the spacing before the paragraph
+		this.After             = undefined; // Additional spacing after the paragraph
+		this.AfterPct          = undefined; // Spacing after the paragraph as a percentage of the line height
+		this.AfterAutoSpacing  = undefined; // Whether to use automatic calculation of the spacing after the paragraph
+		this.BeforeLines       = undefined; // Spacing before the paragraph in lines
+		this.AfterLines        = undefined; // Spacing after the paragraph in lines
 	}
 
 	ParaSpacing.prototype.Copy = function()
