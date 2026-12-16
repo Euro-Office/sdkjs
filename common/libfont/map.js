@@ -2849,9 +2849,51 @@
 		}
 	};
 
+	// Bits of OS/2 ulUnicodeRange for scripts other than Latin, Greek and Cyrillic, and those of them for CJK
+	const cjkRangeBits         = [49, 50, 51, 52, 56, 59];
+	const otherScriptRangeBits = cjkRangeBits.concat([
+		10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 53, 55, 58, 61, 63, 67,
+		70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 83, 84, 85, 86, 87, 93, 94, 95, 96, 97, 98, 100, 101,
+		103, 104, 105, 106, 107, 108, 109, 110, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
+	]);
+	const cjkCodePageBits = [17, 18, 19, 20, 21];
+	// Characters above U+FFFF, the only bit that fonts for ancient scripts such as Avestan set
+	const nonPlane0RangeBit = 57;
+	const symbolRangeBits   = [46, 47];
+
+	/**
+	 * Whether a font is made for another script than Latin, Greek or Cyrillic. Many of those fonts have the
+	 * basic Latin letters too, and many Latin fonts cover Hebrew or Arabic. So a font that declares another
+	 * script only counts as a Latin one if it also has Latin-1, Latin Extended-A and code page 1252.
+	 * @param {string} name
+	 * @param {number[]} unicodeRanges - the four ulUnicodeRange fields of the OS/2 table
+	 * @param {number[]} codePageRanges - the two ulCodePageRange fields
+	 * @returns {boolean} false for symbol and emoji fonts and for fonts that declare no script
+	 */
+	function isOtherScriptFont(name, unicodeRanges, codePageRanges)
+	{
+		const hasRange    = function(bit) { return 0 !== (unicodeRanges[bit >> 5] & (1 << (bit & 31))); };
+		const hasCodePage = function(bit) { return 0 !== (codePageRanges[bit >> 5] & (1 << (bit & 31))); };
+
+		if (cjkCodePageBits.some(hasCodePage) || cjkRangeBits.some(hasRange))
+			return true;
+
+		const isBroadLatin = hasRange(0) && hasRange(1) && hasRange(2) && hasCodePage(0);
+		if (otherScriptRangeBits.some(hasRange))
+			return !isBroadLatin;
+		if (hasCodePage(31) || /emoji/i.test(name)) // symbol and emoji fonts
+			return false;
+		if (hasRange(nonPlane0RangeBit))
+			return !isBroadLatin && !symbolRangeBits.some(hasRange);
+
+		// Noto has a family per script, and some of them declare no range at all
+		return unicodeRanges.every(function(value) { return 0 === value; }) && /^Noto (Sans|Serif) ./.test(name);
+	}
+
 	function CApplicationFonts()
 	{
 		this.FontPickerMap = {};
+		this.OtherScriptFonts = null;
 
 		this.g_fontDictionary = new FD_FontDictionary();
 		this.g_fontSelections = new CFontSelectList();
@@ -3135,6 +3177,25 @@
 		};
 	}
 
+	CApplicationFonts.prototype.IsOtherScriptFont = function(name)
+	{
+		if (!this.OtherScriptFonts)
+		{
+			let families = {};
+			this.g_fontSelections.List.forEach(function(font)
+			{
+				let ranges = families[font.m_wsFontName] || (families[font.m_wsFontName] = [0, 0, 0, 0, 0, 0]);
+				[font.m_ulUnicodeRange1, font.m_ulUnicodeRange2, font.m_ulUnicodeRange3, font.m_ulUnicodeRange4,
+					font.m_ulCodePageRange1, font.m_ulCodePageRange2].forEach(function(value, index) { ranges[index] |= value; });
+			});
+
+			this.OtherScriptFonts = {};
+			for (let family in families)
+				this.OtherScriptFonts[family] = isOtherScriptFont(family, families[family].slice(0, 4), families[family].slice(4));
+		}
+		return true === this.OtherScriptFonts[name];
+	};
+
 	var g_fontApplication = new CApplicationFonts();
 
 	//------------------------------------------------------export------------------------------------------------------
@@ -3146,6 +3207,7 @@
 	window['AscFonts'].LanguagesFontSelectTypes = LanguagesFontSelectTypes;
 
 	window['AscFonts'].g_fontApplication = g_fontApplication;
+	window['AscFonts'].isOtherScriptFont = isOtherScriptFont;
 
 	window['AscFonts']['pickFont'] = function(name, style) {
 		var info = AscFonts.g_fontApplication.GetFontInfo(name, style);

@@ -591,6 +591,7 @@
         this.id         = id || "";
         this.thumbnail  = thumbnail || 0;
         this.NeedStyles = style || (fontstyle_mask_regular | fontstyle_mask_italic | fontstyle_mask_bold | fontstyle_mask_bolditalic);
+        this.usedInDocument = false;
     }
 
     CFont.prototype["asc_getFontId"] = CFont.prototype.asc_getFontId = function() { return this.id; };
@@ -602,6 +603,11 @@
     CFont.prototype["asc_getFontThumbnail"] = CFont.prototype.asc_getFontThumbnail = function() { return this.thumbnail; };
     // for compatibility
     CFont.prototype["asc_getFontType"] = CFont.prototype.asc_getFontType = function() { return 1; };
+    // A font made for another script than Latin, Greek or Cyrillic, that the document doesn't use
+    CFont.prototype["asc_isOtherScript"] = CFont.prototype.asc_isOtherScript = function()
+    {
+        return !this.usedInDocument && !!AscFonts.g_fontApplication && AscFonts.g_fontApplication.IsOtherScriptFont(this.name);
+    };
 
     var ImageLoadStatus =
     {
