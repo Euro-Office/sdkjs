@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -7971,6 +7976,22 @@ CStyles.prototype =
         for (var StyleId in this.Style)
         {
             Styles.Style[StyleId] = this.Style[StyleId].Copy();
+        }
+
+        // new CStyles() comes with its own default styles: keep only those this one lacks
+        let nameToId = {};
+        for (let styleId in this.Style)
+        {
+            nameToId[this.Style[styleId].GetName()] = styleId;
+        }
+        for (let styleId in Styles.Style)
+        {
+            let ownId = nameToId[Styles.Style[styleId].GetName()];
+            if (this.Style[styleId] || !ownId)
+                continue;
+
+            delete Styles.Style[styleId];
+            Styles.RemapIdReferences(styleId, ownId);
         }
 
         Styles.OnChangeDefaultTextPr();

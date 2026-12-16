@@ -138,6 +138,7 @@ const allTests = [
 	'word/api/cross-ref.html',
 	'word/api/textInput.html',
 	'word/pageless/pageless.html',
+	'word/styles/copyStyles.html',
 	'word/styles/displayStyle.html',
 	'word/styles/paraPr.html',
 	'word/styles/styleApplicator.html',
