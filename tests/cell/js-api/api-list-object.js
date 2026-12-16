@@ -1577,6 +1577,23 @@ $(function ()
 			assert.equal(ws.GetRange("C1").GetValue(), "Keep", "Cells beside the table are unchanged");
 		});
 
+		QUnit.test("ListColumn - SetName has no effect without a header row", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("A1").SetValue("Name");
+			ws.GetRange("A2").SetValue("Alice");
+			var tbl = ws.AddListObject("xlSrcRange", "A1:A2");
+			tbl.SetShowHeaders(false);
+			var column = tbl.GetListColumns()[0];
+			var name = column.GetName();
+			var headerCell = ws.GetRange("A1").GetValue();
+
+			column.SetName("Renamed");
+			assert.equal(column.GetName(), name, "Column name is unchanged");
+			assert.equal(ws.GetRange("A1").GetValue(), headerCell, "No cell is written");
+		});
+
 		QUnit.test("ListColumn - SetName updates structured references (bug 81172)", function (assert)
 		{
 			initializeTest();

@@ -28903,9 +28903,11 @@
 	});
 
 	/**
-	 * Deletes the ListObject object and clears the cell formatting.
+	 * Deletes the ListObject object together with its cells: contents, formatting, sparklines,
+	 * data validation and conditional formatting in the table range are cleared.
 	 * @memberof ApiListObject
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean | undefined} - Returns true if the table was deleted, false if the sheet is protected, undefined if the table has no range.
 	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/Delete.js
 	 */
 	ApiListObject.prototype.Delete = function () {
@@ -28931,9 +28933,11 @@
 
 	/**
 	 * Removes the list functionality from the ListObject and converts it to a regular data range.
-	 * Cell data, formatting, and formulas remain on the sheet.
+	 * Cell data, formatting, and formulas remain on the sheet. Like the Convert to Range command,
+	 * it also shows the rows that were hidden by the table filter.
 	 * @memberof ApiListObject
 	 * @typeofeditors ["CSE"]
+	 * @returns {undefined}
 	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/Unlist.js
 	 */
 	ApiListObject.prototype.Unlist = function () {
@@ -29219,7 +29223,8 @@
 	};
 
 	/**
-	 * Sets the name of the table column.
+	 * Sets the name of the table column by writing it into the header cell.
+	 * Has no effect if the table has no header row.
 	 * @memberof ApiListColumn
 	 * @typeofeditors ["CSE"]
 	 * @param {string} sName - The new column name.
