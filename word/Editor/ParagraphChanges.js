@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Paragraph_AddItem]                   = CChangesParagraphAddItem;
@@ -95,7 +100,7 @@ function private_ParagraphChangesOnSetValue(oParagraph)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Paragraph_AddItem]                   = [
 	AscDFH.historyitem_Paragraph_AddItem,
@@ -329,7 +334,7 @@ AscDFH.changesRelationMap[AscDFH.historyitem_Paragraph_TextId] = [
 	AscDFH.historyitem_Paragraph_TextId
 ];
 
-// Общая функция Merge для изменений, которые зависят только от себя и AscDFH.historyitem_Paragraph_Pr
+// A common Merge function for changes that depend only on themselves and AscDFH.historyitem_Paragraph_Pr
 function private_ParagraphChangesOnMergePr(oChange)
 {
 	if (oChange.Class !== this.Class)
@@ -340,7 +345,7 @@ function private_ParagraphChangesOnMergePr(oChange)
 
 	return true;
 }
-// Общая функция Merge для изменений, которые зависят от себя, AscDFH.historyitem_Paragraph_Shd, AscDFH.historyitem_Paragraph_Pr
+// A common Merge function for changes that depend on themselves, AscDFH.historyitem_Paragraph_Shd, AscDFH.historyitem_Paragraph_Pr
 function private_ParagraphChangesOnMergeShdPr(oChange)
 {
 	if (oChange.Class !== this.Class)
@@ -460,7 +465,7 @@ CChangesParagraphAddItem.prototype.CreateReverseChange = function()
 };
 CChangesParagraphAddItem.prototype.IsParagraphSimpleChanges = function()
 {
-	// Простыми измененями считаем добавление комментариев и добавление ранов с простым текстом
+	// We consider simple changes to be adding comments and adding runs with simple text
 	for (var nIndex = 0, nCount = this.Items.length; nIndex < nCount; ++nIndex)
 	{
 		var oItem = this.Items[nIndex];
@@ -564,7 +569,7 @@ CChangesParagraphRemoveItem.prototype.CreateReverseChange = function()
 };
 CChangesParagraphRemoveItem.prototype.IsParagraphSimpleChanges = function()
 {
-	// Простыми измененями считаем добавление комментариев и добавление ранов с простым текстом
+	// We consider simple changes to be adding comments and adding runs with simple text
 	for (var nIndex = 0, nCount = this.Items.length; nIndex < nCount; ++nIndex)
 	{
 		var oItem = this.Items[nIndex];
@@ -2044,7 +2049,7 @@ CChangesParagraphSuppressLineNumbers.prototype.private_SetValue = function(Value
 	oParagraph.CompiledPr.NeedRecalc = true;
 	oParagraph.private_UpdateTrackRevisionOnChangeParaPr(false);
 
-	// TODO: Запросить пересчет номеров строк
+	// TODO: Request a recalculation of the line numbers
 };
 CChangesParagraphSuppressLineNumbers.prototype.Merge = private_ParagraphChangesOnMergePr;
 CChangesParagraphSuppressLineNumbers.prototype.Load = private_ParagraphChangesOnLoadPr;

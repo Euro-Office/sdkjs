@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -43,7 +48,7 @@
 	 * @param {string[]} [schemaRefs=null]
 	 * @param {CustomXmlContent} [content]
 	 *
-	 * Класс представляющий CustomXML
+	 * Class representing CustomXML
 	 * @constructor
 	 */
 	function CustomXml(xmlManager, itemId, schemaRefs, content)
@@ -92,14 +97,14 @@
 	};
 	CustomXml.prototype.Refresh_RecalcData = function(Data)
 	{
-		// Ничего не делаем
+		// Do nothing
 	};
 	CustomXml.prototype.Write_ToBinary2 = function(Writer)
 	{
 		Writer.WriteLong(AscDFH.historyitem_type_CustomXml);
 		// String : Id
-		// Long   : Количество элементов
-		// Array of Strings : массив с Id элементов
+		// Long   : Number of elements
+		// Array of Strings : array with the Ids of the elements
 
 		Writer.WriteString2(this.Id);
 		Writer.WriteString2(this.itemId);
@@ -108,8 +113,8 @@
 	CustomXml.prototype.Read_FromBinary2 = function(Reader)
 	{
 		// String : Id
-		// Long   : Количество элементов
-		// Array of Strings : массив с Id элементов
+		// Long   : Number of elements
+		// Array of Strings : array with the Ids of the elements
 		this.Id = Reader.GetString2();
 		this.itemId = Reader.GetString2();
 
@@ -707,8 +712,8 @@
 		};
 	}
 
-	// TODO: Временно вынес метод сюда, потом перенести надо будет
-	// разница с AscCommon.UTF8ArrayToString, что тут на 0-символе не останавливаемся
+	// TODO: Temporarily moved the method here, need to move it later
+	// the difference from AscCommon.UTF8ArrayToString is that here we do not stop at the 0 character
 	function fromUtf8(buffer, start, len)
 	{
 		if (undefined === start)

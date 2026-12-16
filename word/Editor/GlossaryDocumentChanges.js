@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_GlossaryDocument_AddDocPart] = CChangesGlossaryAddDocPart;
@@ -45,7 +50,7 @@ AscDFH.changesFactory[AscDFH.historyitem_DocPart_GUID]        = CChangesDocPartG
 AscDFH.changesFactory[AscDFH.historyitem_DocPart_Category]    = CChangesDocPartCategory;
 AscDFH.changesFactory[AscDFH.historyitem_DocPart_Behavior]    = CChangesDocPartBehavior;
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_GlossaryDocument_AddDocPart] = [AscDFH.historyitem_GlossaryDocument_AddDocPart];
 

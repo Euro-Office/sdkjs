@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -60,7 +65,7 @@
 	}
 
 	/**
-	 * Класс для изменения регистра выделенного текста
+	 * Class for changing the case of the selected text
 	 * @param {Asc.c_oAscChangeTextCaseType} nType
 	 * @constructor
 	 */

@@ -33,9 +33,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
-// Сортируем объекты {X0, X1} по X0
+// Sort the {X0, X1} objects by X0
 function Sort_Ranges_X0(A,B)
 {
     if ( !A.X0 || !B.X0  )
@@ -49,8 +54,8 @@ function Sort_Ranges_X0(A,B)
     return 0;
 }
 
-// Сравниваем, вложено ли множество первых отрезков во второе
-// (множество отрезков здесь - это дизъюнктное объединение отрезков)
+// Compare whether the set of the first segments is nested in the second
+// (a set of segments here is a disjoint union of segments)
 function FlowObjects_CheckInjection(Range1, Range2)
 {
     for ( var Index = 0; Index < Range1.length; Index++ )
@@ -72,7 +77,7 @@ function FlowObjects_CheckInjection(Range1, Range2)
     return true;
 }
 
-// Сравниваем, совпали ли множества отрезков
+// Compare whether the sets of segments coincide
 function FlowObjects_CompareRanges(Range1, Range2)
 {
     if ( Range1.length < Range2.length )
@@ -90,7 +95,7 @@ function FlowObjects_CompareRanges(Range1, Range2)
 }
 
 /**
- * Базовый класс для плавающих объектов (таблиц и параграфов)
+ * Base class for floating objects (tables and paragraphs)
  * @constructor
  */
 function CFlowBase()
@@ -205,7 +210,7 @@ function CFlowTable(Table, PageIndex)
 	var oBounds = this.Table.GetPageBounds(this.PageController);
 
 	this.X = oBounds.Left;
-	this.Y = AscCommon.CorrectMMToTwips(oBounds.Top) + AscCommon.TwipsToMM(1); // Сдвигаемся на 1 twips вниз, чтобы не было пересечения с предыдущей строкой
+	this.Y = AscCommon.CorrectMMToTwips(oBounds.Top) + AscCommon.TwipsToMM(1); // Shift down by 1 twips so that there is no intersection with the previous line
 	this.W = oBounds.Right - oBounds.Left;
 	this.H = AscCommon.CorrectMMToTwips(oBounds.Bottom - oBounds.Top);
 }

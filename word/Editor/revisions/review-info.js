@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -106,7 +111,7 @@
 		return Info;
 	};
 	/**
-	 * Получаем имя пользователя
+	 * Get the user name
 	 * @returns {string}
 	 */
 	ReviewInfo.prototype.GetUserName = function()
@@ -114,7 +119,7 @@
 		return this.UserName;
 	};
 	/**
-	 * Получаем дату-время изменения
+	 * Get the date-time of the change
 	 * @returns {number}
 	 */
 	ReviewInfo.prototype.GetDateTime = function()
@@ -182,7 +187,7 @@
 		return true;
 	};
 	/**
-	 * Получаем идентификатор пользователя
+	 * Get the user identifier
 	 * @returns {string}
 	 */
 	ReviewInfo.prototype.GetUserId = function()
@@ -198,7 +203,7 @@
 		this.Read_FromBinary(oReader);
 	};
 	/**
-	 * Сохраняем предыдущее действие (обычно это добавление, а новое - удаление)
+	 * Save the previous action (usually this is an addition, and the new one is a deletion)
 	 * @param {number} nType
 	 */
 	ReviewInfo.prototype.SavePrev = function(nType)
@@ -217,7 +222,7 @@
 		last.PrevInfo = oInfo;
 	};
 	/**
-	 * Данная функция запрашивает было ли ранее произведено добавление
+	 * This function asks whether an addition was made earlier
 	 * @returns {?ReviewInfo}
 	 */
 	ReviewInfo.prototype.GetPrevAdded = function()
@@ -238,7 +243,7 @@
 		return null;
 	};
 	/**
-	 * Данная функция запрашивает было ли ранее произведено добавление текущим пользователем
+	 * This function asks whether an addition was made earlier by the current user
 	 * @returns {?ReviewInfo}
 	 */
 	ReviewInfo.prototype.IsPrevAddedByCurrentUser = function()
@@ -254,7 +259,7 @@
 		return this.Get_Color();
 	};
 	/**
-	 * Выставляем тип переноса
+	 * Set the move type
 	 * @param {Asc.c_oAscRevisionsMove} nType
 	 */
 	ReviewInfo.prototype.SetMove = function(nType)
@@ -262,7 +267,7 @@
 		this.MoveType = nType;
 	};
 	/**
-	 * Добавленный текст во время переноса?
+	 * Text added during a move?
 	 * @returns {boolean}
 	 */
 	ReviewInfo.prototype.IsMovedTo = function()
@@ -270,7 +275,7 @@
 		return this.MoveType === Asc.c_oAscRevisionsMove.MoveTo;
 	};
 	/**
-	 * Удаленный текст во время переноса?
+	 * Text deleted during a move?
 	 * @returns {boolean}
 	 */
 	ReviewInfo.prototype.IsMovedFrom = function()
@@ -278,7 +283,7 @@
 		return this.MoveType === Asc.c_oAscRevisionsMove.MoveFrom;
 	};
 	/**
-	 * Сравнение информации об изменениях
+	 * Compare the change information
 	 * @returns {boolean}
 	 */
 	ReviewInfo.prototype.IsEqual = function(oAnotherReviewInfo, bIsMergingDocuments)

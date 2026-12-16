@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -211,17 +216,17 @@
 			if (this.inText)
 				this.diffX = EPSILON;
 			
-			// TODO: Пересмотреть данную проверку. Надо выяснить насколько сильно она вообще нужна
-			// Если мы попадаем в формулу, тогда не ищем позицию вне ее. За исключением, случая когда формула идет в начале
-			// строки. Потому что в последнем случае из формулы 100% придет true, а позиция, возможно, находится за формулой.
+			// TODO: Reconsider this check. We need to find out how much it is needed at all
+			// If we land in a formula, then we do not search for a position outside it. Except for the case when the formula is at the start of
+			// a line. Because in the latter case true will definitely come from the formula, while the position may be located beyond the formula.
 			if (this.diffX < MAX_DIFF - 1 && diffX < MAX_DIFF - 1)
 				this.diffX = 0;
 			else if (this.diffX > MAX_DIFF - 1)
 				this.diffX = diffX;
 		}
 		
-		// Такое возможно, если все элементы до этого (в том числе и этот) были пустыми, тогда, чтобы не возвращать
-		// неправильную позицию вернем позицию начала данного элемента.
+		// This is possible if all the elements before this (including this one) were empty, then, in order not to return
+		// a wrong position, we return the position of the start of this element.
 		if (this.diffX > MAX_DIFF - 1)
 		{
 			this.pos = this.getStartPosOfElement(math);

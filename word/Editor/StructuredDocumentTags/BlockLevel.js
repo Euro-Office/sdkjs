@@ -45,8 +45,8 @@ var type_BlockLevelSdt = 0x0003;
 var c_oAscSdtLockType = Asc.c_oAscSdtLockType;
 
 /**
- * @param oParent - родительский класс
- * @param oLogicDocument {CDocument} - главный класс документа
+ * @param oParent - parent class
+ * @param oLogicDocument {CDocument} - main document class
  * @constructor
  * @extends {CDocumentContentElementBase}
  */
@@ -59,7 +59,7 @@ function CBlockLevelSdt(oLogicDocument, oParent)
 	this.Pr            = new CSdtPr();
 	this.Lock          = new AscCommon.CLock();
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 
 	this.SkipSpecialLock = false;
@@ -117,7 +117,7 @@ CBlockLevelSdt.prototype.GetType = function()
 	return type_BlockLevelSdt;
 };
 /**
- * Получаем содержимое данного контейнера
+ * Get the content of this container
  * @returns {CDocumentContent}
  */
 CBlockLevelSdt.prototype.GetContent = function()
@@ -125,7 +125,7 @@ CBlockLevelSdt.prototype.GetContent = function()
 	return this.Content;
 };
 /**
- * Функция для выставления класса содержимого колонтитула (используется в совместке)
+ * Function for setting the header/footer content class (used in co-editing)
  * @param {CDocumentContent} oDocumentContent
  */
 CBlockLevelSdt.prototype.SetDocumentContent = function(oDocumentContent)
@@ -960,12 +960,12 @@ CBlockLevelSdt.prototype.GetSelectionAnchorPos = function()
 };
 CBlockLevelSdt.prototype.GetBoundingPolygonFirstLineH = function()
 {
-	// TODO: Когда специальные формы будут реализованы и с помощью блочного контрола, тогда
-	//       надо будет рассчитать тут
+	// TODO: When special forms are also implemented with a block-level control, then
+	//       it will have to be calculated here
 	return 0;
 };
 /**
- * Функция возвращает рект, содержащий все отрезки данного контрола
+ * The function returns a rect containing all the ranges of this control
  * @return {{X:number, Y:number, W:number, H:number, Page:number, Transform:object}}
  */
 CBlockLevelSdt.prototype.GetBoundingRect = function()
@@ -1022,8 +1022,8 @@ CBlockLevelSdt.prototype.DrawContentControlsTrack = function(nType, X, Y, nCurPa
 	var oDrawingDocument = logicDocument.GetDrawingDocument();
 	var arrRects = [];
 
-	// TODO: Нужно отрисовать рамку формулы, но для этого нужно чтобы селект плейсхолдера был не целиком на параграф,
-	//       а только на формулу
+	// TODO: The formula frame needs to be drawn, but for that the placeholder selection must not cover the whole paragraph,
+	//       but only the formula
 	if (this.IsContentControlEquation() && !this.IsPlaceHolder())
 		return false;
 	
@@ -1557,7 +1557,7 @@ CBlockLevelSdt.prototype.SetPr = function(oPr)
 		this.setShdColor(oPr.ShdColor.Copy());
 };
 /**
- * Выставляем настройки текста по умолчанию для данного контрола
+ * Set the default text settings for this control
  * @param {CTextPr} oTextPr
  */
 CBlockLevelSdt.prototype.SetDefaultTextPr = function(oTextPr)
@@ -1569,7 +1569,7 @@ CBlockLevelSdt.prototype.SetDefaultTextPr = function(oTextPr)
 	}
 };
 /**
- * Получаем настройки для текста по умолчанию
+ * Get the default text settings
  * @returns {CTextPr}
  */
 CBlockLevelSdt.prototype.GetDefaultTextPr = function()
@@ -1770,7 +1770,7 @@ CBlockLevelSdt.prototype.GotoFootnoteRef = function(isNext, isCurrent, isStepFoo
 	return this.Content.GotoFootnoteRef(isNext, isCurrent, isStepFootnote, isStepEndnote);
 };
 /**
- * Получаем последний элемент содержимого
+ * Get the last element of the content
  * @returns {?CDocumentContentElementBase}
  */
 CBlockLevelSdt.prototype.GetLastElement = function()
@@ -1802,7 +1802,7 @@ CBlockLevelSdt.prototype.IsLastTableCellInRow = function(isSelection)
 	return this.Parent.IsLastTableCellInRow(isSelection);
 };
 /**
- * Можно ли удалить данный контейнер
+ * Whether this container can be deleted
  * @returns {boolean}
  */
 CBlockLevelSdt.prototype.CanBeDeleted = function()
@@ -1810,7 +1810,7 @@ CBlockLevelSdt.prototype.CanBeDeleted = function()
 	return (undefined === this.Pr.Lock || c_oAscSdtLockType.Unlocked === this.Pr.Lock || c_oAscSdtLockType.ContentLocked === this.Pr.Lock);
 };
 /**
- * Можно ли редактировать данный контейнер
+ * Whether this container can be edited
  * @returns {boolean}
  */
 CBlockLevelSdt.prototype.CanBeEdited = function()
@@ -1821,7 +1821,7 @@ CBlockLevelSdt.prototype.CanBeEdited = function()
 	return (undefined === this.Pr.Lock || c_oAscSdtLockType.Unlocked === this.Pr.Lock || c_oAscSdtLockType.SdtLocked === this.Pr.Lock);
 };
 /**
- * Активен PlaceHolder сейчас или нет
+ * Whether the PlaceHolder is active now or not
  * @returns {boolean}
  */
 CBlockLevelSdt.prototype.IsPlaceHolder = function()
@@ -1988,7 +1988,7 @@ CBlockLevelSdt.prototype.IsTableCellSelection = function()
 	return this.Content.IsTableCellSelection();
 };
 /**
- * Проверяем, является ли данный контейнер чекбоксом
+ * Check whether this container is a checkbox
  * @returns {boolean}
  */
 CBlockLevelSdt.prototype.IsCheckBox = function()
@@ -1996,7 +1996,7 @@ CBlockLevelSdt.prototype.IsCheckBox = function()
 	return !!(this.Pr.CheckBox);
 };
 /**
- * Выключаем проверку невозможности редактирования данного объекта, из-за того что это чекбокс
+ * Turn off the check for the impossibility of editing this object, because it is a checkbox
  * @param isSkip {boolean}
  */
 CBlockLevelSdt.prototype.SkipSpecialContentControlLock = function(isSkip)
@@ -2011,7 +2011,7 @@ CBlockLevelSdt.prototype.IsSkipSpecialContentControlLock = function()
 	return this.SkipSpecialLock;
 };
 /**
- * Применяем заданные настройки для чекобокса
+ * Apply the given settings for the checkbox
  * @param {CSdtCheckBoxPr} oCheckBoxPr
  * @param {CTextPr} oTextPr
  */
@@ -2044,7 +2044,7 @@ CBlockLevelSdt.prototype.ApplyCheckBoxPr = function(oCheckBoxPr, oTextPr)
 	}
 };
 /**
- * Выставляем настройки чекбокса
+ * Set the checkbox settings
  * @param {CSdtCheckBoxPr} oCheckBoxPr
  */
 CBlockLevelSdt.prototype.SetCheckBoxPr = function(oCheckBoxPr)
@@ -2062,7 +2062,7 @@ CBlockLevelSdt.prototype.SetCheckBoxPr = function(oCheckBoxPr)
 	}
 };
 /**
- * Получаем настройки для чекбокса
+ * Get the checkbox settings
  * @returns {?CSdtCheckBoxPr}
  */
 CBlockLevelSdt.prototype.GetCheckBoxPr = function()
@@ -2070,7 +2070,7 @@ CBlockLevelSdt.prototype.GetCheckBoxPr = function()
 	return this.Pr.CheckBox;
 };
 /**
- * Выставляем состояние чекбокса
+ * Set the checkbox state
  * @param {boolean|undefined} [isChecked=undefined]
  */
 CBlockLevelSdt.prototype.ToggleCheckBox = function(isChecked)
@@ -2172,7 +2172,7 @@ CBlockLevelSdt.prototype.private_UpdateCheckBoxContent = function()
 	}
 };
 /**
- * Проверяем, является ли данный класс специальным контейнером для картинки
+ * Check whether this class is a special container for a picture
  * @returns {boolean}
  */
 CBlockLevelSdt.prototype.IsPicture = function()
@@ -2180,7 +2180,7 @@ CBlockLevelSdt.prototype.IsPicture = function()
 	return (!!this.Pr.Picture);
 };
 /**
- * Выставляем настройку того, что это контент контрол с картинкой
+ * Set the setting that this is a content control with a picture
  * @param isPicture {boolean}
  */
 CBlockLevelSdt.prototype.SetPicturePr = function(isPicture)
@@ -2236,10 +2236,10 @@ CBlockLevelSdt.prototype.private_UpdatePictureContent = function(_nW, _nH)
 	oRun.AddToContent(0, oDrawing);
 };
 /**
- * Применяме к данному контейнеру настройку того, что это специальный контейнер для картинок
+ * Apply to this container the setting that it is a special container for pictures
  * @param isPicture {boolean}
- * @param [nW=-1] {number} если не задано (или значение не положительное), тогда используется стандартное значение
- * @param [nH=-1] {number} если не задано (или значение не положительное), тогда используется стандартное значение
+ * @param [nW=-1] {number} if not set (or the value is not positive), then the standard value is used
+ * @param [nH=-1] {number} if not set (or the value is not positive), then the standard value is used
  */
 CBlockLevelSdt.prototype.ApplyPicturePr = function(isPicture, nW, nH)
 {
@@ -2248,7 +2248,7 @@ CBlockLevelSdt.prototype.ApplyPicturePr = function(isPicture, nW, nH)
 	this.private_UpdatePictureContent(nW, nH);
 };
 /**
- * Выделяем изображение, если это специальный контейнер для изображения
+ * Select the image if this is a special container for an image
  * @returns {boolean}
  */
 CBlockLevelSdt.prototype.SelectPicture = function()
@@ -2300,7 +2300,7 @@ CBlockLevelSdt.prototype.GetDropDownListPr = function()
 	return this.Pr.DropDown;
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контйенер для поля со списком
+ * Apply to this container the settings that it is a special container for a combo box
  * @param oPr {AscWord.CSdtComboBoxPr}
  */
 CBlockLevelSdt.prototype.ApplyComboBoxPr = function(oPr)
@@ -2313,7 +2313,7 @@ CBlockLevelSdt.prototype.ApplyComboBoxPr = function(oPr)
 	this.SelectListItem();
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контейнер для выпадающего списка
+ * Apply to this container the settings that it is a special container for a drop-down list
  * @param oPr {AscWord.CSdtComboBoxPr}
  */
 CBlockLevelSdt.prototype.ApplyDropDownListPr = function(oPr)
@@ -2326,7 +2326,7 @@ CBlockLevelSdt.prototype.ApplyDropDownListPr = function(oPr)
 	this.SelectListItem();
 };
 /**
- * Заполняем контейнер текстом в зависимости от выбранного элемента в списке
+ * Fill the container with text depending on the selected item in the list
  * @param sValue {string}
  */
 CBlockLevelSdt.prototype.SelectListItem = function(sValue)
@@ -2457,7 +2457,7 @@ CBlockLevelSdt.prototype.GetDatePickerPr = function()
 	return this.Pr.Date;
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контйенер для даты
+ * Apply to this container the settings that it is a special container for a date
  * @param oPr {AscWord.CSdtDatePickerPr}
  * @param updateValue {boolean}
  */
@@ -2608,7 +2608,7 @@ CBlockLevelSdt.prototype.Document_Is_SelectionLocked = function(CheckType, bChec
 			|| this.IsApplyToAll()))
 	{
 		var bSelectedOnlyThis = false;
-		// Если это происходит на добавлении текста, тогда проверяем, что выделен только данный элемент
+		// If this happens on adding text, then check that only this element is selected
 
 		if (logicDocument && AscCommon.changestype_Remove !== CheckType && AscCommon.changestype_Delete !== CheckType)
 		{
@@ -2657,7 +2657,7 @@ CBlockLevelSdt.prototype.CheckContentControlEditingLock = function()
 		this.Parent.CheckContentControlEditingLock();
 };
 /**
- * Получаем типа данного контейнера
+ * Get the type of this container
  * @returns {Asc.c_oAscContentControlSpecificType}
  */
 CBlockLevelSdt.prototype.GetSpecificType = function()

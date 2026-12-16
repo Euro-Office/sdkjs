@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
@@ -52,7 +57,7 @@ function ParaHyperlink()
     this.ToolTip = "";
     this.Anchor  = "";
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -97,7 +102,7 @@ ParaHyperlink.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 {
     if (para_Hyperlink === Item.Type)
     {
-        // При добавлении гиперссылки в гиперссылку мы добавляем контент гиперссылки, а не ее целиком
+        // When adding a hyperlink into a hyperlink we add the hyperlink content, not the whole of it
         for (var ItemPos = 0, Count = Item.Content.length; ItemPos < Count; ItemPos++)
         {
             this.Add_ToContent(Pos + ItemPos, Item.Content[ItemPos], UpdatePosition);
@@ -113,7 +118,7 @@ ParaHyperlink.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 
 ParaHyperlink.prototype.Remove_FromContent = function(Pos, Count, UpdatePosition)
 {
-    // Получим массив удаляемых элементов
+    // Get the array of elements to be removed
     var DeletedItems = this.Content.slice( Pos, Pos + Count );
     AscCommon.History.Add(new CChangesHyperlinkRemoveItem(this, Pos, DeletedItems));
 
@@ -124,7 +129,7 @@ ParaHyperlink.prototype.Add = function(Item)
 {
 	if (para_Hyperlink === Item.Type)
 	{
-		// Вместо добавления самого элемента добавляем его содержимое
+		// Instead of adding the element itself, add its content
 		var Count = Item.Content.length;
 
 		if (Count > 0)
@@ -208,7 +213,7 @@ ParaHyperlink.prototype.CopyContent = function(Selected)
     return Content;
 };
 //-----------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //-----------------------------------------------------------------------------------
 ParaHyperlink.prototype.Draw_Elements = function(PDSE)
 {
@@ -234,7 +239,7 @@ ParaHyperlink.prototype.Draw_HighLights = function(drawState)
 	drawState.popHyperlink();
 };
 //-----------------------------------------------------------------------------------
-// Работаем со значениями
+// Work with values
 //-----------------------------------------------------------------------------------
 ParaHyperlink.prototype.GetVisited = function()
 {
@@ -331,7 +336,7 @@ ParaHyperlink.prototype.SetValue = function(sValue)
 	this.Set_Value(sValue);
 };
 /**
- * Проверяем является ли данная ссылка внутренней
+ * Check whether the given link is internal
  * @returns {boolean}
  */
 ParaHyperlink.prototype.IsAnchor = function()
@@ -339,7 +344,7 @@ ParaHyperlink.prototype.IsAnchor = function()
 	return !!(this.Anchor);
 };
 /**
- * Проверяем является ли данная ссылка ссылкой в начало документа
+ * Check whether the given link is a link to the beginning of the document
  * @returns {boolean}
  */
 ParaHyperlink.prototype.IsTopOfDocument = function()
@@ -347,7 +352,7 @@ ParaHyperlink.prototype.IsTopOfDocument = function()
 	return (this.Anchor === "_top");
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 ParaHyperlink.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -356,8 +361,8 @@ ParaHyperlink.prototype.Write_ToBinary2 = function(Writer)
     // String : Id
     // String : Value
     // String : ToolTip
-    // Long   : Количество элементов
-    // Array of Strings : массив с Id элементов
+    // Long   : Number of elements
+    // Array of Strings : array of element Ids
 	// String : Anchor
 
     Writer.WriteString2( this.Id );
@@ -386,8 +391,8 @@ ParaHyperlink.prototype.Read_FromBinary2 = function(Reader)
     // String : Id
     // String : Value
     // String : ToolTip
-    // Long   : Количество элементов
-    // Array of Strings : массив с Id элементов
+    // Long   : Number of elements
+    // Array of Strings : array of element Ids
 	// String : Anchor
 
     this.Id      = Reader.GetString2();
@@ -460,7 +465,7 @@ function CParaHyperLinkStartState(HyperLink)
 }
 
 /**
- * Класс описывающий типы привязок для гиперссылки
+ * Class describing the anchor types for a hyperlink
  * @param {c_oAscHyperlinkAnchor} nType
  * @param vParam
  * @constructor

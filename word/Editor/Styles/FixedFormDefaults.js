@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -43,7 +48,7 @@
 	const NONE_SHD = new CDocumentShd();
 	NONE_SHD.Value = Asc.c_oAscShd.Nil;
 
-	// NumId=0 означает отсутствие нумерации
+	// NumId=0 means no numbering
 	const NONE_NUM = new AscWord.NumPr(0, 0);
 
 	const TEXTFORM_PR = new CParaPr();

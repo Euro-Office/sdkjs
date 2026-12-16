@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -86,8 +91,8 @@
 		// Bool   : Sep
 		// Double : Space
 		
-		// Long   : Количество колонок
-		// Variable : Сами колонки
+		// Long   : Number of columns
+		// Variable : The columns themselves
 		
 		Writer.WriteBool(this.EqualWidth);
 		Writer.WriteLong(this.Num);
@@ -109,8 +114,8 @@
 		// Bool   : Sep
 		// Double : Space
 		
-		// Long   : Количество колонок
-		// Variable : Сами колонки
+		// Long   : Number of columns
+		// Variable : The columns themselves
 		
 		this.EqualWidth = Reader.GetBool();
 		this.Num        = Reader.GetLong();

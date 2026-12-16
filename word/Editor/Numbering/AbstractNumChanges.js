@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(AscDFH)
@@ -52,7 +57,7 @@
 	
 	
 	//------------------------------------------------------------------------------------------------------------------
-	// Карта зависимости изменений
+	// Change dependency map
 	//------------------------------------------------------------------------------------------------------------------
 	AscDFH.changesRelationMap[AscDFH.historyitem_AbstractNum_LvlChange]    = [
 		AscDFH.historyitem_AbstractNum_LvlChange,
@@ -124,7 +129,7 @@
 		var oAbstractNum             = this.Class;
 		oAbstractNum.Lvl[this.Index] = this.New;
 		
-		// Сразу нельзя запускать пересчет, т.к. возможно еще не все ссылки проставлены
+		// Recalculation cannot be run right away, since possibly not all references have been set yet
 		AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {iLvl : this.Index});
 	};
 	CChangesAbstractNumLvlChange.prototype.CreateReverseChange = function()
@@ -200,7 +205,7 @@
 		var oAbstractNum                    = this.Class;
 		oAbstractNum.Lvl[this.Index].TextPr = this.New;
 		
-		// Сразу нельзя запускать пересчет, т.к. возможно еще не все ссылки проставлены
+		// Recalculation cannot be run right away, since possibly not all references have been set yet
 		AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {iLvl : this.Index});
 	};
 	CChangesAbstractNumTextPrChange.prototype.CreateReverseChange = function()
@@ -267,7 +272,7 @@
 		var oAbstractNum                    = this.Class;
 		oAbstractNum.Lvl[this.Index].ParaPr = this.New;
 		
-		// Сразу нельзя запускать пересчет, т.к. возможно еще не все ссылки проставлены
+		// Recalculation cannot be run right away, since possibly not all references have been set yet
 		AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {iLvl : this.Index});
 	};
 	CChangesAbstractNumParaPrChange.prototype.CreateReverseChange = function()
@@ -345,7 +350,7 @@
 	{
 		this.Redo();
 		
-		// TODO: Нужно перенести в сам класс нумерации
+		// TODO: Needs to be moved into the numbering class itself
 		if (editor && editor.WordControl && editor.WordControl.m_oLogicDocument && editor.WordControl.m_oLogicDocument.Get_Numbering)
 		{
 			let nsid = this.Class.GetNsid();

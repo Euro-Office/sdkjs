@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -242,7 +247,7 @@
 		}
 		this._addSection(this.logicDocument.GetFinalSectPr(), this.logicDocument);
 		
-		// Когда полностью обновляются секции надо пересчитывать с самого начала
+		// When the sections are fully updated, the recalculation must be done from the very beginning
 		this.logicDocument.RecalcInfo.Set_NeedRecalculateFromStart(true);
 		
 		this.needUpdate = false;
@@ -300,7 +305,7 @@
 			items[i].GetAllSectPrParagraphs(paragraphs);
 		}
 		
-		// По логике удаляемые секции должны идти последовательно, но будем проверять каждую отдельно
+		// By logic, the sections being deleted should go consecutively, but we will check each one separately
 		for (let i = 0, count = paragraphs.length; i < count; ++i)
 		{
 			let sectionPos = this.GetIndexByElement(paragraphs[i]);
@@ -331,7 +336,7 @@
 		return this.Elements.length;
 	};
 	/**
-	 * Получаем секцию по заданному номеру
+	 * Get the section by the given index
 	 * @param {number} nIndex
 	 * @returns {DocumentSection}
 	 */
@@ -341,7 +346,7 @@
 		return this.Elements[nIndex];
 	};
 	/**
-	 * Получаем номер секции, в которой лежит заданный элемент
+	 * Get the index of the section in which the given element lies
 	 * @param element
 	 * @returns {number}
 	 */
@@ -379,7 +384,7 @@
 		return b;
 	};
 	/**
-	 * Получаем массив всех колонтитулов, используемых в данном документе
+	 * Get the array of all headers/footers used in this document
 	 * @returns {Array.CHeaderFooter}
 	 */
 	DocumentSections.prototype.GetAllHdrFtrs = function()
@@ -397,11 +402,11 @@
 		});
 	};
 	/**
-	 * Обновляем заданную секцию
-	 * @param paragraph {AscWord.Paragraph} - Параграф, в котором обновляется секция
-	 * @param prevSectPr {AscWord.SectPr} - Предыдущая секция в заданном параграфе (если она была)
-	 * @param checkHdrFtr {boolean} - Нужно ли проверять колонтитулы при удалении секции
-	 * @returns {boolean} Если не смогли обновить, возвращаем false
+	 * Update the given section
+	 * @param paragraph {AscWord.Paragraph} - The paragraph in which the section is updated
+	 * @param prevSectPr {AscWord.SectPr} - The previous section in the given paragraph (if there was one)
+	 * @param checkHdrFtr {boolean} - Whether to check headers/footers when deleting the section
+	 * @returns {boolean} If we could not update, return false
 	 */
 	DocumentSections.prototype.UpdateSection = function(paragraph, prevSectPr, checkHdrFtr)
 	{

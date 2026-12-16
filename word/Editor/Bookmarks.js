@@ -131,8 +131,8 @@ CParagraphBookmark.prototype.GetXY = function()
 };
 CParagraphBookmark.prototype.GoToBookmark = function()
 {
-	// Данный метод широко используется в макросах, если будет переделываться, то надо иметь ввиду, что сейчас
-	// мы считаем, что курсор ставится ПЕРЕД меткой закладки
+	// This method is widely used in macros; if it is redone, keep in mind that currently
+	// we assume that the cursor is placed BEFORE the bookmark mark
 	
 	var oParagraph = this.Paragraph;
 	if (!oParagraph)
@@ -147,7 +147,7 @@ CParagraphBookmark.prototype.GoToBookmark = function()
 		return;
 
 	oLogicDocument.RemoveSelection();
-	oParagraph.Set_ParaContentPos(oCurPos, false, -1, -1, true); // Корректировать позицию нужно обязательно
+	oParagraph.Set_ParaContentPos(oCurPos, false, -1, -1, true); // The position must be corrected
 	oParagraph.Document_SetThisElementCurrent(true);
 };
 CParagraphBookmark.prototype.GetDestinationXY = function()
@@ -198,7 +198,7 @@ CParagraphBookmark.prototype.ChangeBookmarkName = function(sNewName)
 	return oNewMark;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphBookmark.prototype.Refresh_RecalcData = function()
 {
@@ -208,8 +208,8 @@ CParagraphBookmark.prototype.Write_ToBinary2 = function(Writer)
 	Writer.WriteLong(AscDFH.historyitem_type_ParaBookmark);
 
 	// String   : Id
-	// String   : Id закладки
-	// String   : Имя закладки
+	// String   : Bookmark Id
+	// String   : Bookmark name
 	// Bool     : Start
 
 	Writer.WriteString2("" + this.Id);
@@ -230,13 +230,13 @@ function CBookmarksManager(oLogicDocument)
 {
 	this.LogicDocument = oLogicDocument;
 
-	// Список всех закладок
+	// List of all bookmarks
 	this.Bookmarks = [];
 
-	// Массив с временными элементами
+	// Array with temporary elements
 	this.BookmarksChars = {};
 
-	// Нужно ли обновлять список закладок
+	// Whether the bookmark list needs to be updated
 	this.NeedUpdate = true;
 
 	this.IdCounter    = 0;
@@ -550,7 +550,7 @@ CBookmarksManager.prototype.GetNameForHeadingBookmark = function(oParagraph)
 	return "_" + sName;
 };
 /**
- * Выделяем содержимое закладки
+ * Select the bookmark content
  * @param sName
  * @returns {boolean}
  */
@@ -591,7 +591,7 @@ CBookmarksManager.prototype.SelectBookmark = function(sName)
 	return false;
 };
 /**
- * Возвращаем список связанных с данной закладкой параграфов (где лежит начало и конец)
+ * Return the list of paragraphs associated with this bookmark (where the start and end are located)
  * @param {string} bookmarkName
  * @returns {AscWord.Paragraph[]}
  */

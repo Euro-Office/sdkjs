@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined)
@@ -40,10 +45,10 @@
 	const FLAG_MATH          = 0x0001;
 	const FLAG_SHAPE         = 0x0002;
 	const FLAG_TABLE         = 0x0004;
-	const FLAG_NOT_PARAGRAPH = 0x0008; // Есть не параграф в массиве
+	const FLAG_NOT_PARAGRAPH = 0x0008; // There is a non-paragraph in the array
 
 	/**
-	 * Класс, используемый для вставки или переноса содержимого внутри документа
+	 * Class used for inserting or moving content inside the document
 	 * @constructor
 	 */
 	function CSelectedContent()
@@ -62,15 +67,15 @@
 		this.NewCommentsGuid     = false;
 		this.SaveNumberingValues = false;
 		this.CopyComments        = true;
-		this.MoveDrawing         = false; // Только для переноса автофигур
+		this.MoveDrawing         = false; // Only for moving autoshapes
 		this.ForceInline         = false;
-		this.CursorInLastRun     = false; // TODO: Данный флаг не работает для формул и неинлайновой вставки
+		this.CursorInLastRun     = false; // TODO: This flag does not work for formulas and non-inline insertion
 
 		this.InsertOptions = {
 			Table : Asc.c_oSpecialPasteProps.overwriteCells
 		};
 
-		// Опции для отслеживания переноса
+		// Options for tracking the move
 		this.TrackRevisions = false;
 		this.MoveTrackId    = null;
 		this.MoveTrackRuns  = [];
@@ -138,8 +143,8 @@
 	};
 	CSelectedContent.prototype.CanConvertToMath = function()
 	{
-		// Проверка возможности конвертации имеющегося контента в контент для вставки в формулу
-		// Если формулы уже имеются, то ничего не конвертируем
+		// Check the possibility of converting the existing content into content for insertion into a formula
+		// If formulas are already present, then we do not convert anything
 		return !(this.Flags & FLAG_NOT_PARAGRAPH);
 	};
 	CSelectedContent.prototype.ForceInlineInsert = function(isForce)
@@ -169,13 +174,13 @@
 		if (!oDocContent)
 			return false;
 
-		// Автофигуры не вставляем в другие автофигуры, сноски и концевые сноски
-		// Единственное исключение, если вставка происходит картинки в картиночное поле (для замены картинки)
+		// We do not insert autoshapes into other autoshapes, footnotes and endnotes
+		// The only exception is if a picture is inserted into a picture field (to replace the picture)
 		let oParentShape = oDocContent.Is_DrawingShape(true);
 		if (((oParentShape && !oParentShape.isForm()) || true === oDocContent.IsFootnote()) && true === this.HaveShape())
 			return false;
 
-		// В заголовки диаграмм не вставляем формулы
+		// We do not insert formulas into chart titles
 		if(this.HaveMath())
 		{
 			if(oParagraph.bFromDocument === false)
@@ -206,7 +211,7 @@
 		if (!oRun || !(oRun instanceof AscCommonWord.ParaRun))
 			return false;
 		
-		// Пока автофигуры не поддерживаются внутри формул, запрещаем их туда всталять
+		// While autoshapes are not supported inside formulas, we forbid inserting them there
 		if (oRun.IsMathRun() && this.IsMoveDrawing())
 			return false;
 
@@ -221,7 +226,7 @@
 		let oDocContent    = oParagraph.GetParent();
 		let oLogicDocument = oParagraph.GetLogicDocument();
 
-		this.LogicDocument = oLogicDocument; // Может быть не задан (например при вставке в формулу в таблицах)
+		this.LogicDocument = oLogicDocument; // May be unset (for example when inserting into a formula in tables)
 		this.IsPresentationContent = !oParagraph.bFromDocument;
 
 		this.PrepareObjectsForInsert();
@@ -380,7 +385,7 @@
 		return oParaMath;
 	};
 	/**
-	 * Устанавливаем, что сейчас происходит перенос во время рецензирования
+	 * Set that a move is currently happening during review
 	 * @param {boolean} isTrackRevision
 	 * @param {string} sMoveId
 	 */
@@ -390,7 +395,7 @@
 		this.MoveTrackId    = sMoveId;
 	};
 	/**
-	 * Проверяем собираем ли содержимое для переноса в рецензировании
+	 * Check whether we are collecting content for a move in review
 	 * @returns {boolean}
 	 */
 	CSelectedContent.prototype.IsMoveTrack = function()
@@ -405,7 +410,7 @@
 		return this.TrackRevisions;
 	};
 	/**
-	 * Добавляем ран, который участвует в переносе
+	 * Add a run that takes part in the move
 	 * @param {ParaRun} oRun
 	 */
 	CSelectedContent.prototype.AddRunForMoveTrack = function(oRun)
@@ -413,7 +418,7 @@
 		this.MoveTrackRuns.push(oRun);
 	};
 	/**
-	 * Устанавливаем есть ли в содержимом текст перенесенный во время рецензирования
+	 * Set whether the content has text moved during review
 	 * @param {boolean} isHave
 	 */
 	CSelectedContent.prototype.SetMovedParts = function(isHave)
@@ -421,7 +426,7 @@
 		this.HaveMovedParts = isHave;
 	};
 	/**
-	 * Запрашиваем, есть ли перенесенная во время рецензирования часть
+	 * Request whether there is a part moved during review
 	 * @returns {boolean}
 	 */
 	CSelectedContent.prototype.IsHaveMovedParts = function()
@@ -429,7 +434,7 @@
 		return this.HaveMovedParts;
 	};
 	/**
-	 * Запоминаем секцию, на которой закончилось выделение (если оно было в основной части документа)
+	 * Remember the section where the selection ended (if it was in the main part of the document)
 	 * @param {AscWord.SectPr} oSectPr
 	 */
 	CSelectedContent.prototype.SetLastSection = function(oSectPr)
@@ -437,7 +442,7 @@
 		this.LastSection = oSectPr;
 	};
 	/**
-	 * Получаем секцию, на которой закончилось выделение
+	 * Get the section where the selection ended
 	 * @returns {null | AscWord.SectPr}
 	 */
 	CSelectedContent.prototype.GetLastSection = function()
@@ -445,7 +450,7 @@
 		return this.LastSection;
 	};
 	/**
-	 * Сохранять значения нумерации
+	 * Keep the numbering values
 	 * @param {boolean} isSave
 	 */
 	CSelectedContent.prototype.SetSaveNumberingValues = function(isSave)
@@ -453,7 +458,7 @@
 		this.SaveNumberingValues = isSave;
 	};
 	/**
-	 * Заппрашиваем, нужно ли сохранять расчитанные значения нумерации
+	 * Request whether the calculated numbering values need to be kept
 	 * @returns {boolean}
 	 */
 	CSelectedContent.prototype.IsSaveNumberingValues = function()
@@ -461,16 +466,16 @@
 		return this.SaveNumberingValues;
 	};
 	/**
-	 * По умолчанию мы выводим курсор за пределы вставленных элементов, с данным флагом мы оставляем его
-	 * внутри последнего рана
-	 * NB: Данный флаг работает только для инлайновой вставки, и не в формулу
+	 * By default we move the cursor outside the inserted elements; with this flag we leave it
+	 * inside the last run
+	 * NB: This flag works only for inline insertion, and not into a formula
 	 */
 	CSelectedContent.prototype.PlaceCursorInLastInsertedRun = function(isInLast)
 	{
 		this.CursorInLastRun = undefined === isInLast ? true : !!isInLast;
 	};
 	/**
-	 * Конвертируем элементы в один элемент с простым текстом
+	 * Convert the elements into a single element with plain text
 	 */
 	CSelectedContent.prototype.ConvertToText = function()
 	{
@@ -611,7 +616,7 @@
 				mCommentsMarks[sId].End   = oMark;
 		}
 
-		// Пробегаемся по найденным комментариям и удаляем те, у которых нет начала или конца
+		// Go through the found comments and delete those that have no start or end
 		var oCommentsManager = oLogicDocument.GetCommentsManager();
 		for (var sId in mCommentsMarks)
 		{
@@ -710,8 +715,8 @@
 	};
 	CSelectedContent.prototype.private_CheckPermRangeMarks = function(logicDocument)
 	{
-		// TODO: Пока мы удаляем все метки. В будущем надо сделать, что если скопированы начало и конец, то мы
-		//       приписываем им новый id диапазона, а если скопировано только начала или конец, то удаляем такие метки
+		// TODO: For now we delete all marks. In the future we should make it so that if the start and end are copied, then we
+		//       assign them a new range id, and if only the start or end is copied, then we delete such marks
 		
 		for (let markIndex = 0, markCount = this.PermRangeMarks.length; markIndex < markCount; ++markIndex)
 		{
@@ -779,7 +784,7 @@
 		}
 	};
 	/**
-	 * Проверяем содержимое, которые мы вставляем, в зависимости от места куда оно вставляется
+	 * Check the content that we insert, depending on where it is inserted
 	 * @param oAnchorPos {NearestPos}
 	 * @param oDocContent {AscCommonWord.CDocumentContent}
 	 */
@@ -787,7 +792,7 @@
 	{
 		var oParagraph = oAnchorPos.Paragraph;
 
-		// Если мы вставляем в специальный контент контрол, тогда производим простую вставку текста
+		// If we insert into a special content control, then we perform a simple text insertion
 		var oParaState = oParagraph.SaveSelectionState();
 		oParagraph.RemoveSelection();
 		oParagraph.Set_ParaContentPos(oAnchorPos.ContentPos, false, -1, -1, false);
@@ -1070,7 +1075,7 @@
 		oParent.AddToContent(nInParentPos + 1, oNewRun);
 		
 		let oParagraph     = this.Elements[0].Element;
-		let nElementsCount = oParagraph.Content.length - 1; // Последний ран с para_End не добавляем
+		let nElementsCount = oParagraph.Content.length - 1; // Do not add the last run with para_End
 		
 		let isSelect = this.Select && !this.MoveDrawing;
 		for (let nPos = 0; nPos < nElementsCount; ++nPos)
