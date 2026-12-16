@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (/**
@@ -564,8 +569,8 @@ function (window, undefined) {
 						allCellsEmpty = false;
 					}
 				}
-				//если диапазон пустой - выдаём ошибку
-				//если диапазон содержит хоть одну непустую ячейку(без ошибки) - результат false
+				// if the range is empty - we give an error
+				// if the range contains at least one non-empty cell (without an error) - the result is false
 				if (argResult == null && !allCellsEmpty) {
 					argResult = new cBool(false);
 				} else if (allCellsEmpty) {

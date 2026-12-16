@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // OLD CODE. THIS FILE IS NOT USED. SEE ./character.js
@@ -971,7 +976,7 @@
 			if (undefined === _char || 0 == _char)
 				return;
 
-			// ищем среди уже найденных
+			// look among those already found
 			var _range = getRangeBySymbol(_char, this.UsedRanges);
 			if (_range != null)
 				return this.FontsByRange[_range.Name];

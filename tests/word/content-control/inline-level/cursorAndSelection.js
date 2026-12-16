@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function ()
@@ -114,7 +119,7 @@ $(function ()
 			assert.strictEqual(AscTest.GetParagraphText(p), "", "Check text of the paragraph after removing content control");
 		}
 		
-		// Тестируем удаление контрола, заполненного плейсхолдером, через тройное нажатие на backspace/delete
+		// Test deleting a control filled with a placeholder via triple press of backspace/delete
 		TestDeletionEmptyContentControl(true);
 		TestDeletionEmptyContentControl(false);
 	});
@@ -144,7 +149,7 @@ $(function ()
 			assert.strictEqual(AscTest.GetParagraphText(p), "", "Check text of the paragraph after removing content control");
 		}
 		
-		// Тестируем удаление чекбокса, через двойное нажатие на backspace/delete
+		// Test deleting a checkbox via double press of backspace/delete
 		TestCheckBoxDeletion(true);
 		TestCheckBoxDeletion(false);
 		

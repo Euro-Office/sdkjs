@@ -33,18 +33,23 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
-	const FLAGS_MARK_NORMAL     = 0x00; // Два бита выделяем под тип (не побитово)
+	const FLAGS_MARK_NORMAL     = 0x00; // Two bits are allocated for the type (not bitwise)
 	const FLAGS_MARK_ENDCELL    = 0x01;
 	const FLAGS_MARK_ENDSECTION = 0x02;
 
 	const FLAGS_MARK_MASK       = 0x03;
 
 	/**
-	 * Класс представляющий символ конца параграфа
+	 * A class representing the paragraph end character
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
 	 */

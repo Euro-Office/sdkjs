@@ -65,7 +65,7 @@
 	const IGNORE_NUMBERS   = 0x0002;
 
 	/**
-	 * Класс для хранения элементов проверки орфографии
+	 * Class for storing spell checking elements
 	 * @constructor
 	 */
 	function CParagraphSpellChecker(oParagraph)
@@ -356,7 +356,7 @@
 		}
 	};
 	/**
-	 * Получаем количество элементов проверки орфографии
+	 * Get the number of spell checking elements
 	 * @returns {Number}
 	 */
 	CParagraphSpellChecker.prototype.GetElementsCount = function()
@@ -364,7 +364,7 @@
 		return this.Elements.length;
 	};
 	/**
-	 * Получаем элемент проверки орфографии по номеру
+	 * Get the spell checking element by number
 	 * @param nIndex
 	 * @returns {AscWord.CParagraphSpellCheckerElement}
 	 */
@@ -373,7 +373,7 @@
 		return (nIndex < 0 || nIndex >= this.Elements.length ? null : this.Elements[nIndex]);
 	};
 	/**
-	 * Приостанавливаем проверку орфографии, если параграф слишком большой
+	 * Pause spell checking if the paragraph is too large
 	 * @param {AscWord.CParagraphSpellCheckerCollector} oCollector
 	 */
 	CParagraphSpellChecker.prototype.Pause = function(oCollector)
@@ -381,7 +381,7 @@
 		this.Collector = oCollector;
 	};
 	/**
-	 * Проверяем приостановлена ли проверка в данном параграфе
+	 * Check whether the check is paused in this paragraph
 	 * @return {boolean}
 	 */
 	CParagraphSpellChecker.prototype.IsPaused = function()
@@ -389,14 +389,14 @@
 		return !!(this.Collector);
 	};
 	/**
-	 * Очищаем остановленное состояние
+	 * Clear the paused state
 	 */
 	CParagraphSpellChecker.prototype.ClearCollector = function()
 	{
 		this.Collector = null;
 	};
 	/**
-	 * Нужно ли проверять слово
+	 * Whether the word needs to be checked
 	 * @param {string} sWord
 	 * @returns {boolean}
 	 */

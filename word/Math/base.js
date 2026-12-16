@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -120,7 +125,7 @@ function CMathBase(bInside)
 
     //  Properties
     this.Parent 			 = null;
-    this.ParaMath 			 = null; // ссылка на общую формулу
+    this.ParaMath 			 = null; // reference to the common formula
 
     this.CtrPrp 			 = new CTextPr();
     this.CompiledCtrPrp 	 = new CTextPr(); 
@@ -185,7 +190,7 @@ function CMathBase(bInside)
         this.ReviewInfo.Update();
     }
 
-	this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+	this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
     return this;
 }
@@ -230,7 +235,7 @@ CMathBase.prototype.NeedBreakContent = function(Number)
     this.NumBreakContent = Number;
 };
 ///////// RunPrp, CtrPrp
-CMathBase.prototype.setCtrPrp = function(txtPrp) // выставляем ctrPrp на чтение
+CMathBase.prototype.setCtrPrp = function(txtPrp) // set ctrPrp for reading
 {
     if(txtPrp !== null && typeof(txtPrp) !== "undefined")
     {
@@ -266,7 +271,7 @@ CMathBase.prototype.Get_CompiledCtrPrp = function(bAllowInline)
     }
 
     if(bAllowInline !== false && this.ParaMath)
-        CompiledCtrPrp.FontSize *= MatGetKoeffArgSize(CompiledCtrPrp.FontSize, this.ArgSize.value);// для настроек inline формул
+        CompiledCtrPrp.FontSize *= MatGetKoeffArgSize(CompiledCtrPrp.FontSize, this.ArgSize.value);// for the settings of inline formulas
 
     return CompiledCtrPrp;
 };
@@ -287,7 +292,7 @@ CMathBase.prototype.Get_CompiledArgSize = function()
 {
     return this.Parent.Get_CompiledArgSize();
 };
-CMathBase.prototype.Get_TxtPrControlLetter = function(RPI) // TextPrControlLetter не копируются !
+CMathBase.prototype.Get_TxtPrControlLetter = function(RPI) // TextPrControlLetter are not copied !
 {
     this.Set_CompiledCtrPrp(this.Parent, this.ParaMath, RPI);
 
@@ -326,7 +331,7 @@ CMathBase.prototype.addMCToContent = function(elements)
     else
         this.setContent();
 };
-// эта функция здесь необходима для случая с n-арными операторами : когда передаем n-арный оператор с итераторами и аргумент
+// this function is needed here for the case with n-ary operators: when we pass an n-ary operator with iterators and an argument
 CMathBase.prototype.IsJustDraw = function()
 {
     return false;
@@ -449,7 +454,7 @@ CMathBase.prototype.setPosition = function(pos, PosInfo)
                 NewPos.x = this.pos.x + this.GapLeft + al.x + this.dW*j + w;
                 NewPos.y = this.pos.y + al.y + this.dH*i + h;
 
-                if(this.elements[i][j].Type == para_Math_Content) // прибавим ascent только для контентов, для вложенных мат объектов не добавляем !
+                if(this.elements[i][j].Type == para_Math_Content) // add the ascent only for contents; for nested math objects we do not add it !
                     NewPos.y += this.elements[i][j].size.ascent;
 
                 this.elements[i][j].setPosition(NewPos, PosInfo);
@@ -483,7 +488,7 @@ CMathBase.prototype.setPosition = function(pos, PosInfo)
 
         var Len = this.Content.length;
 
-        // Здесь проверяем не на то, что это последний Range (т.к. на данном этапе еще идет вычисление строк) а на конец контента !
+        // Here we check not that this is the last Range (since at this stage the lines are still being calculated) but that it is the end of the content !
 
         var EndBrContentEnd = this.NumBreakContent == EndPos && this.Content[EndPos].Math_Is_End(Line, Range),
             NotBrContent = this.NumBreakContent !== EndPos;
@@ -593,12 +598,12 @@ CMathBase.prototype.UpdateBoundsPosInfo = function(PRSA, _CurLine, _CurRange, _C
 };
 CMathBase.prototype.draw = function(x, y, pGraphics, PDSE)
 {
-    this.Make_ShdColor(PDSE, this.Get_CompiledCtrPrp()); // для Just-Draw элементов
+    this.Make_ShdColor(PDSE, this.Get_CompiledCtrPrp()); // for Just-Draw elements
 
     for(var i=0; i < this.nRow; i++)
         for(var j = 0; j < this.nCol; j++)
         {
-            if(this.elements[i][j].IsJustDraw()) // для Just-Draw элементов надо выставить Font
+            if(this.elements[i][j].IsJustDraw()) // for Just-Draw elements the Font needs to be set
             {
                 var ctrPrp = this.Get_TxtPrControlLetter();
 
@@ -622,13 +627,13 @@ CMathBase.prototype.Draw_Elements = function(PDSE)
     {
         var X = PDSE.X;
 
-        this.Make_ShdColor(PDSE, this.Get_CompiledCtrPrp()); // для Just-Draw элементов
+        this.Make_ShdColor(PDSE, this.Get_CompiledCtrPrp()); // for Just-Draw elements
 
         for(var i=0; i < this.nRow; i++)
         {
             for(var j = 0; j < this.nCol; j++)
             {
-                if(this.elements[i][j].IsJustDraw()) // для Just-Draw элементов надо выставить Font
+                if(this.elements[i][j].IsJustDraw()) // for Just-Draw elements the Font needs to be set
                 {
                     var ctrPrp = this.Get_TxtPrControlLetter();
 
@@ -678,7 +683,7 @@ CMathBase.prototype.PreRecalc = function(Parent, ParaMath, ArgSize, RPI, GapsInf
 
     this.ApplyProperties(RPI);
 
-    // setGaps обязательно после того как смержили CtrPrp (Set_CompiledCtrPrp)
+    // setGaps must be after we have merged CtrPrp (Set_CompiledCtrPrp)
     if(this.bInside == false)
         GapsInfo.setGaps(this, this.TextPrControlLetter.FontSize);
 
@@ -769,7 +774,7 @@ CMathBase.prototype.Resize = function(oMeasure, RPI)
     for(var i=0; i < this.nRow; i++)
         for(var j = 0; j < this.nCol; j++)
         {
-            if(this.elements[i][j].IsJustDraw()) // для Just-Draw элементов надо выставить Font
+            if(this.elements[i][j].IsJustDraw()) // for Just-Draw elements the Font needs to be set
             {
                 var ctrPrp = this.Get_TxtPrControlLetter();
 
@@ -808,12 +813,12 @@ CMathBase.prototype.Set_CompiledCtrPrp = function(Parent, ParaMath, RPI)
             return;
         }
 
-        // Получим настройки текста, для данного параграфа
+        // Get the text settings for this paragraph
         this.CompiledCtrPrp = ParaMath.Paragraph.Get_CompiledPr2(false).TextPr.Copy();
 
         this.CompiledCtrPrp.Merge(ParaMath.Get_Default_TPrp());
 
-        // Если в прямых настройках задан стиль, тогда смержим настройки стиля
+        // If a style is set in the direct settings, then merge the style settings
         if ( undefined != this.CtrPrp.RStyle )
         {
             var Styles = ParaMath.Paragraph.Parent.Get_Styles();
@@ -840,7 +845,7 @@ CMathBase.prototype.Set_CompiledCtrPrp = function(Parent, ParaMath, RPI)
 
         if(this.bInside == true)
         {
-            var TxtPr = Parent.Get_TxtPrControlLetter(RPI); // чтобы применился ArgSize Parent
+            var TxtPr = Parent.Get_TxtPrControlLetter(RPI); // so that ArgSize Parent is applied
 
             FontSize = TxtPr.FontSize;
             FontSize *= MatGetKoeffArgSize(FontSize, this.ArgSize.value);
@@ -1604,7 +1609,7 @@ CMathBase.prototype.Copy = function(Selected, oPr)
 CMathBase.prototype.Refresh_RecalcData = function(Data)
 {
     if(this.ParaMath !== null)
-        this.ParaMath.Refresh_RecalcData(); // Refresh_RecalcData сообщает родительскому классу, что у него произошли изменения, нужно пересчитать
+        this.ParaMath.Refresh_RecalcData(); // Refresh_RecalcData tells the parent class that changes have occurred in it and a recalculation is needed
 };
 CMathBase.prototype.Write_ToBinary2 = function( Writer )
 {
@@ -1894,7 +1899,7 @@ CMathBase.prototype.Draw_Lines = function(PDSL)
 	var ArgSize		= this.Get_CompiledArgSize();
 	var fontCoeff	= MatGetKoeffArgSize(CtrPrp.FontSize, ArgSize.value);
 
-	// вычисляем координату Y и LineW также как в Run
+	// calculate the Y coordinate and LineW in the same way as in Run
 	var X			= PDSL.X;
 	var Y			= PDSL.Baseline - CtrPrp.FontSize * fontCoeff * g_dKoef_pt_to_mm * 0.27;
 	var LineW		= (CtrPrp.FontSize / 18) * g_dKoef_pt_to_mm;
@@ -1919,7 +1924,7 @@ CMathBase.prototype.Draw_Lines = function(PDSL)
 		Theme		= this.Paragraph.Get_Theme(),
 		ColorMap	= this.Paragraph.Get_ColorMap();
 
-	// Выставляем цвет обводки
+	// Set the stroke color
 	if ( true === PDSL.VisitedHyperlink && ( undefined === this.Pr.Color && undefined === this.Pr.Unifill ) )
 		CurColor = new CDocumentColor( 128, 0, 151 );
 	else if ( true === CtrPrp.Color.Auto && !CtrPrp.Unifill)
@@ -2068,7 +2073,7 @@ CMathBase.prototype.protected_RemoveItems = function(Pos, Items, bUpdatePosition
 	var Count = Items.length;
 	this.raw_RemoveFromContent(Pos, Count);
 
-	// Обновим текущую позицию
+	// Update the current position
 	if (this.CurPos > Pos + Count)
 		this.CurPos -= Count;
 	else if (this.CurPos > Pos)
@@ -2128,7 +2133,7 @@ CMathBase.prototype.GetFirstElement = function()
 };
 CMathBase.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
-    var WordLen = PRS.WordLen; // запоминаем, чтобы внутр мат объекты не увеличили WordLen
+    var WordLen = PRS.WordLen; // remember, so that inner math objects do not increase WordLen
     var bContainCompareOper = PRS.bContainCompareOper;
 
     var bOneLine = PRS.bMath_OneLine;
@@ -2151,13 +2156,13 @@ CMathBase.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
             {
                 var Item = this.elements[i][j];
 
-                if(Item.IsJustDraw()) // для Just-Draw элементов надо выставить Font
+                if(Item.IsJustDraw()) // for Just-Draw elements the Font needs to be set
                 {
                     this.MeasureJustDraw(Item);
                 }
                 else
                 {
-                    Item.Recalculate_Reset(PRS.Range, PRS.Line, PRS); // обновим StartLine и StartRange
+                    Item.Recalculate_Reset(PRS.Range, PRS.Line, PRS); // update StartLine and StartRange
                     Item.Recalculate_Range(PRS, ParaPr, Depth);
                 }
             }
@@ -2193,7 +2198,7 @@ CMathBase.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
             var NeedSetReset = CurLine == 0 && CurRange == 0  || Pos !== RangeStartPos;
             if(Item.Type == para_Math_Content && NeedSetReset)
-                Item.Recalculate_Reset(PRS.Range, PRS.Line, PRS); // обновим StartLine и StartRange
+                Item.Recalculate_Reset(PRS.Range, PRS.Line, PRS); // update StartLine and StartRange
 
             if(Pos == Numb)
             {
@@ -2247,7 +2252,7 @@ CMathBase.prototype.RecalculateMinMaxContentWidth = function(MinMax)
 	let mathContent = this.Content[this.NumBreakContent];
 	if (mathContent)
 	{
-		// Всю формулу воспринимаем как слово
+		// We treat the whole formula as a word
 		MinMax.addLetter(this.BrGapLeft);
 		mathContent.RecalculateMinMaxContentWidth(MinMax);
 		MinMax.addLetter(this.BrGapRight);
@@ -2309,7 +2314,7 @@ CMathBase.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _C
         //this.Bounds.UpdateMetrics(CurLine, CurRange, this.size);
         this.Bounds.UpdateMetrics(0, 0, this.size);
 
-        // чтобы внутр объекты не перебили метрики (например, у внутр мат объекта Asc может быть больше Asc текущего объекта)
+        // so that inner objects do not override the metrics (for example, an inner math object may have an Asc larger than the Asc of the current object)
 
         ContentMetrics.UpdateMetrics(this.size);
 
@@ -2406,7 +2411,7 @@ CMathBase.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange
 
         PRSC.Range.W += this.dW*(EndPos - StartPos);
 
-        // Здесь проверяем не на то, что это последний Range (т.к. на данном этапе еще идет вычисление строк) а на конец контента !
+        // Here we check not that this is the last Range (since at this stage the lines are still being calculated) but that it is the end of the content !
 
         var Len = this.Content.length;
         var EndBrContentEnd = this.NumBreakContent == EndPos && this.Content[EndPos].Math_Is_End( _CurLine, _CurRange),
@@ -2426,7 +2431,7 @@ CMathBase.prototype.UpdateOperators = function(_CurLine, _CurRange, bEmptyGapLef
 {
     if(this.bOneLine == false)
     {
-         // Content[this.NumBreakContent] должен содержаться в каждой строке многострочного объекта
+         // Content[this.NumBreakContent] must be contained in every line of a multi-line object
          this.Content[this.NumBreakContent].UpdateOperators(_CurLine, _CurRange, bEmptyGapLeft, bEmptyGapRight);
     }
 
@@ -2578,7 +2583,7 @@ CMathBase.prototype.CheckRevisionsChanges = function(Checker, ContentPos, Depth)
             this.Get_EndPos(false, ContentPos, Depth);
             Checker.Set_AddRemoveEndPos(ContentPos);
 
-            // Нам нужно проставить конечную позицию в начало следующего рана, чтобы выделился данный элемент целиком
+            // We need to set the end position at the start of the next run so that this element is selected entirely
             if (this.Paragraph)
             {
                 var TempContentPos = this.Paragraph.Get_PosByElement(this);
@@ -2994,7 +2999,7 @@ CMathBounds.prototype.Get_LineBound = function(CurLine, CurRange)
     {
         Bound = this.Bounds[CurLine][CurRange];
     }
-    else // заглушка, если еще не пересчитали, а запрос Bonds пришел (например, на поиске)
+    else // placeholder, in case it has not been recalculated yet and a Bonds request came (for example, during search)
     {
         Bound = new CMathBoundsMeasures();
     }
@@ -3031,10 +3036,10 @@ function CMathBoundsMeasures()
 {
     this.Type = MATH_BOUNDS_MEASURES;
 
-    // нужны ля расчета выравниваний относительно операторов
+    // needed for calculating alignments relative to operators
     this._X   = 0;
     this._Y   = 0;
-    // необходимы для отрисовки рамки, подсветки
+    // needed for drawing the frame and highlighting
     this.X    = 0;
     this.Y    = 0;
 
@@ -3329,7 +3334,7 @@ CMathMenuBase.prototype.Set_DeleteForcedBreak = function()
  */
 function CMathCtrlPr(ctrPr)
 {
-	this.rPr = ctrPr || new CTextPr(); //по умолчанию должен наследоваться от текущего абзаца
+	this.rPr = ctrPr || new CTextPr(); // by default it must be inherited from the current paragraph
 	this.del = new CTextPr();
 	this.ins = new CTextPr();
 }

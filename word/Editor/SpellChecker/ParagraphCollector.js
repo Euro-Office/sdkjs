@@ -87,7 +87,7 @@
 
 	const CHECKED_LIMIT = 2000;
 	
-	// Если значения совпадают - значит апостроф развернут в правильную сторону, если нет, то в значении лежит апостроф в нужном направлении
+	// If the values match, it means the apostrophe is turned the right way; if not, the value holds the apostrophe in the needed direction
 	const APOSTROPHES = {
 		0x0027 : 0x0027,
 		0x02BC : 0x02BC,
@@ -103,7 +103,7 @@
 	
 
 	/**
-	 * Класс для проверки орфографии внутри параграфа
+	 * Class for spell checking inside a paragraph
 	 * @param oSpellChecker
 	 * @param isForceFullCheck
 	 * @constructor
@@ -129,15 +129,15 @@
 		this.apostrophe     = null;
 		this.lastApostrophe = null;
 
-		// Защита от проверки орфографии в большом параграфе
-		// TODO: Возможно стоить заменить проверку с количества пройденных элементов на время выполнения
+		// Protection against spell checking in a large paragraph
+		// TODO: Maybe the check should be changed from the number of elements passed to the execution time
 		this.CheckedCounter = 0;
 		this.CheckedLimit   = CHECKED_LIMIT;
 		this.FindStart      = false;
 		this.ForceFullCheck = !!isForceFullCheck;
 	}
 	/**
-	 * Обновляем текущую позицию на заданной глубине
+	 * Update the current position at the given depth
 	 * @param nPos {number}
 	 * @param nDepth {number}
 	 */
@@ -146,7 +146,7 @@
 		this.ContentPos.Update(nPos, nDepth);
 	};
 	/**
-	 * Получаем текущую позицию на заданном уровне
+	 * Get the current position at the given level
 	 * @param nDepth
 	 * @return {number}
 	 */
@@ -155,7 +155,7 @@
 		return this.ContentPos.Get(nDepth);
 	};
 	/**
-	 * Проверяем превышен ли лимит возможнных проверок в параграфе за один проход таймера
+	 * Check whether the limit of possible checks in a paragraph per one timer pass has been exceeded
 	 * @return {boolean}
 	 */
 	CParagraphSpellCheckerCollector.prototype.IsExceedLimit = function()
@@ -163,21 +163,21 @@
 		return (!this.ForceFullCheck && this.CheckedCounter >= this.CheckedLimit);
 	};
 	/**
-	 * Увеличиваем счетчик проверенных элементов
+	 * Increase the counter of checked elements
 	 */
 	CParagraphSpellCheckerCollector.prototype.IncreaseCheckedCounter = function()
 	{
 		this.CheckedCounter++;
 	};
 	/**
-	 * Перестартовываем счетчик
+	 * Restart the counter
 	 */
 	CParagraphSpellCheckerCollector.prototype.ResetCheckedCounter = function()
 	{
 		this.CheckedCounter = 0;
 	};
 	/**
-	 * Если проверка была приостановлена и сейчас мы ищем начальную позицию
+	 * If the check was paused and we are now looking for the start position
 	 * @return {boolean}
 	 */
 	CParagraphSpellCheckerCollector.prototype.IsFindStart = function()
@@ -185,7 +185,7 @@
 		return this.FindStart;
 	};
 	/**
-	 * Выставляем ищем ли мы место, где закончили проверку прошлый раз
+	 * Set whether we are looking for the place where we finished checking last time
 	 * @param isFind {boolean}
 	 */
 	CParagraphSpellCheckerCollector.prototype.SetFindStart = function(isFind)
@@ -193,7 +193,7 @@
 		this.FindStart = isFind;
 	};
 	/**
-	 * Получиаем возможную приставку до слова (обычно это знак "-")
+	 * Get the possible prefix before a word (usually this is the "-" sign)
 	 * @returns {number}
 	 */
 	CParagraphSpellCheckerCollector.prototype.GetPrefix = function()
@@ -208,7 +208,7 @@
 		this.Prefix = oItem;
 	};
 	/**
-	 * Данная команда останавливает сборку элемента для проверки орфографии
+	 * This command stops assembling the element for spell checking
 	 */
 	CParagraphSpellCheckerCollector.prototype.FlushWord = function()
 	{
@@ -296,7 +296,7 @@
 		if (!oElement.IsPunctuation())
 			return false;
 		
-		// Исключения, полученнные опытным путем
+		// Exceptions obtained empirically
 		let nUnicode = oElement.GetCodePoint();
 		return (!(0x2019 === nUnicode && lcid_frFR === this.CurLcid)
 			&& !(0x2018 === nUnicode && (lcid_uzLatnUZ === this.CurLcid || lcid_uzCyrlUZ === this.CurLcid)));
@@ -330,7 +330,7 @@
 	};
 
 	/**
-	 * Метка начала элемента для проверки
+	 * Mark of the start of the element for checking
 	 * @constructor
 	 */
 	function SpellMarkStart(spellCheckElement)
@@ -370,7 +370,7 @@
 		return false === this.Element.Checked;
 	};
 	/**
-	 * Метка конца элемента для проверки
+	 * Mark of the end of the element for checking
 	 * @constructor
 	 */
 	function SpellMarkEnd(spellCheckElement)

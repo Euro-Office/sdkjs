@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Style_TextPr]          = CChangesStyleTextPr;
@@ -71,7 +76,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Styles_Remove]              = CChangesS
 AscDFH.changesFactory[AscDFH.historyitem_Styles_ChangeDefaultTextPr] = CChangesStylesChangeDefaultTextPr;
 AscDFH.changesFactory[AscDFH.historyitem_Styles_ChangeDefaultParaPr] = CChangesStylesChangeDefaultParaPr;
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Style_TextPr]          = [AscDFH.historyitem_Style_TextPr];
 AscDFH.changesRelationMap[AscDFH.historyitem_Style_ParaPr]          = [AscDFH.historyitem_Style_ParaPr];
@@ -132,7 +137,7 @@ CChangesStyleBaseObjectProperty.prototype.Load = function()
 	AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {StyleUpdate : true});
 };
 /**
- * Базовый класс для строковых параметров у стиля.
+ * Base class for string parameters of a style.
  * @constructor
  * @extends {AscDFH.CChangesBaseProperty}
  */
@@ -204,7 +209,7 @@ CChangesStyleBaseStringProperty.prototype.Load = function()
 	AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {StyleUpdate : true});
 };
 /**
- * Базовый класс для строковых параметров у стиля.
+ * Base class for string parameters of a style.
  * @constructor
  * @extends {AscDFH.CChangesBaseProperty}
  */
@@ -276,7 +281,7 @@ CChangesStyleBaseBoolProperty.prototype.Load = function()
 	AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {StyleUpdate : true});
 };
 /**
- * Базовый класс для строковых параметров у стиля.
+ * Base class for string parameters of a style.
  * @constructor
  * @extends {AscDFH.CChangesBaseProperty}
  */

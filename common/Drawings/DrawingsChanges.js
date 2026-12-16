@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined) {
@@ -185,7 +190,7 @@
     CChangesDrawingsDouble2.prototype.WriteToBinary = function(Writer)
     {
         // Long  : Flag
-        // 1-bit : Подсвечивать ли данные изменения
+        // 1-bit : Whether to highlight the given changes
         // 2-bit : IsUndefined New
         // 3-bit : IsUndefined Old
         // double : New
@@ -218,7 +223,7 @@
         Reader.Seek2(Reader.GetCurPos() - 4);
         this.Type = Reader.GetLong();
         // Long  : Flag
-        // 1-bit : Подсвечивать ли данные изменения
+        // 1-bit : Whether to highlight the given changes
         // 2-bit : IsUndefined New
         // 3-bit : IsUndefined Old
         // double : New

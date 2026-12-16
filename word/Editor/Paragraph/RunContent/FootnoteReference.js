@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс представляющий ссылку на сноску
-	 * @param {CFootEndnote} Footnote - Ссылка на сноску
+	 * A class representing a reference to a footnote
+	 * @param {CFootEndnote} Footnote - Reference to the footnote
 	 * @param {string} CustomMark
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
@@ -186,7 +191,7 @@
 				this.NumFormat = nNumFormat;
 				this.Number    = oFootnotesController.GetFootnoteNumberOnPage(nPageAbs, nColumnAbs, oSectPr) + nAdditional;
 
-				// Если данная сноска не участвует в нумерации, просто уменьшаем ей номер на 1, для упрощения работы
+				// If this footnote does not participate in numbering, just decrease its number by 1, to simplify the work
 				if (this.IsCustomMarkFollows())
 					this.Number--;
 			}

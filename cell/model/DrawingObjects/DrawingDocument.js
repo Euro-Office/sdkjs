@@ -906,22 +906,22 @@ function CDrawingDocument()
         return 0;
     };
 
-    // вот оооочень важная функция. она выкидывает из кэша неиспользуемые шрифты
+    // this is a veeeery important function. it throws unused fonts out of the cache
     this.CheckFontCache = function()
     {
     };
 
-    // при загрузке документа - нужно понять какие шрифты используются
+    // when loading a document - we need to figure out which fonts are used
     this.CheckFontNeeds = function()
     {
     };
 
-    // фукнции для старта работы
+    // functions for starting work
     this.OpenDocument = function()
     {
     };
 
-    // вот здесь весь трекинг
+    // here is all the tracking
     this.DrawTrack = function(type, matrix, left, top, width, height, isLine, canRotate, isNoMove, isDrawHandles)
     {
         this.AutoShapesTrack.DrawTrack(type, matrix, left, top, width, height, isLine, canRotate, isNoMove, isDrawHandles);
@@ -1360,13 +1360,13 @@ function CDrawingDocument()
 
             if (this.GuiLastTextProps.Position !== undefined && this.GuiLastTextProps.Position != null && this.GuiLastTextProps.Position != 0)
             {
-                // TODO: нужна высота без учета Position
+                // TODO: height is needed without taking Position into account
                 // _pxBoundsH -= (this.GuiLastTextProps.Position * AscCommon.g_dKoef_mm_to_pix);
             }
 
             if (_pxBoundsH < _hPx && _pxBoundsW < _wPx)
             {
-                // рисуем линию
+                // draw a line
                 var _lineY = (((_hPx + _pxBoundsH) / 2) >> 0) + 0.5;
                 var _lineW = (((_wPx - _pxBoundsW) / 4) >> 0);
 
@@ -1515,7 +1515,7 @@ function CDrawingDocument()
 	};
 }
 
-// заглушка
+// stub
 function CHtmlPage()
 {
     this.drawingPage = { top: 0, left: 0, right: 0, bottom: 0 };

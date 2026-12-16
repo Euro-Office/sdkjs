@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -53,24 +58,24 @@ CTable.prototype.Draw = function(CurPage, pGraphics, isDrawContent)
 
     var Page = this.Pages[CurPage];
 
-    // Определим какие строки попадают на данную страницу
+    // Determine which rows fall onto this page
     var Row_start = this.Pages[CurPage].FirstRow;
     var Row_last  = this.Pages[CurPage].LastRow;
 
     if (Row_last < Row_start)
         return -1;
 
-    // Возможно, на данной странице строку, с которой началось разбиение на странице,
-    // не надо рисовать. (Если начальная и конечная строки совпадают, тогда это 2
-    // или более страница данной строки)
+    // It is possible that on this page the row at which the split across pages started
+    // does not need to be drawn. (If the start and end rows coincide, then this is the 2nd
+    // or later page of this row)
     if ((Row_start != Row_last || (0 === Row_start && 0 === Row_last && 0 === CurPage)) && false === this.RowsInfo[Row_last].FirstPage)
         Row_last--;
 
     if (Row_last < Row_start)
         return -1;
 
-    // Данный случай добавлен из-за сносок. Когда у таблицы на данной страницы ничего не убирается.
-	// TODO: Надо улучшить данную проверку, т.к. она не учитывает ситуацию с вложенными таблицами.
+    // This case was added because of footnotes. When nothing of the table fits on this page.
+	// TODO: This check needs to be improved, since it does not take the situation with nested tables into account.
     if (Row_start === Row_last && Math.abs(this.RowsInfo[Row_last].H[CurPage] - this.RowsInfo[Row_last].TopDy[CurPage]) < 0.001)
         return -1;
 
@@ -81,21 +86,21 @@ CTable.prototype.Draw = function(CurPage, pGraphics, isDrawContent)
         bIsSmartGrForcing = pGraphics.StartCheckTableDraw();
 
     //-------------------------------------------------------------------------------------
-    // 1. Сначала заливаем таблицу и если есть Spacing, тогда обводим внешнюю рамку таблицы
+    // 1. First fill the table and, if there is Spacing, then outline the outer frame of the table
     //-------------------------------------------------------------------------------------
     this.private_DrawTableBackgroundAndOuterBorder(pGraphics, CurPage, Row_start, Row_last);
     //-------------------------------------------------------------------------------------
-    // 2. Рисуем заливку всех ячеек таблицы
+    // 2. Draw the shading of all table cells
     //-------------------------------------------------------------------------------------
     this.private_DrawCellsBackground(pGraphics, CurPage, Row_start, Row_last);
 		if (this.bPresentation)
 		{
 			//-------------------------------------------------------------------------------------
-			// 3. Рисуем границы всех ячеек таблицы
+			// 3. Draw the borders of all table cells
 			//-------------------------------------------------------------------------------------
 			this.private_DrawCellsBorders(pGraphics, CurPage, Row_start, Row_last);
 			//-------------------------------------------------------------------------------------
-			// 4. Рисуем содержимое ячеек
+			// 4. Draw the cell content
 			//-------------------------------------------------------------------------------------
 			if (false !== isDrawContent)
 				this.private_DrawCellsContent(pGraphics, CurPage, Row_start, Row_last);
@@ -103,12 +108,12 @@ CTable.prototype.Draw = function(CurPage, pGraphics, isDrawContent)
 		else
 		{
 			//-------------------------------------------------------------------------------------
-			// 3. Рисуем содержимое ячеек
+			// 3. Draw the cell content
 			//-------------------------------------------------------------------------------------
 			if (false !== isDrawContent)
 				this.private_DrawCellsContent(pGraphics, CurPage, Row_start, Row_last);
 			//-------------------------------------------------------------------------------------
-			// 4. Рисуем границы всех ячеек таблицы
+			// 4. Draw the borders of all table cells
 			//-------------------------------------------------------------------------------------
 			this.private_DrawCellsBorders(pGraphics, CurPage, Row_start, Row_last);
 		}
@@ -142,7 +147,7 @@ CTable.prototype.private_DrawTableBackgroundAndOuterBorder = function(pGraphics,
         pGraphics.DrawLockObjectRect(this.Lock.Get_Type(), this.Pages[PNum].Bounds.Left, this.Pages[PNum].Bounds.Top, this.Pages[PNum].Bounds.Right - this.Pages[PNum].Bounds.Left, this.Pages[PNum].Bounds.Bottom - this.Pages[PNum].Bounds.Top );
     }
 
-	// Если данный параграф был изменен в режиме рецензирования, тогда рисуем специальный знак
+	// If this paragraph was changed in review (track changes) mode, then draw a special mark
 	if (true === this.HavePrChange())
 	{
 		if (CurPage > 0 || false === this.IsStartFromNewPage() || null === this.Get_DocumentPrev())
@@ -159,7 +164,7 @@ CTable.prototype.private_DrawTableBackgroundAndOuterBorder = function(pGraphics,
 
     var TableBorders = this.Get_Borders();
 
-    // Заголовок
+    // Header
     var bHeader = false;
     if(this.bPresentation)
     {
@@ -298,7 +303,7 @@ CTable.prototype.private_DrawRowOuterBorder = function(pGraphics, TableBorders, 
 	var ColorMap = this.Get_ColorMap();
 	var RGBA;
 
-	// Левая граница
+	// Left border
 	if (border_Single === TableBorders.Left.Value)
 	{
 		RGBA = TableBorders.Left.Get_Color2(Theme, ColorMap);
@@ -338,7 +343,7 @@ CTable.prototype.private_DrawRowOuterBorder = function(pGraphics, TableBorders, 
 		}
 	}
 
-	// Правая граница
+	// Right border
 	if (border_Single === TableBorders.Right.Value)
 	{
 		RGBA = TableBorders.Right.Get_Color2(Theme, ColorMap);
@@ -380,7 +385,7 @@ CTable.prototype.private_DrawRowOuterBorder = function(pGraphics, TableBorders, 
 
 	if (true === bStartRow)
 	{
-		// Верхняя граница
+		// Top border
 		if (border_Single === TableBorders.Top.Value)
 		{
 			RGBA = TableBorders.Top.Get_Color2(Theme, ColorMap);
@@ -389,7 +394,7 @@ CTable.prototype.private_DrawRowOuterBorder = function(pGraphics, TableBorders, 
 			{
 				pGraphics.SetBorder(TableBorders.Top);
 			}
-			// Добавочные значения толщины правой и левой границ
+			// Additional thickness values of the right and left borders
 			var LeftMW = 0;
 			if (border_Single === TableBorders.Left.Value)
 				LeftMW = -TableBorders.Left.Size / 2;
@@ -408,7 +413,7 @@ CTable.prototype.private_DrawRowOuterBorder = function(pGraphics, TableBorders, 
 
 	if (true === bLastRow)
 	{
-		// Нижняя граница
+		// Bottom border
 		if (border_Single === TableBorders.Bottom.Value)
 		{
 			RGBA = TableBorders.Bottom.Get_Color2(Theme, ColorMap);
@@ -417,7 +422,7 @@ CTable.prototype.private_DrawRowOuterBorder = function(pGraphics, TableBorders, 
 			{
 				pGraphics.SetBorder(TableBorders.Bottom);
 			}
-			// Добавочные значения толщины правой и левой границ
+			// Additional thickness values of the right and left borders
 			var LeftMW = 0;
 			if (border_Single === TableBorders.Left.Value)
 				LeftMW = -TableBorders.Left.Size / 2;
@@ -456,21 +461,21 @@ CTable.prototype.private_DrawCellsBackground = function(pGraphics, PNum, Row_sta
     var CurPage = PNum;
     var Page = this.Pages[CurPage];
 
-    // Рисуем заливку всех ячеек на странице
+    // Draw the shading of all cells on the page
     var Theme = this.Get_Theme();
     var ColorMap = this.Get_ColorMap();
     if ( this.HeaderInfo.Count > 0 && PNum > this.HeaderInfo.PageIndex && true === this.HeaderInfo.Pages[PNum].Draw )
     {
         var HeaderPage = this.HeaderInfo.Pages[PNum];
-        // Рисуем заливку всех ячеек на странице
+        // Draw the shading of all cells on the page
         for ( var CurRow = 0; CurRow < this.HeaderInfo.Count; CurRow++ )
         {
             var Row        = HeaderPage.Rows[CurRow];
             var CellsCount = Row.Get_CellsCount();
             var Y          = HeaderPage.RowsInfo[CurRow].Y;
 
-            // Рисуем ячейки начиная с последней, потому что левая ячейка
-            // должна рисоваться поверх правой при конфликте границ.
+            // Draw the cells starting from the last one, because the left cell
+            // must be drawn over the right one when borders conflict.
             for ( var CurCell = CellsCount - 1; CurCell >= 0; CurCell-- )
             {
                 var Cell       = Row.Get_Cell( CurCell );
@@ -488,7 +493,7 @@ CTable.prototype.private_DrawCellsBackground = function(pGraphics, PNum, Row_sta
                 var VMergeCount  = this.Internal_GetVertMergeCount( CurRow, CurGridCol, GridSpan );
                 var RealHeight   = HeaderPage.RowsInfo[CurRow + VMergeCount - 1].Y + HeaderPage.RowsInfo[CurRow + VMergeCount - 1].H - Y;
 
-                // Заливаем ячейку
+                // Fill the cell
                 var CellShd = Cell.Get_Shd();
                 if(!this.bPresentation)
                 {
@@ -520,7 +525,7 @@ CTable.prototype.private_DrawCellsBackground = function(pGraphics, PNum, Row_sta
     }
 
 
-    // Рисуем заливку всех ячеек на странице
+    // Draw the shading of all cells on the page
     for ( var CurRow = Row_start; CurRow <= Row_last; CurRow++ )
     {
         var Row = this.Content[CurRow];
@@ -529,8 +534,8 @@ CTable.prototype.private_DrawCellsBackground = function(pGraphics, PNum, Row_sta
 
         var nReviewType = Row.GetReviewType();
 
-        // Рисуем ячейки начиная с последней, потому что левая ячейка
-        // должна рисоваться поверх правой при конфликте границ.
+        // Draw the cells starting from the last one, because the left cell
+        // must be drawn over the right one when borders conflict.
         for ( var CurCell = CellsCount - 1; CurCell >= 0; CurCell-- )
         {
             var Cell = Row.Get_Cell( CurCell );
@@ -546,7 +551,7 @@ CTable.prototype.private_DrawCellsBackground = function(pGraphics, PNum, Row_sta
                     if ( null === Cell )
                         continue;
 
-                    // Параметры GridSpan и CurGridCol должны остаться такими же
+                    // The GridSpan and CurGridCol parameters must remain the same
                 }
                 else
                     continue;
@@ -562,7 +567,7 @@ CTable.prototype.private_DrawCellsBackground = function(pGraphics, PNum, Row_sta
 
             var RealHeight  = this.RowsInfo[CurRow + VMergeCount - 1].Y[PNum] + this.RowsInfo[CurRow + VMergeCount - 1].H[PNum] - Y;
 
-            // Заливаем ячейку
+            // Fill the cell
             var CellShd = Cell.Get_Shd();
 			if (CellShd && (!CellShd.IsNil() || (!this.bPresentation && reviewtype_Common !== nReviewType)))
 			{
@@ -625,7 +630,7 @@ CTable.prototype.private_DrawCellsContent = function(pGraphics, PNum, Row_start,
                 if ( vmerge_Continue === VMerge )
                     continue;
 
-                // Выводим содержимое таблицы
+                // Output the table content
                 Cell.Content_Draw(PNum, pGraphics);
             }
         }
@@ -633,8 +638,8 @@ CTable.prototype.private_DrawCellsContent = function(pGraphics, PNum, Row_start,
 		pGraphics.End_Command();
     }
 
-    // Рисуем содержимое всех ячеек. Его рисуем в нормальном порядке, потому что некоторые элементы
-    // могут начинаться внутри одной ячейки, а заканчиваться в другой
+    // Draw the content of all cells. We draw it in normal order, because some elements
+    // may start inside one cell and end in another
     for ( var CurRow = Row_start; CurRow <= Row_last; CurRow++ )
     {
         var Row = this.Content[CurRow];
@@ -657,7 +662,7 @@ CTable.prototype.private_DrawCellsContent = function(pGraphics, PNum, Row_start,
                     if ( null === Cell )
                         continue;
 
-                    // Параметры GridSpan и CurGridCol должны остаться такими же
+                    // The GridSpan and CurGridCol parameters must remain the same
                 }
                 else
                     continue;
@@ -667,7 +672,7 @@ CTable.prototype.private_DrawCellsContent = function(pGraphics, PNum, Row_start,
             if (VMergeCount <= 0)
                 continue;
 
-            // Выводим содержимое таблицы
+            // Output the table content
             Cell.Content_Draw(PNum, pGraphics);
         }
 
@@ -697,8 +702,8 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
 
             var LastBorderTop = { W : 0, L : 0 };
 
-            // Рисуем ячейки начиная с последней, потому что левая ячейка
-            // должна рисоваться поверх правой при конфликте границ.
+            // Draw the cells starting from the last one, because the left cell
+            // must be drawn over the right one when borders conflict.
             for ( var CurCell = CellsCount - 1; CurCell >= 0; CurCell-- )
             {
                 var Cell = Row.Get_Cell( CurCell );
@@ -718,12 +723,12 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                 var VMergeCount  = this.Internal_GetVertMergeCount( CurRow, CurGridCol, GridSpan );
                 var RealHeight   = HeaderPage.RowsInfo[CurRow + VMergeCount - 1].Y + HeaderPage.RowsInfo[CurRow + VMergeCount - 1].H - Y;
 
-                // Обводим ячейку
+                // Outline the cell
                 var CellBorders = Cell.Get_Borders();
 
                 if ( null != CellSpacing )
                 {
-                    // Левая граница
+                    // Left border
                     if ( border_Single === CellBorders.Left.Value )
                     {
                         RGBA = CellBorders.Left.Get_Color2(Theme, ColorMap);
@@ -739,7 +744,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         pGraphics.DrawEmptyTableLine( X_cell_start, Y, X_cell_start, Y + RealHeight );
                     }
 
-                    // Правая граница
+                    // Right border
                     if ( border_Single === CellBorders.Right.Value )
                     {
                         RGBA = CellBorders.Right.Get_Color2(Theme, ColorMap);
@@ -755,7 +760,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         pGraphics.DrawEmptyTableLine( X_cell_end, Y, X_cell_end, Y + RealHeight );
                     }
 
-                    // Верхняя граница
+                    // Top border
                     if ( border_Single === CellBorders.Top.Value )
                     {
                         RGBA = CellBorders.Top.Get_Color2(Theme, ColorMap);
@@ -771,7 +776,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         pGraphics.DrawEmptyTableLine( X_cell_start, Y, X_cell_end, Y );
                     }
 
-                    // Нижняя граница
+                    // Bottom border
                     if ( border_Single === CellBorders.Bottom.Value )
                     {
                         RGBA = CellBorders.Bottom.Get_Color2(Theme, ColorMap);
@@ -791,9 +796,9 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                 {
                     var CellBordersInfo = Cell.GetBorderInfo();
 
-                    // Левая граница
+                    // Left border
                     var BorderInfo_Left = CellBordersInfo.Left;
-                    // Это значение может не совпадать с CurRow
+                    // This value may differ from CurRow
                     var TempCurRow = Cell.Row.Index;
 
                     var Row_side_border_start = 0;
@@ -822,11 +827,11 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                                 pGraphics.DrawEmptyTableLine( X_cell_start, Y0, X_cell_start, Y1 );
                             }
 
-                            // Для остальных ячеек невидимые границы мы рисуем как правые
+                            // For the remaining cells we draw invisible borders as right ones
                         }
                     }
 
-                    // Правая граница
+                    // Right border
                     var BorderInfo_Right = CellBordersInfo.Right;
                     for ( var Index = Row_side_border_start; Index <= Row_side_border_end; Index++ )
                     {
@@ -834,7 +839,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         var Y0 = HeaderPage.RowsInfo[TempCurRow + Index].Y;
                         var Y1 = HeaderPage.RowsInfo[TempCurRow + Index].Y + HeaderPage.RowsInfo[TempCurRow + Index].H;
 
-                        // Мы должны проверить последняя ли данная ячейка в строке
+                        // We must check whether this cell is the last one in the row
                         var TempCellIndex  = this.private_GetCellIndexByStartGridCol( TempCurRow + Index, CellInfo.StartGridCol );
                         var TempCellsCount = HeaderPage.Rows[TempCurRow + Index].Get_CellsCount();
 
@@ -861,15 +866,15 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         }
                     }
 
-                    // Верхняя граница
+                    // Top border
                     var LastBorderTop_prev = { W : LastBorderTop.W, H : LastBorderTop.H };
                     var BorderInfo_Top = CellBordersInfo.Top;
                     for ( var Index = 0; Index < BorderInfo_Top.length; Index++ )
                     {
                         var CurBorderInfo = BorderInfo_Top[Index];
 
-                        // Верхняя граница первой строки на новой странице должна рисоваться, либо
-                        // как задано в ячейке, либо как задано в таблице.
+                        // The top border of the first row on a new page must be drawn either
+                        // as set in the cell, or as set in the table.
                         if ( 0 != PNum && CurRow === Row_start )
                             CurBorderInfo = this.private_ResolveBordersConflict( TableBorders.Top, CurBorderInfo, true, false );
 
@@ -937,7 +942,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                             if ( BorderInfo_Right.length > 0 && border_Single === BorderInfo_Right[0].Value && BorderInfo_Right[0].Size / 2 > Max_r )
                                 Max_r = BorderInfo_Right[0].Size / 2;
 
-                            // Отдаем предпочтение более широкой границе
+                            // We give preference to the wider border
                             if ( border_Single === CurBorderInfo.Value && CurBorderInfo.Size > LastBorderTop_prev.W )
                                 RightMW = Max_r;
                             else
@@ -1052,8 +1057,8 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
 			oHeaderLastRow = this.HeaderInfo.Pages[PNum].Rows[this.HeaderInfo.Pages[PNum].Rows.length - 1];
 		}
 
-        // Рисуем ячейки начиная с последней, потому что левая ячейка
-        // должна рисоваться поверх правой при конфликте границ.
+        // Draw the cells starting from the last one, because the left cell
+        // must be drawn over the right one when borders conflict.
         for ( var CurCell = CellsCount - 1; CurCell >= 0; CurCell-- )
         {
             var Cell = Row.Get_Cell( CurCell );
@@ -1072,7 +1077,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         continue;
                     }
 
-                    // Параметры GridSpan и CurGridCol должны остаться такими же
+                    // The GridSpan and CurGridCol parameters must remain the same
                 }
                 else
                 {
@@ -1094,12 +1099,12 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
 
             var RealHeight  = this.RowsInfo[CurRow + VMergeCount - 1].Y[PNum] + this.RowsInfo[CurRow + VMergeCount - 1].H[PNum] - Y;
 
-            // Обводим ячейку
+            // Outline the cell
             var CellBorders = Cell.Get_Borders();
 
             if ( null != CellSpacing )
             {
-                // Левая граница
+                // Left border
                 if ( border_Single === CellBorders.Left.Value )
                 {
                     RGBA =  CellBorders.Left.Get_Color2(Theme, ColorMap);
@@ -1115,7 +1120,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                     pGraphics.DrawEmptyTableLine( X_cell_start, Y, X_cell_start, Y + RealHeight);
                 }
 
-                // Правая граница
+                // Right border
                 if ( border_Single === CellBorders.Right.Value )
                 {
                     RGBA =  CellBorders.Right.Get_Color2(Theme, ColorMap);
@@ -1131,7 +1136,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                     pGraphics.DrawEmptyTableLine( X_cell_end, Y, X_cell_end, Y + RealHeight);
                 }
 
-                // Верхняя граница
+                // Top border
                 if ( border_Single === CellBorders.Top.Value )
                 {
 
@@ -1148,7 +1153,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                     pGraphics.DrawEmptyTableLine( X_cell_start, Y, X_cell_end, Y );
                 }
 
-                // Нижняя граница
+                // Bottom border
                 if ( border_Single === CellBorders.Bottom.Value )
                 {
                     RGBA =  CellBorders.Bottom.Get_Color2(Theme, ColorMap);
@@ -1168,10 +1173,10 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
             {
                 var CellBordersInfo = Cell.GetBorderInfo();
 
-                // Левая граница
+                // Left border
                 var BorderInfo_Left  = CellBordersInfo.Left;
 
-                // Это значение может не совпадать с CurRow
+                // This value may differ from CurRow
                 var TempCurRow = Cell.Row.Index;
 
                 var Row_side_border_start = ( TempCurRow < Row_start ? Row_start - TempCurRow : 0 );
@@ -1206,12 +1211,12 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                             pGraphics.DrawEmptyTableLine( X_cell_start, Y0, X_cell_start, Y1 );
                         }
 
-                        // Для остальных ячеек невидимые границы мы рисуем как правые
+                        // For the remaining cells we draw invisible borders as right ones
                     }
                 }
 
 
-                // Правая граница
+                // Right border
                 var BorderInfo_Right = CellBordersInfo.Right;
                 for ( var Index = Row_side_border_start; Index <= Row_side_border_end; Index++ )
                 {
@@ -1219,7 +1224,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                     var Y0 = this.RowsInfo[TempCurRow + Index].Y[PNum];
                     var Y1 = this.RowsInfo[TempCurRow + Index].Y[PNum] + this.RowsInfo[TempCurRow + Index].H[PNum];
 
-                    // Мы должны проверить последняя ли данная ячейка в строке
+                    // We must check whether this cell is the last one in the row
                     var TempCellIndex  = this.private_GetCellIndexByStartGridCol( TempCurRow + Index, CellInfo.StartGridCol );
                     var TempCellsCount = this.Content[TempCurRow + Index].Get_CellsCount();
 
@@ -1255,7 +1260,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                 }
 
 
-                // Верхняя граница
+                // Top border
                 var BorderInfo_Top   = oHeaderLastRow ? CellBordersInfo.TopHeader : CellBordersInfo.Top;
                 var LastBorderTop_prev = { W : LastBorderTop.W, H : LastBorderTop.H };
 
@@ -1263,8 +1268,8 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                 {
                     var CurBorderInfo = BorderInfo_Top[Index];
 
-                    // Верхняя граница первой строки на новой странице должна рисоваться, либо
-                    // как задано в ячейке, либо как задано в таблице.
+                    // The top border of the first row on a new page must be drawn either
+                    // as set in the cell, or as set in the table.
 					if (0 !== PNum && CurRow === Row_start)
 						CurBorderInfo = this.private_ResolveBordersConflict(TableBorders.Top, CurBorderInfo, true, false);
 
@@ -1332,7 +1337,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                         if ( BorderInfo_Right.length > 0 && border_Single === BorderInfo_Right[0].Value && BorderInfo_Right[0].Size / 2 > Max_r )
                             Max_r = BorderInfo_Right[0].Size / 2;
 
-                        // Отдаем предпочтение более широкой границе
+                        // We give preference to the wider border
                         if ( border_Single === CurBorderInfo.Value && CurBorderInfo.Size > LastBorderTop_prev.W )
                             RightMW = Max_r;//X1 += Max_r;
                         else
@@ -1440,7 +1445,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
                     }
                 }
 
-                // Нижняя граница
+                // Bottom border
                 if ( PNum != this.Pages.length - 1 && CurRow + VMergeCount - 1 === Row_last )
                 {
                     var X0 = X_cell_start;
@@ -1501,7 +1506,7 @@ CTable.prototype.private_DrawCellsBorders = function(pGraphics, PNum, Row_start,
 
                     if ( null != BorderInfo_Bottom && BorderInfo_Bottom.length > 0 )
                     {
-                        // Значит это последняя строка
+                        // This means it is the last row
                         if ( -1 === BorderInfo_Bottom_BeforeCount && -1 === BorderInfo_Bottom_AfterCount )
                         {
                             var BottomBorder = BorderInfo_Bottom[0];
@@ -1715,7 +1720,7 @@ CTable.prototype.private_GetTableCellsBackgroundFrames = function(nCurPage, nSta
 					if (null === oCell)
 						continue;
 
-					// Параметры GridSpan и CurGridCol должны остаться такими же
+					// The GridSpan and CurGridCol parameters must remain the same
 				}
 				else
 				{

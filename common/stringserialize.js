@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -142,7 +147,7 @@
 
         if (isUsePrefix && isBase64)
         {
-            // ищем длину
+            // look for the length
             dstLen = 0;
             var maxLen = Math.max(11, srcLen); // > 4 Gb
             while (index < maxLen)
@@ -157,7 +162,7 @@
 
             if (index == maxLen)
             {
-                // длины нет
+                // there is no length
                 index = 0;
                 dstLen = srcLen;
             }

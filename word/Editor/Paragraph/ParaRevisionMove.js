@@ -33,10 +33,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
- * Класс для обозначения элемента начала/конца переноса текста во время рецензирования внутри параграфа
+ * A class for denoting the element of the start/end of a text move during review inside a paragraph
  * @constructor
  * @extends {CParagraphContentBase}
  */
@@ -62,7 +67,7 @@ function CParaRevisionMove(isStart, isFrom, sName, oInfo)
 		this.ReviewInfo.Update();
 	}
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	g_oTableId.Add(this, this.Id);
 }
 
@@ -209,7 +214,7 @@ CParaRevisionMove.prototype.GetSelectedElementsInfo = function(oInfo)
 };
 
 /**
- * Класс для обозначения элемента начала/конца переноса текста во время рецензирования внутри рана
+ * A class for denoting the element of the start/end of a text move during review inside a run
  * @constructor
  * @extends {AscWord.CRunElementBase}
  */

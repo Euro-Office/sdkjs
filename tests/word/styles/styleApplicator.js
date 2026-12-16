@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 
 $(function () {
 	
@@ -116,8 +121,8 @@ $(function () {
 		TestParagraph(p1, 10, 10, 20, AscCommon.align_Center);
 		TestParagraph(p2, 15, 0, 5, AscCommon.align_Left);
 		
-		// Обновление стиля в интерфейсе сейчас работает, как получение текущего по выделению, дальше ему проставляется точно такое же имя
-		// и мы его заново выставляем в документ
+		// Updating the style in the interface now works as getting the current one by selection, then exactly the same name is assigned to it
+		// and we set it into the document again
 		let uiStyle = logicDocument.GetStyleFromFormatting();
 		uiStyle.put_Name(style.GetName());
 		AscTest.MoveCursorToParagraph(p1, true);

@@ -45,7 +45,7 @@
     // Import
     var FontStyle = AscFonts.FontStyle;
 
-    // глобальные мапы для быстрого поиска
+    // global maps for fast lookup
     var g_map_font_index = {};
     var g_fonts_streams = [];
 
@@ -271,7 +271,7 @@
 
     CFontInfo.prototype =
     {
-        // начинаем грузить нужные стили
+        // start loading the needed styles
         CheckFontLoadStyles : function(global_loader)
         {
             if (isLoadFontsSync)
@@ -329,7 +329,7 @@
             return isNeed;
         },
 
-        // надо ли грузить хоть один шрифт из семейства
+        // whether to load at least one font from the family
         CheckFontLoadStylesNoLoad : function(global_loader)
         {
             if (isLoadFontsSync)
@@ -346,7 +346,7 @@
             return false;
         },
 
-        // используется только в тестовом примере
+        // used only in the test example
         LoadFontsFromServer : function(global_loader)
         {
             var fonts = global_loader.fontFiles;
@@ -377,10 +377,10 @@
 
             if (!pFontFile && -1 === fontfile.stream_index && true === AscFonts.IsLoadFontOnCheckSymbols && true != AscFonts.IsLoadFontOnCheckSymbolsWait)
             {
-                // в форматах pdf/xps - не прогоняем символы через чеккер при открытии,
-                // так как там должны быть символы в встроенном шрифте. Но вдруг?
-                // тогда при отрисовке СРАЗУ грузим шрифт - и при загрузке перерисовываемся
-                // сюда попали только если символ попал в чеккер
+                // in the pdf/xps formats - we do not run the characters through the checker on opening,
+                // since the characters there must be in an embedded font. But what if?
+                // then on drawing we load the font IMMEDIATELY - and redraw on load
+                // we only get here if the character got into the checker
                 AscFonts.IsLoadFontOnCheckSymbols = false;
                 AscFonts.IsLoadFontOnCheckSymbolsWait = true;
                 AscFonts.FontPickerByCharacter.loadFonts(window.editor, function ()
@@ -415,7 +415,7 @@
             return { id: fontfile.Id, faceIndex : info.faceIndex, file : fontfile };
         },
 
-        // по запрашиваемому стилю - отдаем какой будем использовать
+        // for the requested style - we return which one we will use
         GetBaseStyle : function(style)
         {
             switch (style)
@@ -471,7 +471,7 @@
             return FontStyle.FontStyleRegular;
         },
 
-        // по запрашиваемому стилю - возвращаем какой будем грузить и какие настройки нужно сделать самому
+        // for the requested style - we return which one we will load and which settings need to be made ourselves
         GetNeedInfo : function(style)
         {
             let result = {
@@ -533,7 +533,7 @@
 
     CFontInfoEmbed.prototype =
     {
-        // начинаем грузить нужные стили
+        // start loading the needed styles
         CheckFontLoadStyles : function(global_loader)
         {
             let fontFile = global_loader.fontFiles[this.indexR];
@@ -541,7 +541,7 @@
             return false;
         },
 
-        // надо ли грузить хоть один шрифт из семейства
+        // whether to load at least one font from the family
         CheckFontLoadStylesNoLoad : function(global_loader)
         {
             return false;
@@ -584,7 +584,7 @@
         }
     };
 
-    // thumbnail - это позиция (y) в общем табнейле всех шрифтов
+    // thumbnail - this is the position (y) in the common thumbnail of all fonts
     function CFont(name, id, thumbnail, style)
     {
         this.name       = name;
@@ -600,7 +600,7 @@
         return _name ? _name : this.name;
     };
     CFont.prototype["asc_getFontThumbnail"] = CFont.prototype.asc_getFontThumbnail = function() { return this.thumbnail; };
-    // для совместимости
+    // for compatibility
     CFont.prototype["asc_getFontType"] = CFont.prototype.asc_getFontType = function() { return 1; };
 
     var ImageLoadStatus =
@@ -658,7 +658,7 @@
         g_font_infos.length = curIndex;
 
 		/////////////////////////////////////////////////////////////////////
-		// наш шрифт для спецсимволов
+		// our font for special characters
 		let ascW3 = new CFontFileLoader(ascFontFath);
         ascW3.Status = 0;
 		let streams_count = g_fonts_streams.length;
@@ -674,7 +674,7 @@
         if (AscFonts.FontPickerByCharacter)
             AscFonts.FontPickerByCharacter.init(window["__fonts_infos"]);
 
-		// удаляем временные переменные
+		// delete temporary variables
 		delete window["__fonts_files"];
 		delete window["__fonts_infos"];
 
@@ -764,8 +764,8 @@
 
 })(window, window.document);
 
-// сначала хотел писать "вытеснение" из этого мапа.
-// но тогда нужно хранить base64 строки. Это не круто. По памяти - даже
-// выигрыш будет. Не особо то шрифты жмутся lzw или deflate
-// поэтому лучше из памяти будем удалять base64 строки
+// at first it was intended to write an "eviction" from this map.
+// but then we would need to store base64 strings. That is not great. Memory-wise there would even
+// be a gain. Fonts don't really compress well with lzw or deflate
+// so it is better to delete the base64 strings from memory
 // ----------------------------------------------------------------------------

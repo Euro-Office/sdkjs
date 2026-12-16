@@ -163,7 +163,7 @@
 		this.m_oScrollThumb_ = null;
 		this.m_oScrollNotes_ = null;
 		this.m_oScrollAnim_ = null;
-		this.m_nVerticalSlideChangeOnScrollInterval = 300; // как часто можно менять слайды при вертикальном скролле
+		this.m_nVerticalSlideChangeOnScrollInterval = 300; // how often slides can be changed during vertical scroll
 		this.m_nVerticalSlideChangeOnScrollLast = -1;
 		this.m_nVerticalSlideChangeOnScrollEnabled = false;
 
@@ -255,7 +255,7 @@
 		// thumbnails
 		this.Thumbnails = new CThumbnailsManager(this);
 
-		// сплиттеры (для табнейлов и для заметок)
+		// splitters (for thumbnails and for notes)
 		this.splitters;
 
 		this.SplitterDiv = null;
@@ -266,7 +266,7 @@
 		this.SlideScrollMIN = 0;
 		this.SlideScrollMAX = 0;
 
-		// поддерживает ли браузер нецелые пикселы
+		// whether the browser supports non-integer pixels
 		this.bIsDoublePx = AscCommon.isSupportDoublePx();
 
 		this.m_nCurrentTimeClearCache = 0;
@@ -1090,7 +1090,7 @@
 		this.m_oMainView = CreateControlContainer("id_main_view");
 		this.m_oMainContent.AddControl(this.m_oMainView);
 
-		// проблема с фокусом fixed-позиционированного элемента внутри (bug 63194)
+		// problem with focus of a fixed-positioned element inside (bug 63194)
 		this.m_oMainView.HtmlElement.onscroll = function () {
 			this.scrollTop = 0;
 		};
@@ -1906,7 +1906,7 @@
 			AscCommon.addMouseEvent(this.m_oBody.HtmlElement, "up", this.onBodyMouseUp);
 		}
 
-		// в мобильной версии - при транзишне - не обновляется позиция/размер
+		// in the mobile version - during a transition - the position/size is not updated
 		if (this.m_oApi.isMobileVersion) {
 			var _t = this;
 			document.addEventListener && document.addEventListener("transitionend", function () { _t.OnResize(false); }, false);
@@ -2405,7 +2405,7 @@
 
 		this.m_nZoomType = type;
 
-		// нужно проверить режим и сбросить кеш грамотно (ie version)
+		// need to check the mode and reset the cache properly (ie version)
 		AscCommon.g_fontManager.ClearRasterMemory();
 
 		var oWordControl = oThis;
@@ -2746,7 +2746,7 @@
 		this.SlideScrollMIN = size.SlideScrollMIN;
 		this.SlideScrollMAX = size.SlideScrollMAX;
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType) {
 			if (true === this.zoom_FitToWidth())
 				return;
@@ -2848,7 +2848,7 @@
 		var _x = -this.m_dScrollX + _centerX - _centerSlideX - _hor_width_left;
 		var _y = -(this.m_dScrollY - this.SlideScrollMIN) + _centerY - _centerSlideY - _ver_height_top;
 
-		// теперь расчитаем какие нужны позиции, чтобы слайд находился по центру
+		// now calculate which positions are needed so that the slide is centered
 		var _x_c = _centerX - _centerSlideX;
 		var _y_c = _centerY - _centerSlideY;
 		this.m_dScrollX_Central = _centerX - _centerSlideX - _hor_width_left - _x_c;
@@ -2903,7 +2903,7 @@
 			return true;
 		}
 
-		// защита от внутренних скроллах. мы превентим ТОЛЬКО самый верхний из onMouseWheel
+		// protection against inner scrolls. we prevent ONLY the topmost of onMouseWheel
 		this.m_nVerticalSlideChangeOnScrollEnabled = false;
 
 		var newTime = new Date().getTime();
@@ -2946,7 +2946,7 @@
 				return;
 			}
 
-			var lNumSlide = ((scrollPositionY / this.m_dDocumentPageHeight) + 0.01) >> 0; // 0.01 - ошибка округления!!
+			var lNumSlide = ((scrollPositionY / this.m_dDocumentPageHeight) + 0.01) >> 0; // 0.01 - rounding error!!
 			var _can_change_slide = true;
 			if (-1 != this.ZoomFreePageNum && this.ZoomFreePageNum == this.m_oDrawingDocument.SlideCurrent)
 				_can_change_slide = false;
@@ -3528,7 +3528,7 @@
 		if (oWordControl.m_oDrawingDocument.TransitionSlide.IsPlaying())
 			oWordControl.m_oDrawingDocument.TransitionSlide.End(true);
 
-		// после fullscreen возможно изменение X, Y после вызова Resize.
+		// after fullscreen X, Y may change after the Resize call.
 		oWordControl.checkBodyOffset();
 
 		if (e.preventDefault)
@@ -4036,7 +4036,7 @@
 
 		if (oWordControl.Thumbnails.FocusObjType == FOCUS_OBJECT_THUMBNAILS) {
 			if (0 == oWordControl.splitters[0].position) {
-				// табнейлы не видны. Чего же тогда обрабатывать им клавиатуру
+				// thumbnails are not visible. So why handle the keyboard for them
 				e.preventDefault();
 				return false;
 			}
@@ -4065,7 +4065,7 @@
 		oWordControl.bIsUseKeyPress = ((_ret_mouseDown & keydownresult_PreventKeyPress) != 0) ? false : true;
 
 		if ((_ret_mouseDown & keydownresult_PreventDefault) != 0) {
-			// убираем превент с альтом. Уж больно итальянцы недовольны.
+			// remove the prevent with alt
 			e.preventDefault();
 		}
 
@@ -4104,7 +4104,7 @@
 		oWordControl.EndUpdateOverlay();
 
 		if ((_ret_mouseDown & keydownresult_PreventDefault) != 0) {
-			// убираем превент с альтом. Уж больно итальянцы недовольны.
+			// remove the prevent with alt. The Italians are too unhappy about it.
 			e.preventDefault();
 			return false;
 		}
@@ -4474,7 +4474,7 @@
 			return;
 		}
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType && 0 != this.m_dDocumentPageWidth && 0 != this.m_dDocumentPageHeight) {
 			if (true === this.zoom_FitToWidth()) {
 				this.m_oBoundsController.ClearNoAttack();
@@ -4535,7 +4535,7 @@
 			return;
 		}
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType) {
 			if (true === this.zoom_FitToWidth()) {
 				this.m_oBoundsController.ClearNoAttack();
@@ -4710,7 +4710,7 @@
 		var drDoc = this.m_oDrawingDocument;
 
 		if (!this.m_oScrollVerApi) {
-			// сборка файлов
+			// assembly of files
 			return;
 		}
 		if (this.m_oApi.isEyedropperStarted() && drDoc.SlideCurrent !== lPageNum) {
@@ -4759,7 +4759,7 @@
 			}
 		}
 
-		// теперь пошлем все шаблоны первой темы
+		// now send all the templates of the first theme
 		this.CheckLayouts();
 
 		this.SlideDrawer.CheckSlide(drDoc.SlideCurrent);
@@ -4828,7 +4828,7 @@
 	CEditorPage.prototype.CheckFontCache = function () {
 		var _c = oThis;
 		_c.m_nCurrentTimeClearCache++;
-		if (_c.m_nCurrentTimeClearCache > 750) // 30 секунд. корректировать при смене интервала главного таймера!!!
+		if (_c.m_nCurrentTimeClearCache > 750) // 30 seconds. adjust when the interval of the main timer changes!!!
 		{
 			_c.m_nCurrentTimeClearCache = 0;
 			_c.m_oDrawingDocument.CheckFontCache();

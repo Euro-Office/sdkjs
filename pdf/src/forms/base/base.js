@@ -111,7 +111,7 @@
         this.type           = nType;
         this._partialName   = undefined;
         this._kids          = [];
-        this._apIdx         = undefined; // индекс формы на странице в исходном файле (в массиве метода getInteractiveForms), используется для получения appearance
+        this._apIdx         = undefined; // index of the form on the page in the source file (in the array of the getInteractiveForms method), used to get the appearance
         this._borderStyle   = undefined;
         this._lineWidth     = undefined;        // In older versions of this specification, this property was borderWidth
         this._borderWidth   = undefined;       
@@ -121,10 +121,10 @@
         this._bgColor       = undefined;          // prop for old versions (fillColor)
         this._fgColor       = undefined;
         this._textColor     = [0,0,0];
-        this._textFont      = "";           // исходный
-        this._textFontActual= undefined;    // фактический используемый
+        this._textFont      = "";           // original
+        this._textFontActual= undefined;    // actually used
         this._textSize      = 10;
-        this._fontStyle     = 0;    // информация о стиле шрифта (bold, italic)
+        this._fontStyle     = 0;    // font style information (bold, italic)
         this._meOptions     = 0;    // middle-east text options (flags)
 
         this._display       = AscPDF.Api.Types.display["visible"];
@@ -145,11 +145,11 @@
 
         // internal
         this._triggers = new AscPDF.CPdfTriggers();
-        this._curShiftView = { // смещение, когда мы скролим, т.е. активное смещение
+        this._curShiftView = { // offset when we scroll, i.e. the active offset
             x: 0,
             y: 0
         }
-        this._oldShiftView = { // смещение, когда значение формы применено (т.е. форма не активна)
+        this._oldShiftView = { // offset when the form value is applied (i.e. the form is not active)
             x: 0,
             y: 0
         }
@@ -157,9 +157,9 @@
         this._needDrawHighlight     = true;
         this._needDrawHoverBorder   = false;
         this._needRecalc            = true;
-        this._wasChanged            = false; // была ли изменена форма
-        this._bDrawFromStream       = false; // нужно ли рисовать из стрима
-        this._hasOriginView         = false; // имеет ли внешний вид из файла
+        this._wasChanged            = false; // whether the form was changed
+        this._bDrawFromStream       = false; // whether to draw from the stream
+        this._hasOriginView         = false; // whether it has an appearance from the file
         this._originView = {
             normal:     null,
             mouseDown:  null,
@@ -1145,7 +1145,7 @@
                 oCtx.fillStyle = 'rgb(' + FIELDS_HIGHLIGHT_REQ.r + ', ' + FIELDS_HIGHLIGHT_REQ.g + ', ' + FIELDS_HIGHLIGHT_REQ.b + ')';
             else 
                 oCtx.fillStyle = 'rgb(' + FIELDS_HIGHLIGHT.r + ', ' + FIELDS_HIGHLIGHT.g + ', ' + FIELDS_HIGHLIGHT.b + ')';
-            // выставляем в центр круга
+            // set to the center of the circle
             let centerX = X + W / 2;
             let centerY = Y + H / 2;
             let nRadius = Math.min(W / 2, H / 2);
@@ -1197,22 +1197,22 @@
             oGraphicsPDF.SetStrokeStyle(color.r, color.g, color.b);
         }
 
-        // корректировка координат по бордеру
+        // adjust the coordinates by the border
         Y += nLineWidth / 2;
         X += nLineWidth / 2;
         nWidth  -= nLineWidth;
         nHeight -= nLineWidth;
 
-        // по умолчанию рисуется solid
+        // solid is drawn by default
         let nBorderStyle = this.GetBorderStyle() != undefined ? this.GetBorderStyle() : AscPDF.BORDER_TYPES.solid;
 
         if (this.GetType() == AscPDF.FIELD_TYPES.radiobutton && this._chStyle == AscPDF.CHECKBOX_STYLES.circle) {
-            // выставляем в центр круга
+            // set to the center of the circle
             let centerX = X + nWidth / 2;
             let centerY = Y + nHeight / 2;
             let nRadius = Math.min(nWidth / 2, nHeight / 2);
 
-            // отрисовка
+            // drawing
             switch (nBorderStyle) {
                 case AscPDF.BORDER_TYPES.solid:
                 case AscPDF.BORDER_TYPES.underline:
@@ -1295,7 +1295,7 @@
             return;
         }
         else {
-            // отрисовка
+            // drawing
             switch (nBorderStyle) {
                 case AscPDF.BORDER_TYPES.solid:
                     if (color == null)
@@ -1651,21 +1651,21 @@
             sName = sName.replace(new RegExp("\.\.", "g"), ".");
 
         let oExistsWidget = oDoc.GetField(sName);
-        // если есть виджет-поле с таким именем то не добавляем 
+        // if there is a widget field with that name, then do not add 
         if (oExistsWidget && oExistsWidget.GetType() != nFieldType)
-            return false; // to do выдавать ошибку смены имени поля
+            return false; // to do raise an error on field name change
 
-        // получаем partial names
+        // get partial names
         let aPartNames = sName.split('.').filter(function(item) {
             if (item != "")
                 return item;
         });
 
-        // по формату не больше 20 вложенностей
+        // according to the format, no more than 20 levels of nesting
         if (aPartNames.length > 20)
             return false;
 
-        // удаляем поле из родителя
+        // remove the field from the parent
         let oParent = this.GetParent();
         if (oParent) {
             oParent.RemoveKid(this);
@@ -2143,7 +2143,7 @@
 
             oGraphicsPDF.BeginPath();
             oGraphicsPDF.SetFillStyle(oBgRGBColor.r, oBgRGBColor.g, oBgRGBColor.b);
-            // выставляем в центр круга
+            // set to the center of the circle
             let centerX = X + nWidth / 2;
             let centerY = Y + nHeight / 2;
             let nRadius = Math.min(nWidth / 2, nHeight / 2);
@@ -3203,7 +3203,7 @@
             memory.WriteByte(nAlignType);
         }
 
-        // сюда пойдут 1ые флаги полей
+        // the 1st field flags will go here
         memory.widgetFlags   = 0;
         memory.posForWidgetFlags  = memory.GetCurPosition();
         memory.Skip(4);
@@ -3240,7 +3240,7 @@
             }    
         }
 
-        // сюда пойдут 2ые флаги полей
+        // the 2nd field flags will go here
         memory.fieldDataFlags   = 0;
         memory.posForFieldDataFlags  = memory.GetCurPosition();
         memory.Skip(4);
@@ -3377,7 +3377,7 @@
         }
 
         if (value != null && Array.isArray(value) == true) {
-            // флаг что значение - это массив
+            // flag that the value is an array
             nFlags |= (1 << 5);
             memory.WriteLong(value.length);
             for (let i = 0; i < value.length; i++) {
@@ -3400,7 +3400,7 @@
             }
         }
 
-        // флаги полей
+        // field flags
         nFlags |= (1 << 7);
 
         let nFieldType = this.GetType();
@@ -3504,12 +3504,12 @@
         memory.Seek(nEndPos);
     };
     CBaseField.prototype.WriteRenderToBinary = function(memory) {
-        // пока только для text, combobox, listbox
+        // for now only for text, combobox, listbox
         if (true == memory.isForSplit || memory.isCopyPaste || null == this.content || this.IsNeedDrawFromStream()) {
             return;
         }
 
-        // тут будет длина комманд
+        // the length of the commands will be here
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
@@ -3521,7 +3521,7 @@
         memory.docRenderer.ClearCacheProps();
         oContentToDraw.transform = oldTrMatrix;
 
-        // запись длины комманд
+        // writing the length of the commands
         let nEndPos = memory.GetCurPosition();
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -63,9 +68,9 @@ CMathBreak.prototype.Copy = function()
 };
 CMathBreak.prototype.Get_AlignBrk = function()
 {
-    // undefined - break отсутствует
-    // 0         - break присутствует, alnAt = undefined
-    // Number    = break присутствует, alnAt = Number
+    // undefined - break is absent
+    // 0         - break is present, alnAt = undefined
+    // Number    = break is present, alnAt = Number
 
     return this.alnAt !== undefined ? this.alnAt : 0;
 };
@@ -515,20 +520,20 @@ CBorderBox.prototype.Apply_MenuProps = function(Props)
 			this.raw_SetRight(Props.HideRight);
 		}
 
-		if (Props.HideHor !== undefined && Props.HideHor == this.Pr.strikeH) // strikeH - нарисовать горизонтальную линию
+		if (Props.HideHor !== undefined && Props.HideHor == this.Pr.strikeH) // strikeH - draw a horizontal line
 		{
 			History.Add(new CChangesMathBorderBoxHor(this, this.Pr.strikeH, !Props.HideHor));
 			this.raw_SetHor(!Props.HideHor);
 		}
 
-		if (Props.HideVer !== undefined && Props.HideVer == this.Pr.strikeV) // strikeV - нарисовать вертикальную линию
+		if (Props.HideVer !== undefined && Props.HideVer == this.Pr.strikeV) // strikeV - draw a vertical line
 		{
 			History.Add(new CChangesMathBorderBoxVer(this, this.Pr.strikeV, !Props.HideVer));
 			this.raw_SetVer(!Props.HideVer);
 		}
 
-		if (Props.HideTopLTR !== undefined && Props.HideTopLTR == this.Pr.strikeTLBR) // strikeTLBR - нарисовать диагональ из
-																			  // верхнего угла слева направо
+		if (Props.HideTopLTR !== undefined && Props.HideTopLTR == this.Pr.strikeTLBR) // strikeTLBR - draw a diagonal from
+																			  // the top corner left to right
 		{
 			History.Add(new CChangesMathBorderBoxTopLTR(this, this.Pr.strikeTLBR, !Props.HideTopLTR));
 			this.raw_SetTopLTR(!Props.HideTopLTR);
@@ -537,10 +542,10 @@ CBorderBox.prototype.Apply_MenuProps = function(Props)
 		if (Props.HideTopRTL !== undefined && Props.HideTopRTL == this.Pr.strikeBLTR)
 		{
 			History.Add(new CChangesMathBorderBoxTopRTL(this, this.Pr.strikeBLTR, !Props.HideTopRTL)); // strikeBLTR -
-																									   // нарисовать
-																									   // диагональ из
-																									   // нижнего угла
-																									   // слева направо
+																									   // draw
+																									   // a diagonal from
+																									   // the bottom corner
+																									   // left to right
 			this.raw_SetTopRTL(!Props.HideTopRTL);
 		}
 	}
@@ -890,7 +895,7 @@ CBox.prototype.getBase = function()
 CBox.prototype.UpdatePRS_OneLine = function(PRS, WordLen, MathFirstItem)
 {
     PRS.WordLen   = WordLen;
-    PRS.MathFirstItem = MathFirstItem; // вернем MathFirstItem, который был до расчета Box, т.к . при расчете он мог измениться (при наличии внутри Box др мат объектов)
+    PRS.MathFirstItem = MathFirstItem; // return the MathFirstItem that was there before the Box calculation, since during the calculation it could change (if there are other math objects inside the Box)
 };
 CBox.prototype.IsOperatorEmulator = function()
 {
@@ -908,9 +913,9 @@ CBox.prototype.IsForcedBreak = function()
 };
 CBox.prototype.Get_AlignBrk = function()
 {
-    // null      - break отсутствует
-    // 0         - break присутствует, alnAt = undefined
-    // Number    = break присутствует, alnAt = Number
+    // null      - break is absent
+    // 0         - break is present, alnAt = undefined
+    // Number    = break is present, alnAt = Number
 
     return false == this.private_CanUseForcedBreak() ? null : this.Pr.Get_AlignBrk();
 };
@@ -945,8 +950,8 @@ CBox.prototype.Can_ModifyArgSize = function()
 };
 CBox.prototype.Apply_MenuProps = function(Props)
 {
-    // не проверяем изменения на тип !
-    // потому что может прийти свойства из другого (вложенного в Box) мат объекта, но при этом есть возможность вставить/удалить  принудительный перенос для Box
+    // we do not check for changes by type !
+    // because properties may come from another math object (nested in the Box), but there is still a possibility to insert/delete a forced break for the Box
 
     if(Props.Action & c_oMathMenuAction.InsertForcedBreak && true == this.Can_InsertForcedBreak())
     {
@@ -1003,8 +1008,8 @@ CBox.prototype.Apply_ForcedBreak = function(Props)
 {
     this.Apply_MenuProps(Props);
 
-    // исключаем из Props, чтобы не применить к операторам внути Box
-    // иначе при Drag'n'Drop оператора получим неочевидный результат :  принудительный перенос
+    // exclude from Props, so as not to apply to the operators inside the Box
+    // otherwise, when dragging and dropping an operator, we would get a non-obvious result: forced break
     if(Props.Action & c_oMathMenuAction.InsertForcedBreak)
         Props.Action ^= c_oMathMenuAction.InsertForcedBreak;
 

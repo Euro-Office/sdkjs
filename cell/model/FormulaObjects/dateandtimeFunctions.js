@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (/**
  * @param {Window} window
@@ -62,7 +67,7 @@ function (window, undefined) {
 
 	var GetDiffDate360 = AscCommonExcel.GetDiffDate360;
 
-	var cExcelDateTimeDigits = 8; //количество цифр после запятой в числах отвечающих за время специализация $18.17.4.2
+	var cExcelDateTimeDigits = 8; // number of digits after the decimal point in numbers responsible for time, specification $18.17.4.2
 
 	var DayCountBasis = {
 		// US 30/360
@@ -504,7 +509,7 @@ function (window, undefined) {
 		dt.setUTCHours(0, 0, 0);
 		var utcFullYear = dt.getUTCFullYear();
 		if (type) {
-			//если это исключение не обработать, то будет бесконечная рекурсия
+			// if this exception is not handled, there will be infinite recursion
 			utcFullYear = Date.prototype.getUTCFullYear.call(dt);
 		}
 		var startOfYear = new cDate(Date.UTC(utcFullYear, 0, 1));
@@ -515,11 +520,11 @@ function (window, undefined) {
 		if (type) {
 			switch (wk) {
 				case 0:
-					// Возвращаем номер недели от 31 декабря предыдущего года
+					// Return the week number counted from December 31 of the previous year
 					startOfYear.setUTCDate(0);
 					return weekNumber(startOfYear, iso, type);
 				case 53:
-					// Если 31 декабря выпадает до четверга 1 недели следующего года
+					// If December 31 falls before the Thursday of week 1 of the next year
 					if (endOfYear.getUTCDay() < 4) {
 						return new cNumber(1);
 					} else {
@@ -697,7 +702,7 @@ function (window, undefined) {
 			return new cError(cErrorType.not_numeric);
 		}
 
-		// TODO при передаче в аргументы числовых значений в единственном числе, итоговая дата различается с той что в ms на 1 день, из-за этого результаты могут различатся
+		// TODO when numeric values are passed as a single number in the arguments, the resulting date differs from the one in ms by 1 day, because of this the results may differ
 		val0 = cDate.prototype.getDateFromExcel(val0);
 		val1 = cDate.prototype.getDateFromExcel(val1);
 
@@ -1420,7 +1425,7 @@ function (window, undefined) {
 			if (val < 0) {
 				return new cError(cErrorType.not_numeric);
 			} else {
-				//TODO исплользую функцию parseDate. по идее необходима только первая часть этой функции
+				// TODO the parseDate function is used. in theory only the first part of this function is needed
 				d = AscCommon.NumFormat.prototype.parseDate(val);
 				val = d.min;
 
@@ -1657,7 +1662,7 @@ function (window, undefined) {
 	cNETWORKDAYS_INTL.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cNETWORKDAYS_INTL.prototype.arrayIndexes = {2: 1, 3: 1};
 	cNETWORKDAYS_INTL.prototype.argumentsType = [argType.any, argType.any, argType.number, argType.any];
-	//TODO в данном случае есть различия с ms. при 3 и 4 аргументах - замена результата на ошибку не происходит.
+	// TODO in this case there are differences with ms. with 3 and 4 arguments - the result is not replaced with an error.
 	cNETWORKDAYS_INTL.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.value_replace_area;
 	cNETWORKDAYS_INTL.prototype.enabledToSingle = {"0": true, "1": true, "3": true};
 	cNETWORKDAYS_INTL.prototype.Calculate = function (arg) {
@@ -1886,7 +1891,7 @@ function (window, undefined) {
 			return second;
 		}
 
-		//LO - не округляет. ms - округляет.
+		// LO - does not round. ms - rounds.
 		hour = parseInt(hour.getValue());
 		minute = parseInt(minute.getValue());
 		second = parseInt(second.getValue());
@@ -2181,7 +2186,7 @@ function (window, undefined) {
 			while (daysCounter !== workdaysCount) {
 				currentDate = new cDate(currentDate.getTime() + diff * c_msPerDay);
 
-				//TODO поверить когда переходим через argVal0 = 60
+				// TODO check when we pass through argVal0 = 60
 				var dayOfWeek;
 				var argVal0 = argClone && argClone[0] ? argClone[0].getValue() : null;
 				if (argVal0 !== null && argVal0 < 60) {
@@ -2228,11 +2233,11 @@ function (window, undefined) {
 	cWORKDAY_INTL.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cWORKDAY_INTL.prototype.arrayIndexes = {0: AscCommonExcel.arrayIndexesType.range, 1: AscCommonExcel.arrayIndexesType.range, 3: 1};
 	cWORKDAY_INTL.prototype.argumentsType = [argType.any, argType.any, argType.number, argType.any];
-	//TODO в данном случае есть различия с ms. при 3 и 4 аргументах - замена результата на ошибку не происходит.
+	// TODO in this case there are differences with ms. with 3 and 4 arguments - the result is not replaced with an error.
 	// cWORKDAY_INTL.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.value_replace_area;
 	cWORKDAY_INTL.prototype.enabledToSingle = {"0": true, "1": true, "3": true};
 	cWORKDAY_INTL.prototype.Calculate = function (arg) {
-		//TODO проблема с формулами следующего типа - WORKDAY.INTL(8,60,"0000000")
+		// TODO problem with formulas of the following type - WORKDAY.INTL(8,60,"0000000")
 		let t = this;
 		let tempArgs = arg[2] ? [arg[0], arg[1], arg[2]] : [arg[0], arg[1]];
 		let oArguments = this._prepareArguments(tempArgs, arguments[1]);

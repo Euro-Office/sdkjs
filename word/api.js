@@ -482,21 +482,21 @@
 		};
 
 		/**
-		 * функция-коллбэк с информацией о локе и о типе лока
-		 * @param isLocked заблокировано или нет
-		 * @param type 0 - вставка/исполнение скрипта, 1 - изменение настроек
+		 * callback function with information about the lock and the lock type
+		 * @param isLocked locked or not
+		 * @param type 0 - insertion/script execution, 1 - changing settings
 		 * @returns {boolean}
 		*/
 		this.checkCurrentSelectionLockCallback = function(isLocked, type)
 		{
 			function private_nextFile() {
-				// избавляемся от рекурсии
+				// get rid of recursion
 				setTimeout(function() { window.g_asc_plugins.api.__content_control_worker.run(); }, 1);
 			}
 
 			if (isLocked && type === 0)
 			{
-				// залочена вставка - проверяем настройки
+				// insertion is locked - check the settings
 				var LogicDocument = this.api.WordControl.m_oLogicDocument;
 				LogicDocument.IsSelectionLocked(AscCommon.changestype_ContentControl_Properties, undefined, false, false, function(isLocked) {
 					window.g_asc_plugins.api.__content_control_worker.checkCurrentSelectionLockCallback(isLocked, 1);
@@ -505,7 +505,7 @@
 			}
 			if (isLocked)
 			{
-				// залочена и вставка и настройки - т.е. просто пропускаем этот документ
+				// both insertion and settings are locked - i.e. just skip this document
 				return private_nextFile();
 			}
 
@@ -720,8 +720,8 @@
 				}
 				else if (_current["Props"])
 				{
-					// не дублируем код!!!
-					// меняем тип - тогда настройки изменятся дальше
+					// do not duplicate code!!!
+					// change the type - then the settings will be changed further on
 					type = 1;
 				}
 			}
@@ -772,15 +772,15 @@
 				return;
 			}
 
-			// функция LogicDocument.IsSelectionLocked при указаном callback(isLock)
-			// возвращает ВСЕГДА true. реальное значение - ТОЛЬКО в callback
-			// callback должен вызываться ВСЕГДА
+			// the function LogicDocument.IsSelectionLocked, when callback(isLock) is specified,
+			// ALWAYS returns true. The real value is ONLY in the callback
+			// callback must ALWAYS be called
 
 			function private_CheckLockCallback(isLocked) {
 				window.g_asc_plugins.api.__content_control_worker.checkCurrentSelectionLockCallback(isLocked, 0);
 			}
 
-			// проверяем лок на вставку - все действия - в коллбэке
+			// check the lock for insertion - all actions are in the callback
 			var _current = this.documents[this.current];
 			if (undefined === _current["Props"])
 				_current["Props"] = {};
@@ -838,9 +838,9 @@
 
     AscCommon.CContentControlPluginWorker = CContentControlPluginWorker;
 
-	// пользоваться так:
-	// подрубить его последним из скриптов к страничке
-	// и вызвать, после подгрузки (конец метода OnInit <- Drawing/HtmlPage.js)
+	// use it like this:
+	// attach it as the last of the scripts to the page
+	// and call it after loading (end of the OnInit method <- Drawing/HtmlPage.js)
 	// var _api = new asc_docs_api();
 	// _api.init(oWordControl);
 
@@ -859,7 +859,7 @@
 
 		this.documentFormatSave = c_oAscFileType.DOCX;
 
-		//todo убрать из native, copypaste, chart, loadfont
+		// todo remove from native, copypaste, chart, loadfont
 		this.InterfaceLocale = null;
 
 		this.ShowParaMarks        = false;
@@ -890,7 +890,7 @@
 		this.tmpDocumentUnits = null;
 		this.tmpInterfaceLocale = null;
 
-		// это чтобы сразу показать ридер, без возможности вернуться в редактор/вьюер
+		// this is to show the reader immediately, without the ability to go back to the editor/viewer
 		this.isOnlyReaderMode = false;
 
 		/**************************************/
@@ -929,7 +929,7 @@
 		
 		this.stylePainter = null;
 
-		// объекты, нужные для отправки в тулбар (шрифты, стили)
+		// objects needed for sending to the toolbar (fonts, styles)
 		this._gui_control_colors = null;
 
 		this.DocumentReaderMode = null;
@@ -1062,8 +1062,8 @@
 	{
 		if (true === AscCommon.History.Have_Changes())
 		{
-			// дублирование евента. когда будет undo-redo - тогда
-			// эти евенты начнут отличаться
+			// duplication of the event. when undo-redo appears, then
+			// these events will start to differ
 			this.SetDocumentModified(true);
 		}
 		else
@@ -1098,7 +1098,7 @@
 	{
 		if (!this.canSave || this.isOpenedFrameEditor)
 		{
-			// Пока идет сохранение, мы не закрываем документ
+			// While saving is in progress, we do not close the document
 			return true;
 		}
 		return this.isDocumentModify;
@@ -1414,7 +1414,7 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.canUndoRedoByRestrictions = function()
 	{
-		// В режиме вью можно редактировать в разрешенных областях
+		// In view mode, editing is possible in the allowed areas
 		return (this.canEdit() || this.isRestrictionComments() || this.isRestrictionForms() || this.isRestrictionView());
 
 	};
@@ -1462,7 +1462,7 @@ background-repeat: no-repeat;\
 		g_oIdCounter.Set_Load(false);
 		this.LoadedObject = 1;
 
-		// проверяем какие шрифты нужны
+		// check which fonts are needed
 		var StylesPainter = new AscCommonWord.CStylesPainter();
 		StylesPainter.CheckStylesNames(this, this.LoadedObjectDS);
 
@@ -1526,7 +1526,7 @@ background-repeat: no-repeat;\
 
 		let reader, openParams = {};
 		let oBinaryFileReader = new AscCommonWord.BinaryFileReader(this.WordControl.m_oLogicDocument, openParams);
-		//очищать pptx_content_loader не надо, т.к. открываем zip
+		// there is no need to clear pptx_content_loader, since we are opening a zip
 		oBinaryFileReader.PreLoadPrepare(undefined, false);
 
 		this.WordControl.m_oLogicDocument.fromZip(jsZlib, xmlParserContext, oBinaryFileReader.oReadResult);
@@ -1536,27 +1536,27 @@ background-repeat: no-repeat;\
 		return true;
 	};
 	// Callbacks
-	/* все имена callback'оф начинаются с On. Пока сделаны:
+	/* all callback names start with On. So far these are done:
 	 OnBold,
 	 OnItalic,
 	 OnUnderline,
-	 OnTextPrBaseline(возвращается расположение строки - supstring, superstring, baseline),
-	 OnPrAlign(выравнивание по ширине, правому краю, левому краю, по центру),
-	 OnListType( возвращается AscCommon.asc_CListType )
+	 OnTextPrBaseline (returns the line position - supstring, superstring, baseline),
+	 OnPrAlign (justify, right, left, center alignment),
+	 OnListType( AscCommon.asc_CListType is returned )
 
-	 фейк-функции ожидающие TODO:
+	 fake functions awaiting TODO:
 	 Print,Undo,Redo,Copy,Cut,Paste,Share,Save,Download & callbacks
 	 OnFontName, OnFontSize, OnLineSpacing
 
-	 OnFocusObject( возвращается массив asc_CSelectedObject )
-	 OnInitEditorStyles( возвращается CStylesPainter )
-	 OnSearchFound( возвращается CSearchResult );
-	 OnParaSpacingLine( возвращается AscCommon.asc_CParagraphSpacing )
-	 OnLineSpacing( не используется? )
-	 OnTextColor( возвращается AscCommon.CColor )
-	 OnTextHighLight( возвращается AscCommon.CColor )
-	 OnInitEditorFonts( возвращается массив объектов СFont )
-	 OnFontFamily( возвращается asc_CTextFontFamily )
+	 OnFocusObject( an array of asc_CSelectedObject is returned )
+	 OnInitEditorStyles( CStylesPainter is returned )
+	 OnSearchFound( CSearchResult is returned );
+	 OnParaSpacingLine( AscCommon.asc_CParagraphSpacing is returned )
+	 OnLineSpacing( not used? )
+	 OnTextColor( AscCommon.CColor is returned )
+	 OnTextHighLight( AscCommon.CColor is returned )
+	 OnInitEditorFonts( an array of CFont objects is returned )
+	 OnFontFamily( asc_CTextFontFamily is returned )
 	 */
 	var _callbacks = {};
 
@@ -1584,7 +1584,7 @@ background-repeat: no-repeat;\
 		return _callbacks.hasOwnProperty(name);
 	};
 
-	// тут методы, замены евентов
+	// here are methods replacing events
 	asc_docs_api.prototype.get_PropertyThemeColors       = function()
 	{
 		return [this._gui_control_colors.Colors, this._gui_control_colors.StandartColors];
@@ -1663,7 +1663,7 @@ background-repeat: no-repeat;\
 				{
 					var Lock = Class.Lock;
 
-					// Выставляем ID пользователя, залочившего данный элемент
+					// Set the ID of the user who locked this element
 					Lock.Set_UserId(e["user"]);
 
 					var OldType = Class.Lock.Get_Type();
@@ -1700,7 +1700,7 @@ background-repeat: no-repeat;\
 					{
 						editor.sendEvent("asc_onLockDocumentProtection", true);
 					}
-					// Теперь обновлять состояние необходимо, чтобы обновить локи в режиме рецензирования.
+					// Now the state must be updated in order to update locks in review mode.
 					t.WordControl.m_oLogicDocument.UpdateInterface(undefined, true);
 				}
 				else
@@ -1741,7 +1741,7 @@ background-repeat: no-repeat;\
 					}
 					else if (CurType === locktype_Mine)
 					{
-						// Такого быть не должно
+						// This should not happen
 						NewType = locktype_Mine;
 					}
 					else if (CurType === locktype_Other2 || CurType === locktype_Other3)
@@ -1751,7 +1751,7 @@ background-repeat: no-repeat;\
 
 					Lock.Set_Type(NewType, true);
 
-					// Теперь обновлять состояние необходимо, чтобы обновить локи в режиме рецензирования.
+					// Now the state must be updated in order to update locks in review mode.
 					t.WordControl.m_oLogicDocument.UpdateInterface(undefined, true);
 
 					if (Class instanceof AscCommonWord.CHeaderFooterController)
@@ -1842,7 +1842,7 @@ background-repeat: no-repeat;\
 			var oCommonColor = AscCommon.getUserColorById(userId, null, false, false);
 			var oColor       = false === bUseColor ? null : oCommonColor;
 			t._coAuthoringSetChange(e, oColor);
-			// т.е. если bSendEvent не задан, то посылаем  сообщение + когда загрузился документ
+			// i.e. if bSendEvent is not set, then we send the message + when the document has loaded
 			if (t._canSyncCollaborativeChanges(bFirstLoad))
 				t.sync_CollaborativeChanges();
 		};
@@ -1898,7 +1898,7 @@ background-repeat: no-repeat;\
 
 	//----------------------------------------------------------------------------------------------------------------------
 	// SpellCheck_CallBack
-	//          Функция ответа от сервера.
+	//          Function for the response from the server.
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.SpellCheck_CallBack = function(Obj)
 	{
@@ -1936,7 +1936,7 @@ background-repeat: no-repeat;\
 	{
 		var CollEditing = AscCommon.CollaborativeEditing;
 
-		// Можно модифицировать это условие на более быстрое (менять самим состояние в аргументах, а не запрашивать каждый раз)
+		// This condition could be modified to a faster one (change the state ourselves in the arguments instead of requesting it every time)
 		var isCanSave = this.isDocumentModified() || (true !== CollEditing.Is_SingleUser() && 0 !== CollEditing.getOwnLocksLength());
 
 		if (true === CollEditing.Is_Fast() && true !== CollEditing.Is_SingleUser())
@@ -1955,33 +1955,33 @@ background-repeat: no-repeat;\
 	};
 
 	// get functions
-	// Возвращает
+	// Returns
 	//{
 	// ParaPr :
 	// {
-	//    ContextualSpacing : false,            // Удалять ли интервал между параграфами одинакового стиля
+	//    ContextualSpacing : false,            // Whether to remove the spacing between paragraphs of the same style
 	//
 	//    Ind :
 	//    {
-	//        Left      : 0,                    // Левый отступ
-	//        Right     : 0,                    // Правый отступ
-	//        FirstLine : 0                     // Первая строка
+	//        Left      : 0,                    // Left indent
+	//        Right     : 0,                    // Right indent
+	//        FirstLine : 0                     // First line
 	//    },
 	//
-	//    Jc : align_Left,                      // Прилегание параграфа
+	//    Jc : align_Left,                      // Paragraph alignment
 	//
-	//    KeepLines : false,                    // переносить параграф на новую страницу,
-	//                                          // если на текущей он целиком не убирается
-	//    KeepNext  : false,                    // переносить параграф вместе со следующим параграфом
+	//    KeepLines : false,                    // move the paragraph to a new page,
+	//                                          // if it does not fit entirely on the current one
+	//    KeepNext  : false,                    // move the paragraph together with the next paragraph
 	//
-	//    PageBreakBefore : false,              // начинать параграф с новой страницы
+	//    PageBreakBefore : false,              // start the paragraph on a new page
 	//
 	//    Spacing :
 	//    {
-	//        Line     : 1.15,                  // Расстояние между строками внутри абзаца
-	//        LineRule : linerule_Auto,         // Тип расстрояния между строками
-	//        Before   : 0,                     // Дополнительное расстояние до абзаца
-	//        After    : 10 * g_dKoef_pt_to_mm  // Дополнительное расстояние после абзаца
+	//        Line     : 1.15,                  // Spacing between lines within a paragraph
+	//        LineRule : linerule_Auto,         // Type of spacing between lines
+	//        Before   : 0,                     // Additional spacing before the paragraph
+	//        After    : 10 * g_dKoef_pt_to_mm  // Additional spacing after the paragraph
 	//    },
 	//
 	//    Shd :
@@ -1995,7 +1995,7 @@ background-repeat: no-repeat;\
 	//        }
 	//    },
 	//
-	//    WidowControl : true,                  // Запрет висячих строк
+	//    WidowControl : true,                  // Widow/orphan control
 	//
 	//    Tabs : []
 	// },
@@ -2065,7 +2065,7 @@ background-repeat: no-repeat;\
 			this.WordControl.m_oLogicDocument.SetParagraphFramePr(Obj);
 			this.WordControl.m_oLogicDocument.FinalizeAction();
 		}
-		// отжать заморозку меню
+		// release the menu freeze
 	};
 
 	asc_docs_api.prototype.asc_addDropCap = function(bInText)
@@ -2164,32 +2164,32 @@ background-repeat: no-repeat;\
 		// prProp.KeepLines = prgrhPr.ParaPr.KeepLines;
 
 		// {
-		//    ContextualSpacing : false,            // Удалять ли интервал между параграфами одинакового стиля
+		//    ContextualSpacing : false,            // Whether to remove the spacing between paragraphs of the same style
 		//
 		//    Ind :
 		//    {
-		//        Left      : 0,                    // Левый отступ
-		//        Right     : 0,                    // Правый отступ
-		//        FirstLine : 0                     // Первая строка
+		//        Left      : 0,                    // Left indent
+		//        Right     : 0,                    // Right indent
+		//        FirstLine : 0                     // First line
 		//    },
-		//    Jc : align_Left,                      // Прилегание параграфа
-		//    KeepLines : false,                    // переносить параграф на новую страницу,
-		//                                          // если на текущей он целиком не убирается
-		//    PageBreakBefore : false,              // начинать параграф с новой страницы
+		//    Jc : align_Left,                      // Paragraph alignment
+		//    KeepLines : false,                    // move the paragraph to a new page,
+		//                                          // if it does not fit entirely on the current one
+		//    PageBreakBefore : false,              // start the paragraph on a new page
 		//
 		//    Spacing :
 		//    {
-		//        Line     : 1.15,                  // Расстояние между строками внутри абзаца
-		//        LineRule : linerule_Auto,         // Тип расстрояния между строками
-		//        Before   : 0,                     // Дополнительное расстояние до абзаца
-		//        After    : 10 * g_dKoef_pt_to_mm  // Дополнительное расстояние после абзаца
+		//        Line     : 1.15,                  // Spacing between lines within a paragraph
+		//        LineRule : linerule_Auto,         // Type of spacing between lines
+		//        Before   : 0,                     // Additional spacing before the paragraph
+		//        After    : 10 * g_dKoef_pt_to_mm  // Additional spacing after the paragraph
 		//    }
 		//	}
 		let logicDocument = this.private_GetLogicDocument();
 		if (!logicDocument)
 			return;
 
-		// TODO: как только разъединят настройки параграфа и текста переделать тут
+		// TODO: as soon as the paragraph and text settings are separated, redo this here
 		var TextPr         = logicDocument.GetCalculatedTextPr();
 		ParaPr.Subscript   = TextPr.VertAlign === AscCommon.vertalign_SubScript;
 		ParaPr.Superscript = TextPr.VertAlign === AscCommon.vertalign_SuperScript;
@@ -2393,7 +2393,7 @@ background-repeat: no-repeat;\
 		if (!_logicDoc.IsSelectionLocked(AscCommon.changestype_Remove, null, true, _logicDoc.IsFormFieldEditing()))
 		{
 			_logicDoc.StartAction(AscDFH.historydescription_Cut);
-			_logicDoc.Remove(-1, true, true, false, false, true); // -1 - нормальное удаление  (например, для таблиц)
+			_logicDoc.Remove(-1, true, true, false, false, true); // -1 - normal deletion  (for example, for tables)
 			_logicDoc.Recalculate();
 			_logicDoc.UpdateSelection();
 			_logicDoc.FinalizeAction();
@@ -2409,7 +2409,7 @@ background-repeat: no-repeat;\
 		if (!_logicDoc)
 			return;
 
-		// TODO: isPasteImage заменить на проверку того, что вставляется просто картинка
+		// TODO: replace isPasteImage with a check that what is being pasted is simply an image
 		var isPasteImage = AscCommon.checkOnlyOneImage(data1);
 
 		var isLocked = false;
@@ -2471,7 +2471,7 @@ background-repeat: no-repeat;\
 
 		let t = this;
 		
-		//TODO пересмотреть проверку лока и добавление новой точки(AscDFH.historydescription_Document_PasteHotKey)
+		// TODO review the lock check and the addition of a new point (AscDFH.historydescription_Document_PasteHotKey)
 		if (false === _logicDoc.Document_Is_SelectionLocked(changestype_Paragraph_Content, null, true, false))
 		{
 			let doPaste = function () {
@@ -2543,7 +2543,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.asc_specialPasteShowButton = function()
 	{
 		var specialPasteHelper = window['AscCommon'].g_specialPasteHelper;
-		//при быстром совместном редактировании отключаем возможность специальной вставки
+		// during fast co-editing we disable the possibility of special paste
 		if(!specialPasteHelper || specialPasteHelper.CheckFastCoEditing())
 		{
 			return;
@@ -2678,11 +2678,11 @@ background-repeat: no-repeat;\
 			AscCommon.CollaborativeEditing.Clear_CollaborativeMarks();
 		}
 
-		// Принимаем чужие изменения
+		// Accept other people's changes
 		var HaveOtherChanges = AscCommon.CollaborativeEditing.Have_OtherChanges();
 		AscCommon.CollaborativeEditing.Apply_Changes();
 		
-		// Собираем тут события, которые нужно послать на завершении сохранения
+		// Here we collect events that need to be sent on completion of saving
 		let onSaveEnd = [];
 		
 		this.CoAuthoringApi.onUnSaveLock = function()
@@ -2695,7 +2695,7 @@ background-repeat: no-repeat;\
 				t.forceSaveForm();
 			}
 
-			// Выставляем, что документ не модифицирован
+			// Set that the document is not modified
 			t.CheckChangedDocument();
 			t.canSave    = true;
 			t.IsUserSave = false;
@@ -2703,7 +2703,7 @@ background-repeat: no-repeat;\
 				t.sync_EndAction(c_oAscAsyncActionType.Information, c_oAscAsyncAction.Save);
 			}
 
-			// Обновляем состояние возможности сохранения документа
+			// Update the state of the ability to save the document
 			t._onUpdateDocumentCanSave();
 
 			if (undefined !== window["AscDesktopEditor"])
@@ -2751,7 +2751,7 @@ background-repeat: no-repeat;\
 		let isSendChanges = false;
 		function sendChanges()
 		{
-			// Пересылаем свои изменения
+			// Forward our own changes
 			AscCommon.CollaborativeEditing.Send_Changes(t.IsUserSave, {
 				"UserId"      : t.CoAuthoringApi.getUserConnectionId(),
 				"UserShortId" : t.DocInfo.get_UserId(),
@@ -2792,7 +2792,7 @@ background-repeat: no-repeat;\
 			sendChanges();
 		}
 		
-		// Этот флаг может быть включен дополнительно к любому другому
+		// This flag can be enabled in addition to any other one
 		if (this.forceSaveDisconnectRequest)
 		{
 			this.forceSaveDisconnectRequest = false;
@@ -2891,7 +2891,7 @@ background-repeat: no-repeat;\
 			this.asc_DownloadAs(options);
 			return;
 		}
-		//скачивание оригинального pdf, djvu, xps
+		// downloading the original pdf, djvu, xps
 		var downloadType = bIsDownloadEvent ? DownloadType.Download : DownloadType.None;
 		var rData        = {
 			"c"     : 'pathurl',
@@ -2980,13 +2980,13 @@ background-repeat: no-repeat;\
 
 	};
 	/*
-	 idOption идентификатор дополнительного параметра, c_oAscAdvancedOptionsID.TXT.
-	 option - какие свойства применить, пока массив. для TXT объект asc_CTextOptions(codepage)
+	 idOption is the identifier of the additional parameter, c_oAscAdvancedOptionsID.TXT.
+	 option - which properties to apply, for now an array. For TXT the asc_CTextOptions(codepage) object
 	 exp:	asc_setAdvancedOptions(c_oAscAdvancedOptionsID.TXT, new Asc.asc_CTextOptions(1200) );
 	 */
 	asc_docs_api.prototype.asc_setAdvancedOptions       = function(idOption, option)
 	{
-		// Проверяем тип состояния в данный момент
+		// Check the type of the current state
 		if (this.advancedOptionsAction !== c_oAscAdvancedOptionsAction.Open) {
 			return;
 		}
@@ -3092,7 +3092,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.startGetDocInfo              = function(options)
 	{
 		/*
-		 Возвращаем объект следующего вида:
+		 Return an object of the following form:
 		 {
 		 PageCount: 12,
 		 WordsCount: 2321,
@@ -3341,7 +3341,7 @@ background-repeat: no-repeat;\
 		this.sendEvent("asc_onZoom", zoom);
 	};
 	asc_docs_api.prototype.ClearPropObjCallback = function(prop)
-	{//колбэк предшествующий приходу свойств объекта, prop а всякий случай
+	{// callback preceding the arrival of the object properties, prop just in case
 		this.sendEvent("asc_onClearPropObj", prop);
 	};
 
@@ -3385,12 +3385,12 @@ background-repeat: no-repeat;\
 	/*----------------------------------------------------------------*/
 	/*functions for working with search*/
 	/*
-	 структура поиска, предварительно, выглядит так
+	 the search structure, preliminarily, looks like this
 	 {
-	 text: "...<b>слово поиска</b>...",
-	 pageNumber: 0, //содержит номер страницы, где находится искомая последовательность
-	 X: 0,//координаты по OX начала последовательности на данной страницы
-	 Y: 0//координаты по OY начала последовательности на данной страницы
+	 text: "...<b>search word</b>...",
+	 pageNumber: 0, // contains the number of the page where the sought sequence is located
+	 X: 0,// coordinates along OX of the start of the sequence on this page
+	 Y: 0//coordinates along OY of the start of the sequence on this page
 	 }
 	 */
 
@@ -3421,8 +3421,8 @@ background-repeat: no-repeat;\
 				CurMatchIdx = oViewer.SearchResults.Current;
 			else
 			{
-				// чтобы узнать, под каким номером в списке текущее совпадение
-				// нужно посчитать сколько совпадений было до текущего на текущей странице
+				// to find out under which number in the list the current match is
+				// you need to count how many matches there were before the current one on the current page
 				for (var nPage = 0; nPage <= oViewer.SearchResults.CurrentPage; nPage++)
 				{
 					for (var nMatch = 0; nMatch < oViewer.SearchResults.Pages[nPage].length; nMatch++)
@@ -4130,22 +4130,22 @@ background-repeat: no-repeat;\
 	/*setters*/
 	// Right = 0; Left = 1; Center = 2; Justify = 3; or using enum that written above
 
-	/* структура для параграфа
+	/* structure for a paragraph
 	 Ind :
 	 {
-	 Left      : 0,                    // Левый отступ
-	 Right     : 0,                    // Правый отступ
-	 FirstLine : 0                     // Первая строка
+	 Left      : 0,                    // Left indent
+	 Right     : 0,                    // Right indent
+	 FirstLine : 0                     // First line
 	 }
 	 Spacing :
 	 {
-	 Line     : 1.15,                  // Расстояние между строками внутри абзаца
-	 LineRule : linerule_Auto,         // Тип расстрояния между строками
-	 Before   : 0,                     // Дополнительное расстояние до абзаца
-	 After    : 10 * g_dKoef_pt_to_mm  // Дополнительное расстояние после абзаца
+	 Line     : 1.15,                  // Spacing between lines within a paragraph
+	 LineRule : linerule_Auto,         // Type of spacing between lines
+	 Before   : 0,                     // Additional spacing before the paragraph
+	 After    : 10 * g_dKoef_pt_to_mm  // Additional spacing after the paragraph
 	 },
-	 KeepLines : false,                    // переносить параграф на новую страницу,
-	 // если на текущей он целиком не убирается
+	 KeepLines : false,                    // move the paragraph to a new page,
+	 // if it does not fit entirely on the current one
 	 PageBreakBefore : false
 	 */
 
@@ -4299,7 +4299,7 @@ background-repeat: no-repeat;\
 			if (undefined !== Props.Bidi)
 				oLogicDocument.SetParagraphBidi(Props.Bidi);
 
-			// TODO: как только разъединят настройки параграфа и текста переделать тут
+			// TODO: as soon as the paragraph and text settings are separated, redo this here
 			var TextPr = new AscCommonWord.CTextPr();
 
 			if (true === Props.Subscript)
@@ -4466,8 +4466,8 @@ background-repeat: no-repeat;\
 		let numPr;
 		if (singleLevel)
 		{
-			// MSWord показывает нумерацию у первого параграфа в выделении (т.е. кнопка с нумерация может не быть зажата
-			// вообще, но при этом в списке нумераций выбрана нумерация первого параграфа)
+			// MSWord shows the numbering of the first paragraph in the selection (i.e. the numbering button may not be pressed
+			// at all, but the numbering of the first paragraph is selected in the numbering list)
 			let paragraph = logicDocument.GetCurrentParagraph(false, false, {FirstInSelection : true});
 			numPr = paragraph ? paragraph.GetNumPr() : null;
 		}
@@ -5137,7 +5137,7 @@ background-repeat: no-repeat;\
 		this.WordControl.m_oLogicDocument.SetDocumentMargin({Left : left, Top : top, Right : right, Bottom : bottom});
 	};
 	asc_docs_api.prototype.getFocusObject         = function()
-	{//возвратит тип элемента - параграф c_oAscTypeSelectElement.Paragraph, изображение c_oAscTypeSelectElement.Image, таблица c_oAscTypeSelectElement.Table, колонтитул c_oAscTypeSelectElement.Header.
+	{// will return the element type - paragraph c_oAscTypeSelectElement.Paragraph, image c_oAscTypeSelectElement.Image, table c_oAscTypeSelectElement.Table, header/footer c_oAscTypeSelectElement.Header.
 
 	};
 
@@ -5299,7 +5299,7 @@ background-repeat: no-repeat;\
 	};
 
 	//----------------------------------------------------------------------------------------------------------------------
-	// Работаем с формулами
+	// Working with formulas
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.asc_SetMathProps = function(MathProps)
 	{
@@ -5308,7 +5308,7 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype["asc_SetMathProps"] = asc_docs_api.prototype.asc_SetMathProps;
 	//----------------------------------------------------------------------------------------------------------------------
-	// Работаем с настройками секции
+	// Working with section settings
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.change_PageOrient       = function(isPortrait)
 	{
@@ -5592,7 +5592,7 @@ background-repeat: no-repeat;\
 		}
 	};
 
-	// "where" где нижний или верхний, align выравнивание
+	// "where" is bottom or top, align is alignment
 	asc_docs_api.prototype.put_PageNum = function(where, align)
 	{
 		let logicDocument = this.private_GetLogicDocument();
@@ -5761,7 +5761,7 @@ background-repeat: no-repeat;\
 		logicDocument.EndHdrFtrEditing(true);
 	};
 
-	/*структура для передачи настроек колонтитулов
+	/*structure for passing header/footer settings
 	 {
 	 Type : hdrftr_Footer (hdrftr_Header),
 	 Position : 12.5,
@@ -6010,7 +6010,7 @@ background-repeat: no-repeat;\
 
 	};
 	asc_docs_api.prototype.set_Borders             = function(typeBorders, size, Color)
-	{//если size == 0 то границы нет.
+	{// if size == 0 then there is no border.
 
 	};
 	asc_docs_api.prototype.set_TableBackground     = function(Color)
@@ -6103,7 +6103,7 @@ background-repeat: no-repeat;\
 		//if ( true === CollaborativeEditing.Get_GlobalLock() )
 		//    tblProp.Locked = true;
 
-		// TODO: вызвать функцию asc_onInitTableTemplatesв зависимости от TableLook
+		// TODO: call the function asc_onInitTableTemplates depending on TableLook
 		if (tblProp.CellsBackground && tblProp.CellsBackground.Unifill)
 		{
 			var LogicDocument = this.WordControl.m_oLogicDocument;
@@ -6335,7 +6335,7 @@ background-repeat: no-repeat;\
 		}
 	};
 	/*
-	 Добавляем картинку на заданную страницу. Преполагаем, что картинка уже доступна по ссылке.
+	 Add an image to the given page. We assume that the image is already available by the link.
 	 */
 	asc_docs_api.prototype.AddImageToPage = function(sUrl, nPageIndex, dX, dY, dW, dH, nWrappingStyle)
 	{
@@ -6373,7 +6373,7 @@ background-repeat: no-repeat;\
 			oImageProps.asc_putPositionH(oPosH);
 			oImageProps.asc_putPositionV(oPosV);
 
-			// TODO: Убрать SilentMode, когда переделаются функции AddInlineImage, SetImageProps (в них нужно передалать пересчет и обновляения согласно схеме Actions)
+			// TODO: Remove SilentMode when the functions AddInlineImage, SetImageProps are redone (their recalculation and updates need to be redone according to the Actions scheme)
 			LogicDocument.StartAction(AscDFH.historydescription_Document_AddImageToPage);
 			LogicDocument.Start_SilentMode();
 
@@ -6399,9 +6399,9 @@ background-repeat: no-repeat;\
 			LogicDocument.FinalizeAction();
 		}
 	};
-	/* В качестве параметра  передается объект класса Asc.asc_CImgProperty, он же приходит на OnImgProp
-	 Asc.asc_CImgProperty заменяет пережнюю структуру:
-	 если параметр не имеет значения то передвать следует null, напримере inline-картинок: в качестве left,top,bottom,right,X,Y,ImageUrl необходимо передавать null.
+	/* An object of the Asc.asc_CImgProperty class is passed as a parameter; the same one arrives in OnImgProp
+	 Asc.asc_CImgProperty replaces the previous structure:
+	 if a parameter has no value, null must be passed, for example for inline images: for left,top,bottom,right,X,Y,ImageUrl null must be passed.
 	 {
 	 Width: 0,
 	 Height: 0,
@@ -6467,7 +6467,7 @@ background-repeat: no-repeat;\
 			return;
 		var ImagePr = obj, AdditionalData, LogicDocument = this.WordControl.m_oLogicDocument;
 		this.asc_onCloseFrameEditor();
-		/*проверка корректности данных для биржевой диаграммы*/
+		/*check the correctness of the data for a stock chart*/
 		if (obj.ChartProperties && obj.ChartProperties.type === Asc.c_oAscChartTypeSettings.stock)
 		{
 			if (!AscFormat.CheckStockChart(this.WordControl.m_oLogicDocument.DrawingObjects, this))
@@ -6476,7 +6476,7 @@ background-repeat: no-repeat;\
 			}
 		}
 
-		/*изменение z-индекса*/
+		/*change of z-index*/
 		if (AscFormat.isRealNumber(ImagePr.ChangeLevel))
 		{
 			switch (ImagePr.ChangeLevel)
@@ -6504,7 +6504,7 @@ background-repeat: no-repeat;\
 			return;
 		}
 
-		/*параграфы в которых лежат выделенные ParaDrawing*/
+		/*paragraphs containing the selected ParaDrawing objects*/
 		var aParagraphs = [], aSelectedObjects = this.WordControl.m_oLogicDocument.DrawingObjects.selectedObjects, i, j, oParentParagraph;
 		for (i = 0; i < aSelectedObjects.length; ++i)
 		{
@@ -6518,7 +6518,7 @@ background-repeat: no-repeat;\
 			Elements  : aParagraphs,
 			CheckType : changestype_Paragraph_Content
 		};
-		/*группировка и разгруппировка*/
+		/*grouping and ungrouping*/
 		if (ImagePr.Group === 1 || ImagePr.Group === -1)
 		{
 			if (false == this.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_Drawing_Props, AdditionalData))
@@ -6726,7 +6726,7 @@ background-repeat: no-repeat;\
 
 	};
 	asc_docs_api.prototype.set_PositionOnPage      = function(X, Y)
-	{//расположение от начала страницы
+	{// position relative to the start of the page
 
 	};
 	asc_docs_api.prototype.get_OriginalSizeImage   = function()
@@ -6750,7 +6750,7 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.ShapeApply = function(shapeProps)
 	{
-		// нужно определить, картинка это или нет
+		// need to determine whether this is an image or not
 		var image_url = "";
 		if (shapeProps.fill != null)
 		{
@@ -6821,7 +6821,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.asc_addOleObjectAction = function(sLocalUrl, sData, sApplicationId, fWidth, fHeight, nWidthPix, nHeightPix, bSelect, arrImagesForAddToHistory)
 	{
 		var _image = this.ImageLoader.LoadImage(AscCommon.getFullImageSrc2(sLocalUrl), 1);
-		if (null != _image)//картинка уже должна быть загружена
+		if (null != _image)// the image must already be loaded
 		{
             this.WordControl.m_oLogicDocument.StartAction(AscDFH.historydescription_Document_PasteHotKey);
 			let oDrawing = this.WordControl.m_oLogicDocument.AddOleObject(fWidth, fHeight, nWidthPix, nHeightPix, sLocalUrl, sData, sApplicationId, bSelect, arrImagesForAddToHistory);
@@ -6853,7 +6853,7 @@ background-repeat: no-repeat;\
 		this.WordControl.m_oLogicDocument.DrawingObjects.startEditCurrentOleObject();
     };
 	//-----------------------------------------------------------------
-	// События контекстного меню
+	// Context menu events
 	//-----------------------------------------------------------------
 
 	function CContextMenuData(obj)
@@ -6935,7 +6935,7 @@ background-repeat: no-repeat;\
 	};
 
 	//-----------------------------------------------------------------
-	// Функции для работы с гиперссылками
+	// Functions for working with hyperlinks
 	//-----------------------------------------------------------------
 	asc_docs_api.prototype.can_AddHyperlink = function ()
 	{
@@ -6991,7 +6991,7 @@ background-repeat: no-repeat;\
 		return logicDocument.GetSelectedText(true, { Numbering: false });
 	};
 	/**
-	 * Добавляем гиперссылку
+	 * Add a hyperlink
 	 * @param {CHyperlinkProperty} oHyperProps
 	 */
 	asc_docs_api.prototype.add_Hyperlink = function(oHyperProps)
@@ -7076,7 +7076,7 @@ background-repeat: no-repeat;\
 
 	};
 	/**
-	 * Изменяем гиперссылку
+	 * Change a hyperlink
 	 * @param {CHyperlinkProperty} oHyperProps
 	 */
 	asc_docs_api.prototype.change_Hyperlink = function(oHyperProps)
@@ -7127,7 +7127,7 @@ background-repeat: no-repeat;\
 		logicDocument.FinalizeAction();
 	};
 	/**
-	 * Удаляем гиперссылку
+	 * Remove a hyperlink
 	 * @param {CHyperlinkProperty} hyperProps
 	 */
 	asc_docs_api.prototype.remove_Hyperlink = function(hyperProps)
@@ -7196,7 +7196,7 @@ background-repeat: no-repeat;\
 	};
 
 	//-----------------------------------------------------------------
-	// Функции для работы с орфографией
+	// Functions for working with spelling
 	//-----------------------------------------------------------------
 	asc_docs_api.prototype.sync_SpellCheckCallback = function(Word, Checked, Variants, ParaId, Element)
 	{
@@ -7254,7 +7254,7 @@ background-repeat: no-repeat;\
 		var LogicDocument = this.WordControl.m_oLogicDocument;
 		if (LogicDocument)
 		{
-			// TODO: сделать нормальный сброс слова
+			// TODO: make a proper word reset
 			var oldWordStatus = LogicDocument.Spelling.IsIgnored(word);
 			if (true !== oldWordStatus)
 			{
@@ -7347,7 +7347,7 @@ background-repeat: no-repeat;\
 	};
 
 	//-----------------------------------------------------------------
-	// Функции для работы с комментариями
+	// Functions for working with comments
 	//-----------------------------------------------------------------
 	function asc_CCommentDataWord(obj)
 	{
@@ -7548,7 +7548,7 @@ background-repeat: no-repeat;\
 		if (!oLogicDocument)
 			return null;
 
-		// Комментарий без цитаты позволяем добавить всегда
+		// We always allow adding a comment without a quote
 		if (true !== this.can_AddQuotedComment() || false === oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, oLogicDocument.IsEditCommentsMode()))
 		{
 			var CommentData = new AscCommon.CCommentData();
@@ -7720,7 +7720,7 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.sync_UpdateCommentPosition = function(Id, X, Y)
 	{
-		// TODO: Переделать на нормальный массив
+		// TODO: Redo into a proper array
 		this.sendEvent("asc_onUpdateCommentPosition", [Id], X, Y);
 	};
 
@@ -8038,11 +8038,11 @@ background-repeat: no-repeat;\
 		return _ret;
 	};
 
-	// работа с шрифтами
+	// working with fonts
 	asc_docs_api.prototype.asyncFontsDocumentStartLoaded = function(blockType)
 	{
-		// здесь прокинуть евент о заморозке меню
-		// и нужно вывести информацию в статус бар
+		// here pass through an event about the menu freeze
+		// and information needs to be output to the status bar
 		if (this.isPasteFonts_Images)
 			this.sync_StartAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadFont);
 		else if (this.isSaveFonts_Images)
@@ -8054,7 +8054,7 @@ background-repeat: no-repeat;\
             if (undefined !== this.asyncMethodCallback)
             	return;
 
-			// заполним прогресс
+			// fill in the progress
 			var _progress         = this.OpenDocumentProgress;
 			_progress.Type        = c_oAscAsyncAction.LoadDocumentFonts;
 			_progress.FontsCount  = this.FontLoader.fonts_loading.length;
@@ -8094,7 +8094,7 @@ background-repeat: no-repeat;\
 	};
 	asc_docs_api.prototype.asyncFontsDocumentEndLoaded   = function(blockType)
 	{
-		// все, шрифты загружены. Теперь нужно подгрузить картинки
+		// that's it, the fonts are loaded. Now the images need to be loaded
 		if (this.isPasteFonts_Images)
 			this.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadFont);
 		else if (this.isSaveFonts_Images)
@@ -8144,7 +8144,7 @@ background-repeat: no-repeat;\
 			return;
 		}
 
-		// открытие после загрузки документа
+		// opening after the document is loaded
 
 		var _loader_object = this.WordControl.m_oLogicDocument;
 		if (null == _loader_object)
@@ -8323,7 +8323,7 @@ background-repeat: no-repeat;\
 			return;
 		}
 
-		// на методе _openDocumentEndCallback может поменяться this.EndActionLoadImages
+		// in the _openDocumentEndCallback method this.EndActionLoadImages may change
 		if (this.EndActionLoadImages == 1)
 		{
 			this.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadDocumentImages);
@@ -8337,7 +8337,7 @@ background-repeat: no-repeat;\
 		}
 		this.EndActionLoadImages = 0;
 
-		// размораживаем меню... и начинаем считать документ
+		// unfreeze the menu... and start calculating the document
 		if (false === this.isPasteFonts_Images && false === this.isSaveFonts_Images && false === this.isLoadImagesCustom)
 		{
 			this.ServerImagesWaitComplete = true;
@@ -8438,7 +8438,7 @@ background-repeat: no-repeat;\
 					this.isApplyChangesOnOpenEnabled = false;
 					this._applyPreOpenLocks();
 
-					// TODO: onDocumentContentReady вызываем в конце загрузки всех изменений (и объектов для этих изменений)
+					// TODO: we call onDocumentContentReady at the end of loading all changes (and objects for these changes)
 					let oThis = this;
 
 					let perfStart = performance.now();
@@ -8540,7 +8540,7 @@ background-repeat: no-repeat;\
 		if (this.isViewMode)
 			this.asc_setViewMode(true);
 
-		// Меняем тип состояния (на никакое)
+		// Change the state type (to none)
 		this.advancedOptionsAction = c_oAscAdvancedOptionsAction.None;
 
 		this.initBroadcastChannelListeners();
@@ -8598,7 +8598,7 @@ background-repeat: no-repeat;\
 			this.WordControl.m_oLogicDocument.UpdateInterface();
 			this.WordControl.m_oLogicDocument.FinalizeAction();
 		}
-		// отжать заморозку меню
+		// release the menu freeze
 	};
 
 	asc_docs_api.prototype.asc_replaceLoadImageCallback = function(fCallback)
@@ -8608,7 +8608,7 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.asyncImageEndLoaded = function(_image)
 	{
-		// отжать заморозку меню
+		// release the menu freeze
 		if (this.asyncImageEndLoaded2)
 			this.asyncImageEndLoaded2(_image);
 		else
@@ -8686,8 +8686,8 @@ background-repeat: no-repeat;\
         AscFonts.FontPickerByCharacter.extendFonts(_fonts);
 		if (0 == _count && false === this.FontLoader.CheckFontsNeedLoading(_fonts))
 		{
-			// никаких евентов. ничего грузить не нужно. сделано для сафари под макОс.
-			// там при LongActions теряется фокус и вставляются пробелы
+			// no events. nothing needs to be loaded. done for Safari on macOS.
+			// there focus is lost during LongActions and spaces get inserted
 			this.pasteCallback();
 			this.pasteCallback            = null;
 
@@ -9419,7 +9419,7 @@ background-repeat: no-repeat;\
 	{
 		var obj = new CAscSection();
 
-		// TODO: Переделать данную функцию, если она вообще нужна
+		// TODO: Redo this function, if it is needed at all
 		obj.PageWidth  = 297;
 		obj.PageHeight = 210;
 
@@ -9643,7 +9643,7 @@ background-repeat: no-repeat;\
 		else if (c_oAscFileType.HTML === fileType && canDownloadFromBytes)
 		{
 			//DownloadFileFromBytes has bug on Chrome on iOS https://github.com/kennethjiang/js-file-download/issues/72
-			//в asc_nativeGetHtml будет вызван select all, чтобы выделился документ должны выйти из колонтитулов и автофигур
+			// in asc_nativeGetHtml select all will be called; for the document to be selected, we must exit the headers/footers and autoshapes
 			var _e     = new AscCommon.CKeyboardEvent();
 			_e.CtrlKey = false;
 			_e.KeyCode = 27;
@@ -9716,7 +9716,7 @@ background-repeat: no-repeat;\
 						aRowOut.push(i);
 					aJsonOut.push(aRowOut);
 				}
-				//todo может надо запоминать порядок for in в первом столбце, если for in будет по-разному обходить строки
+				// todo maybe we need to remember the for in order in the first column, in case for in traverses rows differently
 				for (var i = 0; i < MailMergeMap.length; ++i)
 				{
 					var oRow    = MailMergeMap[i];
@@ -9750,7 +9750,7 @@ background-repeat: no-repeat;\
         }
 	};
 
-	// Вставка диаграмм
+	// Insertion of charts
 	asc_docs_api.prototype.asc_getChartObject = function(type)
 	{
 		if (!AscFormat.isRealNumber(type))
@@ -9916,7 +9916,7 @@ background-repeat: no-repeat;\
 		this.WordControl.m_oLogicDocument.AddPageCount();
 	};
 	//----------------------------------------------------------------------------------------------------------------------
-	// Функции для работы с MailMerge
+	// Functions for working with MailMerge
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.asc_StartMailMerge              = function(oData)
 	{
@@ -9993,9 +9993,9 @@ background-repeat: no-repeat;\
 		if (!aFields || !aFields.length || aFields.length <= 0)
 			aFields = [];
 
-		// Пробегаемся по названиям полей и делаем следующее:
-		// Если название пустой, тогда задем ему имя "F<номер столбца>"
-		// Если название совпадает, тогда добавляем ему число, чтобы имя стало уникальным.
+		// We go through the field names and do the following:
+		// If the name is empty, then we set its name to "F<column number>"
+		// If the name coincides, then we add a number to it so that the name becomes unique.
 
 		var UsedNames = {};
 		for (var Pos = 0, Count = aFields.length; Pos < Count; Pos++)
@@ -10116,7 +10116,7 @@ background-repeat: no-repeat;\
 		return this.WordControl.m_oLogicDocument.Get_MailMergeFieldValue(nIndex, sName);
 	};
 	//----------------------------------------------------------------------------------------------------------------------
-	// Работаем со стилями
+	// Working with styles
 	//----------------------------------------------------------------------------------------------------------------------
 
 	/**
@@ -10152,7 +10152,7 @@ background-repeat: no-repeat;\
 		return this.WordControl.m_oLogicDocument.Get_StyleNameById(StyleId);
 	};
 	//----------------------------------------------------------------------------------------------------------------------
-	// Работаем с рецензированием
+	// Working with review
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.asc_SetTrackRevisions               = function(bTrack)
 	{
@@ -10389,7 +10389,7 @@ background-repeat: no-repeat;\
 
 		this.CurrentTranslate = AscCommonWord.translations_map["en"];
 
-		//выставляем тип copypaste
+		// set the copypaste type
 		PasteElementsId.g_bIsDocumentCopyPaste = true;
 
 		this.CreateComponents();
@@ -10477,8 +10477,8 @@ background-repeat: no-repeat;\
 		
 		this.executeGroupActionsStart();
 
-		// Разрешаем всегда выполнять скрипт билдера, даже если это вьювер, а скрипт меняет содержимое
-		// В конце действия по выполненным изменениям проверяем можно ли оставлять данные изменения
+		// We always allow executing the builder script, even if this is a viewer and the script changes the content
+		// At the end of the action, for the changes made, we check whether these changes may be kept
 		logicDocument.StartAction(AscDFH.historydescription_BuilderScript);
 		logicDocument.CheckActionLock();
 		return true;
@@ -10498,7 +10498,7 @@ background-repeat: no-repeat;\
 		return result;
 	};
 	//----------------------------------------------------------------------------------------------------------------------
-	// Работаем с полями
+	// Working with fields
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.asc_GetBlockChainData = function()
 	{
@@ -10533,7 +10533,7 @@ background-repeat: no-repeat;\
 			oLogicDocument.RecalculateFromStart();
 	};
 	//----------------------------------------------------------------------------------------------------------------------
-	// Работаем с ContentControl
+	// Working with ContentControl
 	//----------------------------------------------------------------------------------------------------------------------
 	asc_docs_api.prototype.asc_AddContentControl = function(nType, oContentControlPr)
 	{
@@ -11098,7 +11098,7 @@ background-repeat: no-repeat;\
 		if (!oLogicDocument || !oLogicDocument.CanPerformAction())
 			return;
 
-		// Если цвет не задан
+		// If the color is not set
 		if (undefined === r || null == r)
 		{
 			r = 220;
@@ -11106,7 +11106,7 @@ background-repeat: no-repeat;\
 			b = 220;
 		}
 
-		// Лок можно не проверять, такие изменения нормально мержаться
+		// The lock need not be checked, such changes merge fine
 		oLogicDocument.StartAction(AscDFH.historydescription_Document_SetGlobalSdtHighlightColor);
 		oLogicDocument.SetSdtGlobalColor(r, g, b);
 
@@ -11136,7 +11136,7 @@ background-repeat: no-repeat;\
 		if (!oLogicDocument || !oLogicDocument.CanPerformAction())
 			return;
 
-		// Лок можно не проверять, таким изменения нормально мержаться
+		// The lock need not be checked, such changes merge fine
 		oLogicDocument.StartAction(AscDFH.historydescription_Document_SetGlobalSdtShowHighlight);
 		oLogicDocument.SetSdtGlobalShowHighlight(isShow);
 
@@ -11720,10 +11720,10 @@ background-repeat: no-repeat;\
 		if (!oLogicDocument || !oLogicDocument.CanPerformAction())
 			return;
 
-		// Лок можно не проверять, такие изменения нормально мержаться
+		// The lock need not be checked, such changes merge fine
 		oLogicDocument.StartAction(AscDFH.historydescription_Document_SetGlobalSdtHighlightColor);
 
-		// Если цвет не задан
+		// If the color is not set
 		if (undefined === r || null == r)
 			oLogicDocument.SetSpecialFormsHighlight(null);
 		else
@@ -11968,13 +11968,13 @@ background-repeat: no-repeat;\
 		if (!oform)
 			return false;
 		
-		// Логика следующая:
-		// При начале заполнении по ролям мы выставляем флаг Final, чтобы при скачивании файла и открытии (без
-		// ролей) он открывался именно на заполнение формы, а не на редактирование.
-		// Синхронно выставляется флаг Final, интерфейс получит ивент и выставит рестрикшены на заполнение под
-		// всеми ролями, но заполнять нельзя, т.к. мы тут выставим глобальный лок.
-		// Здесь запускаем сохранение и ждем его. На самом сохранении присылаем ивент onCompletePreparingOForm, где
-		// интерфейс уже весь блокируется.
+		// The logic is as follows:
+		// When starting to fill in by roles, we set the Final flag so that, when the file is downloaded and opened (without
+		// roles), it opens specifically for form filling, and not for editing.
+		// The Final flag is set synchronously, the interface will receive the event and set restrictions for filling under
+		// all roles, but filling is not possible, since we will set a global lock here.
+		// Here we start saving and wait for it. On the save itself we send the onCompletePreparingOForm event, after which
+		// the interface is fully blocked.
 		
 		if (logicDocument.IsSelectionLocked(AscCommon.changestype_Document_Settings, null, false, true, null))
 			return false;
@@ -12183,8 +12183,8 @@ background-repeat: no-repeat;\
 
 			if (!(oInnerTOC instanceof AscCommonWord.CComplexField))
 			{
-				// Специальнный случай, когда у нас есть контейнер помеченный как TOC, но самого TOC внутри нет
-				// посылаем в интерфейс класс так, чтобы с ним все равно можно было работать (например, удалить его)
+				// A special case, when we have a container marked as TOC, but there is no TOC itself inside
+				// we send the class to the interface so that it can still be worked with (for example, deleted)
 				var oPr = new Asc.CTableOfContentsPr();
 				oPr.InitFromSdtTOC(oTOC);
 				return oPr;
@@ -13115,8 +13115,8 @@ background-repeat: no-repeat;\
 	{
 		var oLogicDocument = this.private_GetLogicDocument();
 
-		// TODO: Вообще здесь нужно запрашивать шрифты, которые использовались в старой формуле,
-		//      но пока это только 1 шрифт "Cambria Math".
+		// TODO: Actually, here we need to request the fonts that were used in the old formula,
+		//      but for now it is only 1 font, "Cambria Math".
 		var loader   = AscCommon.g_font_loader;
 		var fontinfo = g_fontApplication.GetFontInfo("Cambria Math");
 		var isasync  = loader.LoadFont(fontinfo, function()
@@ -13634,14 +13634,14 @@ background-repeat: no-repeat;\
 
 	window["asc_docs_api"].prototype["asc_nativeApplyChanges2"] = function(data, isFull)
 	{
-		// Чтобы заново созданные параграфы не отображались залоченными
+		// So that newly created paragraphs are not displayed as locked
 		g_oIdCounter.Set_Load(true);
 
 		var stream = new AscCommon.FT_Stream2(data, data.length);
 		stream.obj = null;
 		var _color = new AscCommonWord.CDocumentColor(191, 255, 199);
 
-		// Применяем изменения, пока они есть
+		// Apply changes while there are any
 		var _count = stream.GetLong();
 
 		var _pos = 4;
@@ -13694,7 +13694,7 @@ background-repeat: no-repeat;\
 		{
 			AscCommon.CollaborativeEditing.m_aChanges = [];
 
-			// Делаем проверки корректности новых изменений
+			// Perform correctness checks of the new changes
 			AscCommon.CollaborativeEditing.Check_MergeData();
 
 			AscCommon.CollaborativeEditing.OnEnd_ReadForeignChanges();
@@ -14182,13 +14182,13 @@ background-repeat: no-repeat;\
 	};
 
 	asc_docs_api.prototype.getDefaultFontFamily = function () {
-		//TODO переделать и отдавать дефолтовый шрифт
+		// TODO redo and return the default font
 		var defaultFont = "Arial";
 		return defaultFont;
 	};
 
 	asc_docs_api.prototype.getDefaultFontSize = function () {
-		//TODO переделать и отдавать дефолтовый шрифт
+		// TODO redo and return the default font
 		var defaultSize = 11;
 		return defaultSize;
 	};
@@ -14563,7 +14563,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.asc_setDocumentProtection = function (props) {
 		//props -> CDocProtect
 
-		// Проверка глобального лока
+		// Check of the global lock
 		if (AscCommon.CollaborativeEditing.Get_GlobalLock()) {
 			return;
 		}
@@ -14575,7 +14575,7 @@ background-repeat: no-repeat;\
 
 		let curDocProtection = oDocument.Settings && oDocument.Settings.DocumentProtection;
 		if (curDocProtection) {
-			//пытаемся выставить такие же настройки
+			// trying to set the same settings
 			let curIsProtect = curDocProtection.edit != null && curDocProtection.edit !== Asc.c_oAscEDocProtect.None && curDocProtection.enforcement !== false;
 			let isPropsProtect = props.edit != null && props.edit !== Asc.c_oAscEDocProtect.None && props.enforcement !== false;
 			if (curIsProtect === isPropsProtect) {
@@ -14648,11 +14648,11 @@ background-repeat: no-repeat;\
 				callback(true);
 			} else {
 				if (props != null && props.edit != null && props.edit !== Asc.c_oAscEDocProtect.None) {
-					//устанавливаем защиту
+					// set the protection
 					calculatedHashValue = hash && hash[0] ? hash[0] : null;
 					callback(true);
 				} else {
-					//пробуем снять защиту
+					// try to remove the protection
 					let documentHashValue = prepareHash(documentProtection.hashValue);
 					if (documentProtection && hash && (hash[0] === documentHashValue || hash[1] === documentHashValue)) {
 						salt = null;
@@ -14661,7 +14661,7 @@ background-repeat: no-repeat;\
 						cryptProviderType = null;
 						callback(true);
 					} else {
-						//неверный пароль
+						// wrong password
 						t.sendEvent("asc_onError", c_oAscError.ID.PasswordIsNotCorrect, c_oAscError.Level.NoCritical);
 						t.asc_OnProtectionUpdate();
 						t.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction);
@@ -14675,9 +14675,9 @@ background-repeat: no-repeat;\
 			if (password === "") {
 				checkPassword([""]);
 			} else {
-				//перед тем, как сгенерировать хэш, мс предварительно преобразовывает пароль
-				//в мс подходит как преобразованные пароль, так и не преобразованный
-				//т.е. если сгенерировать вручную хэш из непреобразованного пароля и положить в xml, то документ можно будет разблокировать по первоначальному паролю
+				// before generating the hash, MS preliminarily transforms the password
+				// for MS both the transformed password and the non-transformed one work
+				// i.e. if you generate a hash manually from the non-transformed password and put it in the xml, the document can be unlocked with the original password
 				let hashPassword = AscCommon.prepareWordPassword(password);
 				let hashArr = [];
 				if (hashPassword) {

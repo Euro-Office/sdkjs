@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 
 $(function () {
 	// Mocks for API Testing
@@ -243,7 +248,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		const randomArray = [];
 		let randomStrArray = "{";
 		let maxArg = 4;
@@ -2003,7 +2008,7 @@ $(function () {
 		oParser = new parserFormula('BIN2HEX(A100, A103:A103)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula BIN2HEX(A100, A103:A103) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '00FB', 'Test: Positive case: Reference link, Area. Place area with one element. 2 of 2 arguments used.');
-		// Case #36: Number, Ref3D. Plaсe checking Ref3D link to cell with correct value. 2 of 2 arguments used.
+		// Case #36: Number, Ref3D. Place checking Ref3D link to cell with correct value. 2 of 2 arguments used.
 		oParser = new parserFormula('BIN2HEX(1010,Sheet2!A4)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula BIN2HEX(1010,Sheet2!A4) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '000A', 'Test: Positive case: Number, Ref3D. Plaсe checking Ref3D link to cell with correct value. 2 of 2 arguments used.');
@@ -11300,7 +11305,7 @@ $(function () {
 	});
 
 	QUnit.test("Test: \"IMEXP\"", function (assert) {
-		//TODO в excel результат данной формулы - "1.46869393991589+2.28735528717884i"
+		// TODO in excel the result of this formula is "1.46869393991589+2.28735528717884i"
 		oParser = new parserFormula('IMEXP("1+i")', "A2", ws);
 		assert.ok(oParser.parse(), 'IMEXP("1+i")');
 		assert.strictEqual(oParser.calculate().getValue(), "1.4686939399158851+2.2873552871788423i", 'IMEXP("1+i")');

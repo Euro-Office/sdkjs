@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(exports){
@@ -42,13 +47,13 @@
 
     AscCrypto.Storage = {};
 
-    // тип команды. "private" - значит доступно только для того юзера, который делает запрос
+    // command type. "private" - means available only to the user who makes the request
     AscCrypto.Storage.CommandType = {
         private : "private",
         public : "public"
     };
 
-    // ключи команды.
+    // command keys.
     AscCrypto.Storage.CommandKey = {
         keySign : "keySign",
         keyCrypt : "keyCrypt"
@@ -61,24 +66,24 @@
     }
     */
 
-    // перечень команд.
+    // list of commands.
     AscCrypto.Storage.CommandName = {
-        // добавляем к текущему юзеру запись
+        // add a record to the current user
         // { type : add, value : [{value},{value}] }
         add : "add",
-        // удаляем запись по id. пока не используем
+        // delete a record by id. not used yet
         // { type : remove, value : [id1, id2, ...] }
         remove : "remove",
-        // заменяем у текущего юзера запись по id (если записи нет - то ничего не делаем)
+        // replace the current user's record by id (if there is no record - do nothing)
         // { type : remove, value : [{rec, rec}] }
         replace : "replace",
-        // для текущего юзера. отдаем все записи с указанным ключом
+        // for the current user. return all records with the given key
         // { type : get, value : [key1, key2] }
-        // для себя - отдаем и private. для остальных- нет
+        // for ourselves - return private ones as well. for others - no
         get : "get",
-        // вернуть объект юзера (данные его) по одному из значений ключа.
-        // если ничего не указано - то вернуть для текущего юзера
-        // (в принципе можно присылать еще и ключ, по которому смотреть, записей будет мало => ключ можно упустить)
+        // return the user object (its data) by one of the key values.
+        // if nothing is specified - return for the current user
+        // (in principle we could also send the key by which to look, there will be few records => the key can be omitted)
         getUserInfo : "getUserInfo"
     };
 
@@ -217,7 +222,7 @@
             }
             case AscCrypto.Storage.CommandName.getUserInfo:
             {
-                // в локальной версии юзеров нет
+                // there are no users in the local version
                 break;
             }
             default:
@@ -239,7 +244,7 @@
             if (localValue.hasOwnProperty(prop) && mapReturnKeys[localValue[prop]["key"]] === true)
             {
                 returnObj[prop] = localValue[prop];
-                // тут приватные не удаляем (это нужно на юзерах делать)
+                // here we do not delete private ones (this needs to be done on the users)
             }
         }
 

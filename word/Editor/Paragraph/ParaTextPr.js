@@ -33,10 +33,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
- * Класс представляющий собой настройки текста (сейчас используется как настройка текста для конца параграфа)
+ * A class representing text settings (currently used as the text settings for the paragraph end)
  * @param oProps
  * @constructor
  * @extends {AscWord.CRunElementBase}
@@ -59,7 +64,7 @@ function ParaTextPr(oProps)
 	if (oProps)
 		this.Value.Set_FromObject(oProps);
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 }
 ParaTextPr.prototype = Object.create(AscWord.CRunElementBase.prototype);
@@ -115,7 +120,7 @@ ParaTextPr.prototype.GetCompiledPr = function()
 	return textPr;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для изменения свойств
+// Functions for changing properties
 //----------------------------------------------------------------------------------------------------------------------
 ParaTextPr.prototype.Apply_TextPr = function(TextPr)
 {
@@ -711,7 +716,7 @@ ParaTextPr.prototype.SetLigatures = function(nType)
 	oChange.Redo();
 };
 /**
- * Жестко выставляем заданные настройки
+ * Strictly set the given settings
  * @param {CTextPr} textPr
  */
 ParaTextPr.prototype.SetPr = function(textPr)
@@ -745,7 +750,7 @@ ParaTextPr.prototype.ApplyFontFamily = function(sFontName)
 	this.SetRFontsEastAsiaTheme(undefined);
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //----------------------------------------------------------------------------------------------------------------------
 ParaTextPr.prototype.Get_ParentObject_or_DocumentPos = function()
 {
@@ -758,7 +763,7 @@ ParaTextPr.prototype.Refresh_RecalcData = function(Data)
 		this.Parent.Refresh_RecalcData2();
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с совместным редактирования
+// Functions for working with co-editing
 //----------------------------------------------------------------------------------------------------------------------
 ParaTextPr.prototype.Write_ToBinary = function(Writer)
 {

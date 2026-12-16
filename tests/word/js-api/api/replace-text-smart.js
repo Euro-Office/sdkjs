@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function ()
 {
 	function GetParagraphRunsInfo(paragraph)
@@ -258,8 +263,8 @@ $(function ()
 		);
 
 		///////////////// 3 //////////////
-		// TODO: Этот тест неправильно работает, если отключить рецензирование
-		// TODO: С включенным рецензированием разница отдается странно, возможно проблема с набивкой текста
+		// TODO: This test works incorrectly if review is turned off
+		// TODO: With review turned on, the diff is returned strangely, perhaps the problem is with text packing
 		p = fillDocument([
 			{text: "text removed by first user and ", pr: {Bold: true}, reviewType: reviewtype_Remove},
 			{text: "common text and ", pr: {Italic: true}},

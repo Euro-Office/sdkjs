@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 //for zlib async loading
 QUnit.config.autostart = false;
 $(function() {
@@ -163,8 +168,8 @@ $(function() {
 		// Maybe only theme1.xml is parsed - check it
 
 		// page[N].xml.rels - for when pages sets rels to masters
-		// в MS если page[N] ссылается на хотя бы один мастер то в рельсы страницы добавляются все мастеры.
-		// Сейчас для каждой страницы добавляются ссылки на все маcтеры без проверки
+		// in MS, if page[N] references at least one master, then all masters are added to the page rels.
+		// Currently, for each page, references to all masters are added without any check
 
 		// recordset[N].xml - not realized
 

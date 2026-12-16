@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
  
 var printErr = undefined;
 var FS = undefined;
@@ -99,7 +104,7 @@ function onMessageEvent(data, port)
 
     if (1 < self.spellchecker.messages.length)
     {
-        // значит еще грузим что-то
+        // this means we are still loading something
         return;
     }
 
@@ -310,7 +315,7 @@ function Spellchecker()
 			var readyLang = this.readyLanguages[lang_key];
 			if (!readyLang)
 			{
-				// начнем грузить
+				// let's start loading
 				var langToReady = new Dictionary();
 				langToReady.id = lang_key;
 				langToReady.language = this.languages[lang_key];
@@ -323,20 +328,20 @@ function Spellchecker()
 			}
 			else if (readyLang.status != 2)
 			{
-				// ждем
+				// wait
 				isReady = false;
 				break;
 			}
 			else
 			{				
-				// все готово.
+				// everything is ready.
 				continue;	
 			}
 		}
 
 		if (!isReady)
 		{
-			// ждем
+			// wait
 			return;
 		}
 
