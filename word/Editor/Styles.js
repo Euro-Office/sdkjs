@@ -7978,6 +7978,22 @@ CStyles.prototype =
             Styles.Style[StyleId] = this.Style[StyleId].Copy();
         }
 
+        // new CStyles() comes with its own default styles: keep only those this one lacks
+        let nameToId = {};
+        for (let styleId in this.Style)
+        {
+            nameToId[this.Style[styleId].GetName()] = styleId;
+        }
+        for (let styleId in Styles.Style)
+        {
+            let ownId = nameToId[Styles.Style[styleId].GetName()];
+            if (this.Style[styleId] || !ownId)
+                continue;
+
+            delete Styles.Style[styleId];
+            Styles.RemapIdReferences(styleId, ownId);
+        }
+
         Styles.OnChangeDefaultTextPr();
 		Styles.UpdateDefaultStyleLinks();
         return Styles;
