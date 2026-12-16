@@ -186,6 +186,18 @@ $(function ()
 		assert.ok(polygon, "The polygon is created with a point at x 0 and y 0");
 	});
 
+	QUnit.test("A dash pattern that is not an array of numbers is rejected and the old pattern stays", function (assert)
+	{
+		let annot = AscBuilder.Pdf.Api.CreateFreeTextAnnot([100, 100, 200, 150]);
+		pdfDoc.AddAnnot(annot.private_GetImpl(), 0);
+		annot.SetDashPattern([3, 2]);
+		[[3, null], [3, undefined], [3, ""], [3, NaN], "3,2", null].forEach(function (pattern)
+		{
+			assert.throws(function () { annot.SetDashPattern(pattern); }, "Rejected: " + String(pattern));
+			assert.deepEqual(annot.GetDashPattern(), [3, 2], "The old pattern stays: " + String(pattern));
+		});
+	});
+
 	QUnit.test("A stamp created through the API with creation date 0 keeps it", function (assert)
 	{
 		let stamp = createStamp(0);
