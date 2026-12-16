@@ -29144,7 +29144,7 @@
 	 * @memberof ApiListObject
 	 * @typeofeditors ["CSE"]
 	 * @param {number} [nPosition] - The 1-based position at which to insert the new column.
-	 * @returns {ApiListColumn | null}
+	 * @returns {ApiListColumn | null} - Returns null without changing the sheet if the position is less than 1.
 	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/AddListColumn.js
 	 */
 	ApiListObject.prototype.AddListColumn = function (nPosition) {
@@ -29154,9 +29154,13 @@
 		if (!ref) {
 			return null;
 		}
+		var hasPosition = nPosition !== undefined && nPosition !== null;
+		if (hasPosition && !(nPosition >= 1)) {
+			return null;
+		}
 		var count = tablePart.TableColumns ? tablePart.TableColumns.length : 0;
 		var range, displayName, bFirstColumn = false;
-		if (nPosition === undefined || nPosition === null || nPosition > count) {
+		if (!hasPosition || nPosition > count) {
 			range = ws.getRange3(ref.r1, ref.c2 + 1, ref.r2, ref.c2 + 1);
 			displayName = tablePart.DisplayName;
 			nPosition = count + 1;

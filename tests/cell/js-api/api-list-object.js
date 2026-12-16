@@ -1557,6 +1557,26 @@ $(function ()
 			assert.equal(table.Ref.getName(), "B2:D3", "Redo: range is B2:D3");
 		});
 
+		QUnit.test("AddListColumn - rejects positions below 1", function (assert)
+		{
+			initializeTest();
+
+			ws.GetRange("A1").SetValue("Name");
+			ws.GetRange("B1").SetValue("Age");
+			ws.GetRange("A2").SetValue("Alice");
+			ws.GetRange("B2").SetValue(30);
+			ws.GetRange("C1").SetValue("Keep");
+			var tbl = ws.AddListObject("xlSrcRange", "A1:B2");
+
+			[0, -1, NaN].forEach(function (position) {
+				assert.strictEqual(tbl.AddListColumn(position), null, "Position " + position + " returns null");
+			});
+			assert.equal(tbl.GetListColumns().length, 2, "Column count is unchanged");
+			assert.equal(ws.GetRange("A1").GetValue(), "Name", "A1 is unchanged");
+			assert.equal(ws.GetRange("B2").GetValue(), "30", "B2 is unchanged");
+			assert.equal(ws.GetRange("C1").GetValue(), "Keep", "Cells beside the table are unchanged");
+		});
+
 		QUnit.test("ListColumn - SetName updates structured references (bug 81172)", function (assert)
 		{
 			initializeTest();
