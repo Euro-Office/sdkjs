@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function ()
 {
 	let logicDocument = AscTest.CreateLogicDocument();
@@ -89,8 +94,8 @@ $(function ()
 		
 		function testAddingNewParagraph(paraIndex, types)
 		{
-			// Предполагаем, что параграф не пустой (как минимум 3 символа), проверяем добавление параграфа
-			// когда курсор стоит в начале/середине/конце
+			// Assume the paragraph is not empty (at least 3 characters), check adding a paragraph
+			// when the cursor is at the beginning/middle/end
 			initTestDocument();
 			let p = logicDocument.GetElement(paraIndex);
 			AscTest.MoveCursorToParagraph(p, true);

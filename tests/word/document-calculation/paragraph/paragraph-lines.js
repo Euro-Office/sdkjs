@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function () {
@@ -268,7 +273,7 @@ $(function () {
 		assert.strictEqual(para.GetLinesCount(), 1, "Lines count 1");
 		assert.strictEqual(para.GetTextOnLine(0), "xyz", "Text on line 0 'xyz ");
 
-		// Комбинированные символы НЕ ДОЛЖНЫ отдельно переносится на новую строку
+		// Combining characters MUST NOT be wrapped separately to a new line
 		recalculate(charWidth * 2.5);
 
 		assert.strictEqual(text_x.GetCodePointType(), AscWord.CODEPOINT_TYPE.BASE, "Check x code point type");
