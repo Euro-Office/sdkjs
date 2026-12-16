@@ -219,6 +219,16 @@
 		// Untouched column keeps its previous width
 		assert.notStrictEqual(sheet.GetRange("H1").GetColumnWidth(), 25, "Column H is not affected by SetColumnWidth(\"E:G\", 25)");
 
+		// Row ranges are not columns
+		const widthOfB = sheet.GetRange("B1").GetColumnWidth();
+		assert.strictEqual(sheet.SetColumnWidth("1:3", 30), false, 'SetColumnWidth("1:3", 30) returns false');
+		assert.strictEqual(sheet.SetColumnWidth("$1:$3", 30), false, 'SetColumnWidth("$1:$3", 30) returns false');
+		assert.strictEqual(sheet.GetRange("B1").GetColumnWidth(), widthOfB, "A row range leaves the columns unchanged");
+
+		// Cell range sets the columns it spans
+		assert.strictEqual(sheet.SetColumnWidth("I1:J5", 22), true, 'SetColumnWidth("I1:J5", 22) returns true');
+		assert.strictEqual(sheet.GetRange("J1").GetColumnWidth(), 22, 'Column J has width 22 after SetColumnWidth("I1:J5", 22)');
+
 		// Multi-letter column reference
 		assert.strictEqual(sheet.SetColumnWidth("AA", 18), true, 'SetColumnWidth("AA", 18) returns true');
 		assert.strictEqual(sheet.GetRange("AA1").GetColumnWidth(), 18, 'Column AA has width 18 after SetColumnWidth("AA", 18)');

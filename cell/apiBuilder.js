@@ -8711,6 +8711,8 @@
 		if (typeof nColumn === 'string') {
 			if (AscCommon.isNumber(nColumn)) {
 				nStart = nEnd = parseFloat(nColumn);
+			} else if (/^\$?\d+:\$?\d+$/.test(nColumn)) {
+				return false;
 			} else {
 				let sRange = nColumn.indexOf(':') === -1 ? nColumn + ':' + nColumn : nColumn;
 				let oAscRange = AscCommonExcel.g_oRangeCache.getAscRange(sRange);
