@@ -33,26 +33,31 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
 
 	var AscCommon = window['AscCommon'];
 
-	// класс для регистрации кнопок, для загрузки только нужных
-	// для текущего devicePixelRatio
+	// class for registering buttons, to load only the needed ones
+	// for the current devicePixelRatio
 	function StorageBaseImageCtrl()
 	{
 		this.controls = [];
 		this.updateIndex = 0;
 		this.isNeedUpdate = false;
 	}
-	// регистрируем
+	// register
 	StorageBaseImageCtrl.prototype.register = function(image)
 	{
 		this.controls.push(image);
 	};
-	// картинка не готова, но запрошена. значит после загрузки - нужно перерисоваться
+	// the image is not ready, but it was requested. So after loading - need to redraw
 	StorageBaseImageCtrl.prototype.updateLater = function()
 	{
 		this.updateIndex++;
@@ -61,7 +66,7 @@
 	{
 		this.isNeedUpdate = true;
 	};
-	// картинка загрузилась - нужно проверить, надо ли перерисовать оверлей
+	// the image has loaded - need to check whether the overlay needs to be redrawn
 	StorageBaseImageCtrl.prototype.updateOverlay = function()
 	{
 		if (this.updateIndex == 0)
@@ -71,13 +76,13 @@
 			this.updateIndex = 0;
 		if (this.updateIndex != 0)
 		{
-			// обновится, когда все загрузятся
+			// will be updated when all have loaded
 			return;
 		}
 
 		if (!this.isNeedUpdate)
 		{
-			// не было запроса на отрисовку, пока грузили
+			// there was no draw request while loading
 			return;
 		}
 
@@ -91,8 +96,8 @@
 			wordControl.OnUpdateOverlay();
 			wordControl.EndUpdateOverlay();
 			
-			// TODO: Пока временно сделаем так, в будущем надо отделить загрузку и обновление картинок, которые
-			//       рисуются не на оверлее
+			// TODO: For now let's do it this way, in the future we need to separate the loading and updating of images that
+			//       are drawn not on the overlay
 			let drawingDocument = wordControl.m_oDrawingDocument;
 			if (drawingDocument)
 			{
@@ -114,7 +119,7 @@
 
 	function BaseImageCtrl()
 	{
-		// регистрируем
+		// register
 		AscCommon.g_imageControlsStorage.register(this);
 
 		this.images = [];
@@ -124,13 +129,13 @@
 		this.baseUrl = "";
 	}
 
-	// поддерживаемые devicePixelRatio
+	// supported devicePixelRatio
 	BaseImageCtrl.prototype.support = [1, 1.25, 1.5, 1.75, 2];
 
-	// на старте - грузим сразу ВСЕ размеры (не используем этот режим)
+	// at start - load ALL sizes at once (this mode is not used)
 	BaseImageCtrl.prototype.isLoadAllSizes = false;
 
-	// дописка к урлу (@..x)
+	// suffix to the url (@..x)
 	BaseImageCtrl.prototype.getAddon = function(val)
 	{
 		val = (val * 100) >> 0;
@@ -147,7 +152,7 @@
 		return "@" + str.substring(0, 1) + "." + str.substr(1) + "x";
 	};
 
-	// индекс картинки под текущий devicePixelRatio
+	// index of the image for the current devicePixelRatio
 	BaseImageCtrl.prototype.getIndex = function()
 	{
 		var scale = AscCommon.AscBrowser.retinaPixelRatio;
@@ -167,7 +172,7 @@
 		return index;
 	};
 
-	// стартовые загрузки
+	// initial loads
 	BaseImageCtrl.prototype.load = function(type, url, index)
 	{
 		this.url = url;
@@ -222,7 +227,7 @@
 		}
 	};
 
-	// берем картинку. если ее нет - то грузим, если не готова - то просто после загрузки - обновляем оверлей
+	// take the image. If it is not there - load it, if it is not ready - then just update the overlay after loading
 	BaseImageCtrl.prototype.get = function(isActive, isHover)
 	{
 		if (isActive)
@@ -310,7 +315,7 @@
 		}
 		return img;
 	};
-	// загрузка картинки по индексу. если индекса нет - то текущий
+	// loading an image by index. If there is no index - then the current one
 	BaseImageCtrl.prototype._loadIndex = function(index)
 	{
 		if (undefined === index)
@@ -620,8 +625,8 @@
 		return placeholder;
 	};
 
-	// объект плейсхордер - может содержать в себе несколько кнопок
-	// сам решает, где и как рисовать
+	// placeholder object - can contain several buttons
+	// decides itself where and how to draw
 	function Placeholder()
 	{
 		this.events = null; // Placeholders
@@ -667,10 +672,10 @@
 		};
 	};
 
-	// расчет всех ректов кнопок
+	// calculation of all button rects
 	Placeholder.prototype.getButtonRects = function(pointCenter, scale, isDraw)
 	{
-		//координаты ретины - масштабируются при отрисовке
+		// retina coordinates - scaled when drawing
 		var ButtonSize = this.buttonSize;//AscCommon.AscBrowser.convertToRetinaValue(ButtonSize1x, true);
 		var ButtonBetweenSize = this.buttonBetweenSize;//AscCommon.AscBrowser.convertToRetinaValue(ButtonBetweenSize1x, true);
 
@@ -680,7 +685,7 @@
 			ButtonBetweenSize = AscCommon.AscBrowser.convertToRetinaValue(ButtonBetweenSize, true);
 		}
 
-		// максимум 2 ряда
+		// maximum 2 rows
 		var buttonsCount = this.buttons.length;
 		var countColumn = (buttonsCount < 3) ? buttonsCount : (this.buttons.length + 1) >> 1;
 		var countColumn2 = buttonsCount - countColumn;
@@ -832,7 +837,7 @@
 		if(this.isDisabled) return false;
 		var indexButton = this.isInside(x, y, pixelsRect, pageWidthMM, pageHeightMM);
 
-		// может в кнопку-то и не попали, но состояние могло смениться => нужно перерисовать интерфейс
+		// maybe we did not hit the button, but the state could have changed => need to redraw the interface
 		var isUpdate = false;
 		for (var i = 0; i < this.buttons.length; i++)
 		{
@@ -865,7 +870,7 @@
 
 	Placeholder.prototype.onPointerUp = function(x, y, pixelsRect, pageWidthMM, pageHeightMM)
 	{
-		// ничего. нажимаем сразу при down
+		// nothing. Press immediately on down
 	};
 
 	Placeholder.prototype.draw = function(overlay, pixelsRect, pageWidthMM, pageHeightMM)
@@ -897,14 +902,14 @@
 
 				ctx.globalAlpha = ((this.states[i] == AscCommon.PlaceholderButtonState.None) ? 0.5 : 1);
 
-				/* первый вариант
+				/* first variant
 				ctx.beginPath();
 				ctx.fillStyle = "#F1F1F1";
 				ctx.fillRect(rects[i].x, rects[i].y, ButtonSize, ButtonSize);
 				ctx.beginPath();
 				*/
 
-				// второй вариант
+				// second variant
 				ctx.beginPath();
 				ctx.fillStyle = (this.states[i] == AscCommon.PlaceholderButtonState.Active) ? "#7D858C" : "#F1F1F1";
 				var x = rects[i].x;
@@ -949,7 +954,7 @@
 		this.icons.register(AscCommon.PlaceholderButtonType.Video, "video");
 		this.icons.register(AscCommon.PlaceholderButtonType.SmartArt, "smartart", true);
 
-		// типы, которые поддерживают состояние Active
+		// types that support the Active state
 		this.mapActive = [];
 		this.mapActive[AscCommon.PlaceholderButtonType.Table] = true;
 		this.mapActive[AscCommon.PlaceholderButtonType.Chart] = true;
@@ -1062,7 +1067,7 @@
 		if (bIsButton)
 			this.updateCursorType(pos.X, pos.Y, oChecker.placeholderType, oChecker.page);
 
-		// обновить оверлей
+		// update the overlay
 		if (oChecker.isNeedUpdateOverlay)
 		{
 			this.onUpdateOverlay();
@@ -1193,7 +1198,7 @@
 		return isActive ? AscCommon.GlobalSkin.FormsContentControlsOutlineActive : AscCommon.GlobalSkin.FormsContentControlsOutlineHover;
 	}
 
-	// показ диалогов в мобильной версии должен быть только по клику
+	// showing dialogs in the mobile version should be only on click
 	function _sendEventToApi(api, obj, x, y, isclick)
 	{
 		if (!api.isMobileVersion || isclick || obj["type"] !== Asc.c_oAscContentControlSpecificType.Picture || !obj["isForm"])
@@ -1536,7 +1541,7 @@
 		return false;
 	};
 
-	// является ли имя кнопкой
+	// whether the name is a button
 	CContentControlTrack.prototype.IsNameAdvanced = function()
 	{
 		if (this.parent.document.m_oWordControl.m_oApi.isViewMode)
@@ -1588,7 +1593,7 @@
 
 		return rect;
 	};
-	// расчет области для переноса
+	// calculation of the area for wrapping
 	CContentControlTrack.prototype.CalculateMoveRect = function(koefX, koefY, isCheckTrack)
 	{
 		if (this.IsNoUseButtons() || this.IsFillFormsMode || this.isFixedForm)
@@ -1628,7 +1633,7 @@
 
 		return rect;
 	};
-	// генерация кнопок по типу
+	// generation of buttons by type
 	CContentControlTrack.prototype.CalculateButtons = function()
 	{
 		this.Buttons = [];
@@ -1707,7 +1712,7 @@
 				{
 					curSavedRect = arrY[j];
 
-					// проверяем Y
+					// check Y
 					if ((0x01 == (0x01 & counter2)) && Math.abs(curSavedRect.Y - curRect.Y) < eps)
 					{
 						this._addToArray(curSavedRect.allX, curRect.X);
@@ -1719,7 +1724,7 @@
 							curSavedRect.R = curRect.R;
 						counter2 |= 1;
 					}
-					// проверяем B
+					// check B
 					if ((0x02 == (0x02 & counter2)) && Math.abs(curSavedRect.B - curRect.Y) < eps)
 					{
 						this._addToArray(curSavedRect.allX, curRect.X);
@@ -1735,7 +1740,7 @@
 						break;
 				}
 
-				// добавляем новые
+				// add new ones
 				if (0x01 != (0x01 & counter2))
 				{
 					arrY.push({ X : curRect.X, R : curRect.R, Y : curRect.Y, Page : curRect.Page, allX : [curRect.X, curRect.R] });
@@ -1764,7 +1769,7 @@
 					{
 						curSavedRect = arrY[j];
 
-						// проверяем Y
+						// check Y
 						if (Math.abs(curSavedRect.Y - curRect.Y) < eps)
 						{
 							this._addToArray(curSavedRect.allX, curRect.X);
@@ -1779,7 +1784,7 @@
 							break;
 					}
 
-					// добавляем новый
+					// add a new one
 					if (1 != counter2)
 					{
 						arrY.push({ X : curRect.X, R : curRect.X, Y : curRect.Y, Page : page, allX : [curRect.X] });
@@ -2243,8 +2248,8 @@
 			return this.measures[text];
 		};
 
-		// сохранение текущих в последние
-		// вызывается в конце метода DrawContentControlsTrack
+		// save the current ones into the last ones
+		// called at the end of the DrawContentControlsTrack method
 		this.ContentControlsSaveLast = function()
 		{
 			this.ContentControlObjectsLast = [];
@@ -2254,9 +2259,9 @@
 			}
 		};
 
-		// совпадают ли текущие с последними? (true не совпадают)
-		// вызывается на onPointerMove, если никаких других причин для обновления интерфейса нет - то
-		// смотрим, сменилось ли тут чего-то
+		// do the current ones match the last ones? (true means they do not match)
+		// called on onPointerMove, if there are no other reasons to update the interface - then
+		// check whether anything has changed here
 		this.ContentControlsCheckLast = function()
 		{
 			let _len1 = this.ContentControlObjects.length;
@@ -2325,7 +2330,7 @@
 				window.g_asc_plugins.onPluginEvent2("onShowContentControlTrack", controls, guids);
 		};
 
-		// отрисовка
+		// drawing
 		this.DrawContentControlsTrack = function(overlay)
 		{
 			var ctx = overlay.m_oContext;
@@ -2594,10 +2599,10 @@
 
 							if (0 != widthHeader)
 							{
-								// сразу чекаем весь хедер
+								// immediately check the whole header
 								overlay.CheckRect(_x, _y, widthHeader, cctw);
 
-								// рисуем подложку
+								// draw the backing
 								ctx.fillStyle = AscCommon.GlobalSkin.ContentControlsBack;
 								ctx.rect(_x, _y, widthHeader, cctw);
 								ctx.fill();
@@ -2704,7 +2709,7 @@
 										ctx.drawImage(image, (xText + widthName + rPR * CONTENT_CONTROL_TRACK_H * nIndexB) >> 0, _y >> 0, cctw, cctw);
 								}
 
-								// рисуем единую обводку
+								// draw a single outline
 								_object.SetColor(ctx);
 								ctx.beginPath();
 								ctx.rect(_x, _y, widthHeader, cctw);
@@ -2717,7 +2722,7 @@
 								}
 							}
 
-							// есть ли комбо-кнопка?
+							// is there a combo button?
 							if (_object.ComboRect)
 							{
 								_x = (((_drawingPage.left + _koefX * (_object.ComboRect.X + _object.OffsetX)) * rPR) >> 0) + 0.5 * Math.round(rPR);
@@ -2812,7 +2817,7 @@
 								overlay.CheckPoint(x4, y4);
 								// --------------------------------
 
-								// рисуем подложку
+								// draw the backing
 								ctx.fillStyle = AscCommon.GlobalSkin.ContentControlsBack;
 								ctx.rect(_x, _y, widthHeader, scaleY_20);
 								ctx.fill();
@@ -2921,7 +2926,7 @@
 								}
 							}
 
-							// есть ли комбо-кнопка?
+							// is there a combo button?
 							if (_object.ComboRect)
 							{
 								_x = _object.ComboRect.X;
@@ -2951,7 +2956,7 @@
 									ctx.drawImage(image, _x, _y + ((_b - _y - scaleY_20) / 2), scaleX_20, scaleY_20);
 							}
 
-							// рисуем единую обводку
+							// draw a single outline
 							_object.SetColor(ctx);
 
 							overlay.SetBaseTransform();
@@ -3233,7 +3238,7 @@
 					oWordControl.EndUpdateOverlay();
 
 					this.document.LockCursorType("default");
-					// Важно селектить контрол после всех действий, т.к. селект вызывает перерисовку треков и текущий стек измениться
+					// It is important to select the control after all actions, since the select causes a redraw of the tracks and the current stack will change
 					oWordControl.m_oLogicDocument.SelectContentControl(_object.base.GetId());
 					return true;
 				}
@@ -3538,7 +3543,7 @@
 				moveTrack.visualState = -1;
 				if (this.document.InlineTextTrackEnabled)
 				{
-					if (this.document.InlineTextTrack && !oldContentControlSmall) // значит был MouseMove
+					if (this.document.InlineTextTrack && !oldContentControlSmall) // so there was a MouseMove
 					{
 						this.document.InlineTextTrack = this.document.m_oLogicDocument.Get_NearestPos(pos.Page, pos.X, pos.Y);
 						this.document.m_oLogicDocument.OnContentControlTrackEnd(moveTrack.base.GetId(), this.document.InlineTextTrack, AscCommon.global_keyboardEvent.CtrlKey);
@@ -3574,8 +3579,8 @@
 
 	AscCommon.DrawingContentControls = ContentControls;
 
-	// по точкам (paths) нужно определить отрезки и точки по порядку, чтобы была возможность делать скругления.
-	// и по-всякому рисовать якорьки (движение/выпадашку для комбобокса и т.д.)
+	// from the points (paths) need to determine the segments and points in order, so that it is possible to do rounding.
+	// and to draw the anchors in various ways (movement/dropdown for combobox, etc.)
 
 	function isEqualFloat(coord1, coord2)
 	{
@@ -3756,14 +3761,14 @@
 
 		if (isEqualX && isEqualY)
 		{
-			// дублируемые не добавляем
+			// do not add duplicates
 			return;
 		}
 
 		var firstPoint = this.points[0];
 		if (isEqualFloat(firstPoint.x, x) && isEqualFloat(firstPoint.y, y))
 		{
-			// закроем path на closePath
+			// close the path on closePath
 			return;
 		}
 
@@ -3804,28 +3809,28 @@
 		var minPoint = this.points[this.indexMin];
 		var maxPoint = this.points[this.indexMax];
 
-		// определяем bounds
+		// determine bounds
 		this.bounds = {x : minPoint.x, y : minPoint.y, w : (maxPoint.x - minPoint.x), h : (maxPoint.y - minPoint.y) };
 
 		if (this.isUseMoveRect)
 		{
-			// определяем первый рект (для перетаскивания) и передвигаем точки
-			// нужно найти направление, по которому мы шли, так как это экстремум, а проход в один конец, то
-			// верное направление одно
-			var direction = -1; // назад
+			// determine the first rect (for dragging) and move the points
+			// need to find the direction in which we went, since this is an extremum, and the pass is to one end, then
+			// there is only one correct direction
+			var direction = -1; // back
 			var indexMinFriend = this.nextIndex(this.indexMin);
 			if (isEqualFloat(minPoint.x, this.points[indexMinFriend].x))
 				direction = 1;
 			this.isClockwise = (direction === 1) ? false : true;
 
-			// зацикливаем
+			// loop around
 			var indexMinFriend = this.nextIndex(this.indexMin, direction === 1);
 			var yMax = minPoint.y;
 			while (isEqualFloat(this.points[indexMinFriend].x, minPoint.x))
 			{
-				// точка учавствует в пути - проходная или конечная
+				// the point participates in the path - pass-through or end point
 				this.points[indexMinFriend].x -= this.rectMoveWidth;
-				if (this.points[indexMinFriend].y > yMax) // по идее всегда так
+				if (this.points[indexMinFriend].y > yMax) // in theory always so
 					yMax = this.points[indexMinFriend].y;
 
 				if (this.isImage)
@@ -3851,22 +3856,22 @@
 
 		if (this.isCombobox)
 		{
-			// определяем второй рект (для комбобокса), и передвигаем точки
-			// нужно найти направление, по которому мы шли, так как это экстремум, а проход в один конец, то
-			// верное направление одно
-			direction = -1; // назад
+			// determine the second rect (for the combobox), and move the points
+			// need to find the direction in which we went, since this is an extremum, and the pass is to one end, then
+			// there is only one correct direction
+			direction = -1; // back
 			var indexMaxFriend = this.nextIndex(this.indexMax);
 			if (isEqualFloat(maxPoint.x, this.points[indexMaxFriend].x))
 				direction = 1;
 
-			// зацикливаем
+			// loop around
 			var indexMaxFriend = this.nextIndex(this.indexMax, direction === 1);
 			var yMin = maxPoint.y;
 			while (isEqualFloat(this.points[indexMaxFriend].x, maxPoint.x))
 			{
-				// точка учавствует в пути - проходная или конечная
+				// the point participates in the path - pass-through or end point
 				this.points[indexMaxFriend].x += this.rectComboWidth;
-				if (this.points[indexMaxFriend].y < yMin) // по идее всегда так
+				if (this.points[indexMaxFriend].y < yMin) // in theory always so
 					yMin = this.points[indexMaxFriend].y;
 				indexMaxFriend = this.nextIndex(indexMaxFriend, direction === 1);
 			}
@@ -3912,16 +3917,16 @@
 			var curPoint = this.points[i];
 			var nextPoint = (i == (len - 1)) ? this.points[0] : this.points[i + 1];
 
-			// 1) короткая ли линия?
+			// 1) is the line short?
 			var lineLen = Math.abs(curPoint.x - nextPoint.x) + Math.abs(curPoint.y - nextPoint.y);
 			if (lineLen < this.roundSize)
 			{
 				curPoint.round = nextPoint.round = PointRound.False;
 			}
 
-			// 2) скругляем только внешние углы.
-			// зависит от направлений и от общего направления обхода
-			// и тут же сразу 3) расширяем рамку!
+			// 2) round only the outer corners.
+			// depends on the directions and on the overall direction of traversal
+			// and right here immediately 3) expand the frame!
 			if (curPoint.round === PointRound.Unitialized)
 			{
 				switch (curPoint.inDir)
@@ -4238,7 +4243,7 @@
 							var len = Math.floor(9 * rPR);
                             var width = Math.round(18 * rPR),
 							    height = Math.round(18 * rPR);
-							// теперь делаем нечетную длину
+							// now make the length odd
 							if ( 0 == (len & 1) )
 								len += 1;
 

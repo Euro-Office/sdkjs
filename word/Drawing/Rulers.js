@@ -200,18 +200,18 @@ RulerCheckSimpleChanges.prototype =
 
 function CHorRuler()
 {
-    this.m_oPage        = null;     // текущая страница. Нужна для размеров и маргинов в режиме RULER_OBJECT_TYPE_PARAGRAPH
+    this.m_oPage        = null;     // current page. Needed for sizes and margins in RULER_OBJECT_TYPE_PARAGRAPH mode
     
-    this.m_nTop         = 0;        // начало прямогулольника линейки
-    this.m_nBottom      = 0;        // конец прямоугольника линейки
+    this.m_nTop         = 0;        // start of the ruler rectangle
+    this.m_nBottom      = 0;        // end of the ruler rectangle
 
-    // реализация tab'ов
+    // tab implementation
     this.m_dDefaultTab              = 12.5;
     this.m_arrTabs                  = [];
     this.m_lCurrentTab              = -1;
     this.m_dCurrentTabNewPosition   = -1;
     this.m_dMaxTab                  = 0;
-    this.IsDrawingCurTab            = true; // это подсказка для пользователя - будет ли оставлен таб после отпускания мышки, или будет выкинут
+    this.IsDrawingCurTab            = true; // this is a hint for the user - whether the tab will be kept after releasing the mouse, or will be thrown out
 
     this.m_dMarginLeft              = 20;
     this.m_dMarginRight             = 190;
@@ -232,7 +232,7 @@ function CHorRuler()
     this.m_dIndentLeftFirst_old = -10000;
     this.m_dIndentRight_old     = -10000;
 
-    // отдельные настройки для текущего объекта линейки
+    // separate settings for the current ruler object
     this.CurrentObjectType  = RULER_OBJECT_TYPE_PARAGRAPH;
     this.m_oTableMarkup     = null;
     this.m_oColumnMarkup    = null;
@@ -462,7 +462,7 @@ function CHorRuler()
         var dPR = AscCommon.AscBrowser.retinaPixelRatio;
         var dKoef_mm_to_pix = g_dKoef_mm_to_pix * this.m_dZoom * dPR;
 
-        // не править !!!
+        // do not edit !!!
         this.m_nTop     = Math.round(6 * dPR);//(1.8 * g_dKoef_mm_to_pix) >> 0;
         this.m_nBottom  = Math.round(19 * dPR);//(5.2 * g_dKoef_mm_to_pix) >> 0;
 
@@ -473,7 +473,7 @@ function CHorRuler()
         context.fillStyle = GlobalSkin.BackgroundColor;
         context.fillRect(0, 0, this.m_oCanvas.width, this.m_oCanvas.height);
 
-		// промежуток между маргинами
+		// gap between the margins
         var left_margin  = 0;
         var right_margin = 0;
 		
@@ -549,7 +549,7 @@ function CHorRuler()
             context.beginPath();
         }
 
-		// рамка
+		// frame
         //context.shadowBlur = 0;
         //context.shadowColor = "#81878F";
 
@@ -940,7 +940,7 @@ function CHorRuler()
 
         this.SimpleChanges.CheckMove();
 
-		// теперь определяем позицию относительно самой линейки. Все в миллиметрах
+		// now determine the position relative to the ruler itself. All in millimeters
         var hor_ruler = word_control.m_oTopRuler_horRuler;
         var dKoefPxToMM = 100 * g_dKoef_pix_to_mm / word_control.m_nZoomValue;
 
@@ -1253,7 +1253,7 @@ function CHorRuler()
             {
                 var newVal = RulerCorrectPosition(this, _x, this.TableMarginLeftTrackStart);
 
-                // сначала определим граничные условия
+                // first determine the boundary conditions
                 var _min = 0;
                 var _max = this.m_oPage.width_mm;
 
@@ -1298,7 +1298,7 @@ function CHorRuler()
             {
                 var newVal = RulerCorrectPosition(this, _x, this.TableMarginLeftTrackStart);
 
-                // сначала определим граничные условия
+                // first determine the boundary conditions
                 var markup = this.m_oColumnMarkup;
 
                 if (markup.EqualWidth)
@@ -1447,7 +1447,7 @@ function CHorRuler()
             {
                 var newVal = RulerCorrectPosition(this, _x, this.TableMarginLeftTrackStart);
 
-                // сначала определим граничные условия
+                // first determine the boundary conditions
                 var markup = this.m_oColumnMarkup;
 
                 var _min = markup.X;
@@ -1538,7 +1538,7 @@ function CHorRuler()
 
     this.CheckMouseType = function(x, y, isMouseDown, isNegative)
     {
-		// проверяем где находимся
+		// check where we are
 
         var _top = 1.8;
         var _bottom = 5.2;
@@ -1634,7 +1634,7 @@ function CHorRuler()
         {
             if (y >= _top && y <= _bottom)
             {
-				// внутри линейки
+				// inside the ruler
                 if (Math.abs(x - this.m_dMarginLeft) < 1)
                 {
                     return AscWord.RULER_DRAG_TYPE.leftMargin;
@@ -1820,7 +1820,7 @@ function CHorRuler()
             if (isColumnsInside)
                 return -AscWord.RULER_DRAG_TYPE.columnSize;
 
-            // если вникуда - то ВСЕГДА margins
+            // if nowhere - then ALWAYS margins
             return -AscWord.RULER_DRAG_TYPE.leftMargin;
 
             if (isColumnsInside2)
@@ -2156,7 +2156,7 @@ function CHorRuler()
             }
             case AscWord.RULER_DRAG_TYPE.tab:
             {
-                // смотрим, сохраняем ли таб
+                // check whether we keep the tab
 				var _y = (global_mouseEvent.Y - word_control.Y) * g_dKoef_pix_to_mm;
 				if (_y <= 3 || _y > 5.6 || this.m_dCurrentTabNewPosition < this.m_dIndentLeft || this.m_dCurrentTabNewPosition > _margin_right - _margin_left - this.m_dIndentRight)
 				{
@@ -2249,7 +2249,7 @@ function CHorRuler()
             }
             case AscWord.RULER_DRAG_TYPE.tab:
             {
-                // смотрим, сохраняем ли таб
+                // check whether we keep the tab
                 var _y = (global_mouseEvent.Y - word_control.Y) * g_dKoef_pix_to_mm;
                 if (_y <= 3 || _y > 5.6 || this.m_dCurrentTabNewPosition < this.m_dIndentLeft || this.m_dCurrentTabNewPosition > _margin_right - _margin_left - this.m_dIndentRight)
                 {
@@ -2300,7 +2300,7 @@ function CHorRuler()
 
     this.SetTabsProperties = function(isTemporary, arrTabs)
 	{
-		// потом заменить на объекты CTab (когда Илюха реализует не только левые табы)
+		// later replace with CTab objects (when Ilyukha implements not only left tabs)
 		var _src = arrTabs || this.m_arrTabs;
 		var _arr = new CParaTabs();
 		var _c   = _src.length;
@@ -2431,7 +2431,7 @@ function CHorRuler()
 				&& _margin_left == checker.BlitMarginLeftInd
 				&& _margin_right == checker.BlitMarginRightInd)
             {
-                // осталось проверить только табы кастомные
+                // all that remains is to check only the custom tabs
                 var _count1 = 0;
                 if (null != checker.BlitTabs)
                     _count1 = checker.BlitTabs.length;
@@ -2492,7 +2492,7 @@ function CHorRuler()
             var var2 = 0;
             var var3 = 0;
 
-            // не менять!!!
+            // do not change!!!
             var2 = 5 * dPR;//(1.4 * g_dKoef_mm_to_pix) >> 0;
             var3 = 3 * dPR;//(1 * g_dKoef_mm_to_pix) >> 0;
 
@@ -2659,7 +2659,7 @@ function CHorRuler()
             
             // ---------------------------------------------------
 
-            // рисуем инденты, только если они корректны
+            // draw the indents only if they are correct
             var posL = _margin_left;
             if ((_margin_left + this.m_dIndentLeft) > posL)
                 posL = _margin_left + this.m_dIndentLeft;
@@ -2680,7 +2680,7 @@ function CHorRuler()
 				blitFirstInd(this.m_dIndentLeftFirst, this.m_bRtl);
 			}
 
-            // теперь рисуем табы ----------------------------------------
+            // now draw the tabs ----------------------------------------
             // default
             var position_default_tab = this.m_dDefaultTab;
             let _positon_y = this.m_nBottom + Math.round(1.5 * dPR);
@@ -2739,7 +2739,7 @@ function CHorRuler()
 				{
 					if (!this.IsDrawingCurTab)
 						continue;
-					// рисуем вместо него - позицию нового
+					// draw instead of it - the position of the new one
 					tabPos = this.m_dCurrentTabNewPosition;
 				}
 				else if (tab.pos < this.m_dIndentLeft)
@@ -2796,9 +2796,9 @@ function CVerRuler()
 {
     this.m_oPage        = null;
 
-    this.m_nLeft         = 0;        // значения в пикселах - смещение до самой линейки
-    this.m_nRight      = 0;          // значения в пикселах - смещение до самой линейки
-                                     // (т.е. ширина линейки в пикселах = (this.m_nRight - this.m_nLeft))
+    this.m_nLeft         = 0;        // values in pixels - offset to the ruler itself
+    this.m_nRight      = 0;          // values in pixels - offset to the ruler itself
+                                     // (i.e. the width of the ruler in pixels = (this.m_nRight - this.m_nLeft))
 
     this.m_dMarginTop           = 20;
     this.m_dMarginBottom        = 250;
@@ -2812,7 +2812,7 @@ function CVerRuler()
                                 // 3 - header_top, 4 - header_bottom
                                 // 5 - table rows
 
-    // отдельные настройки для текущего объекта линейки
+    // separate settings for the current ruler object
     this.CurrentObjectType  = RULER_OBJECT_TYPE_PARAGRAPH;
     this.m_oTableMarkup     = null;
     this.header_top         = 0;
@@ -2939,7 +2939,7 @@ function CVerRuler()
         var dPR = AscCommon.AscBrowser.retinaPixelRatio;
         var dKoef_mm_to_pix = g_dKoef_mm_to_pix * this.m_dZoom * dPR;
 
-        // не править !!!
+        // do not edit !!!
         this.m_nLeft   = Math.round(3 * dPR);//(0.8 * g_dKoef_mm_to_pix) >> 0;
         this.m_nRight  = Math.round(15 * dPR);//(4.2 * g_dKoef_mm_to_pix) >> 0;
 
@@ -3301,7 +3301,7 @@ function CVerRuler()
             var dPR = AscCommon.AscBrowser.retinaPixelRatio;
             var dKoef_mm_to_pix = g_dKoef_mm_to_pix * this.m_dZoom * dPR;
 
-            // не будет нулевых таблиц.
+            // there will be no zero tables.
             var _count = markup.Rows.length;
 
             if (0 == _count)
@@ -3325,7 +3325,7 @@ function CVerRuler()
             }
         }
 
-        // рамка
+        // frame
         context.beginPath();
         context.strokeStyle = GlobalSkin.RulerOutline;
         context.strokeRect(this.m_nLeft + indent, indent, this.m_nRight - this.m_nLeft, Math.max(intH - 1, 1));
@@ -3347,7 +3347,7 @@ function CVerRuler()
         var ver_ruler = word_control.m_oLeftRuler_vertRuler;
         var dKoefPxToMM = 100 * g_dKoef_pix_to_mm / word_control.m_nZoomValue;
 
-		// теперь определяем позицию относительно самой линейки. Все в миллиметрах
+		// now determine the position relative to the ruler itself. All in millimeters
         var _y = global_mouseEvent.Y - 7 * g_dKoef_mm_to_pix - top - word_control.Y;
         _y *= dKoefPxToMM;
         var _x = left * g_dKoef_pix_to_mm;
@@ -3470,7 +3470,7 @@ function CVerRuler()
             }
             case 5:
             {
-                // сначала нужно определить минимум и максимум сдвига
+                // first the minimum and maximum of the shift need to be determined
                 var _min = 0;
                 var _max = this.m_oPage.height_mm;
 
@@ -3520,14 +3520,14 @@ function CVerRuler()
 
     this.CheckMouseType = function(x, y)
     {
-		// проверяем где находимся
+		// check where we are
 
         if (this.IsCanMoveMargins === false)
             return 0;
 
         if (x >= 0.8 && x <= 4.2)
         {
-			// внутри линейки
+			// inside the ruler
             if (this.CurrentObjectType == RULER_OBJECT_TYPE_PARAGRAPH)
             {
                 if (Math.abs(y - this.m_dMarginTop) < 1)
@@ -3559,7 +3559,7 @@ function CVerRuler()
             }
             else if (this.CurrentObjectType == RULER_OBJECT_TYPE_TABLE && null != this.m_oTableMarkup)
             {
-                // не будет нулевых таблиц.
+                // there will be no zero tables.
                 var markup = this.m_oTableMarkup;
                 var _count = markup.Rows.length;
 
@@ -3782,7 +3782,7 @@ function CVerRuler()
         }
     }
 
-    // выставление параметров логическому документу
+    // setting parameters to the logic document
     this.SetMarginProperties = function()
     {
         if ( false === this.m_oWordControl.m_oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_Document_SectPr) )
@@ -3796,8 +3796,8 @@ function CVerRuler()
     {
         if ( false === this.m_oWordControl.m_oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_HdrFtr) )
         {
-            // TODO: в данной функции при определенных параметрах может меняться верхнее поле. Поэтому, надо
-            //       вставить проверку на залоченность с типом changestype_Document_SectPr
+            // TODO: in this function, with certain parameters, the top margin may change. Therefore, we need to
+            //       insert a lock check with the changestype_Document_SectPr type
 
             this.m_oWordControl.m_oLogicDocument.StartAction(AscDFH.historydescription_Document_SetHdrFtrBounds);
             this.m_oWordControl.m_oLogicDocument.Document_SetHdrFtrBounds(this.header_top, this.header_bottom);
