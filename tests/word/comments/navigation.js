@@ -105,6 +105,74 @@ $(function ()
 		assert.strictEqual(goTo(false), "second", "Previous from inside the second comment is the second comment");
 	});
 
+	QUnit.test("Nested comments follow the comments panel order", function (assert)
+	{
+		clearDocument();
+		let p = AscTest.CreateParagraph();
+		logicDocument.PushToContent(p);
+		AscTest.AddTextToParagraph(p, "abcdefghij");
+		let outerId = addComment(p, 1, 8, "outer").GetId();
+		let innerId = addComment(p, 3, 5, "inner").GetId();
+		logicDocument.RemoveSelection();
+		logicDocument.Comments.Set_Current(null);
+
+		let comments = logicDocument.Comments;
+		assert.ok(comments.Get_ById(innerId).GetPosition() < comments.Get_ById(outerId).GetPosition(), "The panel lists the inner comment first");
+
+		AscTest.MoveCursorToParagraph(p, true);
+		assert.strictEqual(goTo(true), "inner", "Next from the start is the first comment in the panel");
+		assert.strictEqual(goTo(true), "outer", "Then the second one");
+		assert.strictEqual(goTo(true), "inner", "Then it wraps round");
+		assert.strictEqual(goTo(false), "outer", "Previous goes back the same way");
+	});
+
+	function checkFromCursor(assert, paragraph, rows)
+	{
+		rows.forEach(function(row)
+		{
+			["next", "previous"].forEach(function(direction)
+			{
+				logicDocument.LastCommentJump = null;
+				AscTest.MoveCursorToParagraph(paragraph, true);
+				if (row.at)
+					AscTest.MoveCursorRight(false, false, row.at);
+				assert.strictEqual(goTo("next" === direction), row[direction], direction + " from position " + row.at);
+			});
+		});
+	}
+
+	QUnit.test("Next and previous from the cursor follow the panel order of nested comments", function (assert)
+	{
+		clearDocument();
+		let p = AscTest.CreateParagraph();
+		logicDocument.PushToContent(p);
+		AscTest.AddTextToParagraph(p, "abcdefghijklmnopqrst");
+		addComment(p, 1, 18, "A");
+		addComment(p, 3, 5, "B");
+		addComment(p, 10, 12, "C");
+		logicDocument.RemoveSelection();
+		logicDocument.Comments.Set_Current(null);
+
+		// the panel lists B, C, A
+		checkFromCursor(assert, p, [
+			{at : 0, next : "B", previous : "A"},  // before all comments
+			{at : 4, next : "C", previous : "B"},  // inside B
+			{at : 7, next : "C", previous : "B"},  // inside A, between B and C
+			{at : 11, next : "A", previous : "C"}, // inside C
+			{at : 19, next : "B", previous : "A"}  // after all comments
+		]);
+	});
+
+	QUnit.test("Next and previous from the cursor without nested comments", function (assert)
+	{
+		let paragraphs = setupDocument();
+		checkFromCursor(assert, paragraphs[0], [
+			{at : 0, next : "first", previous : "third"},  // at the start of the first comment
+			{at : 2, next : "second", previous : "first"}, // inside the first comment
+			{at : 10, next : "second", previous : "first"} // between the first and second comment
+		]);
+	});
+
 	QUnit.test("Resolved comments are skipped while they are hidden", function (assert)
 	{
 		let paragraphs = setupDocument();
