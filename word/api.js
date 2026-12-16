@@ -13940,14 +13940,16 @@ background-repeat: no-repeat;\
 		let nativeOptions = options ? options["nativeOptions"] : undefined;
 		let pages = nativeOptions ? AscCommon.getNativePrintRanges(nativeOptions["pages"], nativeOptions["currentPage"], pagescount) : undefined;
 
+		let pageMap = [], printedCount = 0;
 		for (var i = 0; i < pagescount; i++)
 		{
 			if (pages !== undefined && !pages[i])
 				continue;
 			this["asc_nativePrint"](_renderer, i, options);
+			pageMap[i] = printedCount++;
 		}
 		
-		_renderer.AddHeadings(this.WordControl.m_oLogicDocument, true);
+		_renderer.AddHeadings(this.WordControl.m_oLogicDocument, true, pageMap);
 
 		this.ShowParaMarks = _bOldShowMarks;
 
