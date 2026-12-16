@@ -330,7 +330,7 @@
         }
     };
 
-    // ГЛАВНЫЙ КЛАСС
+    // MAIN CLASS
     function CDocument(id)
     {
         this.id = id;
@@ -386,7 +386,7 @@
         this.selectedPages = [];
         this.hoverPage = -1;
 
-        this.keepSelectedPages = false; // сохраняет селект при updateCurrentPage, например после ворота страниц
+        this.keepSelectedPages = false; // saves the selection on updateCurrentPage, e.g. after page rotation
         this.handlers = {};
 
         this.createComponents();
@@ -550,7 +550,7 @@
             this.scrollY = this.scrollMaxY;
     };
 
-    // очередь задач - нужно ли перерисоваться и/или перерисовать страницу
+    // task queue - whether a redraw and/or a page redraw is needed
     CDocument.prototype.checkTasks = function(isViewerTask)
     {
 		let pdfDoc = this.viewer.getPDFDoc();
@@ -572,8 +572,8 @@
 		
         if (!isViewerTask && -1 != this.startBlock)
         {
-            // смотрим, какие страницы нужно перерисовать. 
-            // делаем это по одной, так как задачи вьюера важнее
+            // see which pages need to be redrawn. 
+            // we do it one at a time, since the viewer tasks are more important
             var needPage = null;
             var drPage, block;
             for (var blockNum = this.startBlock; (blockNum <= this.endBlock) && !needPage; blockNum++)
@@ -613,13 +613,13 @@
                 {
                     needPage.page.image = oImage;
                 } else {
-                    // Создание нового canvas с изменёнными размерами
+                    // Create a new canvas with changed sizes
                     const rotatedCanvas = document.createElement('canvas');
                     rotatedCanvas.width = needPage.pageRect.w;
                     rotatedCanvas.height = needPage.pageRect.h;
                     const rotatedContext = rotatedCanvas.getContext('2d');
 
-                    // Поворот canvas
+                    // Rotate the canvas
                     rotatedContext.save();
                     rotatedContext.translate(rotatedCanvas.width / 2 >> 0, rotatedCanvas.height / 2 >> 0);
                     rotatedContext.rotate(angle * Math.PI / 180);
@@ -638,7 +638,7 @@
             }
         }
 
-        // проверяем, нужна ли перерисовка
+        // check whether a redraw is needed
         if (this.isRepaint)
         {
             this._paint();
@@ -662,7 +662,7 @@
             if (!drPage)
                 return;
 
-            // или подскролливаем, или просто перерисовываем            
+            // either scroll, or just redraw            
             if (drPage.pageRect.y < this.scrollY)
                 this.m_oScrollVerApi.scrollToY(drPage.pageRect.y - this.betweenH);
             else
@@ -738,7 +738,7 @@
         if (0 === element.offsetWidth || !this.canvas)
             return;
 
-        // размер панели
+        // panel size
         this.panelWidth = element.offsetWidth;
         this.panelHeight = element.offsetHeight;
 
@@ -772,25 +772,25 @@
         if (this.pages.length == 0)
             return;
 
-        // делим страницы на колонки одинаковой ширины (по максимальной странице)
+        // divide the pages into columns of equal width (by the widest page)
 
         var pageWidthMax = this.getMaxPageWidth();
         var sizeMax = Math.max(pageWidthMax, this.getMaxPageHeight());
 
-        // максимальные/минимальные зумы
+        // maximum/minimum zooms
         this.zoomMin = this.minSizePage / sizeMax;
         this.zoomMax = (this.panelWidth - (2 * this.marginW)) / pageWidthMax;
         
         if (this.defaultPageW != 0)
         {
-            // зум "по умолчанию"
+            // "default" zoom
             this.zoom = AscCommon.AscBrowser.convertToRetinaValue(this.defaultPageW, true) / pageWidthMax;
 
             if (0 != this.panelWidth)
                 this.defaultPageW = 0;
         }
 
-        // корректировка зумов
+        // adjustment of zooms
         if (this.zoomMax < this.zoomMin)
             this.zoomMax = this.zoomMin;
         if (this.zoom < this.zoomMin)
@@ -804,8 +804,8 @@
             this.sendEvent("onZoomChanged", interfaceZoom);
         }
 
-        // смотрим, сколько столбцов влезает
-        // уравнение:
+        // see how many columns fit
+        // equation:
         // (pageWidthMax * this.zoom) * x + this.betweenW * (x - 1) = this.panelWidth - 2 * this.marginW;
         var blockW = (pageWidthMax * this.zoom) >> 0;
         this.countPagesInBlock = (this.panelWidth - 2 * this.marginW + this.betweenW) / (blockW + this.betweenW);
@@ -818,7 +818,7 @@
 
         this.documentWidth = this.countPagesInBlock * blockW + 2 * this.marginW + this.betweenW * (this.countPagesInBlock - 1);
 
-        // теперь набиваем блоки
+        // now fill the blocks
         this.blocks = [];
         var blocksCount = 0;
         var countInCurrentBlock = this.countPagesInBlock;
@@ -833,7 +833,7 @@
             ++countInCurrentBlock;
         }
 
-        // теперь считаем позиции страниц в блоке (координаты сквозные)
+        // now calculate the page positions in the block (the coordinates are continuous)
         var blockTop = this.betweenH;
         var startOffsetX = this.marginW + ((this.panelWidth - this.documentWidth) >> 1);
         for (let i = 0, len = this.blocks.length; i < len; i++)
@@ -904,13 +904,13 @@
             block = this.blocks[i];
             if (block.bottom > this.scrollY)
             {
-                // первый видимый блок!
+                // first visible block!
                 this.startBlock = i;
                 break;
             }
             else
             {
-                // выкидываем страницу из кэша
+                // remove the page from the cache
                 for (var pageNum = 0, pagesCount = block.pages.length; pageNum < pagesCount; pageNum++)
                 {
                     this.pages[block.pages[pageNum].num].image = null;
@@ -925,21 +925,21 @@
                 block = this.blocks[i];
                 if (block.top > (this.scrollY + this.panelHeight))
                 {
-                    // уже невидимый блок!
+                    // already invisible block!
                     this.endBlock = i - 1;
                     break;
                 }
             }
         }
 
-        // проверяем - могли дойти до конца
+        // check - we may have reached the end
         if (this.startBlock >= 0 && this.endBlock == -1)
             this.endBlock = blocksCount - 1;
 
         for (var i = this.endBlock + 1; i < blocksCount; i++)
         {
             block = this.blocks[i];
-            // выкидываем страницу из кэша
+            // remove the page from the cache
             for (var pageNum = 0, pagesCount = block.pages.length; pageNum < pagesCount; pageNum++)
             {
                 this.pages[block.pages[pageNum].num].image = null;
@@ -997,7 +997,7 @@
 
     CDocument.prototype.getPageByCoords = function(x, y)
     {
-        // тут ТОЛЬКО для попадания. поэтому смотрим только видимые блоки
+        // here ONLY for hit testing. So we look only at the visible blocks
         if (-1 === this.startBlock || -1 === this.endBlock)
             return null;
 
@@ -1058,21 +1058,21 @@
 
         let dp = this.getPageByCoords(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
         if (!dp) {
-            // Клик вне страницы
+            // Click outside the page
             return false;
         }
     
-        if (e.button === 0) { // Левая кнопка мыши
-            // Вместо выбора страницы - просто запомним, что было нажато.
+        if (e.button === 0) { // Left mouse button
+            // Instead of selecting the page - just remember what was pressed.
             this._mouseDownPage  = dp.num;
             this._shiftPressed   = e.shiftKey;
             this._ctrlPressed    = e.ctrlKey || e.metaKey;
     
-            // Готовимся к потенциальному drag&drop
+            // Preparing for a potential drag&drop
             this.pendingDrag = true;
             this.dragStartX = AscCommon.global_mouseEvent.X;
             this.dragStartY = AscCommon.global_mouseEvent.Y;
-            this.dragPageIndex = dp.num;  // какую страницу потащим
+            this.dragPageIndex = dp.num;  // which page we will drag
         }
     
         AscCommon.stopEvent(e);
@@ -1086,15 +1086,15 @@
         let mx = AscCommon.global_mouseEvent.X;
         let my = AscCommon.global_mouseEvent.Y;
     
-        // Если зажата ЛКМ и мы еще не начали drag, проверяем порог смещения
+        // If the left mouse button is held and we have not started dragging yet, check the movement threshold
         if (this.pendingDrag && !this.isDragging && !Asc.editor.isRestrictionView()) {
             this.isDragging = true;
             this.canvas.style.cursor = AscCommon.Cursors.Grabbing;
 
             let dp = this.getDrawingPage(this.dragPageIndex);
             if (dp) {
-                // Если страница под курсором не в выделении, делаем её выделенной
-                // (или добавляем в выделение — зависит от задачи; здесь пример «заменить всё»)
+                // If the page under the cursor is not in the selection, make it selected
+                // (or add to the selection - depends on the task; here is a "replace all" example)
                 if (!this.selectedPages.includes(dp.num)) {
                     this.resetSelection();
                     this.selectedPages.push(dp.num);
@@ -1106,12 +1106,12 @@
         }
     
         if (this.isDragging) {
-            // Уже «тащим» — перемещаем «призрак» и проверяем, над какой страницей курсор
+            // Already "dragging" - move the "ghost" and check which page the cursor is over
             this.moveDragGhost(mx, my);
     
             let dp = this.getPageByCoords(mx, my);
             if (dp) {
-                // Определяем позицию для вставки (до или после dp.num)
+                // Determine the position for insertion (before or after dp.num)
                 let bottom = dp.pageRect.y + dp.pageRect.h;
                 let yLocal = (my - this.coordsOffset.y + this.scrollY);
                 if (yLocal > bottom) {
@@ -1127,7 +1127,7 @@
             AscCommon.stopEvent(e);
             return false;
         } else {
-            // Если мы не «тащим», просто обновляем hover для курсора
+            // If we are not "dragging", just update the hover for the cursor
             if (!AscCommon.global_mouseEvent.IsLocked) {
                 let dp = this.getPageByCoords(mx, my);
                 let hov = dp ? dp.num : -1;
@@ -1146,22 +1146,22 @@
     CDocument.prototype.onMouseUp = function(e) {
         AscCommon.check_MouseUpEvent(e);
     
-        // Если действительно «тащили» страницу, завершаем drag&drop
+        // If a page was really "dragged", finish the drag&drop
         if (this.isDragging) {
             this.isDragging = false;
             this.canvas.style.cursor = "default";
             if (this.dragCanvas) {
                 this.dragCanvas.style.display = "none";
             }
-            // Перенос страниц в новое место, если dropInsertPosition валиден
+            // Move the pages to the new place if dropInsertPosition is valid
             if (this.dropInsertPosition >= 0) {
                 let selected = this.selectedPages.slice();
-                // Может оказаться, что в selected ничего нет,
-                // тогда берем страницу, которую начинали тащить
+                // It may turn out that there is nothing in selected,
+                // then take the page we started dragging
                 if (!selected.length) {
                     selected = [this.dragPageIndex];
                 }
-                // Сортируем и убираем дубли, если нужно
+                // Sort and remove duplicates, if needed
                 selected = Array.from(new Set(selected)).sort(function(a, b) { return a - b });
     
                 this.reorderPagesMultiple(selected, this.dropInsertPosition);
@@ -1170,11 +1170,11 @@
             this.dragPageIndex = -1;
             this.repaint();
         }
-        // Иначе это был простой клик (или минимальное движение, не дотянувшее до drag)
+        // Otherwise it was a simple click (or a minimal movement that did not reach drag)
         else if (this.pendingDrag) {
             let dp = this.getPageByCoords(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
             if (dp) {
-                // Выполняем логику выделения по shift/ctrl/одиночному клику
+                // Perform the selection logic for shift/ctrl/single click
                 if (this._shiftPressed) {
                     let allPages = this.selectedPages.concat(dp.num);
                     let minp = Math.min.apply(null, allPages);
@@ -1195,7 +1195,7 @@
                         this.repaint();
                     }
                 } else {
-                    // Обычный клик без модификаторов
+                    // Regular click without modifiers
                     if (!this.selectedPages.includes(dp.num) || this.selectedPages.length > 1) {
                         this.resetSelection();
                         this.selectedPages.push(dp.num);
@@ -1219,7 +1219,7 @@
             }
         }
     
-        // Сбрасываем временные флаги
+        // Reset the temporary flags
         this.pendingDrag = false;
         this._mouseDownPage = null;
         this._shiftPressed = false;
@@ -1429,7 +1429,7 @@
         if (0 != delta)
             this.m_oScrollVerApi.scrollBy(0, delta, false);
 
-        // здесь - имитируем моус мув ---------------------------
+        // here - we simulate mouse move ---------------------------
         var _e   = {};
         _e.pageX = AscCommon.global_mouseEvent.X / AscCommon.AscBrowser.zoom;
         _e.pageY = AscCommon.global_mouseEvent.Y / AscCommon.AscBrowser.zoom;

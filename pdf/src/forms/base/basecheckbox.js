@@ -55,7 +55,7 @@
         this._exportValue   = "Yes";
         this._chStyle       = AscPDF.CHECKBOX_STYLES.check;
         this._checked       = false;
-        this._options       = undefined; // используется для храненния export values дочерних полей
+        this._options       = undefined; // used for storing the export values of child fields
         this._textSize      = 0;
         
         // states
@@ -218,7 +218,7 @@
                 let r     = R/2.5;
                 let pts   = 5;
                 let step  = Math.PI/pts;
-                let start = -Math.PI/2 + rot;  // «вверх» + учёт поворота страницы
+                let start = -Math.PI/2 + rot;  // "up" + taking the page rotation into account
 
                 oGraphicsPDF.BeginPath();
                 for (let i = 0; i < pts*2; i++) {
@@ -280,7 +280,7 @@
 
     //     this.content.Recalculate_Page(0, true);
 
-    //     // подгоняем размер галочки
+    //     // fit the size of the check mark
     //     let nCharH = this.ProcessAutoFitContent();
         
     //     let oRect = this.getFormRelRect();
@@ -367,7 +367,7 @@
         this.DrawPressed();
         
         let oOnFocus = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (false == isInFocus && oOnFocus && oOnFocus.Actions.length > 0)
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this);
         else
@@ -765,7 +765,7 @@
     CBaseCheckBoxField.prototype.WriteToBinary = function(memory) {
         memory.WriteByte(AscCommon.CommandType.ctAnnotField);
 
-        // длина комманд
+        // length of the commands
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
@@ -774,8 +774,8 @@
 
         // checked
         let isChecked = this.IsChecked();
-        // не пишем значение, если есть родитель с такими же видджет полями,
-        // т.к. значение будет хранить родитель
+        // do not write the value if there is a parent with the same widget fields,
+        // since the parent will store the value
         let oParent = this.GetParent(true);
         if (oParent == null) {
             memory.fieldDataFlags |= (1 << 9);
@@ -817,13 +817,13 @@
         }
         let nEndPos = memory.GetCurPosition();
 
-        // запись флагов
+        // writing the flags
         memory.Seek(memory.posForWidgetFlags);
         memory.WriteLong(memory.widgetFlags);
         memory.Seek(memory.posForFieldDataFlags);
         memory.WriteLong(memory.fieldDataFlags);
 
-        // запись длины комманд
+        // writing the length of the commands
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
         memory.Seek(nEndPos);
