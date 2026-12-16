@@ -14286,18 +14286,19 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 
 		let oDocPos = this.private_GetCommentStartPosition(oComment);
 		if (oDocPos)
-			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
+			arrComments.push({Id : sId, Pos : oDocPos, PanelPos : oComment.GetDocumentPosition(), Order : oComment.GetPosition()});
 	}
 
 	let nCount = arrComments.length;
 	if (!nCount)
 		return null;
 
-	// ordered by where the comments start, so next and previous from inside a comment move on to the
-	// neighbouring comment; the panel index only decides between comments that start at the same place
+	// same order as the comments panel (CComments sorts by the same position, its index decides ties), so nested
+	// comments are visited in panel order; the cursor is compared with where each comment starts, so next and
+	// previous from inside a comment move on to the neighbouring comment
 	arrComments.sort(function(oItem1, oItem2)
 	{
-		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
+		return AscWord.CompareDocumentPositions(oItem1.PanelPos, oItem2.PanelPos) || (oItem1.Order - oItem2.Order);
 	});
 
 	let oCursorPos = this.private_GetCommentNavigationPosition();

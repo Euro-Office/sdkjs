@@ -105,6 +105,27 @@ $(function ()
 		assert.strictEqual(goTo(false), "second", "Previous from inside the second comment is the second comment");
 	});
 
+	QUnit.test("Nested comments follow the comments panel order", function (assert)
+	{
+		clearDocument();
+		let p = AscTest.CreateParagraph();
+		logicDocument.PushToContent(p);
+		AscTest.AddTextToParagraph(p, "abcdefghij");
+		let outerId = addComment(p, 1, 8, "outer").GetId();
+		let innerId = addComment(p, 3, 5, "inner").GetId();
+		logicDocument.RemoveSelection();
+		logicDocument.Comments.Set_Current(null);
+
+		let comments = logicDocument.Comments;
+		assert.ok(comments.Get_ById(innerId).GetPosition() < comments.Get_ById(outerId).GetPosition(), "The panel lists the inner comment first");
+
+		AscTest.MoveCursorToParagraph(p, true);
+		assert.strictEqual(goTo(true), "inner", "Next from the start is the first comment in the panel");
+		assert.strictEqual(goTo(true), "outer", "Then the second one");
+		assert.strictEqual(goTo(true), "inner", "Then it wraps round");
+		assert.strictEqual(goTo(false), "outer", "Previous goes back the same way");
+	});
+
 	QUnit.test("Resolved comments are skipped while they are hidden", function (assert)
 	{
 		let paragraphs = setupDocument();
