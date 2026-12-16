@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function ()
 {
 	/**
-	 * Класс, восстанавливающий удаленные части документа
+	 * Class that restores deleted parts of the document
 	 * @param {AscWord.Document} logicDocument
 	 * @constructor
 	 */
@@ -47,7 +52,7 @@
 		this.document = logicDocument;
 		
 		/**
-		 * Список всех изменений связанных с удалением текста
+		 * List of all changes related to text deletion
 		 * @type {*[]}
 		 */
 		this.m_RewiewDelPoints		= [];
@@ -58,7 +63,7 @@
 		this.userTime				= undefined;
 	}
 	/**
-	 * Восстанавливаем удаленный текст в текущей точке истории версий
+	 * Restore the deleted text at the current point of the version history
 	 * @return {boolean}
 	 */
 	DeletedTextRecovery.prototype.RecoverDeletedText = function()
@@ -67,7 +72,7 @@
 		return this.ShowDelText();
 	};
 	/**
-	 * Отменяем восстановление удаленного текста, если оно было
+	 * Cancel the restoration of the deleted text, if it was done
 	 */
 	DeletedTextRecovery.prototype.UndoRecoveredText = function ()
 	{
@@ -80,7 +85,7 @@
 		localHistory.ClearRedo();
 	};
 	/**
-	 * Запрашивем,есть ли восстановленный удаленный текст
+	 * Query whether there is restored deleted text
 	 * @return {boolean}
 	 */
 	DeletedTextRecovery.prototype.HaveRecoveredText = function()
@@ -93,7 +98,7 @@
 	// Private area
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	/**
-	 * Инициализация и создание промежуточных данных для отображения удаленного текста в текущей ревизии
+	 * Initialization and creation of intermediate data for displaying the deleted text in the current revision
 	 */
 	DeletedTextRecovery.prototype.HandleChanges = function()
 	{
@@ -111,7 +116,7 @@
 		this.m_RewiewDelPoints = arrChanges;
 	};
 	/**
-	 * Получаем подготовленные данные, разбитые по точкам
+	 * Get the prepared data, split by points
 	 * @return {*[]}
 	 */
 	DeletedTextRecovery.prototype.GetChanges = function()
@@ -146,12 +151,12 @@
 	{
 		let oAddText		= new AddTextPositions();
 
-		// отбираем удаленный текст связанный с текущей ревизией
+		// select the deleted text related to the current revision
 		for (let i = 0; i < arrInputChanges.length; i++)
 		{
 			let oCurChange		= arrInputChanges[i];
 
-			// пропускаем все изменения связанные со сплитом
+			// skip all changes related to a split
 			if (oCurChange instanceof CChangesRunOnStartSplit)
 			{
 				while (oCurChange && !(oCurChange instanceof CChangesRunOnEndSplit))
@@ -180,7 +185,7 @@
 	}
 	DeletedTextRecovery.prototype.CommuteChanges = function (arrInputChanges, arrSaveData, oRemoveText)
 	{
-		// коммутируем изменения
+		// commute the changes
 		let arrRevInput = arrInputChanges;
 
 		let arrDelChangesForCommute = oRemoveText.GetArrayChanges();
@@ -207,7 +212,7 @@
 		oRemoveText.ResetData();
 	}
 	/**
-	 * Отменяем заданные изменения
+	 * Cancel the given changes
 	 * @param arrInputChanges
 	 * @return {*[]}
 	 */
@@ -260,7 +265,7 @@
 		this.userName = versionHistory.userName;
 		this.userTime = new Date(versionHistory.dateOfRevision).getTime();
 
-		// отменяем изменения до нужного места (необходимо для перемещения по истории)
+		// cancel the changes up to the needed place (necessary for moving through the history)
 		let arrCurrentPoint	= this.RedoUndoChanges(arrInput);
 		let delChanges = arrCurrentPoint[0];
 		let arrResult  = arrCurrentPoint[1];
@@ -362,7 +367,7 @@
 		if (!oReviewInfoParent === undefined)
 			return;
 
-		// TODO: Проверку по каким классам нужно проходить лучше переделать
+		// TODO: It is better to redo the check of which classes to go through
 		if (!oReviewInfoParent || !oReviewInfoParent.GetReviewInfo)
 		{
 			if (oReviewInfoParent instanceof ParaMath)

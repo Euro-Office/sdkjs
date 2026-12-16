@@ -3817,7 +3817,7 @@
 			};
 		}, {});
 
-		// Сортировка путей по площади
+		// Sorting paths by area
 		const sorted = paths.slice().sort(function (a, b) {
 			return Math.abs(b.getArea()) - Math.abs(a.getArea());
 		});
@@ -4522,7 +4522,7 @@
 			const index = (start > 0 && end === count + (this._closed ? 1 : 0)) ? start - 1 : start;
 			const removedCurves = curves.splice(index, amount);
 			for (let i = removedCurves.length - 1; i >= 0; i--) {
-				// Есть баг с файлом "shapesMerge - remove curves _path bug" (загрузил к себе в личные документы на nct)
+				// Commented out due to a bug in the "shapesMerge - remove curves _path bug" document
 				// removedCurves[i]._path = null;
 			}
 			if (_includeCurves) {

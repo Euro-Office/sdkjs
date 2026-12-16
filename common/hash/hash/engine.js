@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -142,7 +147,7 @@
 
         if (isUsePrefix && isBase64)
         {
-            // ищем длину
+            // look for the length
             dstLen = 0;
             var maxLen = Math.max(11, srcLen); // > 4 Gb
             while (index < maxLen)
@@ -157,7 +162,7 @@
 
             if (index == maxLen)
             {
-                // длины нет
+                // there is no length
                 index = 0;
                 dstLen = srcLen;
             }
@@ -440,8 +445,8 @@ Math.imul = Math.imul || function(a, b) {
   var al = a & 0xffff;
   var bh = (b >>> 16) & 0xffff;
   var bl = b & 0xffff;
-  // сдвиг на 0 бит закрепляет знак в старшей части числа
-  // окончательный |0 преобразует беззнаковое значение обратно в знаковое значение
+  // a shift by 0 bits fixes the sign in the high part of the number
+  // the final |0 converts the unsigned value back to a signed value
   return ((al * bl) + (((ah * bl + al * bh) << 16) >>> 0)|0);
 };
 

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined) {
@@ -695,7 +700,7 @@
 			//var bBorder = this.graphicObject.Selection.Type2 === table_Selection_Border;
 			this.graphicObject.Selection_SetEnd(tx, ty, 0, e);
 			//if(g_mouse_event_type_up === e.Type && bBorder)
-			//    editor.WordControl.m_oLogicDocument.Recalculate();  TODO: пересчет вызывается в CTable
+			//    editor.WordControl.m_oLogicDocument.Recalculate();  TODO: the recalculation is called in CTable
 		}
 	};
 

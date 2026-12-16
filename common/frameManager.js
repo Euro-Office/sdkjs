@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
@@ -395,7 +400,7 @@
 		const oApi = this.api;
 		const oThis = this;
 		oApi.sync_StartAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.Open);
-		// на случай, если изображение поставили на загрузку, закрыли редактор, и потом опять открыли
+		// in case the image was put on loading, the editor was closed, and then opened again
 		oApi.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.LoadImage);
 
 		this.sendFromFrameToGeneralEditor({
@@ -419,7 +424,7 @@
 				}, oThis, []);
 			}
 			oThis.api.wb.scrollToOleSize();
-			// добавляем первый поинт после загрузки, чтобы в локальную историю добавился либо стандартный oleSize, либо заданный пользователем
+			// we add the first point after loading, so that either the standard oleSize or the one set by the user is added to the local history
 			const oleSize = oApi.wb.getOleSize();
 			oleSize.addPointToLocalHistory();
 

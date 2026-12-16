@@ -52,7 +52,7 @@
   var c_oAscServerCommandErrors = AscCommon.c_oAscServerCommandErrors;
   var c_oAscForceSaveTypes = AscCommon.c_oAscForceSaveTypes;
 
-  // Класс надстройка, для online и offline работы
+  // Add-on class, for online and offline work
   function CDocsCoApi() {
     this._CoAuthoringApi = new DocsCoApi();
     this._onlineWork = false;
@@ -124,7 +124,7 @@
       this._CoAuthoringApi.onChangesIndex = function(changesIndex) {
         t.callback_OnChangesIndex(changesIndex);
       };
-      // Callback есть пользователей больше 1
+      // Callback: there are more than 1 users
       this._CoAuthoringApi.onStartCoAuthoring = function(e, isWaitAuth) {
         t.callback_OnStartCoAuthoring(e, isWaitAuth);
       };
@@ -162,7 +162,7 @@
       this._CoAuthoringApi.init(user, docid, documentCallbackUrl, token, editorType, documentFormatSave, docInfo, shardKey, wopiSrc, userSessionId, headingsColor, openCmd);
       this._onlineWork = true;
     } else {
-      // Фиктивные вызовы
+      // Dummy calls
       this.onFirstConnect();
       this.onLicense(null);
     }
@@ -189,7 +189,7 @@
     if (this._CoAuthoringApi && this._onlineWork) {
       this._CoAuthoringApi.auth(isViewer, opt_openCmd, opt_isIdle);
     } else {
-      // Фиктивные вызовы
+      // Dummy calls
       this.callback_OnSpellCheckInit('');
       this.callback_OnSetIndexUser('123');
       this.onFirstLoadChangesEnd();
@@ -254,7 +254,7 @@
           var lengthArray = (arrayBlockId) ? arrayBlockId.length : 0;
           if (0 < lengthArray) {
             callback({"lock": arrayBlockId[0]});
-            // Фиктивные вызовы
+            // Dummy calls
             for (var i = 0; i < lengthArray; ++i) {
               t.callback_OnLocksAcquired({"state": 2, "block": arrayBlockId[i]});
             }
@@ -270,7 +270,7 @@
     } else {
       window.setTimeout(function() {
         if (callback) {
-          // Фиктивные вызовы
+          // Dummy calls
           callback({"saveLock": false});
         }
       }, 100);
@@ -283,7 +283,7 @@
     } else {
       var t = this;
       window.setTimeout(function() {
-        // Фиктивные вызовы
+        // Dummy calls
         t.callback_OnUnSaveLock();
       }, 100);
     }
@@ -469,8 +469,8 @@
   };
 
   /**
-   * Event об отсоединении от сервера
-   * @param {jQuery} e  event об отсоединении с причиной
+   * Event about disconnecting from the server
+   * @param {jQuery} e  event about the disconnect with the reason
    * @param {code: AscCommon.c_oCloseCode.drop} code
    */
   CDocsCoApi.prototype.callback_OnDisconnect = function(e, code) {
@@ -583,7 +583,7 @@
 
   function DocsCoApi() {
     this._state = ConnectionState.None;
-    // Online-пользователи в документе
+    // Online users in the document
     this._participants = {};
     this._participantsTimestamp;
     this._countEditUsers = 0;
@@ -607,9 +607,9 @@
 	this._lastForceSaveButtonTime = -2;//-2 to allow first save without changes
 	this._lastForceSaveTimeoutTime = null;
     this._indexUser = -1;
-    // Если пользователей больше 1, то совместно редактируем
+    // If there are more than 1 users, then we co-edit
     this.isCoAuthoring = false;
-    // Мы сами отключились от совместного редактирования
+    // We ourselves disconnected from co-editing
     this.isCloseCoAuthoring = false;
 
     //websocket payload size is limited by https://github.com/faye/faye-websocket-node#initialization-options (64 MiB)
@@ -617,22 +617,22 @@
     //"1.5MB" is choosen to avoid disconnect(after 25s) while downloading/uploading oversized changes with 0.5Mbps connection
     this.websocketMaxPayloadSize = 1572864;
     this._serverChangesSize = 0;
-    // Текущий индекс для колличества изменений
+    // Current index for the number of changes
     this.currentIndex = 0;
     this.currentIndexEnd = 0;
-    // Индекс, с которого мы начинаем сохранять изменения
+    // Index from which we start saving changes
     this.deleteIndex = 0;
-    // Массив изменений
+    // Array of changes
     this.arrayChanges = null;
-    // Время последнего сохранения (для разрыва соединения)
+    // Time of the last save (for connection loss)
     this.lastOtherSaveTime = -1;
 	this.lastOwnSaveTime = -1;
-    // Локальный индекс изменений
+    // Local index of changes
     this.changesIndex = 0;
     //server changes index
     //todo: replace changesIndex with syncChangesIndex. changesIndex has different value in single editing mode
     this.syncChangesIndex = 0;
-    // Дополнительная информация для Excel
+    // Additional information for Excel
     this.excelAdditionalInfo = null;
     // Unlock document
     this.canUnlockDocument = false;
@@ -644,7 +644,7 @@
     this.maxAttemptCount = 50;
     this.reconnectInterval = 2000;
     this.errorTimeOut = 10000;
-    this.errorTimeOutSave = 60000;	// ToDo стоит переделать это, т.к. могут дублироваться изменения...
+    this.errorTimeOutSave = 60000;	// ToDo this should be redone, since changes may be duplicated...
 
     this._docid = null;
     this._documentCallbackUrl = null;
@@ -669,7 +669,7 @@
     this.IsAnonymousUser = undefined;
     this.coEditingMode = undefined;
     this.headingsColor = undefined;
-    this._isReSaveAfterAuth = false;	// Флаг для сохранения после повторной авторизации (для разрыва соединения во время сохранения)
+    this._isReSaveAfterAuth = false;	// Flag for saving after re-authorization (for a connection loss during saving)
     this._lockBuffer = [];
     this._saveChangesChunks = [];
     this._authChanges = [];
@@ -738,7 +738,7 @@
 
   DocsCoApi.prototype.askLock = function(arrayBlockId, callback) {
     if (ConnectionState.SaveChanges === this._state || ConnectionState.AskSaveChanges === this._state) {
-      // Мы в режиме сохранения. Lock-и запросим после окончания.
+      // We are in saving mode. We will request the locks after it finishes.
       this._lockBuffer.push(new LockBufferElement(arrayBlockId, callback));
       return;
     }
@@ -764,7 +764,7 @@
 
     if (!isLock) {
       if (this._lockCallbacksErrorTimerId.hasOwnProperty(idLockInArray)) {
-        // Два раза для одного id нельзя запрашивать lock, не дождавшись ответа
+        // A lock cannot be requested twice for the same id without waiting for the response
         return;
       }
       //Ask
@@ -784,7 +784,7 @@
       }
       this._send({"type": 'getLock', 'block': arrayBlockId});
     } else {
-      // Вернем ошибку, т.к. залочены элементы
+      // Return an error, since the elements are locked
       window.setTimeout(function() {
         if (callback) {
           callback({error: idLockInArray + '-lock'});
@@ -795,20 +795,20 @@
 
   DocsCoApi.prototype.askSaveChanges = function(callback) {
     if (this._saveCallback[this._saveCallback.length - 1]) {
-      // Мы еще не отработали старый callback и ждем ответа
+      // We have not yet processed the old callback and are waiting for a response
       return;
     }
 
-    // Очищаем предыдущий таймер
+    // Clear the previous timer
     if (null !== this.saveLockCallbackErrorTimeOutId) {
       clearTimeout(this.saveLockCallbackErrorTimeOutId);
     }
 
-    // Проверим состояние, если мы не подсоединились, то сразу отправим ошибку
+    // Check the state, if we are not connected, send an error right away
     if (ConnectionState.Authorized !== this._state) {
       this.saveLockCallbackErrorTimeOutId = window.setTimeout(function() {
         if (callback) {
-          // Фиктивные вызовы
+          // Dummy calls
           callback({error: "No connection"});
         }
       }, 100);
@@ -828,7 +828,7 @@
           //Not signaled already
           oTmpCallback({error: "Timed out"});
           t._state = ConnectionState.Authorized;
-          // Делаем отложенные lock-и
+          // Perform the deferred locks
           t._sendBufferedLocks();
         }
       }, this.errorTimeOut);
@@ -838,7 +838,7 @@
   };
 
   DocsCoApi.prototype.unSaveLock = function() {
-    // ToDo при разрыве соединения нужно перестать делать unSaveLock!
+    // ToDo on connection loss we must stop doing unSaveLock!
     var t = this;
     this.unSaveLockCallbackErrorTimeOutId = window.setTimeout(function() {
       t.unSaveLockCallbackErrorTimeOutId = null;
@@ -892,7 +892,7 @@
       t._reSaveChanges(1);
     }, this.errorTimeOutSave);
 
-    // Выставляем состояние сохранения
+    // Set the saving state
     this._state = ConnectionState.SaveChanges;
     // Credit all bytes of this save operation upfront on the first batch (not per-batch),
     // so localSize + serverSize stays accurate while batches 2..N are sent asynchronously.
@@ -917,7 +917,7 @@
   };
 
   DocsCoApi.prototype.getUsers = function() {
-    // Специально для возможности получения после прохождения авторизации (Стоит переделать)
+    // Specially for being able to receive after authorization passes (should be redone)
     if (this.onAuthParticipantsChanged) {
       this.onAuthParticipantsChanged(this._participants, this._userId);
     }
@@ -929,7 +929,7 @@
   };
 
   DocsCoApi.prototype.disconnect = function(opt_code, opt_reason) {
-    // Отключаемся сами
+    // We disconnect ourselves
     this.isCloseCoAuthoring = true;
     if (opt_code) {
       this.onDisconnect(opt_reason, opt_code);
@@ -1264,7 +1264,7 @@
 			var indexCallback = this._saveCallback.length - 1;
 			var oTmpCallback = this._saveCallback[indexCallback];
 			if (oTmpCallback) {
-				// Очищаем предыдущий таймер
+				// Clear the previous timer
 				if (null !== this.saveLockCallbackErrorTimeOutId) {
 					clearTimeout(this.saveLockCallbackErrorTimeOutId);
 					this.saveLockCallbackErrorTimeOutId = null;
@@ -1276,27 +1276,27 @@
 		}
 		if (null == data["saveLock"] || data['error'] || data["saveLock"]) {
 			this._state = ConnectionState.Authorized;
-			// Делаем отложенные lock-и
+			// Perform the deferred locks
 			this._sendBufferedLocks();
 		}
 	};
 
   DocsCoApi.prototype._onUnSaveLock = function(data) {
-    // Очищаем предыдущий таймер сохранения
+    // Clear the previous save timer
     if (null !== this.saveCallbackErrorTimeOutId) {
       clearTimeout(this.saveCallbackErrorTimeOutId);
       this.saveCallbackErrorTimeOutId = null;
     }
-    // Очищаем предыдущий таймер снятия блокировки
+    // Clear the previous unlock timer
     if (null !== this.unSaveLockCallbackErrorTimeOutId) {
       clearTimeout(this.unSaveLockCallbackErrorTimeOutId);
       this.unSaveLockCallbackErrorTimeOutId = null;
     }
 
-    // Возвращаем состояние
+    // Return the state
     this._state = ConnectionState.Authorized;
 
-    // Делаем отложенные lock-и
+    // Perform the deferred locks
     this._sendBufferedLocks();
 
     if (-1 !== data['index']) {
@@ -1351,7 +1351,7 @@
   };
 
   DocsCoApi.prototype._onSavePartChanges = function(data) {
-    // Очищаем предыдущий таймер
+    // Clear the previous timer
     if (null !== this.saveCallbackErrorTimeOutId) {
       clearTimeout(this.saveCallbackErrorTimeOutId);
       this.saveCallbackErrorTimeOutId = null;
@@ -1444,7 +1444,7 @@
         this.onAuthParticipantsChanged(this._participants, this._userId);
       }
 
-      // Посылаем эвент о совместном редактировании
+      // Send an event about co-editing
       if (1 < this._countEditUsers) {
         this._onStartCoAuthoring(/*isStartEvent*/true);
       } else {
@@ -1481,7 +1481,7 @@
         this.sendClientLog("error", "changesError: " + errorMsg);
       }
       if (usersStateChanged.length > 0) {
-        // Посылаем эвент о совместном редактировании
+        // Send an event about co-editing
         if (1 < this._countEditUsers) {
           this._onStartCoAuthoring(/*isStartEvent*/false, isWaitAuth);
         } else {
@@ -1535,13 +1535,13 @@
 
       this._onServerVersion(data);
 
-      // Мы должны только соединиться для получения файла. Совместное редактирование уже было отключено.
+      // We must only connect to get the file. Co-editing was already disabled.
       if (this.isCloseCoAuthoring) {
         return;
       }
 
       this._onLicenseChanged(data);
-      // Мы уже авторизовывались, нужно обновить пользователей (т.к. пользователи могли входить и выходить пока у нас не было соединения)
+      // We have already authorized, we need to update the users (since users could have joined and left while we had no connection)
       this._onAuthParticipantsChanged(data['participants']);
 
       //if (this.ownedLockBlocks && this.ownedLockBlocks.length > 0) {
@@ -1570,7 +1570,7 @@
       return;
     }
     if (data['result'] === 1) {
-      // Выставляем флаг, что мы уже авторизовывались
+      // Set the flag that we have already authorized
       this._isAuth = true;
 
       //TODO: add checks
@@ -1603,7 +1603,7 @@
         this._onHasForgotten();
       }
 
-      // Применения изменений пользователя
+      // Applying the user's changes
       if (window['AscApplyChanges'] && window['AscChanges']) {
         var userOfflineChanges = window['AscChanges'], changeOneUser;
         for (var i = 0; i < userOfflineChanges.length; ++i) {
@@ -1613,7 +1613,7 @@
         }
       }
       this._updateAuthChanges();
-      // Посылать нужно всегда, т.к. на это рассчитываем при открытии
+      // Must always be sent, since we rely on it when opening
       if (this.onFirstLoadChangesEnd) {
         this.onFirstLoadChangesEnd(data['openedAt']);
       }
@@ -1688,7 +1688,7 @@
     return this._docid;
   };
   DocsCoApi.prototype.setDocId = function(docid) {
-    //todo возможно надо менять sockjs_url
+    // todo maybe sockjs_url needs to be changed
     this._docid = docid;
     this.socketio_url = AscCommon.getBaseUrlPathname() + '../../../../doc/' + docid + '/c';
   };
@@ -1740,7 +1740,7 @@
       'supportAuthChangesAck': true
     };
   };
-  // Авторизация (ее нужно делать после выставления состояния редактора view-mode)
+  // Authorization (it must be done after setting the editor state to view-mode)
   DocsCoApi.prototype.auth = function(isViewer, opt_openCmd, opt_isIdle) {
     this._send(this.getAuthCommand(opt_openCmd, opt_isIdle));
   };
@@ -1914,9 +1914,9 @@
 			case 'disconnectReason':
 				this._onDisconnectReason(dataObject);
 				break;
-			case 'waitAuth'      : /*Ждем, когда придет auth, документ залочен*/
+			case 'waitAuth'      : /*Waiting for auth to arrive, the document is locked*/
 				break;
-			case 'error'      : /*Старая версия sdk*/
+			case 'error'      : /*Old version of the sdk*/
 				this._onDrop(dataObject);
 				break;
 			case 'documentOpen'    :
@@ -1953,9 +1953,9 @@
 	};
 	DocsCoApi.prototype._onServerClose = function (explicit) {
 		if (ConnectionState.SaveChanges === this._state) {
-			// Мы сохраняли изменения и разорвалось соединение
+			// We were saving changes and the connection broke
 			this._isReSaveAfterAuth = true;
-			// Очищаем предыдущий таймер
+			// Clear the previous timer
 			if (null !== this.saveCallbackErrorTimeOutId) {
 				clearTimeout(this.saveCallbackErrorTimeOutId);
 				this.saveCallbackErrorTimeOutId = null;

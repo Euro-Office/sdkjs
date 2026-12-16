@@ -179,7 +179,7 @@ CChartsDrawer.prototype =
 		//AXIS
 		if (!chartSpace.bEmptySeries) {
 
-			//оси значений и категорий
+			// value and category axes
 			this.axesChart = [];
 			for (var i = 0; i < chartSpace.chart.plotArea.axId.length; i++) {
 				var axId = chartSpace.chart.plotArea.axId[i];
@@ -255,9 +255,9 @@ CChartsDrawer.prototype =
 	},
 
 	init: function(chartSpace) {
-		//создаём область
+		// create an area
 		this.areaChart = new areaChart();
-		//создаём область
+		// create an area
 		this.plotAreaChart = new plotAreaChart();
 		//Floor This element specifies the floor of a 3D chart.
 		this.floor3DChart = new floor3DChart();
@@ -348,11 +348,11 @@ CChartsDrawer.prototype =
 
 		this.cShapeDrawer = cShapeDrawer;
 
-		//отрисовываем без пересчёта
+		// draw without recalculation
 		this.areaChart.draw(this);
 
 		var drawCharts = function(bBeforeAxes) {
-			//рисуем 3d диаграммы только до отрисовки сетки
+			// draw 3d charts only before the grid is drawn
 			if(!bBeforeAxes && t.nDimensionCount === 3) {
 				return;
 			}
@@ -367,7 +367,7 @@ CChartsDrawer.prototype =
 					}
 				}
 			} else {
-				//для начала нужно отсортировать
+				// first of all, sorting is needed
 				var sortCharts = t._sortChartsForDrawing(chartSpace);
 				for(var i = 0; i < sortCharts.length; i++) {
 					var id = sortCharts[i];
@@ -378,7 +378,7 @@ CChartsDrawer.prototype =
 	
 					var type = chartModel.getObjectType();
 					var isLinesChart = type === AscDFH.historyitem_type_LineChart || type === AscDFH.historyitem_type_ScatterChart;
-					//рисуем линейные диаграммы после отрисовки сетки
+					// draw line charts after the grid is drawn
 					if(t.nDimensionCount !== 3 && ((isLinesChart && bBeforeAxes) || (!isLinesChart && !bBeforeAxes))) {
 						continue;
 					}
@@ -418,7 +418,7 @@ CChartsDrawer.prototype =
 			}
 
 			// DRAW 3D CHARTS
-			// рисуем оси поверх 3d-диаграмм и линейных/точечных
+			// draw the axes on top of the 3d charts and the line/scatter ones
 			drawCharts(true);
 
 			for(i = 0; i < this.axesChart.length; i++) {
@@ -438,9 +438,9 @@ CChartsDrawer.prototype =
 	},
 
 	_testChartsPaths: function() {
-		//чтобы сгенерировать все paths нужно выставить buildAllPaths в true
-		//добавляем данные из консоли(console.log(JSON.stringify(test_compare_paths_arr));) в буфер обмена
-		//далее открыаем файл, запускаем макрос - получаем готовый файл с текстом наших paths в колонке с индексом col
+		// to generate all paths, buildAllPaths must be set to true
+		// add the data from the console (console.log(JSON.stringify(test_compare_paths_arr));) to the clipboard
+		// then open the file and run the macro - we get a ready file with the text of our paths in the column with index col
 
 		var buildAllPaths = false;
 		var col = 41;
@@ -478,7 +478,7 @@ CChartsDrawer.prototype =
 			window.test_compare_paths_count++;
 		}
 
-		//с помощью данного макроса добавляю paths в файл
+		// paths are added to the file with this macro
 		/*Private Sub CommandButton1_Click()
 
 		Dim DataObj As MSForms.DataObject
@@ -730,7 +730,7 @@ CChartsDrawer.prototype =
 	
 			var chartId = this._getChartModelIdBySerIdx(chartSpace.chart.plotArea, serIdx);
 			if(null !== chartId && this.charts[chartId] && this.charts[chartId].chart && this.charts[chartId].chart.series) {
-				//TODO нужно переделать все массивы с патами по idx
+				// TODO all the arrays with paths need to be reworked by idx
 				var serIndex = this._getIndexByIdxSeria(this.charts[chartId].chart.series, serIdx);
 				res = this.charts[chartId]._calculateDLbl(chartSpace, serIndex, valIdx, bLayout, serIdx);
 			}
@@ -862,7 +862,7 @@ CChartsDrawer.prototype =
 					convertResult = this._convertAndTurnPoint((x + widthAxisTitle / 2) * pxToMM, y * pxToMM, this.processor3D.calculateZPositionCatAxis());
 					x = convertResult.x / pxToMM - widthAxisTitle / 2;
 				} else {
-					//TODO избавиться от привзяки к типу диаграммы
+					// TODO get rid of the dependency on the chart type
 					if(!this.processor3D.view3D.getRAngAx() && (this.calcProp.type === c_oChartTypes.Bar || this.calcProp.type === c_oChartTypes.Line))
 					{
 						var posX = axis.posX;
@@ -980,11 +980,11 @@ CChartsDrawer.prototype =
 		var pxToMM = this.calcProp.pxToMM;
 		var plotArea = chartSpace.chart.plotArea;
 
-		//если точки рассчитаны - ставим маргин в зависимости от них
+		// if the points are calculated, set the margin depending on them
 		var marginOnPoints = this._calculateMarginOnPoints(chartSpace/*, isHBar*/);
 		var calculateLeft = marginOnPoints.calculateLeft, calculateRight = marginOnPoints.calculateRight, calculateTop = marginOnPoints.calculateTop, calculateBottom = marginOnPoints.calculateBottom;
 
-		//высчитываем выходящие за пределы подписи осей
+		// calculate the axis labels that go beyond the bounds
 		var labelsMargin = this._calculateMarginLabels(chartSpace);
 		var left = labelsMargin.left, right = labelsMargin.right, top = labelsMargin.top, bottom = labelsMargin.bottom;
 
@@ -994,8 +994,8 @@ CChartsDrawer.prototype =
 		var topTextLabels = 0;
 		var bottomTextLabels = 0;
 
-		//добавляем размеры подписей осей + размеры названия
-		//TODO генерировать extX для всех осей
+		// add the sizes of the axis labels + the sizes of the title
+		// TODO generate extX for all axes
 		var axId = chartSpace.chart.plotArea.axId;
 		let isLeftAxis = false;
 		let isRightAxis = false;
@@ -1094,7 +1094,7 @@ CChartsDrawer.prototype =
 			}
 		}
 
-		//исключение - когда среди диаграмм есть груговая
+		// exception - when there is a pie chart among the charts
 		var pieChart = null;
 		var radarChart = null;
 		var charts = plotArea.charts;
@@ -1109,7 +1109,7 @@ CChartsDrawer.prototype =
 		}
 		var is3dChart = this._isSwitchCurrent3DChart(chartSpace);
 		if(!is3dChart && null !== pieChart) {
-			//вычисляем истинную(первоначальную) ширину и высоту диаграммы
+			// calculate the true (original) width and height of the chart
 			left = this._getStandartMargin(left, leftKey, leftTextLabels, 0) + leftKey + leftTextLabels;
 			bottom = this._getStandartMargin(bottom, bottomKey, bottomTextLabels, 0) + bottomKey + bottomTextLabels;
 			top = this._getStandartMargin(top, topKey, topTextLabels, topMainTitle) + topKey + topTextLabels + topMainTitle;
@@ -1119,7 +1119,7 @@ CChartsDrawer.prototype =
 			var height = chartSpace.extY - top - bottom;
 			var pieSize = width > height ? height : width;
 
-			//размещаем по центру относительно width/height
+			// place at the center relative to width/height
 			left += (width - pieSize)/2;
 			right += (width - pieSize)/2;
 			top += (height - pieSize)/2;
@@ -1153,12 +1153,12 @@ CChartsDrawer.prototype =
 		var pxTop = calculateTop ? calculateTop * pxToMM : top * pxToMM;
 		var pxBottom = calculateBottom ? calculateBottom * pxToMM : bottom * pxToMM;
 
-		//TODO позже пересмотреть правку
+		// TODO review the fix later
 		if(topMainTitle && topMainTitle * pxToMM > pxTop) {
 			pxTop = (this._getStandartMargin(top, topKey, topTextLabels, topMainTitle) / 2 + topMainTitle) * pxToMM;
 		}
 
-		//TODO пересмотреть!!!
+		// TODO review!!!
 		if(pieChart && plotArea.charts.length === 1) {
 			if (plotArea.layout) {
 				var oLayout = plotArea.layout;
@@ -1219,7 +1219,7 @@ CChartsDrawer.prototype =
 		}
 	},
 
-	//включаю новую функцию. если будут проблемы с отступами - использовать функцию _calculateMarginOnPoints2
+	// the new function is enabled. if there are problems with the margins, use the _calculateMarginOnPoints2 function
 	_calculateMarginOnPoints: function (chartSpace) {
 		var calculateLeft = 0, calculateRight = 0, calculateTop = 0, calculateBottom = 0, diffPoints, curBetween;
 		var pxToMM = this.calcProp.pxToMM;
@@ -1384,10 +1384,10 @@ CChartsDrawer.prototype =
 			}
 
 			if (verticalAxis && verticalAxis.labels && !verticalAxis.bDelete) {
-				//подпись оси OY находится левее крайней левой точки
+				// the OY axis label is to the left of the leftmost point
 				if (leftDownPointX >= verticalAxis.labels.x) {
 					left = leftDownPointX - verticalAxis.labels.x;
-				} else if ((verticalAxis.labels.x + verticalAxis.labels.extX) >= rightUpPointX)//правее крайней правой точки
+				} else if ((verticalAxis.labels.x + verticalAxis.labels.extX) >= rightUpPointX)// to the right of the rightmost point
 				{
 					right = verticalAxis.labels.x + verticalAxis.labels.extX - rightUpPointX;
 				}
@@ -1410,10 +1410,10 @@ CChartsDrawer.prototype =
 			}
 
 			if (horizontalAxis && horizontalAxis.labels && !horizontalAxis.bDelete) {
-				//подпись оси OX находится ниже крайней нижней точки
+				// the OX axis label is below the lowest point
 				if ((horizontalAxis.labels.y + horizontalAxis.labels.extY) >= leftDownPointY) {
 					bottom = (horizontalAxis.labels.y + horizontalAxis.labels.extY) - leftDownPointY;
-				} else if (horizontalAxis.labels.y <= rightUpPointY)//выше верхней
+				} else if (horizontalAxis.labels.y <= rightUpPointY)// above the topmost one
 				{
 					top = rightUpPointY - horizontalAxis.labels.y;
 				}
@@ -1496,7 +1496,7 @@ CChartsDrawer.prototype =
 			this.preCalculateData(chartSpace, true);
 		}
 
-		//считаем маргины
+		// calculate the margins
 		this._calculateMarginsChart(chartSpace);
 
 		// check if diagmar size affected by layout
@@ -1533,7 +1533,7 @@ CChartsDrawer.prototype =
 		let chartType = this._getChartType(chart);
 		let t = this;
 
-		//TODO стоит сделать общую обработку для всех диаграмм
+		// TODO a common handling for all charts should be made
 		let calculateStacked = function(sum) {
 			if(c_oChartTypes.HBar === chartType || c_oChartTypes.Bar === chartType) {
 				let originalData = data.map(function (row) { return row.slice(); });
@@ -1578,8 +1578,8 @@ CChartsDrawer.prototype =
 		};
 
 		let calculateSum = function() {
-			//вычисляем сумму
-			//для разных диаграмм она вычисляется по-разному
+			// calculate the sum
+			// it is calculated differently for different charts
 			let res = [];
 			if(c_oChartTypes.HBar === chartType || c_oChartTypes.Bar === chartType) {
 				for (let j = 0; j < (data.length); j++) {
@@ -1616,19 +1616,19 @@ CChartsDrawer.prototype =
 	},
 
 	_calculateExtremumAllCharts: function (chartSpace, isFirstChart) {
-		//возвращает массив, где первый элемент - для основной оси, второй - для вспомогательной
-		//максимальные/минимальные значения среди всех графиков
+		// returns an array where the first element is for the primary axis, the second is for the secondary axis
+		// maximum/minimum values among all charts
 		var t = this, isStackedType, isCombinationChartTypes;
 		var plotArea = chartSpace.chart.plotArea;
 		var charts = plotArea.charts;
 		if(!charts || isFirstChart) {
 			charts = [plotArea.chart];
 		}
-		var isScatterType = false; //входит в условие расчета шага
+		var isScatterType = false; // is part of the step calculation condition
 
 		var getMinMaxCurCharts = function(axisCharts, axis) {
 
-			//предварительно проходимся по всем диаграммам и ищем 100% stacked тип
+			// first go through all the charts and look for the 100% stacked type
 			isStackedType = false;
 			for (var i = 0; i < axisCharts.length; i++) {
 				grouping = t.getChartGrouping(axisCharts[i]);
@@ -1637,7 +1637,7 @@ CChartsDrawer.prototype =
 				}
 				if ("stackedPer" === grouping && !isStackedType) {
 					isStackedType = true;
-					//break; // пока что заменяем на !isStackedType (т.к. другие типы могут быть нужны для расчета шага)
+					// break; // for now replaced with !isStackedType (since other types may be needed for the step calculation)
 				}
 			}
 
@@ -1647,7 +1647,7 @@ CChartsDrawer.prototype =
 				grouping = t.getChartGrouping(chart);
 				minMaxData = t._calculateData2(chart, grouping, axis);
 
-				//условие добавлено для случая когда комбинированная диаграмма содержит stacked и stackedPer
+				// the condition was added for the case when a combined chart contains stacked and stackedPer
 				if (grouping === "stacked" && isStackedType) {
 					isCombinationChartTypes = true;
 				}
@@ -1803,11 +1803,11 @@ CChartsDrawer.prototype =
 				axObj.max = Math.max(axObj.max, boundaries[axObj.Id].max) ;
 			}
 			
-			//если будут проблемы, протестить со старой функцией -> this._getAxisValues(false, minMaxAxis.min, minMaxAxis.max, chartSpace)
+			// if there are problems, test with the old function -> this._getAxisValues(false, minMaxAxis.min, minMaxAxis.max, chartSpace)
 			axObj.scale = this._roundValues(this._getAxisValues2(axObj, chartSpace, isStackedType && !isCombinationChartTypes, isScatterType));
 
 			if(isStackedType && !axObj.scaling.logBase && !isCombinationChartTypes) {
-				//для случая 100% stacked - если макс/мин равно определенному делению, большие/меньшие - убираем, логарифмическая шкала - исключение
+				// for the 100% stacked case - if the max/min equals a certain division, remove the greater/lesser ones, logarithmic scale is an exception
 				if(axObj.scale[0] !== 0 && axObj.min === axObj.scale[1]) {
 					axObj.scale.splice(0, 1);
 				}
@@ -1878,8 +1878,8 @@ CChartsDrawer.prototype =
 	},
 	
 	_calculateChangeAxisMap: function (chartSpace) {
-		//ms рисует по-разному диаграммы со скрытымми/не скрытыми осями
-		//если ось скрыта - ищем замену среди основных открытых
+		// ms draws charts differently with hidden/non-hidden axes
+		// if the axis is hidden - look for a replacement among the open primary ones
 		this.changeAxisMap = {};
 		var axId = chartSpace.chart.plotArea.axId;
 
@@ -2038,7 +2038,7 @@ CChartsDrawer.prototype =
 					for (var col = 0; col < numCache.ptCount; col++) {
 						var curPoint = numCache.pts[col];
 
-						//условие дбавлено для того, чтобы диаграммы, данные которых имеют мин/макс и пустые ячейки, рисовались грамотно
+						// the condition was added so that charts whose data has min/max and empty cells are drawn correctly
 						if(!curPoint && (t.calcProp.subType === 'stackedPer' || t.calcProp.subType === 'stacked')) {
 							curPoint = {val: 0};
 						} else if (!curPoint || curPoint.isHidden === true) {
@@ -2147,7 +2147,7 @@ CChartsDrawer.prototype =
 			arrValues = arrReverse(arrValues);
 		}
 
-		//пересчёт данных для накопительных диаграмм
+		// recalculation of data for cumulative charts
 		if (AscDFH.historyitem_type_ValAx === axis.getObjectType() && ("stackedPer" === grouping || "stacked" === grouping)) {
 			if (newArr) {
 				arrValues = newArr;
@@ -2208,7 +2208,7 @@ CChartsDrawer.prototype =
 
 	_getAxisValues2: function (axis, chartSpace, isStackedType, isScatter) {
 		let isOx = axis.axPos === window['AscFormat'].AX_POS_B || axis.axPos === window['AscFormat'].AX_POS_T;
-		//для оси категорий берем интервал 1
+		// for the category axis we take interval 1
 		let arrayValues;
 		const axisType = axis.getObjectType();
 		if(AscDFH.historyitem_type_CatAx === axisType || AscDFH.historyitem_type_DateAx === axisType) {
@@ -2239,7 +2239,7 @@ CChartsDrawer.prototype =
 		let calcAxisMinMax = function (isDefaultMinMax) {
 			let trueMinMax = t._getTrueMinMax((manualMin !== null && manualMin < yMin) ? manualMin : yMin, (manualMax !== null && manualMax > yMax) ? manualMax : yMax, isDefaultMinMax, isScatter, manualMax);
 			let _axisMin, _axisMax, _step, firstDegree;
-			//TODO временная проверка для некорректных минимальных и максимальных значений
+			// TODO temporary check for incorrect minimum and maximum values
 			if (manualMax && manualMin && manualMax < manualMin) {
 				if (manualMax < 0) {
 					manualMax = 0;
@@ -2260,15 +2260,15 @@ CChartsDrawer.prototype =
 				}
 			}
 
-			//приводим к первому порядку
+			// reduce to the first order
 			firstDegree = t._getFirstDegree((Math.abs(_axisMax - _axisMin)) / 10);
 
-			//находим шаг
+			// find the step
 			if (axis && axis.majorUnit != null) {
 				_step = axis.majorUnit;
 				bIsManualStep = true;
 			} else {
-				//было следующее условие - isOx || c_oChartTypes.HBar === this.calcProp.type
+				// there used to be the following condition - isOx || c_oChartTypes.HBar === this.calcProp.type
 				if (isOx /*&& !isScatter && axisMin !== 0 && axisMax !== 0*/) {
 					_step = t._getStep(firstDegree.val + (firstDegree.val / 10) * 1.1111);
 					// _step = t._getStep(firstDegree.val);
@@ -2281,7 +2281,7 @@ CChartsDrawer.prototype =
 			return {step: _step, axisMin: _axisMin, axisMax: _axisMax};
 		};
 
-		//максимальное и минимальное значение(по документации excel)
+		// maximum and minimum value (per the excel documentation)
 		let isRadarChart = this.isRadarChart(axis);
 		let axisMin, axisMax, step;
 		let minMaxCalc = calcAxisMinMax(isStackedType);
@@ -2312,7 +2312,7 @@ CChartsDrawer.prototype =
 			}
 		}
 
-		//проверка на переход в другой диапазон из-за ограничения по высоте
+		// check for a transition to another range due to the height limit
 		if (!bIsManualStep && !chartSpace.isSparkline) {
 			let props = {
 				arrayValues: arrayValues,
@@ -2325,7 +2325,7 @@ CChartsDrawer.prototype =
 			arrayValues = this._correctDataValuesFromHeight(props, chartSpace);
 		}
 
-		//TODO для 3d диаграмм. пересмотреть!
+		// TODO for 3d charts. review!
 		if (this._isSwitchCurrent3DChart(chartSpace)) {
 			if (yMax > 0 && yMin < 0) {
 				if (manualMax == null && yMax <= arrayValues[arrayValues.length - 2]) {
@@ -2458,7 +2458,7 @@ CChartsDrawer.prototype =
 		}
 
 		var arrayValues;
-		//минимальное значение оси
+		// minimum axis value
 		//TODO use axisMin
 		let minUnit = 0;
 
@@ -2485,7 +2485,7 @@ CChartsDrawer.prototype =
 			}
 		}
 
-		//массив подписей
+		// array of labels
 		arrayValues = this._getArrayAxisValues(minUnit, axisMin, axisMax, step, manualMin, manualMax);
 
 		return arrayValues;
@@ -2669,7 +2669,7 @@ CChartsDrawer.prototype =
 
 		/*if(this.calcProp.subType == 'stackedPer')
 		 {
-		 //TODO пересмотреть все ситуации, когда заданы фиксированные максимальные и минимальные значение выше 100%
+		 // TODO review all situations where fixed maximum and minimum values above 100% are set
 		 if(step > axisMax)
 		 arrayValues = [axisMin, axisMax];
 		 }*/
@@ -2700,9 +2700,9 @@ CChartsDrawer.prototype =
 
 		var axisMax, axisMin, diffMaxMin;
 		var cDiff = 1/6;
-		//добавил правку в первую ветку: если минмальное значение оказывается равно 0, то максимальное высчитываем
-		//с учётом минимального, равного 0.
-		// TODO пересмотреть все остальные ситуации!
+		// added a fix to the first branch: if the minimum value turns out to be 0, then the maximum is calculated
+		// taking into account the minimum equal to 0.
+		// TODO review all the other situations!
 		if (yMin >= 0 && yMax >= 0) {
 			diffMaxMin = (yMax - yMin) / yMax;
 			if (isMaxSet === null && cDiff > diffMaxMin) {
@@ -3273,7 +3273,7 @@ CChartsDrawer.prototype =
 			return this._getYPositionLogBase(val, yPoints, isOx, logBase);
 		}
 
-		//позиция в заисимости от положения точек на оси OY
+		// position depending on the location of the points on the OY axis
 		var result, resPos, resVal, diffVal;
 
 		if (!yPoints[1] && val === yPoints[0].val) {
@@ -3405,7 +3405,7 @@ CChartsDrawer.prototype =
 		// var logVal = Math.log(val) / Math.log(logBase);
 		// var result;
 
-		// //TODO переписать функцию!
+		// // TODO rewrite the function!
 		// var parseVal, maxVal, minVal, startPos = 0, diffPos;
 
 		// if (yPoints.length < 2) {
@@ -3692,7 +3692,7 @@ CChartsDrawer.prototype =
 	
 	
 	//***spline functions***
-	//TODO пока включаю calculate_Bezier. проверить корретность calculate_Bezier2!
+	// TODO for now calculate_Bezier is enabled. check the correctness of calculate_Bezier2!
 	calculate_Bezier2: function (x, y, x1, y1, x2, y2, x3, y3) {
 		var pts = [], bz = [];
 
@@ -3871,8 +3871,8 @@ CChartsDrawer.prototype =
 		return chart ? this.calculateCountSeries(chart) : null;
 	},
 	
-	//вспомогательные функции работающие с тремя координатами
-	//получаем к-ты уравнения прямой по 2 точкам
+	// helper functions that work with three coordinates
+	// get the coefficients of the line equation from 2 points
 	getLineEquation: function (point1, point2) {
 		var x0 = point1.x, y0 = point1.y, z0 = point1.z;
 		var x1 = point2.x, y1 = point2.y, z1 = point2.z;
@@ -3958,7 +3958,7 @@ CChartsDrawer.prototype =
 		return {x: x, y: y, z: z};
 	},
 
-	//поиск точки пересечения плоскости и прямой
+	// search for the point of intersection of a plane and a line
 	isIntersectionPlainAndLine: function (plainEquation, lineEquation) {
 		var A = plainEquation.a;
 		var B = plainEquation.b;
@@ -4009,7 +4009,7 @@ CChartsDrawer.prototype =
 		var isBetweenX = (convertResult.x >= projPoint1.x && convertResult.x <= projPoint2.x) || (convertResult.x <= projPoint1.x && convertResult.x >= projPoint2.x);
 		var isBetweenY = (convertResult.y >= projPoint1.y && convertResult.y <= projPoint2.y) || (convertResult.y <= projPoint1.y && convertResult.y >= projPoint2.y);
 		
-		//принадлежит ли даная точка отрезку
+		// whether the given point belongs to the segment
 		if(isBetweenX && isBetweenY)
 		{
 			var vectorMultiplication = ((convertResult.x - projPoint1.x) * (projPoint2.y - projPoint1.y)) - ((convertResult.y - projPoint1.y) * (projPoint2.x - projPoint1.x));
@@ -4040,7 +4040,7 @@ CChartsDrawer.prototype =
 		var plain1 = this.getPlainEquation(point1, point2, point3);
 		var plain2 = this.getPlainEquation(point3, point4, point1);
 		
-		//todo пересмотреть округление
+		// todo review the rounding
 		if(Math.round(plain1.a) === Math.round(plain2.a) && Math.round(plain1.b) === Math.round(plain2.b) && Math.round(plain1.c) === Math.round(plain2.c) && Math.round(plain1.d) === Math.round(plain2.d))
 		{
 			bRes = true;
@@ -4088,20 +4088,20 @@ CChartsDrawer.prototype =
 		return res;
 	},
 	
-	//получаем площадь произвольного выпуклого четырехугольника
+	// get the area of an arbitrary convex quadrilateral
 	getAreaQuadrilateral: function(point0, point1, point2, point3)
 	{
-		//длины сторон
+		// side lengths
 		var a = Math.sqrt(Math.pow(point3.x - point0.x, 2) + Math.pow(point3.y - point0.y, 2));
 		var b = Math.sqrt(Math.pow(point1.x - point0.x, 2) + Math.pow(point1.y - point0.y, 2));
 		var c = Math.sqrt(Math.pow(point2.x - point1.x, 2) + Math.pow(point2.y - point1.y, 2));
 		var d = Math.sqrt(Math.pow(point3.x - point2.x, 2) + Math.pow(point3.y - point2.y, 2));
 		
-		//длины диагоналей
+		// diagonal lengths
 		var e = Math.sqrt(Math.pow(point3.x - point1.x, 2) + Math.pow(point3.y - point1.y, 2));
 		var f = Math.sqrt(Math.pow(point0.x - point2.x, 2) + Math.pow(point0.y - point2.y, 2));
 		
-		//полупериметр
+		// semi-perimeter
 		var p = (a + b + c + d) / 2;
 		
 		
@@ -4110,21 +4110,21 @@ CChartsDrawer.prototype =
 		return res;
 	},
 	
-	//получаем площадь произвольного трехугольника
+	// get the area of an arbitrary triangle
 	getAreaTriangle: function(point0, point1, point2)
 	{
-		//длины сторон
+		// side lengths
 		var a = Math.sqrt(Math.pow(point1.x - point0.x, 2) + Math.pow(point1.y - point0.y, 2));
 		var b = Math.sqrt(Math.pow(point2.x - point1.x, 2) + Math.pow(point2.y - point1.y, 2));
 		var c = Math.sqrt(Math.pow(point2.x - point0.x, 2) + Math.pow(point2.y - point0.y, 2));
 		
-		//полупериметр
+		// semi-perimeter
 		var p = (a + b + c ) / 2;
 
 		return Math.sqrt(p * (p - a) * (p - b) * (p - c));
 	},
 	
-	//из массива точек получаем минимальные/максимальные x,y,z
+	// get the minimum/maximum x,y,z from an array of points
 	getMinMaxPoints: function(points)
 	{
 		var minX, maxX, minY, maxY, minZ, maxZ;
@@ -4177,7 +4177,7 @@ CChartsDrawer.prototype =
 		return {minX: minX, maxX: maxX, minY : minY, maxY: maxY, minZ: minZ, maxZ: maxZ};
 	},
 	
-	//TODO временная функция для теста результата значений
+	// TODO temporary function for testing the result of the values
 	getPlainEquation3: function(point1, point2, point3)
 	{
 		var a1 = point1.x, b1 = point1.y, c1 = point1.z, a2 = point2.x, b2 = point2.y, c2 = point2.z, a3 = point3.x, b3 = point3.y, c3 = point3.z;
@@ -4285,7 +4285,7 @@ CChartsDrawer.prototype =
 		return {a: a, b: b, c: c, d: d};
 	},
 	
-	//TODO если будет проблема при отрисовке граней(перекрытие друг другом), вернуть протестированную функцию  - getPlainEquation3
+	// TODO if there is a problem when drawing faces (overlapping each other), return the tested function - getPlainEquation3
 	getPlainEquation: function(point1, point2, point3)
 	{
 		var x1 = point1.x, y1 = point1.y, z1 = point1.z;
@@ -4316,7 +4316,7 @@ CChartsDrawer.prototype =
 		return {a: a1, b: b1, c: c1, d: d1};
 	},
 	
-	//уравнение плоскости
+	// plane equation
 	getPlainEquation2: function(point1, point2, point3)
 	{
 		var x1 = point1.x, y1 = point1.y, z1 = point1.z;
@@ -4579,7 +4579,7 @@ CChartsDrawer.prototype =
 		var frontPaths = [];
 		var darkPaths = [];
 
-		// условие для конусов
+		// condition for cones
 		var isVisibleReverse = cone ? isNotAllPointsVisible : true;
 
 		var addPathToArr = function (isFront, face, index) {
@@ -5103,7 +5103,7 @@ CChartsDrawer.prototype =
 					posY = points[i].pos * this.calcProp.pxToMM;
 				}
 
-				//промежуточные линии
+				// intermediate lines
 				for (let n = 0; n < minorLinesCount; n++) {
 					posMinorY = posY + n * minorStep;
 
@@ -5209,7 +5209,7 @@ CChartsDrawer.prototype =
 				posX = points[i].pos * this.calcProp.pxToMM;
 			}
 
-			//промежуточные линии
+			// intermediate lines
 			for (var n = 0; n <= minorLinesCount; n++) {
 				posMinorX = posX + n * minorStep;
 
@@ -5476,7 +5476,7 @@ CChartsDrawer.prototype =
 
 	calculatePyramid: function (hBar, subType, startX, startY, height, gapDepth, individualBarValue, perspectiveDepth, 
 		val, nullPositionOX, maxH, minH) {
-		//todo оптимизировать под вертикальные bar
+		// todo optimize for vertical bar
 		var x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, x5, y5, z5, x6, y6, z6, x7, y7, z7, x8, y8, z8;
 		var point1, point2, point3, point4, point5, point6, point7, point8;
 		var value = height;
@@ -5541,7 +5541,7 @@ CChartsDrawer.prototype =
 				x8 = startX + individualBarValue / 2, y8 = nullPositionOX - value - 1, z8 = 0 + gapDepth + perspectiveDepth / 2;
 			}
 
-			//расчет верхней и нижней пересекающих плоскостей
+			// calculation of the upper and lower intersecting planes
 			pointPlainDown1 = this._convertAndTurnPoint(downPlainPointX1, downPlainPointY1, downPlainPointZ1);
 			pointPlainDown2 = this._convertAndTurnPoint(downPlainPointX2, downPlainPointY2, downPlainPointZ2);
 			pointPlainDown3 = this._convertAndTurnPoint(downPlainPointX3, downPlainPointY3, downPlainPointZ3);
@@ -5562,7 +5562,7 @@ CChartsDrawer.prototype =
 			point7 = this._convertAndTurnPoint(x7, y7, z7);
 			point8 = this._convertAndTurnPoint(x8, y8, z8);
 
-			//расчет уравнений прямых для ребер пирамиды
+			// calculation of the line equations for the pyramid edges
 			if (hBar) {
 				lineEquation1 = this.getLineEquation(point1, point4);
 				lineEquation2 = this.getLineEquation(point2, point3);
@@ -5575,12 +5575,12 @@ CChartsDrawer.prototype =
 				lineEquation4 = this.getLineEquation(point2, point6);
 			}
 
-			//расчет уравнений плоскостей
+			// calculation of the plane equations
 			plainEquationDown =
 				this.getPlainEquation(pointPlainDown1, pointPlainDown2, pointPlainDown3, pointPlainDown4);
 			plainEquationUp = this.getPlainEquation(pointPlainUp1, pointPlainUp2, pointPlainUp3, pointPlainUp4);
 
-			//находим точки пересечения плоскостей с пирамидой для расчета усечения
+			// find the points of intersection of the planes with the pyramid to calculate the truncation
 
 			if (hBar) {
 				point1 = this.isIntersectionPlainAndLine(plainEquationDown, lineEquation1);
@@ -5745,7 +5745,7 @@ CChartsDrawer.prototype =
 			}
 		}
 
-		// рассчитываем большую и малую полуось оснований усеченного конуса через нахождение точек пересечения линий пирамиды и параллелепипеда
+		// calculate the major and minor semi-axes of the bases of the truncated cone by finding the intersection points of the pyramid lines and the parallelepiped
 		if (hbar) {
 			pyramidX1 = startY + individualBarValue / 2, pyramidY1 = nullPositionOX - value;
 			pyramidX2 = startY, pyramidY2 = nullPositionOX;
@@ -5789,10 +5789,10 @@ CChartsDrawer.prototype =
 			wDown = l1.x && l2.x ? (l2.x - l1.x) / 2 : 0;
 			lDown = l3.x && l4.x ? (l4.x - l3.x) / 2 : 0;
 		} else {
-			// координаты точек ребра пирамиды в плоскости x, y
+			// coordinates of the points of the pyramid edge in the x, y plane
 			pyramidX1 = startX + individualBarValue / 2, pyramidY1 = nullPositionOX - value;
 			pyramidX2 = startX, pyramidY2 = nullPositionOX;
-			// координаты точек стороны пересекающего прямоугольника
+			// coordinates of the points of the side of the intersecting rectangle
 			rectX1 = startX, rectY1 = startY - height;
 			rectX2 = startX + individualBarValue, rectY2 = startY - height;
 
@@ -5885,7 +5885,7 @@ CChartsDrawer.prototype =
 			
 		} else if (subType === "stackedPer") {
 			h = this.getStackedMaxHeight(ptCount, chart, null, j).heightPer;
-			//получаем пропорционально наибольшее значение высоты и его индекс
+			// get the proportionally largest height value and its index
 			indexMax = h.indexMax;
 			indexMin = h.indexMin;
 			minH = h.minH;
@@ -5893,11 +5893,11 @@ CChartsDrawer.prototype =
 			maxPer = h.maxPer;
 			minPer = h.minPer;
 			
-			//значения для проверки условия усечения
+			// values for checking the truncation condition
 			valueMax = maxPer;
 			valueMin = minPer;
-			//по индексу определяем когда получаем наибольшую высоту для расчета усечения
-			//делится на this.summBarVal, чтобы получить пропорциональную величину для высоты
+			// by index determine when we get the largest height for calculating the truncation
+			// divided by this.summBarVal to get a proportional value for the height
 			if (indexMax === j) {
 				endBlockPositionMax = this.getYPosition(maxH / summBarVal[j], valAx, null, true) * chartProp.pxToMM;
 			} else {
@@ -5977,7 +5977,7 @@ CChartsDrawer.prototype =
 			var countMax = 0;
 			var countMin = 0;
 	
-			//нахождение пропорционально наибольшей и наименьшей высоты для накопительных процентных пирамид
+			// finding the proportionally largest and smallest height for cumulative percentage pyramids
 			for (var i = 0; i < ptCount; i++) {
 				var sumBar = calculateSummStacked(i);
 				for (var k = 0; k < chart.series.length; k++) {
@@ -6000,11 +6000,11 @@ CChartsDrawer.prototype =
 					}
 				}
 
-				//пропорциональная высота
+				// proportional height
 				maxH1[i] = tempMax / sumBar;
 				minH1[i] = tempMin / sumBar;
 	
-				//обычная высота по значениям
+				// regular height by values
 				maxH2[i] = tempMax;
 				minH2[i] = tempMin;
 
@@ -6093,7 +6093,7 @@ CChartsDrawer.prototype =
 
 		if (subType) {
 			cone = true;
-			// за оси эллипса берем 1/2 длин ребер оснований усеченной пирамиды
+			// for the ellipse axes we take 1/2 of the lengths of the edges of the bases of the truncated pyramid
 			points = this.isConeIntersection(hbar, subType, startX, startY, height, gapDepth, individualBarWidth, perspectiveDepth,
 				val, nullPositionOX, maxH, minH);
 
@@ -6110,7 +6110,7 @@ CChartsDrawer.prototype =
 			}
 
 		} else {
-			//большая и малая полуось эллипса
+			// major and minor semi-axis of the ellipse
 			sizes1 = individualBarWidth / 2;
 			sizes2 = perspectiveDepth / 2;
 		}
@@ -6120,16 +6120,16 @@ CChartsDrawer.prototype =
 		var segmentPoint1, segmentPoint2;
 
 		var A, B, A1, B1;
-		// в ms 180 градусов составляют 17 сегментов
-		// todo пока что рассчитываем дополнительные точки, нужно будет оптимизировать
+		// in ms 180 degrees consist of 17 segments
+		// todo for now we calculate additional points, this will need to be optimized
 		var dt = Math.PI / 34; //Math.PI / 17;
 
-		//рассчитываем стартовый угол
+		// calculate the start angle
 		var angel = Math.abs(this.processor3D.angleOy);
 		var k = Math.PI / 2;
 		k += angel;
 
-		// получаем точки основания цилиндра через парамметрические уравнения эллиптического цилиндра
+		// get the points of the cylinder base through the parametric equations of an elliptic cylinder
 		for (var t = k; t <= Math.PI * 2 + k; t += dt) {
 			A = sizes1 * Math.cos(t);
 			B = sizes2 * Math.sin(t);
@@ -6162,7 +6162,7 @@ CChartsDrawer.prototype =
 		var sortCylinderPoints2 = [];
 		var invisible = false;
 
-		// сортируем точки по видимости для построения плоскости цилиндра
+		// sort the points by visibility to build the cylinder plane
 		for (var i = 1; i < segmentPoints.length; i++) {
 			if (this._isVisibleVerge3D(segmentPoints[i], segmentPoints[i - 1], segmentPoints2[i - 1], val, true)) {
 				if (!invisible) {
@@ -6185,8 +6185,8 @@ CChartsDrawer.prototype =
 		}
 		var isNotAllPointsVisible = invisible;
 
-		// проверяем если все точки поверхности цилиндра(конуса) либо видимы либо невидимы
-		// если уловие выполняется, то для отрисовки цилиндра(конуса) достаточно отрисовать эллипс (т.е вид сверху или снизу)
+		// check whether all points of the cylinder (cone) surface are either visible or invisible
+		// if the condition is met, then to draw the cylinder (cone) it is enough to draw an ellipse (i.e. a top or bottom view)
 		if (sortCylinderPoints1.length === 0 || sortCylinderPoints2.length === 0 || val === 0) {
 			sortCylinderPoints1 = segmentPoints;
 			sortCylinderPoints2 = segmentPoints2;
@@ -6562,7 +6562,7 @@ drawBarChart.prototype = {
 					isValLessZero++;
 				}
 
-				//стартовая позиция колонки Y(+ высота с учётом поправок на накопительные диаграммы)
+				// start position of the column Y (+ height taking into account corrections for cumulative charts)
 				val = parseFloat(seria[j].val);
 				const trendline = this.chart.series[i].getLastTrendline();
 				idx = seria[j].idx != null ? seria[j].idx + Math.floor(trendline && trendline.backward ? trendline.backward : 0) : j;
@@ -6578,7 +6578,7 @@ drawBarChart.prototype = {
 					}
 				}
 
-				//shapeType = 5; //раскоментировать для теста пирамид
+				// shapeType = 5; // uncomment to test pyramids
 				tempValues[i][idx] = val;
 
 				startYColumnPosition = this._getStartYColumnPosition(seriesHeight, i, idx, val, yPoints, prevVal, shapeType, axisMax, axisMin);
@@ -6590,7 +6590,7 @@ drawBarChart.prototype = {
 
 				seriesHeight[i][idx] = height;
 
-				//стартовая позиция колонки X
+				// start position of the column X
 				if (!this.catAx.isReversed()) {
 					if (xPoints[1] && xPoints[1].pos && xPoints[idx]) {
 						startXPosition = xPoints[idx].pos - Math.abs((xPoints[1].pos - xPoints[0].pos) / 2);
@@ -6639,7 +6639,7 @@ drawBarChart.prototype = {
 
 				//for 3d charts
 				if (this.cChartDrawer.nDimensionCount === 3) {
-					//расскомментируем, чтобы включить старую схему отрисовки(+ переименовать функции _DrawBars3D -> _DrawBars3D2)
+					// uncomment to enable the old drawing scheme (+ rename the functions _DrawBars3D -> _DrawBars3D2)
 					//this.sortZIndexPaths.push({seria: i, point: idx, paths: paths.paths, x: paths.x, y: paths.y, zIndex: paths.zIndex});
 
 					var testHeight;
@@ -6719,8 +6719,8 @@ drawBarChart.prototype = {
 						zIndex = arr[i].z;
 					}
 				}
-				//проверяем что оси не под прямым углов и отступ в глубину OZ = 0
-				//в зависимости от угла увеличиваем zIndex фронтальной грани не первой к точке наблюдения колонки
+				// check that the axes are not at a right angle and the OZ depth offset = 0
+				// depending on the angle, increase the zIndex of the front face of a column that is not the first relative to the observer's point
 				if (!checkRotation && _gapDepth === 0) {
 					if (verge === verges.front && seria > 0 && angelX > 0) {
 						zIndex += angelX * 2;
@@ -6739,7 +6739,7 @@ drawBarChart.prototype = {
 
 			if (this.subType !== "standard") {
 				this.sortParallelepipeds = [];
-				//когда оси под прямым углом можно отсортировать без поиска пересечений в sortParallelepipeds
+				// when the axes are at a right angle, sorting in sortParallelepipeds can be done without searching for intersections
 				if (this.cChartDrawer.processor3D.view3D.getRAngAx()) {
 					var angle;
 					if (this.subType !== "normal") {
@@ -6810,7 +6810,7 @@ drawBarChart.prototype = {
 			prevVal = this._getStackedValue(this.chart.series, i - 1, j, val);
 
 			if (this.subType === "stacked") {
-				//если максимальное значение задано вручную, и присутвуют точки, которые больше этого значения
+				// if the maximum value is set manually, and there are points greater than this value
 				if (curVal > axisMax) {
 					curVal = axisMax;
 				}
@@ -6825,7 +6825,7 @@ drawBarChart.prototype = {
 
 				var test = this.summBarVal[j];
 
-				//если максимальное значение задано вручную, и присутвуют точки, которые больше этого значения
+				// if the maximum value is set manually, and there are points greater than this value
 				if (curVal / test > axisMax) {
 					curVal = axisMax * test;
 				}
@@ -6933,7 +6933,7 @@ drawBarChart.prototype = {
 		var countMax = 0;
 		var countMin = 0;
 
-		//нахождение пропорционально наибольшей и наименьшей высоты для накопительных процентных пирамид
+		// finding the proportionally largest and smallest height for cumulative percentage pyramids
 		for (var i = 0; i < this.ptCount; i++) {
 			this._calculateSummStacked(i);
 			for (var k = 0; k < this.chart.series.length; k++) {
@@ -6946,11 +6946,11 @@ drawBarChart.prototype = {
 					tempMin += curVal;
 				}
 			}
-			//пропорциональная высота
+			// proportional height
 			maxH1[i] = tempMax / this.summBarVal[i];
 			minH1[i] = tempMin / this.summBarVal[i];
 
-			//обычная высота по значениям
+			// regular height by values
 			maxH2[i] = tempMax;
 			minH2[i] = tempMin;
 			tempMax = 0;
@@ -6959,7 +6959,7 @@ drawBarChart.prototype = {
 
 		var indexMax = 0;
 		var indexMin = 0;
-		//сортировка высоты по пропорциональным положительным и отрицательным значениям
+		// sorting the height by proportional positive and negative values
 		for (var k = 0; k < maxH1.length; k++) {
 			if (tempMax < maxH1[k]) {
 				tempMax = maxH1[k];
@@ -7028,7 +7028,7 @@ drawBarChart.prototype = {
 		}
 
 		var path = this.paths.series[serIdx][val];
-		//ToDo пересмотреть для 3d диаграмм
+		// ToDo review for 3d charts
 		var isZeroH = false;
 		if (this.cChartDrawer.nDimensionCount === 3) {
 			if (AscFormat.isRealNumber(path[0])) {
@@ -7040,7 +7040,7 @@ drawBarChart.prototype = {
 			} else if (AscFormat.isRealNumber(path[3])) {
 				path = path[3];
 			} else if (AscFormat.isRealNumber(path[1])) {
-				//TODO добавлено для случая нулевой точки. возможно в данном случае сдвиги нужно считать иначе
+				// TODO added for the case of a zero point. perhaps in this case the shifts need to be calculated differently
 				path = path[1];
 				isZeroH = true;
 			} else if (AscFormat.isRealNumber(path[4])) {
@@ -7248,9 +7248,9 @@ drawBarChart.prototype = {
 	},
 
 	_drawBar3D: function (path, pen, brush, k, val) {
-		//затемнение боковых сторон
-		//в excel всегда темные боковые стороны, лицевая и задняя стороны светлые
-		//TODO пересмотреть получения pen
+		// darkening of the side faces
+		// in excel the side faces are always dark, the front and back faces are light
+		// TODO review how pen is obtained
 		if (null === pen || (null !== pen && null === pen.Fill) ||
 			(null !== pen && null !== pen.Fill && null === pen.Fill.fill)) {
 			pen = AscFormat.CreatePenFromParams(brush, undefined, undefined, undefined, undefined, 0.1);
@@ -7264,10 +7264,10 @@ drawBarChart.prototype = {
 				var cColorMod = new AscFormat.CColorMod;
 
 				if (k === 1 || k === 4) {
-					//для градиентной заливки верхнюю и нижнюю грань закрашиываем первым и последним цветом соотвенственно
+					// for a gradient fill, the top and bottom faces are painted with the first and last color respectively
 					if (duplicateBrush.fill && AscDFH.historyitem_type_GradFill === duplicateBrush.fill.getObjectType()) {
 						var colors = duplicateBrush.fill.colors;
-						//ToDo проверить stacked charts!
+						// ToDo check stacked charts!
 						var color;
 						var valAxOrientation = this.valAx.getOrientation();
 						if ((val > 0 && valAxOrientation === ORIENTATION_MIN_MAX) ||
@@ -7372,7 +7372,7 @@ drawBarChart.prototype = {
 			[point1, point2, point6, point5], [point4, point8, point7, point3], [point5, point6, point7, point8],
 			[point2, point3, point7, point6]];
 		
-		//paths2 для расчета подписей, в дальнейшем нужно оптимизировать этот процесс
+		// paths2 for calculating the labels, this process needs to be optimized later
 		points = [point1, point2, point3, point4, point5, point6, point7, point8];
 		paths2 = this.cChartDrawer.calculateRect3D(points, val, isNotDrawDownVerge);
 	
@@ -7493,9 +7493,9 @@ drawBarChart.prototype = {
 		var t = this;
 		var dRadius1, dRadius2, uRadius1, uRadius2;
 		var calcCylinderProps = function (bCone) {
-			//большая и малая полуось оснований усеченного конуса
+			// major and minor semi-axis of the bases of the truncated cone
 			if (bCone) {
-				// за оси эллипса берем 1/2 длин ребер оснований усеченной пирамиды
+				// for the ellipse axes we take 1/2 of the lengths of the edges of the bases of the truncated pyramid
 				points = t.cChartDrawer.isConeIntersection(false, t.subType, startX, startY, height, gapDepth, individualBarWidth, perspectiveDepth, val, nullPositionOX, maxH, minH);
 
 				if (t.val === 0) {
@@ -7516,7 +7516,7 @@ drawBarChart.prototype = {
 				}
 
 			} else {
-				//большая и малая полуось эллипса
+				// major and minor semi-axis of the ellipse
 				dRadius1 = individualBarWidth / 2;
 				dRadius2 = perspectiveDepth / 2;
 			}
@@ -7565,7 +7565,7 @@ drawBarChart.prototype = {
 			[point1, point2, point6, point5], [point4, point8, point7, point3], [point5, point6, point7, point8],
 			[point2, point3, point7, point6]];
 
-		//paths2 для расчета подписей, в дальнейшем нужно оптимизировать этот процесс
+		// paths2 for calculating the labels, this process needs to be optimized later
 		points = [point1, point2, point3, point4, point5, point6, point7, point8];
 		paths2 = this.cChartDrawer.calculateRect3D(points, val, isNotDrawDownVerge);
 
@@ -7655,10 +7655,10 @@ drawBarChart.prototype = {
 	},
 
 	getDepths: function (serNum) {
-		//параметр r и глубина по OZ
+		// parameter r and depth along OZ
 		var perspectiveDepth = this.cChartDrawer.processor3D.depthPerspective;
 
-		//сдвиг по OZ в глубину
+		// shift along OZ in depth
 		var gapDepth = this.chart.gapDepth != null ? this.chart.gapDepth : globalGapDepth;
 		if (this.subType === "standard") {
 			perspectiveDepth = (perspectiveDepth / (gapDepth / 100 + 1)) / this.seriesCount;
@@ -7666,7 +7666,7 @@ drawBarChart.prototype = {
 			perspectiveDepth = perspectiveDepth / (gapDepth / 100 + 1);
 		}
 
-		//если есть ось z берем pos из zPoints
+		// if there is a z axis, take pos from zPoints
 		if (this.serAx && this.serAx.zPoints[serNum]) {
 			return { gapDepth: this.serAx.zPoints[serNum].pos - (perspectiveDepth / 2), perspectiveDepth: perspectiveDepth };
 		}
@@ -9068,8 +9068,8 @@ drawLineChart.prototype = {
 			dataSeries = numCache.pts;
 
 			for (var n = 0; n < numCache.ptCount; n++) {
-				//рассчитываем значения
-				//используем для поиска n - idx с 0 индексом может не существовать, а точку в нулевой позиции необходимо отрисовать
+				// calculate the values
+				// we use for searching n - idx with index 0 may not exist, and the point at position zero must be drawn
 				val = this._getYVal(n, i);
 
 				x = this.catAx ? this.cChartDrawer.getYPosition(n + 1, this.catAx) : xPoints[n].pos;
@@ -9118,7 +9118,7 @@ drawLineChart.prototype = {
 		let chart3d = this.cChartDrawer.nDimensionCount === 3;
 		let perspectiveDepth, serDiff, gapDepth, depthSer, diffGapDepth;
 		if (chart3d) {
-			//сдвиг по OZ в глубину
+			// shift along OZ in depth
 			perspectiveDepth = this.cChartDrawer.processor3D.depthPerspective;
 			serDiff = perspectiveDepth / this.seriesCount;
 			gapDepth = this.chart.gapDepth != null ? this.chart.gapDepth : globalGapDepth;
@@ -9286,7 +9286,7 @@ drawLineChart.prototype = {
 	},
 
 	_drawLines: function (/*isSkip*/) {
-		//TODO для того, чтобы верхняя линия рисовалась. пересмотреть!
+		// TODO so that the top line is drawn. review!
 		var diffPen = 3;
 		var leftRect = this.chartProp.chartGutter._left / this.chartProp.pxToMM;
 		var topRect = (this.chartProp.chartGutter._top - diffPen) / this.chartProp.pxToMM;
@@ -9323,7 +9323,7 @@ drawLineChart.prototype = {
 			var sumVal = 0;
 			for (k = 0; k < this.chart.series.length; k++) {
 				idxPoint = this.cChartDrawer.getPointByIndex(this.chart.series[k], n);
-				//TODO сейчас рисуем непрерывную линию, если нужно разорваться - не нужно 0 подставлять
+				// TODO currently we draw a continuous line, if a break is needed - 0 should not be substituted
 				tempVal = idxPoint ? parseFloat(idxPoint.val) : 0;
 				if (tempVal) {
 					if (k <= i) {
@@ -9368,7 +9368,7 @@ drawLineChart.prototype = {
 		return pathId;
 	},
 
-	//TODO пока включаю функцию _calculateSplineLine. с _calculateSplineLine2 отрисовается неверно. проверить!
+	// TODO for now the _calculateSplineLine function is enabled. with _calculateSplineLine2 it is drawn incorrectly. check!
 	_calculateSplineLine2: function (x, y, x1, y1, x2, y2, x3, y3, xPoints, yPoints) {
 		var pathId = this.cChartSpace.AllocPath();
 		var path = this.cChartSpace.GetPath(pathId);
@@ -9423,7 +9423,7 @@ drawLineChart.prototype = {
 		};
 
 
-		//рисуем по сериям
+		// draw by series
 		var onSeries = function (onlyLessNull) {
 			var drawNeedVerge = function () {
 				for (var j = 0; j < t.paths.series.length; j++) {
@@ -9467,10 +9467,10 @@ drawLineChart.prototype = {
 	},
 
 	_drawLine3D: function (path, pen, brush, k) {
-		//затемнение боковых сторон
-		//в excel всегда темные боковые стороны, лицевая и задняя стороны светлые
+		// darkening of the side faces
+		// in excel the side faces are always dark, the front and back faces are light
 
-		//todo возможно стоит проверить fill.type на FILL_TYPE_NOFILL и рисовать отдельно границы, если они заданы!
+		// todo perhaps we should check fill.type for FILL_TYPE_NOFILL and draw the borders separately if they are set!
 		//brush = pen.Fill;
 
 		if (k !== 2) {
@@ -9617,7 +9617,7 @@ drawAreaChart.prototype = {
 			dataSeries = numCache.pts;
 
 			for (var n = 0; n < numCache.ptCount; n++) {
-				//рассчитываем значения
+				// calculate the values
 				val = this._getYVal(n, i);
 
 				if((null === val && this.cChartDrawer.nDimensionCount !== 3) || (isLog && val === 0)) {
@@ -9652,7 +9652,7 @@ drawAreaChart.prototype = {
 			}
 
 			if (this.cChartDrawer.nDimensionCount === 3) {
-				//для normal рассчитываем видимые/невидимые грани для каждой серии
+				// for normal, calculate the visible/invisible faces for each series
 				if (this.subType === "normal") {
 					this._calculateDarkSideOfTheFace(i);
 				} else if (this.darkFaces === null) {
@@ -9670,7 +9670,7 @@ drawAreaChart.prototype = {
 
 			var upDownFaces = this.upFaces.concat(this.downFaces);
 
-			//более быстрая сортировка
+			// faster sorting
 			var angle = this.cChartDrawer.processor3D.angleOx;
 			if (angle < 0) {
 				upDownFaces.sort(function sortArr(a, b) {
@@ -9693,7 +9693,7 @@ drawAreaChart.prototype = {
 			var anotherFaces = this.sortZIndexPathsFront.concat(this.sortZIndexPathsBack).concat(this.sortZIndexPathsLeft).concat(this.sortZIndexPathsRight);
 			this.sortZIndexPaths = upDownFaces.concat(anotherFaces);
 
-			//медленная, но более качественный сортировка
+			// slow, but higher-quality sorting
 			//var anotherFaces = this.sortZIndexPathsFront.concat(this.sortZIndexPathsBack).concat(this.sortZIndexPathsLeft).concat(this.sortZIndexPathsRight);
 			//this.sortZIndexPaths = this.upFaces.concat(anotherFaces);
 			//this.sortZIndexPaths = this.downFaces.concat(this.sortZIndexPaths)
@@ -9781,7 +9781,7 @@ drawAreaChart.prototype = {
 			return null;
 		};
 
-		//точки данной серии
+		// points of the given series
 		if(this.subType === "stacked" || this.subType === "stackedPer") {
 			let pointsLength = points.length;
 			for (let i = 0; i < pointsLength; i++) {
@@ -9795,7 +9795,7 @@ drawAreaChart.prototype = {
 				}
 			}
 
-			//точки предыдущей серии
+			// points of the previous series
 			if (isPrevPoints && pointsLength) {
 				for (let i = pointsLength - 1; i >= 0; i--) {
 					point = searchPreviousPoint(i);
@@ -9819,7 +9819,7 @@ drawAreaChart.prototype = {
 				point = points[i];
 				if(!point) {
 					if(startSegmentPoint) {
-						//возвращаемся к оси, далее к начальной точки сегмента
+						// return to the axis, then to the start point of the segment
 						path.lnTo(points[i - 1].x * pathW, nullPositionOX / pxToMm * pathH);
 						path.lnTo(startSegmentPoint.x * pathW, nullPositionOX / pxToMm * pathH);
 						path.lnTo(startSegmentPoint.x * pathW, startSegmentPoint.y * pathH);
@@ -9835,7 +9835,7 @@ drawAreaChart.prototype = {
 
 				if(i === points.length - 1 && point) {
 					if(startSegmentPoint) {
-						//возвращаемся к оси, далее к начальной точки сегмента
+						// return to the axis, then to the start point of the segment
 						path.lnTo(point.x * pathW, nullPositionOX / pxToMm * pathH);
 						path.lnTo(startSegmentPoint.x * pathW, nullPositionOX / pxToMm * pathH);
 						path.lnTo(startSegmentPoint.x * pathW, startSegmentPoint.y * pathH);
@@ -9848,11 +9848,11 @@ drawAreaChart.prototype = {
 	},
 
 	_calculateLine3D: function (points, seriaNum) {
-		//pointsIn3D[0] - верхняя кривая ближней стороны, pointsIn3D[1] - нижняя кривая ближней стороны, pointsIn3D[2] - верхняя кривая дальней стороны, pointsIn3D[3] - нижняя кривая дальней стороны
+		// pointsIn3D[0] - upper curve of the near side, pointsIn3D[1] - lower curve of the near side, pointsIn3D[2] - upper curve of the far side, pointsIn3D[3] - lower curve of the far side
 		var pointsIn3D = [], t = this, pxToMm = this.chartProp.pxToMM;
 		var nullPosition = this.catAx.posY * this.chartProp.pxToMM;
 
-		//сдвиг по OZ в глубину
+		// shift along OZ in depth
 		var gapDepth = this.gapDepth[seriaNum];
 
 		var getProjectPoints = function (currentZ, startN) {
@@ -9866,7 +9866,7 @@ drawAreaChart.prototype = {
 
 		var zNear = 0;
 		var zFar = this.perspectiveDepth;
-		//рассчитываем ближние и дальние точки конкретной серии
+		// calculate the near and far points of a specific series
 		getProjectPoints(zNear, 0);
 		getProjectPoints(zFar, 2);
 
@@ -9883,7 +9883,7 @@ drawAreaChart.prototype = {
 			var x1 = points[i + 1].x * pxToMm;
 			var y1 = points[i + 1].y * pxToMm;
 
-			//рассчитываем 8 точек для каждого ректа
+			// calculate 8 points for each rect
 			var prevX = prevPoints ? prevPoints[i].x * pxToMm : x;
 			var prevY = prevPoints ? prevPoints[i].y * pxToMm : nullPositionOX;
 			var prevX1 = prevPoints ? prevPoints[i + 1].x * pxToMm : x1;
@@ -9917,7 +9917,7 @@ drawAreaChart.prototype = {
 			}
 
 
-			//начальные точки, без проекции и без поворота
+			// initial points, without projection and without rotation
 			var p1 = {x: x, y: y, z: this.gapDepth};
 			var p2 = {x: x, y: y, z: this.gapDepth + this.perspectiveDepth};
 			var p3 = {x: x1, y: y1, z: this.gapDepth + this.perspectiveDepth};
@@ -9928,7 +9928,7 @@ drawAreaChart.prototype = {
 			var p8 = {x: prevX1, y: prevY1, z: this.gapDepth};
 			var arrNotRotatePoints = [p1, p2, p3, p4, p5, p6, p7, p8];
 
-			//повернутые, но без проекции
+			// rotated, but without projection
 			var point11 = t.cChartDrawer._convertAndTurnPoint(p1.x, p1.y, p1.z, null, null, true);
 			var point22 = t.cChartDrawer._convertAndTurnPoint(p2.x, p2.y, p2.z, null, null, true);
 			var point33 = t.cChartDrawer._convertAndTurnPoint(p3.x, p3.y, p3.z, null, null, true);
@@ -9939,7 +9939,7 @@ drawAreaChart.prototype = {
 			var point88 = t.cChartDrawer._convertAndTurnPoint(p8.x, p8.y, p8.z, null, null, true);
 			var arrPoints = [point11, point22, point33, point44, point55, point66, point77, point88];
 
-			//спроецированные и повернутые точки
+			// projected and rotated points
 			var point1 = t.cChartDrawer._convertAndTurnPoint(p1.x, p1.y, p1.z);
 			var point2 = t.cChartDrawer._convertAndTurnPoint(p2.x, p2.y, p2.z);
 			var point3 = t.cChartDrawer._convertAndTurnPoint(p3.x, p3.y, p3.z);
@@ -10275,14 +10275,14 @@ drawAreaChart.prototype = {
 			};
 		};
 
-		//рассчитываем все грани, кроме верхних и нижних
+		// calculate all faces except the top and bottom ones
 		this._calculateSimpleRect(arrPoints, arrPointsProject, point, seria);
 
-		//находим пересечение грани с предыдущими гранями. если есть, то делим грани
+		// find the intersection of the face with the previous faces. if there is one, split the faces
 		var breakFaces = this.intersections[point] && this.intersections[point][seria] ? this.intersections[point][seria] : null;
 
 		if (breakFaces && breakFaces.up && breakFaces.up.length) {
-			//сортируем грани одной точки
+			// sort the faces of one point
 			breakFaces.up = breakFaces.up.sort(function sortArr(a, b) {
 				return a.x - b.x;
 			});
@@ -10318,7 +10318,7 @@ drawAreaChart.prototype = {
 		}
 
 		if (breakFaces && breakFaces.down && breakFaces.down.length) {
-			//сортируем грани одной точки
+			// sort the faces of one point
 			breakFaces.down = breakFaces.down.sort(function sortArr(a, b) {
 				return a.x - b.x;
 			});
@@ -10358,7 +10358,7 @@ drawAreaChart.prototype = {
 				this.downFaces.push(face);
 			}
 		} else {
-			//TODO проверить и убрать
+			// TODO check and remove
 			face = generateFace(point1, point2, point3, point4, point11, point22, point33, point44, p1, p2, p3, p4, 1);
 			this.downFaces.push(face);
 		}
@@ -10387,7 +10387,7 @@ drawAreaChart.prototype = {
 
 				prevPoints = this._getPrevSeriesPoints(allPoints, seria);
 
-				//рассчитываем 8 точек для каждого ректа
+				// calculate 8 points for each rect
 				var prevX = prevPoints ? prevPoints[i].x * pxToMm : x;
 				var prevY = prevPoints ? prevPoints[i].y * pxToMm : nullPositionOX;
 				var prevX1 = prevPoints ? prevPoints[i + 1].x * pxToMm : x1;
@@ -10450,13 +10450,13 @@ drawAreaChart.prototype = {
 			arr.push(elem);
 		};
 
-		//текущая верхняя и нижняя прямая и их пересечение
+		// current upper and lower line and their intersection
 		var curLine1 = this.cChartDrawer.getLineEquation(curPoint1, curPoint2);
 		var curLine2 = this.cChartDrawer.getLineEquation(curPoint3, curPoint4);
 		var curTempIntersection = this.cChartDrawer.isIntersectionLineAndLine(curLine1, curLine2);
 
 		var curDown = [{start: curPoint3, end: curPoint4, eq: curLine2}];
-		//если пересечения текущих прямых вписывается в границы диаграммы
+		// if the intersection of the current lines fits within the chart boundaries
 		var curIntersection = null;
 		if (curTempIntersection && curTempIntersection.x > curPoint3.x && curTempIntersection.x < curPoint4.x) {
 			curIntersection = curTempIntersection;
@@ -10466,7 +10466,7 @@ drawAreaChart.prototype = {
 		}
 
 		var curUp = [{start: curPoint1, end: curPoint2, eq: curLine1}];
-		//если пересечения текущих прямых вписывается в границы диаграммы
+		// if the intersection of the current lines fits within the chart boundaries
 		curIntersection = null;
 		if (curTempIntersection && curTempIntersection.x > curPoint1.x && curTempIntersection.x < curPoint2.x) {
 			curIntersection = curTempIntersection;
@@ -10476,29 +10476,29 @@ drawAreaChart.prototype = {
 		}
 
 
-		//первая/последняя точка текущей грани, пересечение текущей грани
+		// first/last point of the current face, intersection of the current face
 		if (!this.prevPoints[pointIndex].length ||
 			(this.prevPoints[pointIndex].length && !this.prevPoints[pointIndex][seriaIndex])) {
-			//заносим первую точку грани - ПЕРЕПРОВеРИТЬ
+			// add the first point of the face - RECHECK
 			addToArr(pointIndex, seriaIndex, true, curPoint3);
 			addToArr(pointIndex, seriaIndex, null, curPoint1);
 
-			//заносим текущее пересечение
+			// add the current intersection
 			if (curIntersection) {
 				addToArr(pointIndex, seriaIndex, true, curIntersection);
 				addToArr(pointIndex, seriaIndex, null, curIntersection);
 
-				//сразу заносим последнюю точку грани
+				// immediately add the last point of the face
 				addToArr(pointIndex, seriaIndex, true, curPoint2);
 				addToArr(pointIndex, seriaIndex, null, curPoint4);
 			} else {
-				//сразу заносим последнюю точку грани
+				// immediately add the last point of the face
 				addToArr(pointIndex, seriaIndex, true, curPoint4);
 				addToArr(pointIndex, seriaIndex, null, curPoint2);
 			}
 		}
 
-		//пересечения с прямыми предыдущих серий
+		// intersections with the lines of the previous series
 		var line1, line2, intersection;
 		if (this.prevDown && this.prevDown[pointIndex]) {
 			for (var i = 0; i < this.prevDown[pointIndex].length; i++) {
@@ -10511,12 +10511,12 @@ drawAreaChart.prototype = {
 						intersection = this.cChartDrawer.isIntersectionLineAndLine(line1.eq, line2.eq);
 
 						if (intersection) {
-							//предыдущая - i
+							// previous - i
 							if (intersection.x > line1.start.x && intersection.x < line1.end.x) {
 								addToArr(pointIndex, i, true, intersection);
 							}
 
-							//текущая серия
+							// current series
 							if (intersection.x > line2.start.x && intersection.x < line2.end.x) {
 								addToArr(pointIndex, seriaIndex, true, intersection);
 							}
@@ -10527,7 +10527,7 @@ drawAreaChart.prototype = {
 			}
 		}
 
-		//пересечения с прямыми предыдущих серий
+		// intersections with the lines of the previous series
 		if (this.prevUp && this.prevUp[pointIndex]) {
 			for (var i = 0; i < this.prevUp[pointIndex].length; i++) {
 				var prevUp = this.prevUp[pointIndex][i];
@@ -10539,12 +10539,12 @@ drawAreaChart.prototype = {
 						intersection = this.cChartDrawer.isIntersectionLineAndLine(line1.eq, line2.eq);
 
 						if (intersection) {
-							//предыдущая - i
+							// previous - i
 							if (intersection.x > line1.start.x && intersection.x < line1.end.x) {
 								addToArr(pointIndex, i, null, intersection);
 							}
 
-							//текущая серия
+							// current series
 							if (intersection.x > line2.start.x && intersection.x < line2.end.x) {
 								addToArr(pointIndex, seriaIndex, null, intersection);
 							}
@@ -10800,7 +10800,7 @@ drawAreaChart.prototype = {
 	},
 
 	_drawLines: function (/*isSkip*/) {
-		//ширина линии
+		// line width
 		var brush;
 		var pen;
 		var seria, dataSeries, numCache;
@@ -10844,7 +10844,7 @@ drawAreaChart.prototype = {
 	},
 
 	_getYVal: function (n, i) {
-		//TODO сделать общую функцию для line/area!
+		// TODO make a common function for line/area!
 		var tempVal;
 		var val = 0;
 		var idxPoint;
@@ -10891,7 +10891,7 @@ drawAreaChart.prototype = {
 	},
 
 	_drawLines3D: function (/*isSkip*/) {
-		//ширина линии
+		// line width
 		var brush;
 		var pen;
 		var seria, dataSeries, numCache;
@@ -10927,8 +10927,8 @@ drawAreaChart.prototype = {
 	},
 
 	_drawBar3D: function (path, pen, brush, k) {
-		//затемнение боковых сторон
-		//в excel всегда темные боковые стороны, лицевая и задняя стороны светлые
+		// darkening of the side faces
+		// in excel the side faces are always dark, the front and back faces are light
 		//pen = this.cChartSpace.chart.plotArea.valAx.compiledMajorGridLines;
 		//pen.setFill(brush);
 		pen = AscFormat.CreatePenFromParams(brush, undefined, undefined, undefined, undefined, 0.2);
@@ -11171,7 +11171,7 @@ drawHBarChart.prototype = {
 	},
 
 	_recalculateBars: function (/*isSkip*/) {
-		//соответствует подписям оси категорий(OX)
+		// corresponds to the category axis (OX) labels
 		var xPoints = this.valAx.xPoints;
 		var yPoints = this.catAx.yPoints;
 
@@ -11199,7 +11199,7 @@ drawHBarChart.prototype = {
 		var perspectiveDepth, gapDepth, DiffGapDepth;
 		if (this.cChartDrawer.nDimensionCount === 3) {
 			perspectiveDepth = this.cChartDrawer.processor3D.depthPerspective;
-			//сдвиг по OZ в глубину
+			// shift along OZ in depth
 			gapDepth = this.chart.gapDepth != null ? this.chart.gapDepth : globalGapDepth;
 			perspectiveDepth = perspectiveDepth / (gapDepth / 100 + 1);
 			DiffGapDepth = perspectiveDepth * (gapDepth / 2) / 100;
@@ -11222,7 +11222,7 @@ drawHBarChart.prototype = {
 			var shapeType = null !== this.chart.series[i].shape ? this.chart.series[i].shape : this.chart.shape;
 			//shapeType = 0;
 			for (var j = 0; j < seria.length; j++) {
-				//стартовая позиция колонки Y(+ высота с учётом поправок на накопительные диаграммы)
+				// start position of the column Y (+ height taking into account corrections for cumulative charts)
 				val = parseFloat(seria[j].val);
 
 				if (val > 0) {
@@ -11248,7 +11248,7 @@ drawHBarChart.prototype = {
 				seriesHeight[i][idx] = startXColumnPosition.width;
 
 
-				//стартовая позиция колонки Y
+				// start position of the column Y
 				if (!this.catAx.isReversed()) {
 					if (yPoints[1] && yPoints[1].pos && yPoints[idx]) {
 						startYPosition = yPoints[idx].pos + Math.abs((yPoints[1].pos - yPoints[0].pos) / 2);
@@ -11420,8 +11420,8 @@ drawHBarChart.prototype = {
 		var axisMin = xPoints[0].val < xPoints[xPoints.length - 1].val ? xPoints[0].val : xPoints[xPoints.length - 1].val;
 		var axisMax = xPoints[0].val < xPoints[xPoints.length - 1].val ? xPoints[xPoints.length - 1].val : xPoints[0].val;
 
-		//в ms отрисовка сделана следующим образом: если диаграмма типа normal, то стартовую точку отрисовки столбцов берем позицию X оси категорий(posX)
-		//если диаграмма типа stacked то рисуем от позиции X ноля оси категорий - getPositionZero(позиция ноля и оси могут отличиться в зависимости от настроек)
+		// in ms the drawing is done as follows: if the chart is of the normal type, the start point for drawing the columns is the X position of the category axis (posX)
+		// if the chart is of the stacked type, we draw from the X position of the zero of the category axis - getPositionZero (the position of the zero and of the axis may differ depending on the settings)
 		var nullPositionOX = this.subType === "stacked" ? this.cChartDrawer.getPositionZero(this.valAx) : catAx.posX * this.chartProp.pxToMM;
 
 		var testMaxHeight = this.cChartDrawer.getYPosition(axisMax, this.valAx) * this.chartProp.pxToMM - nullPositionOX;
@@ -11432,7 +11432,7 @@ drawHBarChart.prototype = {
 			prevVal = this._getStackedValue(this.chart.series, i - 1, j, val);
 
 			if (this.subType === "stacked") {
-				//если максимальное значение задано вручную, и присутвуют точки, которые больше этого значения
+				// if the maximum value is set manually, and there are points greater than this value
 				if (curVal > axisMax) {
 					curVal = axisMax;
 				}
@@ -11447,7 +11447,7 @@ drawHBarChart.prototype = {
 
 				var test = this.summBarVal[j];
 
-				//если максимальное значение задано вручную, и присутвуют точки, которые больше этого значения
+				// if the maximum value is set manually, and there are points greater than this value
 				if (curVal / test > axisMax) {
 					curVal = axisMax * test;
 				}
@@ -11644,7 +11644,7 @@ drawHBarChart.prototype = {
 		newStartX = newStartX * this.chartProp.pxToMM;
 		newStartY = newStartY - individualBarHeight;
 
-		//рассчитываем 8 точек для каждого столбца
+		// calculate 8 points for each column
 		x1 = newStartX, y1 = newStartY, z1 = DiffGapDepth;
 		x2 = newStartX, y2 = newStartY, z2 = perspectiveDepth + DiffGapDepth;
 		x3 = newStartX + width, y3 = newStartY, z3 = perspectiveDepth + DiffGapDepth;
@@ -11654,7 +11654,7 @@ drawHBarChart.prototype = {
 		x7 = newStartX + width, y7 = newStartY + individualBarHeight, z7 = perspectiveDepth + DiffGapDepth;
 		x8 = newStartX + width, y8 = newStartY + individualBarHeight, z8 = DiffGapDepth;
 
-		//поворот относительно осей
+		// rotation relative to the axes
 		point1 = this.cChartDrawer._convertAndTurnPoint(x1, y1, z1);
 		point2 = this.cChartDrawer._convertAndTurnPoint(x2, y2, z2);
 		point3 = this.cChartDrawer._convertAndTurnPoint(x3, y3, z3);
@@ -11715,7 +11715,7 @@ drawHBarChart.prototype = {
 				});
 			}
 		} else {
-			//рассчитываем 8 точек для каждого столбца одинакового размера для рассчета положения столбцов
+			// calculate 8 points for each column of the same size to calculate the position of the columns
 			if (this.subType === "normal") {
 				var startXColumnPosition = this._getStartYColumnPosition(seriesHeight, idx, i, axisMax, xPoints);
 				width = startXColumnPosition.width / this.chartProp.pxToMM;
@@ -11731,7 +11731,7 @@ drawHBarChart.prototype = {
 				point8 = this.cChartDrawer._convertAndTurnPoint(x8, y8, z8);
 			}
 
-			//не проецируем на плоскость
+			// do not project onto the plane
 			var point11 = this.cChartDrawer._convertAndTurnPoint(x1, y1, z1, null, null, true);
 			var point22 = this.cChartDrawer._convertAndTurnPoint(x2, y2, z2, null, null, true);
 			var point33 = this.cChartDrawer._convertAndTurnPoint(x3, y3, z3, null, null, true);
@@ -11988,7 +11988,7 @@ drawHBarChart.prototype = {
 	},
 
 	_drawBar3D: function (path, pen, brush, k) {
-		//затемнение боковых сторон
+		// darkening of the side faces
 		var fill = this._getFill(pen, brush, k);
 		var newBrush = fill.brush;
 		var newPen = fill.pen;
@@ -11996,7 +11996,7 @@ drawHBarChart.prototype = {
 	},
 
 	_getFill: function (pen, brush, face) {
-		//k: 0 - передняя, 1 - верхняя, 2 - левая, 3 - правая, 4 - нижняя, 5 - задняя
+		// k: 0 - front, 1 - top, 2 - left, 3 - right, 4 - bottom, 5 - back
 		var shade = "shade";
 		var shadeValue1 = 35000;
 		var shadeValue2 = 45000;
@@ -12010,7 +12010,7 @@ drawHBarChart.prototype = {
 		 pen = AscFormat.CreatePenFromParams(brush, undefined, undefined, undefined, undefined, 0.1);
 		 }*/
 
-		//TODO будет время - сделать градиентную заливку в зависимости от угла!!!!
+		// TODO when there is time - make the gradient fill depend on the angle!!!!
 		var color;
 		if (brush && brush.fill && AscDFH.historyitem_type_GradFill === brush.fill.getObjectType()) {
 			switch (face) {
@@ -12273,7 +12273,7 @@ drawPieChart.prototype = {
 
 		var firstSliceAng = this.chart && this.chart.firstSliceAng ? this.chart.firstSliceAng : 0;
 		this.tempAngle = Math.PI / 2 - (firstSliceAng / 180) * Math.PI;
-		//рисуем против часовой стрелки, поэтому цикл с конца
+		// we draw counterclockwise, so the loop goes from the end
 		let startAngle = this.tempAngle
 		let angle;
 		let midAngle;
@@ -12307,7 +12307,7 @@ drawPieChart.prototype = {
 			const xExplosion = Math.max(0, Math.min(maxExplosionValue, fExplosionLenght)) * Math.cos(midAngle);
 			const yExplosion = Math.max(0, Math.min(maxExplosionValue, fExplosionLenght)) * Math.sin(midAngle);
 
-			//правка связана с реализацией arcTo, где swAng зануляется и приравнивается к значению
+			// the fix is related to the arcTo implementation, where swAng is zeroed and set equal to the value
 			if(angle < 10e-16) {
 				angle = 0;
 			}
@@ -12315,7 +12315,7 @@ drawPieChart.prototype = {
 			if (!this.paths.series) {
 				this.paths.series = [];
 			}
-			if (sumData === 0)//TODO стоит пересмотреть
+			if (sumData === 0)// TODO should be reviewed
 			{
 				this.paths.series[i] = this._calculateEmptySegment(radius, xCenter, yCenter);
 			} else {
@@ -12474,7 +12474,7 @@ drawPieChart.prototype = {
 	},
 
 	_changeAngle: function (radius, stAng, swAng, xCenter, yCenter, depth, radius1, radius2) {
-		//корректируем центр
+		// correct the center
 		yCenter = yCenter - depth / 2;
 
 		var x0 = xCenter + radius * Math.cos(stAng);
@@ -12556,7 +12556,7 @@ drawPieChart.prototype = {
 	_calculateDLbl: function (chartSpace, ser, val, bLayout) {
 		var pxToMm = this.chartProp.pxToMM;
 
-		//TODO сделать через idx как у drawDoughnutChart!!!
+		// TODO make it through idx as in drawDoughnutChart!!!
 		if (!this.paths.series[val]) {
 			var numCache = this._getFirstRealNumCache();
 			if(numCache) {
@@ -12578,7 +12578,7 @@ drawPieChart.prototype = {
 			if (this.paths.series[val][ser] && this.paths.series[val][ser].upPath) {
 				path = this.paths.series[val][ser].upPath;
 			} else if (this.paths.series[val][ser] && this.paths.series[val][ser].insidePath) {
-				// функция для случая когда все значения серии равны нулю, рассчитывает позицию исходя из insidePath
+				// function for the case when all the series values are zero, calculates the position based on insidePath
 				return this._calculateDLblOnlyZeroValue(val, this.paths.series[val][ser].insidePath);
 			}
 		} else {
@@ -12625,7 +12625,7 @@ drawPieChart.prototype = {
 
 		var tempCenterX, tempCenterY;
 
-		//TODO высчитать позиции, как в екселе +  ограничения
+		// TODO calculate the positions as in excel + restrictions
 		var oPos;
 		switch (point.compiledDlb.dLblPos) {
 			case c_oAscChartDataLabelsPos.bestFit: {
@@ -12714,7 +12714,7 @@ drawPieChart.prototype = {
 	_calculateDLblOnlyZeroValue: function (val, path) {
 		var numCache = this._getFirstRealNumCache();
 		var oCommand1, calcPath, oCommand0;
-		// циклом находим крайнюю точку
+		// find the extreme point in a loop
 		for (var i = 0; i < this.paths.series.length; i++) {
 			calcPath = null;
 			if (this.paths.series[i] && numCache[i] && null != numCache[i].val && this.paths.series[i][numCache[i].val]) {
@@ -12950,7 +12950,7 @@ drawPieChart.prototype = {
 
 		var angles = [];
 		for (var i = numCache.ptCount; i >= 0; i--) {
-			//рассчитываем угол
+			// calculate the angle
 			var swapAngle;
 			if (i === numCache.ptCount) {
 				swapAngle = firstAngle;
@@ -13043,7 +13043,7 @@ drawPieChart.prototype = {
 
 		swAng = this._changeAngle(radius, stAng, swAng, xCenter, yCenter, depth, radius1, radius2);
 		stAng = this.angleFor3D;
-		//корректируем центр
+		// correct the center
 		yCenter = yCenter - depth / 2;
 
 
@@ -13474,7 +13474,7 @@ drawPieChart.prototype = {
 						if (side === sides.down) {
 							drawPath(path[j].downPath, pen, null);
 						} else if (side === sides.inside) {
-							//выставляю закругленные соединения
+							// set rounded joins
 							let _duplicatedPen = pen;
 							if (_duplicatedPen && _duplicatedPen.Join) {
 								_duplicatedPen = _duplicatedPen.createDuplicate();
@@ -13919,7 +13919,7 @@ drawPieChart.prototype = {
 		this.tempAngle = Math.PI / 2 + startAngle;
 		this.angleFor3D = Math.PI / 2 - startAngle3D;
 
-		//рисуем против часовой стрелки, поэтому цикл с конца
+		// we draw counterclockwise, so the loop goes from the end
 		var depth = this.properties3d.depth;
 		for (var n = 0; n < depth; n++) {
 			if (!this.paths.series) {
@@ -13932,7 +13932,7 @@ drawPieChart.prototype = {
 					this.paths.series[n] = [];
 				}
 
-				if (sumData === 0)//TODO стоит пересмотреть
+				if (sumData === 0)// TODO should be reviewed
 				{
 					this.paths.series[n][i] = this._calculateEmptySegment(radius, xCenter, yCenter);
 				} else {
@@ -13975,7 +13975,7 @@ drawPieChart.prototype = {
 				swAng = t._changeAngle(radius, stAng, swAng, xCenter, yCenter, t.properties3d);
 				stAng = t.angleFor3D;
 
-				//корректируем центр
+				// correct the center
 				yCenter = yCenter + t.properties3d.depth / 2 - depth;
 
 				radiusSpec = (radius1 * radius2) / Math.sqrt(Math.pow(radius2, 2) * Math.pow((Math.cos(stAng)), 2) + Math.pow(radius1, 2) * Math.pow(Math.sin(stAng), 2));
@@ -14145,7 +14145,7 @@ drawDoughnutChart.prototype = {
 
 			sumData = this.cChartDrawer._getSumArray(numCache.pts, true);
 
-			//рисуем против часовой стрелки, поэтому цикл с конца
+			// we draw counterclockwise, so the loop goes from the end
 			let startAngle = this.tempAngle - firstSliceAng;
 			let midAngle;
 			let nExplosion;
@@ -14178,7 +14178,7 @@ drawDoughnutChart.prototype = {
 					yExplosion = Math.max(0, Math.min(maxExplosionValue, fExplosionLenght)) * Math.sin(midAngle);
 				}
 
-				//правка связана с реализацией arcTo, где swAng зануляется и приравнивается к значению
+				// the fix is related to the arcTo implementation, where swAng is zeroed and set equal to the value
 				if(angle < 10e-16) {
 					angle = 0;
 				}
@@ -14885,7 +14885,7 @@ drawScatterChart.prototype = {
 			compiledMarkerSize = seria && seria.compiledSeriesMarker ? seria.compiledSeriesMarker.size : null;
 			compiledMarkerSymbol = seria && seria.compiledSeriesMarker ? seria.compiledSeriesMarker.symbol : null;
 
-			//idx не всегда начинается с нуля
+			// idx does not always start from zero
 			for (let n = 0; n < yNumCache.ptCount; n++) {
 				idx = yNumCache.pts && undefined !== yNumCache.pts[n] ? yNumCache.pts[n].idx : null;
 
@@ -14938,14 +14938,14 @@ drawScatterChart.prototype = {
 					}
 				}
 
-				//idx - индекс точки по оси OY
+				// idx - index of the point along the OY axis
 				/*idx = yNumCache.pts && undefined !== yNumCache.pts[n] ? yNumCache.pts[n].idx : null;
 				if(null === idx) {
 					continue;
 				}
 
-				//вычисляем yVal
-				//пытаемся вычислить xVal  в зависимости от idx точки по OY
+				// calculate yVal
+				// try to calculate xVal  depending on the idx of the point along OY
 				yVal = this._getYVal(n, i);
 
 				xPoint = this.cChartDrawer.getIdxPoint(seria, idx, true);
@@ -15013,14 +15013,14 @@ drawScatterChart.prototype = {
 			}
 
 			for (var n = 0; n < yNumCache.ptCount; n++) {
-				//idx - индекс точки по оси OY
+				// idx - index of the point along the OY axis
 				idx = yNumCache.pts && undefined !== yNumCache.pts[n] ? yNumCache.pts[n].idx : null;
 				if(null === idx) {
 					continue;
 				}
 
-				//вычисляем yVal
-				//пытаемся вычислить xVal  в зависимости от idx точки по OY
+				// calculate yVal
+				// try to calculate xVal  depending on the idx of the point along OY
 				yVal = this._getYVal(n, i);
 				xPoint = this.cChartDrawer.getIdxPoint(seria, idx, true);
 				if (xPoint) {
@@ -15073,7 +15073,7 @@ drawScatterChart.prototype = {
 		var xPoints = this.catAx.xPoints;
 		var yPoints = this.valAx.yPoints;
 
-		//пока smooth для логарифмической шкалы не выставлю - рисуется не верно
+		// until smooth is set for the logarithmic scale it is drawn incorrectly
 		var allAxisLog = this.catAx.scaling && this.catAx.scaling.logBase && this.valAx.scaling && this.valAx.scaling.logBase;
 		var x, y, x1, y1, x2, y2, x3, y3, isSplineLine;
 
@@ -15134,7 +15134,7 @@ drawScatterChart.prototype = {
 	},
 
 	_drawScatter: function () {
-		//TODO 2 раза проходимся по сериям!
+		// TODO we go through the series 2 times!
 		//add clip rect
 		var diffPen = 2;
 		var leftRect = this.chartProp.chartGutter._left / this.chartProp.pxToMM;
@@ -15240,7 +15240,7 @@ drawScatterChart.prototype = {
 		return {x: centerX, y: centerY};
 	},
 
-	//TODO пока включаю функцию _calculateSplineLine. с _calculateSplineLine2 отрисовается неверно. проверить!
+	// TODO for now the _calculateSplineLine function is enabled. with _calculateSplineLine2 it is drawn incorrectly. check!
 	_calculateSplineLine2: function (points, k, xPoints, yPoints) {
 
 		var pathId = this.cChartSpace.AllocPath();
@@ -15819,10 +15819,10 @@ drawSurfaceChart.prototype = {
 
 			dataSeries = numCache.pts;
 			for (var n = 0; n < this.ptCount; n++) {
-				//рассчитываем значения
+				// calculate the values
 				idx = dataSeries[n] && dataSeries[n].idx != null ? dataSeries[n].idx : n;
 
-				//TODO временно заменил idx на n. позже нужно использовать idx  -> val = this._getYVal(idx, i);
+				// TODO temporarily replaced idx with n. later idx should be used  -> val = this._getYVal(idx, i);
 				val = this._getYVal(n, i);
 				if (null === val) {
 					val = 0;
@@ -15836,10 +15836,10 @@ drawSurfaceChart.prototype = {
 					z = (perspectiveDepth / (this.chart.series.length - 1)) * (i);
 				}
 
-				//рассчитываем значения
+				// calculate the values
 				idx2 = dataSeries[n + 1] && dataSeries[n + 1].idx != null ? dataSeries[n + 1].idx : null;
 
-				//TODO временно заменил idx на n. позже нужно использовать idx
+				// TODO temporarily replaced idx with n. later idx should be used
 				//var val2 = Math.round(this._getYVal(n + 1, i) * roundInt) / roundInt;
 				val2 = this._getYVal(n + 1, i);
 				if (null === val2) {
@@ -15898,8 +15898,8 @@ drawSurfaceChart.prototype = {
 				var p33d = points3d[i][j + 1];
 				var p43d = points3d[i + 1][j + 1];
 
-				//рассчитываем отдельный сегмент - смотрим, может ли он располагаться в одной плоскости + делим его плоскостями сетки
-				//p, p2, p21, p1 - точки данного сегмента
+				// calculate a separate segment - see whether it can lie in one plane + split it by the grid planes
+				// p, p2, p21, p1 - points of the given segment
 				//  p1-----p21
 				//  |       |
 				//  |       |
@@ -15912,7 +15912,7 @@ drawSurfaceChart.prototype = {
 	_calculateFace: function (p, p1, p2, p21, p3d, p13d, p23d, p213d) {
 		var t = this;
 
-		//все стороны сегмента
+		// all sides of the segment
 		var lines = [];
 		lines[0] = {p1: p3d, p2: p23d, p111: p, p222: p2};
 		lines[1] = {p1: p13d, p2: p213d, p111: p1, p222: p21};
@@ -15921,10 +15921,10 @@ drawSurfaceChart.prototype = {
 
 
 		var pointsValue = [p1, p2, p21, p];
-		if (this.cChartDrawer.isPointsLieIntoOnePlane(p3d, p13d, p213d, p23d))//не делим диагональю данный сегмент
+		if (this.cChartDrawer.isPointsLieIntoOnePlane(p3d, p13d, p213d, p23d))// do not split the given segment by the diagonal
 		{
 			this._getIntersectionPlanesAndLines(lines, pointsValue, true);
-		} else//делим диагональю данный сегмент
+		} else// split the given segment by the diagonal
 		{
 			var max = p.val;
 			var maxIndex = 0;
@@ -15936,10 +15936,10 @@ drawSurfaceChart.prototype = {
 				}
 			}
 
-			//разбиваем диагональю данный сегмент на два сегмента
+			// split the given segment by the diagonal into two segments
 			var lines1, pointsValue1, lines2, pointsValue2;
 			if (p1.val + p2.val < p21.val + p.val) {
-				//добавляем диагональ
+				// add the diagonal
 				lines.push({p1: p213d, p2: p3d, p111: p21, p222: p});
 				//this.paths.test.push(this._calculatePath(p21.x, p21.y, p.x, p.y));
 
@@ -15948,7 +15948,7 @@ drawSurfaceChart.prototype = {
 				lines2 = [lines[2], lines[1], lines[4]];
 				pointsValue2 = [p, p1, p21];
 			} else {
-				//добавляем диагональ
+				// add the diagonal
 				lines.push({p1: p13d, p2: p23d, p111: p1, p222: p2});
 				//this.paths.test.push(this._calculatePath(p2.x, p2.y, p1.x, p1.y));
 
@@ -15958,10 +15958,10 @@ drawSurfaceChart.prototype = {
 				pointsValue2 = [p2, p1, p21];
 			}
 
-			//для поверхностных диаграмм без заливки
+			// for surface charts without fill
 			var bIsWireframeChart = false;
 
-			//находим пересечение двух сегментов с плоскостями сетки
+			// find the intersection of the two segments with the grid planes
 			var pointsFace1 = this._getIntersectionPlanesAndLines(lines1, pointsValue1, !bIsWireframeChart);
 			var pointsFace2 = this._getIntersectionPlanesAndLines(lines2, pointsValue2, !bIsWireframeChart);
 
@@ -15994,13 +15994,13 @@ drawSurfaceChart.prototype = {
 				}
 			}
 
-			//TODO временно убираю. если будут проблемы в отрисовке - раскомментировать!
+			// TODO temporarily removing. if there are problems in drawing - uncomment!
 			/*var lengthFaces = Math.max(pointsFace1.length, pointsFace2.length);
 			 for(var l = 0; l < lengthFaces; l++)
 			 {
 			 if(pointsFace1[l] && pointsFace2[l])
 			 {
-			 //находим две точки, принадлежащие диагональной прямой. у обоих сегментов они должны быть
+			 // find two points belonging to the diagonal line. both segments must have them
 			 var lineEquation = t.cChartDrawer.getLineEquation2d(lines[4].p111, lines[4].p222);
 
 			 var points1 = [];
@@ -16120,16 +16120,16 @@ drawSurfaceChart.prototype = {
 
 		var prevPoints = null;
 		for (var k = 0; k < yPoints.length; k++) {
-			//если сегмент весь находится между двумя соседними плоскостями сетки, то есть ни с одной из них не имеет пересечений
+			// if the segment lies entirely between two adjacent grid planes, i.e. has no intersections with either of them
 			if (calculateFaceBetween2GridLines(minVal, maxVal, k, pointsValue, res)) {
 				break;
 			}
-			//если значение сетки больше максимального значения сегмента
+			// if the grid value is greater than the maximum value of the segment
 			if (yPoints[k - 1] && yPoints[k].val > maxVal && yPoints[k - 1].val >= maxVal) {
 				break;
 			}
 
-			//точки, которые находятся между данными плоскостями сетки(или лежат на них), обязательно должны войти в сегмент
+			// points that lie between the given grid planes (or on them) must be included in the segment
 			var pointNeedAddIntoFace = null;
 			if (yPoints[k - 1]) {
 				for (var i = 0; i < pointsValue.length; i++) {
@@ -16157,7 +16157,7 @@ drawSurfaceChart.prototype = {
 				}
 			}
 
-			//находим точки пересечения с текущей плоскостью сетки
+			// find the points of intersection with the current grid plane
 			var gridPlane = getGridPlain(k);
 			var points = this._getIntersectionPlaneAndLines(gridPlane, lines, pointsValue);
 
@@ -16195,7 +16195,7 @@ drawSurfaceChart.prototype = {
 				res[k] = arrPoints;
 			}
 
-			//добавляем точки, которые обязательно должны присутвовать в сегменте
+			// add the points that must be present in the segment
 			if (arrPoints && null !== pointNeedAddIntoFace) {
 				for (var i = 0; i < pointNeedAddIntoFace.length; i++) {
 					arrPoints.push(pointNeedAddIntoFace[i]);
@@ -16243,13 +16243,13 @@ drawSurfaceChart.prototype = {
 
 		var p1, p2;
 		if (!segmentIntersectionPoints.length) {
-			if (clearIntersectionPoints.length === 2)//две точки, не равняющиеся ни одной точке сегмента
+			if (clearIntersectionPoints.length === 2)// two points that do not equal any point of the segment
 			{
 				p1 = clearIntersectionPoints[0];
 				p2 = clearIntersectionPoints[1];
 
 				res = [p1, p2];
-			} else if (clearIntersectionPoints.length === 1)//одна точка, не равняющиеся ни одной точке сегмента
+			} else if (clearIntersectionPoints.length === 1)// one point that does not equal any point of the segment
 			{
 				p1 = clearIntersectionPoints[0];
 
@@ -16379,7 +16379,7 @@ drawSurfaceChart.prototype = {
 				var brush = style && style.spPr ? style.spPr.Fill : null;
 				var pen = style && style.spPr ? style.spPr.ln : null;
 
-				//линии пока делаю по цвету как и заливку
+				// for now the lines are made the same color as the fill
 				if (!pen || (pen && 0 === pen.w)) {
 					pen = AscFormat.CreatePenFromParams(brush, undefined, undefined, undefined, undefined, 0.13);
 				}
@@ -16452,7 +16452,7 @@ axisChart.prototype = {
 			paths = this.cChartDrawer._getRadarGridLines(this.axis);
 		} else {
 			if (this.axis.axPos === window['AscFormat'].AX_POS_L || this.axis.axPos === window['AscFormat'].AX_POS_R) {
-				//ось слева или справа, линии горизонтальные
+				// axis on the left or right, horizontal lines
 				paths = this.cChartDrawer.getHorizontalGridLines(this.axis, this.axisType === AscDFH.historyitem_type_CatAx);
 			} else {
 				paths = this.cChartDrawer.getVerticalGridLines(this.axis, this.axisType === AscDFH.historyitem_type_CatAx);
@@ -16670,9 +16670,9 @@ axisChart.prototype = {
 			minorStep = stepY / minorLinesCount;
 			posX = this.axis.posX;
 
-			//сдвиг, если положение оси - между делениями
+			// shift if the axis position is between the divisions
 			if (this.axis.crossAx.crossBetween === AscFormat.CROSS_BETWEEN_BETWEEN) {
-				//TODO избавиться от использовения параметров лругой оси!!!
+				// TODO get rid of the use of parameters of another axis!!!
 				firstDiff = yPoints[1] ? Math.abs(yPoints[1].pos - yPoints[0].pos) : Math.abs(yPoints[0].pos - this.cChartSpace.chart.plotArea.valAx.posY) * 2;
 			}
 
@@ -16690,7 +16690,7 @@ axisChart.prototype = {
 				if(yPoints[k].val < 0) {
 					continue;
 				}
-				//основные линии
+				// major lines
 				posY = yPoints[k].pos + firstDiff / 2;
 
 				if (!this.paths.tickMarks) {
@@ -16698,14 +16698,14 @@ axisChart.prototype = {
 				}
 				this._calculateLine(posX, posY, posX + widthLine / this.chartProp.pxToMM, posY, path);
 
-				if (((i + 1) * tickMarkSkip) === yPoints.length)//если последняя основная линия, то рисуем её
+				if (((i + 1) * tickMarkSkip) === yPoints.length)// if this is the last major line, then draw it
 				{
 					var posYtemp = yPoints[yPoints.length - 1].pos - firstDiff / 2;
 					this._calculateLine(posX - crossMajorStep / this.chartProp.pxToMM, posYtemp, posX + widthLine / this.chartProp.pxToMM, posYtemp, path);
 				}
 
 
-				//промежуточные линии
+				// intermediate lines
 				if (widthMinorLine !== 0) {
 					for (n = 1; n < minorLinesCount; n++) {
 						var posMinorY = posY - n * minorStep * tickMarkSkip;
@@ -16746,7 +16746,7 @@ axisChart.prototype = {
 				firstDiff = -firstDiff;
 			}
 
-			//сам рассчёт основных и промежуточных линий
+			// the calculation itself of major and intermediate lines
 			for (i = 0; i < xPoints.length; i++) {
 				k = i * tickMarkSkip;
 				if (k >= xPoints.length) {
@@ -16763,13 +16763,13 @@ axisChart.prototype = {
 				}
 				this._calculateLine(posX, posY - crossMajorStep / this.chartProp.pxToMM, posX, posY + widthLine / this.chartProp.pxToMM, path);
 
-				if (((i + 1) * tickMarkSkip) === xPoints.length)//если последняя основная линия, то рисуем её
+				if (((i + 1) * tickMarkSkip) === xPoints.length)// if this is the last major line, then draw it
 				{
 					var posXtemp = xPoints[xPoints.length - 1].pos + firstDiff / 2;
 					this._calculateLine(posXtemp, posY - crossMajorStep / this.chartProp.pxToMM, posXtemp, posY + widthLine / this.chartProp.pxToMM, path);
 				}
 
-				//промежуточные линии
+				// intermediate lines
 				if (widthMinorLine !== 0) {
 					for (n = 1; n < minorLinesCount; n++) {
 						posMinorX = posX + n * minorStep * tickMarkSkip;
@@ -16873,7 +16873,7 @@ axisChart.prototype = {
 				}
 				this._calculateLine(posX, posY - crossMajorStep / this.chartProp.pxToMM, posX, posY + widthLine / this.chartProp.pxToMM, path);
 
-				//промежуточные линии
+				// intermediate lines
 				if (widthMinorLine !== 0 && !((orientation === ORIENTATION_MIN_MAX && i === points.length - 1) || (orientation !== ORIENTATION_MIN_MAX && i === 0))) {
 					for (let n = 0; n < minorLinesCount; n++) {
 						posMinorX = posX + n * minorStep;
@@ -16894,7 +16894,7 @@ axisChart.prototype = {
 
 			let posMinorY;
 			for (let i = 0; i < points.length; i++) {
-				//основные линии
+				// major lines
 				posY = points[i].pos;
 
 				if (!this.paths.tickMarks) {
@@ -16902,7 +16902,7 @@ axisChart.prototype = {
 				}
 				this._calculateLine(posX - crossMajorStep / this.chartProp.pxToMM, posY, posX + widthLine / this.chartProp.pxToMM, posY, path);
 
-				//промежуточные линии
+				// intermediate lines
 				if (widthMinorLine !== 0 && !((orientation === ORIENTATION_MIN_MAX && i === points.length - 1) || (orientation !== ORIENTATION_MIN_MAX && i === 0))) {
 					for (let n = 0; n < minorLinesCount; n++) {
 						posMinorY = posY - n * minorStep;
@@ -16942,7 +16942,7 @@ axisChart.prototype = {
 			let startY = this.axis.posY * this.chartProp.pxToMM;
 
 			for (let i = 0; i <= seriesCount; i++) {
-				//основные линии
+				// major lines
 				if (!this.paths.tickMarks) {
 					this.paths.tickMarks = [];
 				}
@@ -17160,7 +17160,7 @@ floor3DChart.prototype =
 		
 	_draw: function()
 	{
-		//TODO цвет заливки неправильно выставляется при чтении. поэтому использую пока цвет сетки
+		// TODO the fill color is set incorrectly on reading. therefore for now the grid color is used
 		var brush = this.cChartSpace.chart.floor ? this.cChartSpace.chart.floor.brush : null;
 		var pen = this.cChartSpace.chart.floor ? this.cChartSpace.chart.floor.pen : null;
 		var path = this.paths.chartFloor;
@@ -17252,7 +17252,7 @@ sideWall3DChart.prototype =
 		
 	_draw: function()
 	{
-		//TODO цвет заливки неправильно выставляется при чтении. поэтому использую пока цвет сетки
+		// TODO the fill color is set incorrectly on reading. therefore for now the grid color is used
 		var brush = this.cChartSpace.chart.sideWall ? this.cChartSpace.chart.sideWall.brush : null;
 		var pen = this.cChartSpace.chart.sideWall ? this.cChartSpace.chart.sideWall.pen : null;
 		var path = this.paths;
@@ -17343,7 +17343,7 @@ backWall3DChart.prototype =
 		
 	_draw: function()
 	{
-		//TODO цвет заливки неправильно выставляется при чтении. поэтому использую пока цвет сетки
+		// TODO the fill color is set incorrectly on reading. therefore for now the grid color is used
 		var brush = this.cChartSpace.chart.backWall ? this.cChartSpace.chart.backWall.brush : null;
 		var pen = this.cChartSpace.chart.backWall ? this.cChartSpace.chart.backWall.pen : null;
 		var path = this.paths;
@@ -17469,7 +17469,7 @@ plotAreaChart.prototype =
 		var pathH = this.chartProp.pathH;
 		var pathW = this.chartProp.pathW;
 
-		//смещаем на px все точки, посольку рисуем прямоугольную область
+		// shift all points by px, since we are drawing a rectangular area
 		var px = 1/this.chartProp.pxToMM;
 		var plotAreaPoints = this.cChartDrawer.getPlotAreaPoints();
 		var left = plotAreaPoints.left - px;
@@ -17991,7 +17991,7 @@ CErrBarsDraw.prototype = {
 
 		this.dRadius1 = null;
 		this.dRadius2 = null;
-		//нужны только для конусов uRadius1/uRadius2
+		// needed only for cones uRadius1/uRadius2
 		this.uRadius1 = null;
 		this.uRadius2 = null;
 	}
@@ -18039,16 +18039,16 @@ CErrBarsDraw.prototype = {
 		var segmentPoint1, segmentPoint2;
 
 		var A, B, A1, B1;
-		// в ms 180 градусов составляют 17 сегментов
-		// todo пока что рассчитываем дополнительные точки, нужно будет оптимизировать
+		// in ms 180 degrees consist of 17 segments
+		// todo for now we calculate additional points, this will need to be optimized
 		var dt = Math.PI / 34; //Math.PI / 17;
 
-		//рассчитываем стартовый угол
+		// calculate the start angle
 		var angel = Math.abs(this.chartsDrawer.processor3D.angleOy);
 		var k = Math.PI / 2;
 		k += angel;
 
-		// получаем точки основания цилиндра через парамметрические уравнения эллиптического цилиндра
+		// get the points of the cylinder base through the parametric equations of an elliptic cylinder
 		for (var t = k; t <= Math.PI * 2 + k; t += dt) {
 			A = this.dRadius1 * Math.cos(t);
 			B = this.dRadius2 * Math.sin(t);
@@ -18081,7 +18081,7 @@ CErrBarsDraw.prototype = {
 		var sortCylinderPoints2 = [];
 		var invisible = false;
 
-		// сортируем точки по видимости для построения плоскости цилиндра
+		// sort the points by visibility to build the cylinder plane
 		for (var i = 1; i < segmentPoints.length; i++) {
 			if (this.chartsDrawer._isVisibleVerge3D(segmentPoints[i], segmentPoints[i - 1], segmentPoints2[i - 1], this.val, true)) {
 				if (!invisible) {
@@ -18105,8 +18105,8 @@ CErrBarsDraw.prototype = {
 		}
 		var isNotAllPointsVisible = invisible;
 
-		// проверяем если все точки поверхности цилиндра(конуса) либо видимы либо невидимы
-		// если уловие выполняется, то для отрисовки цилиндра(конуса) достаточно отрисовать эллипс (т.е вид сверху или снизу)
+		// check whether all points of the cylinder (cone) surface are either visible or invisible
+		// if the condition is met, then to draw the cylinder (cone) it is enough to draw an ellipse (i.e. a top or bottom view)
 		if (sortCylinderPoints1.length === 0 || sortCylinderPoints2.length === 0) {
 			sortCylinderPoints1 = segmentPoints;
 			sortCylinderPoints2 = segmentPoints2;
@@ -18169,7 +18169,7 @@ CErrBarsDraw.prototype = {
 		var frontPaths = [];
 		var darkPaths = [];
 
-		// условие для конусов
+		// condition for cones
 		var isVisibleReverse = cone ? isNotAllPointsVisible : true;
 
 		var addPathToArr = function (isFront, face, index) {

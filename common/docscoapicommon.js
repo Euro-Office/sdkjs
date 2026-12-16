@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (/**
@@ -41,20 +46,20 @@
  */
   function(window, undefined) {
   /**
-   * Класс user для совместного редактирования/просмотра документа
+   * User class for co-editing/viewing a document
    * -----------------------------------------------------------------------------
    *
    * @constructor
    * @memberOf Asc
    */
   function asc_CUser(val) {
-    this.id = null;					// уникальный id - пользователя
-    this.idOriginal = null;	// уникальный id - пользователя
-    this.userName = null;		// имя пользователя
-    this.state = undefined;	// состояние (true - подключен, false - отключился)
-    this.indexUser = -1;		// Индекс пользователя (фактически равно числу заходов в документ на сервере)
-    this.color = null;			// цвет пользователя
-    this.view = false;			// просмотр(true), редактор(false)
+    this.id = null;					// unique id - of the user
+    this.idOriginal = null;	// unique id - of the user
+    this.userName = null;		// user name
+    this.state = undefined;	// state (true - connected, false - disconnected)
+    this.indexUser = -1;		// User index (effectively equal to the number of entries into the document on the server)
+    this.color = null;			// user color
+    this.view = false;			// view (true), editor (false)
     //todo type: edit, review, fill forms, live viewer...
     this.live = false;			// live viewer(true), offline viewer(false)
 

@@ -33,11 +33,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
 
-    var MIN_SHAPE_SIZE = 1.27;//размер меньше которого нельзя уменшить автофигуру или картинку по горизонтали или вертикали
+    var MIN_SHAPE_SIZE = 1.27;// size below which an autoshape or picture cannot be reduced horizontally or vertically
     var MIN_SHAPE_SIZE_DIV2 = MIN_SHAPE_SIZE/2.0;
 
     var SHAPE_ASPECTS = {};

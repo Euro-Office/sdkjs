@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined)
@@ -442,7 +447,7 @@ window["UpdateInstallPlugins"] = function()
 		var _len = _pluginsCur["pluginsData"].length;
 		for (var i = 0; i < _len; i++)
 		{
-			// TODO: здесь нужно прокинуть флаг isSystemInstall, указывающий на то, что этот плагин нельзя удалить, он не в папке пользователя
+			// TODO: the isSystemInstall flag needs to be passed through here, indicating that this plugin cannot be removed, it is not in the user's folder
 			//_pluginsCur["pluginsData"][i]["isSystemInstall"] = (k == 0) ? true : false;
 			_pluginsCur["pluginsData"][i]["baseUrl"] = _pluginsCur["url"] + _pluginsCur["pluginsData"][i]["guid"].substring(4) + "/";
 			_plugins["pluginsData"].push(_pluginsCur["pluginsData"][i]);
@@ -790,7 +795,7 @@ _proto.prototype["pluginMethod_OnEncryption"] = function(obj)
 AscCommon.getBinaryArray = getBinaryArray;
 // -------------------------------------------
 
-// меняем среду
+// change the environment
 //AscBrowser.isSafari = false;
 //AscBrowser.isSafariMacOs = false;
 //window.USER_AGENT_SAFARI_MACOS = false;

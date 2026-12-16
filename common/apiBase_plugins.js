@@ -636,7 +636,7 @@
                 }
                 if ("no_build" === obj["error"])
 				{
-					// проблемы - но такие, при которых просто не собираем файл...
+					// problems - but those where we simply do not assemble the file...
 					window["AscDesktopEditor"]["buildCryptedEnd"](true);
 					return;
 				}
@@ -1468,9 +1468,9 @@
 		const isLocal = ( (window["AscDesktopEditor"] !== undefined) && (window.location.protocol.indexOf('file') !== -1) );
 		if (isLocal)
 		{
-			// Отдаём весь конфиг, внутри вычислим путь к deploy
-			// TODO: отслеживать возможные ошибки при +/- плагинов: из ++кода отправлять статус операции и на основе его отправлять в менеджер плагинов корректный ответ.
-			// UPD: done. Ничего не изменять в менеджере плагинов, если guid пуст
+			// Pass the whole config, the path to deploy will be computed inside
+			// TODO: track possible errors when adding/removing plugins: send the operation status from the ++ code and use it to send the correct response to the plugin manager.
+			// UPD: done. Do not change anything in the plugin manager if guid is empty
 
             let result = window["AscDesktopEditor"]["PluginInstall"](JSON.stringify(config));
 
@@ -1595,8 +1595,8 @@
 
 		const isLocal = ( (window["AscDesktopEditor"] !== undefined) && (window.location.protocol.indexOf('file') !== -1) );
 		if (isLocal) {
-			// В случае Desktop не работаем с localStorage и extensions, этот метод может быть вызван из интерфейса
-			// если по какой-то причине (неактуальный cache) у пользователя есть asc_plugins_installed, asc_plugins_removed, то их нужно игнорировать/удалить
+			// In the case of Desktop we do not work with localStorage and extensions, this method may be called from the interface
+			// if for some reason (stale cache) the user has asc_plugins_installed, asc_plugins_removed, they must be ignored/deleted
 			return;
 		}
 
@@ -1636,13 +1636,13 @@
 			}
 		}
 
-		// этот метод может быть вызван из интерфейса - нужен таймаут для web-apps
+		// this method may be called from the interface - a timeout is needed for web-apps
 		if (isRemovedPresent || isInstalledPresent) {
 
 			setTimeout(function () {
 
-				// в принципе можно не удалять, так как если ничего не поменялось - то не зайдем второй раз сюда.
-				// но зачем еще раз парсить
+				// in principle it can be left undeleted, since if nothing has changed we will not get here a second time.
+				// but why parse again
 				window.g_asc_plugins.api.disableCheckInstalledPlugins = true;
 
 				if (isRemovedPresent)
@@ -1746,20 +1746,20 @@
 	Api.prototype["pluginMethod_GetInstalledPlugins"] = function()
 	{
 		/*
-			формат объекта 
+			object format 
 			{
-				url: url на конфиг (хотя по факту он не нужен, так как конфиг есть в этом объекте и внутри маркетплейса тоже),
-				guid: guid плагина,
-				canRemoved: флаг, может ли быть удалён плагин или нет (true/false),
-				obj: конфиг установленного плагина (от туда берется версия и сравнивается с текущей для проверки обновлений)
+				url: url of the config (although in fact it is not needed, since the config is in this object and inside the marketplace too),
+				guid: guid of the plugin,
+				canRemoved: flag whether the plugin can be removed or not (true/false),
+				obj: config of the installed plugin (the version is taken from there and compared with the current one to check for updates)
 			}
 		*/
 
 		const isLocal = ( (window["AscDesktopEditor"] !== undefined) && (window.location.protocol.indexOf('file') !== -1) );
 
-		// В случае Desktop нужно проверить какие плагины нельзя удалять. В UpdateInstallPlugins работаем с двумя типами папок.
-		// Пока проверка тут, но грамотнее будет сделать и использовать доп.свойство isSystemInstall класса CPlugin
-		// т.к. не будем лишний раз парсить папки, только при +/- плагинов.
+		// In the case of Desktop we need to check which plugins cannot be removed. In UpdateInstallPlugins we work with two types of folders.
+		// For now the check is here, but it would be better to add and use an extra property isSystemInstall of the CPlugin class
+		// since we will not parse the folders needlessly, only when plugins are added/removed.
 		let protectedPlugins = [];
 
 		if (isLocal) {
@@ -1770,7 +1770,7 @@
 				protectedPlugins.push(_pluginsTmp[0]["pluginsData"][i]["guid"]);
 			}
 			
-			// Также смотрим плагины из папки пользователя, возможно там есть обновленные системные
+			// We also look at plugins from the user's folder, maybe there are updated system ones there
 			len = _pluginsTmp[1]["pluginsData"].length;
 			for (var i = 0; i < len; i++) {
 				if (_pluginsTmp[1]["pluginsData"][i]["canRemoved"] === false)
@@ -1802,7 +1802,7 @@
 		if (isLocal)
 			return returnArray;
 
-		// нужно послать и удаленные. так как удаленный может не быть в сторе. тогда его никак не установить обратно
+		// the removed ones must be sent too. since a removed one may not be in the store. then there is no way to install it back
 		let currentRemovedPlugins = getLocalStorageItem("asc_plugins_removed");
 
 		if (currentRemovedPlugins)
@@ -1842,13 +1842,13 @@
 
 		if (isLocal)
 		{
-			// Вызываем только этот ++код, никаких дополнительных действий типа:
+			// We call only this ++ code, no additional actions such as:
 			// window.g_asc_plugins.unregister(guid), window["UpdateInstallPlugins"](), this.sendEvent("asc_onPluginsReset"), window.g_asc_plugins.updateInterface()
-			// не требуется, т.к. ++код вызывает UpdateInstallPlugins, в нём идёт перестроение списка плагинов и обновление интерфейса.
-			// Просто отдаём менеджеру плагинов ответ.
-			// TODO: отслеживать возможные ошибки при +/- плагинов:
-			// из ++кода отправлять статус операции и на основе его отправлять в менеджер плагинов корректный ответ.
-			// ничего не изменять в менеджере плагинов, если guid пуст
+			// not required, since the ++ code calls UpdateInstallPlugins, which rebuilds the plugin list and updates the interface.
+			// We just give the plugin manager the response.
+			// TODO: track possible errors when adding/removing plugins:
+			// send the operation status from the ++ code and use it to send the correct response to the plugin manager.
+			// do not change anything in the plugin manager if guid is empty
 
 			let result = window["AscDesktopEditor"]["PluginUninstall"](guid, backup);
 						
