@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /** @enum {number} */
@@ -74,8 +79,8 @@ var c_oAscTableSelectionType = {
 
 /** @enum {number} */
 var c_oAscContextMenuTypes = {
-	Common       : 0, // Обычное контекстное меню
-	ChangeHdrFtr : 1  // Специальное контестное меню для попадания в колонтитул
+	Common       : 0, // Regular context menu
+	ChangeHdrFtr : 1  // Special context menu for getting into the header/footer
 };
 
 /** @enum {number} */
@@ -323,7 +328,7 @@ var c_oAscDocumentShortcutType = {
 	Indent                        : 100,
 	UnIndent                      : 101,
 	InsertPageNumber              : 102,
-	ShowAll                       : 103, // Показать/скрыть непечатаемые символы
+	ShowAll                       : 103, // Show/hide non-printing characters
 	StartIndent                   : 104,
 	StartUnIndent                 : 105,
 	InsertTab                     : 106,
