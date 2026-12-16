@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (/**
  * @param {Window} window
@@ -193,7 +198,7 @@ function (window, undefined) {
 		return new CParaPos(this.StartRange, this.StartLine, 0, 0);
 	};
 //-----------------------------------------------------------------------------------
-// Функции пересчета
+// Recalculation functions
 //-----------------------------------------------------------------------------------
 
 	ParaComment.prototype.Recalculate_Reset = function (StartRange, StartLine) {
@@ -260,7 +265,7 @@ function (window, undefined) {
 	ParaComment.prototype.Shift_Range = function (Dx, Dy, _CurLine, _CurRange, _CurPage) {
 	};
 //-----------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //-----------------------------------------------------------------------------------
 	ParaComment.prototype.Draw_HighLights = function (PDSH) {
 	};
@@ -271,7 +276,7 @@ function (window, undefined) {
 	ParaComment.prototype.Draw_Lines = function (PDSL) {
 	};
 //-----------------------------------------------------------------------------------
-// Функции для работы с курсором
+// Functions for working with the cursor
 //-----------------------------------------------------------------------------------
 	ParaComment.prototype.IsCursorPlaceable = function () {
 		return false;
@@ -363,7 +368,7 @@ function (window, undefined) {
 	ParaComment.prototype.Get_EndPos = function (BehindEnd, ContentPos, Depth) {
 	};
 //-----------------------------------------------------------------------------------
-// Функции для работы с селектом
+// Functions for working with the selection
 //-----------------------------------------------------------------------------------
 	ParaComment.prototype.Set_SelectionContentPos = function (StartContentPos, EndContentPos, Depth, StartFlag, EndFlag) {
 	};
@@ -416,7 +421,7 @@ function (window, undefined) {
 		return new CTextPr();
 	};
 //----------------------------------------------------------------------------------------------------------------------
-// Разное
+// Miscellaneous
 //----------------------------------------------------------------------------------------------------------------------
 	ParaComment.prototype.SetReviewType = function (ReviewType, RemovePrChange) {
 	};
@@ -759,13 +764,13 @@ function (window, undefined) {
 		// String            : m_sUserId
 		// String            : m_sUserName
 		// String            : m_sGuid
-		// Bool              : Null ли TimeZoneBias
+		// Bool              : Is TimeZoneBias null
 		// Long              : TimeZoneBias
-		// Bool              : Null ли QuoteText
-		// String            : (Если предыдущий параметр false) QuoteText
+		// Bool              : Is QuoteText null
+		// String            : (If the previous parameter is false) QuoteText
 		// Bool              : Solved
-		// Long              : Количество отетов
-		// Array of Variable : Ответы
+		// Long              : Number of replies
+		// Array of Variable : Replies
 
 		var Count = this.m_aReplies.length;
 		Writer.WriteString2(this.m_sText);
@@ -797,13 +802,13 @@ function (window, undefined) {
 		// String            : m_sOOTime
 		// String            : m_sUserId
 		// String            : m_sGuid
-		// Bool              : Null ли TimeZoneBias
+		// Bool              : Is TimeZoneBias null
 		// Long              : TimeZoneBias
-		// Bool              : Null ли QuoteText
-		// String            : (Если предыдущий параметр false) QuoteText
+		// Bool              : Is QuoteText null
+		// String            : (If the previous parameter is false) QuoteText
 		// Bool              : Solved
-		// Long              : Количество отетов
-		// Array of Variable : Ответы
+		// Long              : Number of replies
+		// Array of Variable : Replies
 
 		this.m_sText = Reader.GetString2();
 		this.m_sTime = Reader.GetString2();
@@ -866,8 +871,8 @@ function (window, undefined) {
 	};
 
 
-	var comment_type_Common = 1; // Комментарий к обычному тексу
-	var comment_type_HdrFtr = 2; // Комментарий к колонтитулу
+	var comment_type_Common = 1; // Comment on regular text
+	var comment_type_HdrFtr = 2; // Comment on a header/footer
 
 	function CComment(Parent, Data) {
 		this.Id = AscCommon.g_oIdCounter.Get_NewId();
@@ -890,13 +895,13 @@ function (window, undefined) {
 			X: 0, Y: 0, H: 0, PageNum: 0, ParaId: null
 		};
 
-		this.Lock = new AscCommon.CLock(); // Зажат ли комментарий другим пользователем
+		this.Lock = new AscCommon.CLock(); // Whether the comment is held by another user
 		if (false === AscCommon.g_oIdCounter.m_bLoad) {
 			this.Lock.Set_Type(AscCommon.c_oAscLockTypes.kLockTypeMine, false);
 			AscCommon.CollaborativeEditing.Add_Unlock2(this);
 		}
 
-		// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+		// Add this class to the Id table (must be at the end of the constructor)
 		g_oTableId.Add(this, this.Id);
 	}
 
@@ -1024,7 +1029,7 @@ function (window, undefined) {
 		this.m_oStartInfo.H = H;
 		this.m_oStartInfo.ParaId = ParaId;
 
-		// Если у нас комментарий в колонтитуле, то номер страницы обновляется при нажатии на комментарий
+		// If we have a comment in a header/footer, then the page number is updated when the comment is clicked
 		if (comment_type_Common === this.m_oTypeInfo.Type) this.m_oStartInfo.PageNum = PageNum;
 	};
 
@@ -1114,7 +1119,7 @@ function (window, undefined) {
 	CComment.prototype.recalculate = function () {
 	};
 	//-----------------------------------------------------------------------------------
-	// Функции для работы с совместным редактированием
+	// Functions for working with co-editing
 	//-----------------------------------------------------------------------------------
 	CComment.prototype.Get_Id = function () {
 		return this.Id;
@@ -1127,8 +1132,8 @@ function (window, undefined) {
 		// Variable : Data
 		// Long     : m_oTypeInfo.Type
 		//          : m_oTypeInfo.Data
-		//    Если comment_type_HdrFtr
-		//    String : Id колонтитула
+		//    If comment_type_HdrFtr
+		//    String : Id of the header/footer
 
 		Writer.WriteString2(this.Id);
 		AscFormat.writeObject(Writer, this.Parent);
@@ -1143,8 +1148,8 @@ function (window, undefined) {
 		// Variable : Data
 		// Long     : m_oTypeInfo.Type
 		//          : m_oTypeInfo.Data
-		//    Если comment_type_HdrFtr
-		//    String : Id колонтитула
+		//    If comment_type_HdrFtr
+		//    String : Id of the header/footer
 
 		this.Id = Reader.GetString2();
 		this.Parent = AscFormat.readObject(Reader);
@@ -1155,9 +1160,9 @@ function (window, undefined) {
 	};
 
 	CComment.prototype.Check_MergeData = function () {
-		// Проверяем, не удалили ли мы параграф, к которому был сделан данный комментарий
-		// Делаем это в самом конце, а не сразу, чтобы заполнились данные о начальном и
-		// конечном параграфах.
+		// Check whether we have deleted the paragraph the comment was made on
+		// We do this at the very end, and not right away, so that the data about the start and
+		// end paragraphs gets filled in.
 
 		var bUse = true;
 
