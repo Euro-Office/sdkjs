@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
 	let logicDocument = AscTest.CreateLogicDocument();
@@ -430,8 +435,8 @@ $(function () {
 		assert.strictEqual(textForm.GetInnerText(), "AB", "Check entered text to a text form");
 		assert.strictEqual(formsManager.IsAllRequiredFormsFilled(), true, "Fill text form and check");
 
-		// Поля заполненные неправильно по формату мы тоже учитываем в функции IsAllRequiredFormsFilled
-		// Возможно стоит сделать две отдельные проверки и одну общую: что форма заполнена, в которой обе проверки будут запускаться
+		// Fields filled incorrectly with respect to the format are also taken into account in the IsAllRequiredFormsFilled function
+		// Perhaps we should make two separate checks and one common one: that the form is filled, in which both checks will be run
 
 		let textForm2Pr = textForm2.GetTextFormPr();
 		textForm2Pr.SetMaskFormat("999-aaa");
