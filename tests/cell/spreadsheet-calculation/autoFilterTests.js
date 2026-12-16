@@ -32,6 +32,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 
 /*
  * SPDX-FileCopyrightText: Euro-Office contributors
@@ -2449,4 +2453,537 @@ $(function () {
 	});
 
 	QUnit.module("Filters");
+
+	// Euro-Office: table calculated-column formulas (Euro-Office/sdkjs#352)
+	// Every column that would save a formula must have a parsed copy that
+	// listens to edits; one without is the stale-string case. Checked at
+	// every save, reported once per test.
+	let calcColDeaf = [];
+	QUnit.module("Table calculated-column formula", {
+		afterEach: function (assert) {
+			assert.deepEqual(calcColDeaf, [], "every column with a saved formula has a listening copy");
+			calcColDeaf = [];
+		}
+	});
+
+	const calcColHooks = AscCommonExcel.calculatedColumnFormulaHooks;
+	let calcColSheetNo = 0;
+
+	const calcColColumn = function (table, name) {
+		for (let i = 0; i < table.TableColumns.length; i++) {
+			if (table.TableColumns[i].Name === name) {
+				return table.TableColumns[i];
+			}
+		}
+		return null;
+	};
+	const calcColThisRow = function (tableName, col) {
+		return tableName + "[[#This Row],[" + col + "]]";
+	};
+	// A table Item/Qty/Price/Note/Total on A1:E4 of a new sheet, its Total column
+	// holding a calculated-column formula as if read from a file.
+	const calcColSetup = function (opt_formula) {
+		let sheet = wb.createWorksheet(wb.getWorksheetCount(), "CalcCol" + (++calcColSheetNo));
+		let headers = ["Item", "Qty", "Price", "Note", "Total"];
+		for (let i = 0; i < headers.length; i++) {
+			sheet.getRange4(0, i).setValue(headers[i]);
+		}
+		sheet.getRange2("B2:C4").setValue("2");
+		sheet.getRange2("H1").setValue("10");
+		let options = new AscCommonExcel.AddFormatTableOptions();
+		options.asc_setRange("A1:E4");
+		options.asc_setIsTitle(true);
+		sheet.autoFilters.addAutoFilter("TableStyleMedium2", sheet.getRange2("A1:E4").bbox, options);
+		let tableName = sheet.TableParts[0].DisplayName;
+		let formula = opt_formula ? opt_formula(tableName) :
+			calcColThisRow(tableName, "Qty") + "*" + calcColThisRow(tableName, "Price") + "+$H$1";
+		if (formula) {
+			calcColColumn(sheet.TableParts[0], "Total").CalculatedColumnFormula = formula;
+		}
+		calcColHooks.attachToWorkbook(wb, true);
+		AscCommon.History.Clear();
+		return {sheet: sheet, tableName: tableName, formula: formula};
+	};
+	// What the writer emits: the whole workbook through the binary writer and
+	// reader, which also runs the open path (Workbook.init) on the copy.
+	const calcColRoundTrip = function () {
+		let data = new AscCommonExcel.BinaryFileWriter(wb).Write();
+		let readWb = new AscCommonExcel.Workbook(undefined, undefined, false);
+		readWb.DrawingDocument = wb.DrawingDocument;
+		AscFormat.ExecuteNoHistory(function () {
+			new AscCommonExcel.BinaryFileReader().Read(data, readWb);
+		});
+		return readWb;
+	};
+	// Text that doesn't parse at all is saved as read, so it can't listen.
+	const calcColParsesInA1 = function (sheet, text) {
+		let ok = false;
+		AscCommonExcel.executeInR1C1Mode(false, function () {
+			ok = new AscCommonExcel.parserFormula(text, null, sheet).parse();
+		});
+		return ok;
+	};
+	const calcColCheckListening = function () {
+		wb.forEach(function (sheet) {
+			sheet.TableParts.forEach(function (table) {
+				table.TableColumns.forEach(function (column) {
+					let parsed = calcColHooks.getParsed(column);
+					if (column.CalculatedColumnFormula && !(parsed && parsed.isParsed && parsed.isInDependencies) &&
+						calcColParsesInA1(sheet, column.CalculatedColumnFormula)) {
+						calcColDeaf.push(sheet.getName() + " " + table.DisplayName + "[" + column.Name + "]");
+					}
+				});
+			});
+		});
+	};
+	const calcColSaved = function (sheet, opt_colName) {
+		calcColCheckListening();
+		let readSheet = calcColRoundTrip().getWorksheetByName(sheet.getName());
+		let column = calcColColumn(readSheet.TableParts[0], opt_colName || "Total");
+		return column ? column.CalculatedColumnFormula : "no such column";
+	};
+	const calcColRenameHeader = function (sheet, a1, val) {
+		sheet.getRange2(a1).setValue(val);
+		sheet.checkChangeTablesContent(sheet.getRange2(a1).bbox);
+	};
+	const calcColOp = function (op) {
+		AscCommon.History.Create_NewPoint();
+		op();
+	};
+	// This page doesn't stub drawing recalculation, which undo ends with.
+	const calcColUndo = function () {
+		let recalculateDrawingObjects = api.wb.recalculateDrawingObjects;
+		api.wb.recalculateDrawingObjects = function () {
+		};
+		try {
+			AscCommon.History.Undo();
+		} finally {
+			api.wb.recalculateDrawingObjects = recalculateDrawingObjects;
+		}
+	};
+
+	QUnit.test("Calculated column: every wrapper is installed", function (assert) {
+		let expected = {
+			"Workbook": ["init"],
+			"TablePart": ["removeDependencies"],
+			"TableColumn": ["renameSheetCopy", "clone", "buildDependencies", "getAllFormulas", "forEachFormula", "cleanTotalsData"]
+		};
+		assert.deepEqual(calcColHooks.missing, [], "no upstream method missing");
+		for (let protoName in expected) {
+			let proto = AscCommonExcel[protoName].prototype;
+			expected[protoName].forEach(function (name) {
+				assert.strictEqual(proto[name][calcColHooks.wrappedMark], true, protoName + ".prototype." + name + " wrapped");
+			});
+		}
+	});
+
+	QUnit.test("Calculated column: binary round trip keeps the formula", function (assert) {
+		let t = calcColSetup();
+		let readSheet = calcColRoundTrip().getWorksheetByName(t.sheet.getName());
+		let readTable = readSheet.TableParts[0];
+		let readTotal = calcColColumn(readTable, "Total");
+		assert.strictEqual(readTotal.CalculatedColumnFormula, t.formula, "formula read back");
+		["Item", "Qty", "Price", "Note"].forEach(function (name) {
+			assert.strictEqual(calcColColumn(readTable, name).CalculatedColumnFormula, null, name + ": no formula written");
+		});
+		let parsed = calcColHooks.getParsed(readTotal);
+		assert.ok(parsed && parsed.isInDependencies, "open builds a listening copy");
+
+		let plain = calcColSetup(function () {
+			return null;
+		});
+		let readPlain = calcColRoundTrip().getWorksheetByName(plain.sheet.getName()).TableParts[0];
+		readPlain.TableColumns.forEach(function (column) {
+			assert.strictEqual(column.CalculatedColumnFormula, null, "table without a calculated column: none written for " + column.Name);
+		});
+
+		let xlfn = calcColSetup(function (tableName) {
+			return "_xlfn.IFNA(" + calcColThisRow(tableName, "Qty") + ",0)";
+		});
+		assert.strictEqual(calcColSaved(xlfn.sheet), xlfn.formula, "_xlfn. prefix kept");
+		calcColOp(function () {
+			calcColRenameHeader(xlfn.sheet, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(xlfn.sheet), "_xlfn.IFNA(" + calcColThisRow(xlfn.tableName, "Quantity") + ",0)",
+			"_xlfn. prefix kept after a column rename");
+	});
+
+	QUnit.test("Calculated column: column rename and undo", function (assert) {
+		let t = calcColSetup();
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+$H$1", "rename followed");
+		calcColUndo();
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "undo restores");
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "C1", "Cost");
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Cost") + "+$H$1", "still follows edits after undo");
+	});
+
+	QUnit.test("Calculated column: column insert", function (assert) {
+		let t = calcColSetup();
+		calcColOp(function () {
+			t.sheet.getRange2("B1:B4").addCellsShiftRight();
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Price") + "+$I$1", "insert inside the table");
+		calcColUndo();
+		assert.ok(calcColSaved(t.sheet).indexOf(calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Price") + "+") === 0, "undo keeps the columns");
+
+		let s = calcColSetup();
+		calcColOp(function () {
+			s.sheet.insertColsBefore(1, 1);
+		});
+		assert.strictEqual(calcColSaved(s.sheet), calcColThisRow(s.tableName, "Qty") + "*" + calcColThisRow(s.tableName, "Price") + "+$I$1", "whole sheet column insert");
+	});
+
+	QUnit.test("Calculated column: delete an unreferenced column", function (assert) {
+		let t = calcColSetup();
+		calcColOp(function () {
+			t.sheet.getRange2("D1:D4").deleteCellsShiftLeft();
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Price") + "+$G$1", "delete inside the table");
+		calcColUndo();
+		assert.ok(calcColSaved(t.sheet).indexOf(calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Price") + "+") === 0, "undo keeps the columns");
+
+		let s = calcColSetup();
+		calcColOp(function () {
+			s.sheet.removeCols(3, 3);
+		});
+		assert.strictEqual(calcColSaved(s.sheet), calcColThisRow(s.tableName, "Qty") + "*" + calcColThisRow(s.tableName, "Price") + "+$G$1", "whole sheet column delete");
+	});
+
+	QUnit.test("Calculated column: delete a referenced column", function (assert) {
+		[function (sheet) {
+			sheet.getRange2("C1:C4").deleteCellsShiftLeft();
+		}, function (sheet) {
+			sheet.removeCols(2, 2);
+		}].forEach(function (del, i) {
+			let desc = i ? "sheet column: " : "table column: ";
+			let t = calcColSetup();
+			calcColOp(function () {
+				del(t.sheet);
+			});
+			let total = calcColColumn(t.sheet.TableParts[0], "Total");
+			assert.strictEqual(total.CalculatedColumnFormula, null, desc + "nothing to save while it holds #REF!");
+			assert.strictEqual(calcColSaved(t.sheet), null, desc + "nothing written");
+			assert.ok(calcColHooks.getParsed(total), desc + "parsed copy kept for undo");
+			calcColUndo();
+			assert.ok(calcColSaved(t.sheet).indexOf(calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Price") + "+") === 0, desc + "undo brings it back");
+			calcColOp(function () {
+				calcColRenameHeader(t.sheet, "B1", "Quantity");
+			});
+			assert.ok(calcColSaved(t.sheet).indexOf(calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+") === 0, desc + "still follows edits after undo");
+		});
+	});
+
+	QUnit.test("Calculated column: a removed column or table stops listening", function (assert) {
+		let t = calcColSetup();
+		let total = calcColColumn(t.sheet.TableParts[0], "Total");
+		calcColOp(function () {
+			t.sheet.getRange2("E1:E4").deleteCellsShiftLeft();
+		});
+		assert.strictEqual(calcColColumn(t.sheet.TableParts[0], "Total"), null, "column deleted");
+		assert.strictEqual(calcColHooks.getParsed(total).isInDependencies, false, "deleted column: parsed copy no longer listening");
+		calcColUndo();
+		// Plain references ($H$1) stay shifted after undo: a known gap, not asserted.
+		assert.ok(calcColSaved(t.sheet).indexOf(calcColThisRow(t.tableName, "Qty") + "*" + calcColThisRow(t.tableName, "Price") + "+") === 0, "undo brings the column back with its formula");
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		assert.ok(calcColSaved(t.sheet).indexOf(calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+") === 0, "and follows edits after undo");
+
+		let s = calcColSetup();
+		total = calcColColumn(s.sheet.TableParts[0], "Total");
+		s.sheet.deleteTablePart(0);
+		assert.strictEqual(calcColHooks.getParsed(total).isInDependencies, false, "deleted table: parsed copy no longer listening");
+	});
+
+	QUnit.test("Calculated column: sheet delete and undo", function (assert) {
+		let t = calcColSetup();
+		let name = t.sheet.getName();
+		calcColOp(function () {
+			wb.removeWorksheet(t.sheet.getIndex());
+		});
+		assert.strictEqual(wb.getWorksheetByName(name), null, "sheet deleted");
+		calcColUndo();
+		let sheet = wb.getWorksheetByName(name);
+		assert.ok(sheet, "undo brings the sheet back");
+		assert.strictEqual(calcColSaved(sheet), t.formula, "with its formula");
+		calcColOp(function () {
+			calcColRenameHeader(sheet, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(sheet), calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+$H$1", "still follows edits after undo");
+	});
+
+	QUnit.test("Calculated column: a formula that throws while parsing doesn't stop the open", function (assert) {
+		let t = calcColSetup();
+		let total = calcColColumn(t.sheet.TableParts[0], "Total");
+		total[calcColHooks.parsedField] = null;
+		let parse = AscCommonExcel.parserFormula.prototype.parse;
+		let consoleError = console.error;
+		let logged = [];
+		AscCommonExcel.parserFormula.prototype.parse = function () {
+			throw new Error("parse failed");
+		};
+		console.error = function (msg) {
+			logged.push(msg);
+		};
+		try {
+			calcColHooks.attachToWorkbook(wb, true);
+		} finally {
+			AscCommonExcel.parserFormula.prototype.parse = parse;
+			console.error = consoleError;
+		}
+		assert.strictEqual(total.CalculatedColumnFormula, t.formula, "text kept");
+		assert.strictEqual(calcColHooks.getParsed(total), null, "no parsed copy");
+		assert.strictEqual(logged.length, 1, "logged once");
+		calcColHooks.attachToWorkbook(wb, true);
+	});
+
+	QUnit.test("Calculated column: convert to range and undo", function (assert) {
+		let t = calcColSetup();
+		calcColOp(function () {
+			t.sheet.autoFilters.convertTableToRange(t.tableName);
+		});
+		assert.strictEqual(t.sheet.TableParts.length, 0, "table converted");
+		calcColUndo();
+		assert.strictEqual(t.sheet.TableParts.length, 1, "undo brings the table back");
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "with its formula");
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+$H$1", "still follows edits after undo");
+	});
+
+	QUnit.test("Calculated column: sheet rename", function (assert) {
+		let other = wb.createWorksheet(wb.getWorksheetCount(), "CalcColRef" + calcColSheetNo);
+		let t = calcColSetup(function (tableName) {
+			return calcColThisRow(tableName, "Qty") + "*" + other.getName() + "!$A$1";
+		});
+		calcColOp(function () {
+			other.setName("CalcColRenamed" + calcColSheetNo);
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Qty") + "*" + other.getName() + "!$A$1", "names the renamed sheet");
+	});
+
+	QUnit.test("Calculated column: copy sheet", function (assert) {
+		let t = calcColSetup();
+		wb.copyWorksheet(t.sheet.getIndex(), wb.getWorksheetCount());
+		let copy = wb.getWorksheet(wb.getWorksheetCount() - 1);
+		let copyName = copy.TableParts[0].DisplayName;
+		assert.notStrictEqual(copyName, t.tableName, "the copy has its own table");
+		assert.strictEqual(calcColSaved(copy), calcColThisRow(copyName, "Qty") + "*" + calcColThisRow(copyName, "Price") + "+$H$1", "the copy names its own table");
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "the original is unchanged");
+		calcColOp(function () {
+			calcColRenameHeader(copy, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(copy), calcColThisRow(copyName, "Quantity") + "*" + calcColThisRow(copyName, "Price") + "+$H$1", "the copy follows its own edits");
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "the original doesn't follow the copy");
+	});
+
+	QUnit.test("Calculated column: typing in the totals cell leaves it alone", function (assert) {
+		let t = calcColSetup();
+		t.sheet.autoFilters.changeFormatTableInfo(t.tableName, Asc.c_oAscChangeTableStyleInfo.rowTotal, true);
+		AscCommon.History.Clear();
+		let totalsCell = t.sheet.getRange2("E5");
+		calcColOp(function () {
+			totalsCell.setValue("Sum");
+			t.sheet.checkChangeTablesContent(totalsCell.bbox);
+		});
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "kept after a label");
+		calcColOp(function () {
+			totalsCell.setValue("=SUBTOTAL(109," + t.tableName + "[Total])");
+			t.sheet.checkChangeTablesContent(totalsCell.bbox);
+		});
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "kept after a function");
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+$H$1", "still follows edits");
+	});
+
+	QUnit.test("Calculated column: text that doesn't parse is saved unchanged", function (assert) {
+		let t = calcColSetup(function () {
+			return "[@Qty]*[@Price]";
+		});
+		assert.strictEqual(calcColSaved(t.sheet), "[@Qty]*[@Price]", "read and written back");
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "D1", "Remark");
+		});
+		calcColOp(function () {
+			t.sheet.getRange2("D1:D4").deleteCellsShiftLeft();
+		});
+		assert.strictEqual(calcColSaved(t.sheet), "[@Qty]*[@Price]", "unchanged after structural edits");
+		wb.copyWorksheet(t.sheet.getIndex(), wb.getWorksheetCount());
+		assert.strictEqual(calcColSaved(wb.getWorksheet(wb.getWorksheetCount() - 1)), "[@Qty]*[@Price]", "unchanged in a copied sheet");
+	});
+
+	QUnit.test("Calculated column: table rebuilt from history data", function (assert) {
+		let t = calcColSetup();
+		let history = new AscCommonExcel.UndoRedoData_AutoFilter();
+		history.tablePart = t.sheet.TableParts[0];
+		let binary = history.getProperty(history.Properties.tablePart, t.sheet.getId());
+		let readHistory = new AscCommonExcel.UndoRedoData_AutoFilter();
+		readHistory.setProperty(readHistory.Properties.tablePart, binary);
+		assert.strictEqual(calcColColumn(readHistory.tablePart, "Total").CalculatedColumnFormula, t.formula, "formula read from history data");
+
+		let s = calcColSetup();
+		let added = s.sheet.autoFilters._addNewFilter(new Asc.Range(0, 9, 4, 12), "TableStyleMedium2", false,
+			null, readHistory.tablePart, {offsetCol: 0, offsetRow: 9});
+		let addedName = added.DisplayName;
+		let addedTotal = calcColColumn(added, "Total");
+		assert.ok(calcColHooks.getParsed(addedTotal), "the added table gets a parsed copy");
+		assert.strictEqual(addedTotal.CalculatedColumnFormula, calcColThisRow(addedName, "Qty") + "*" + calcColThisRow(addedName, "Price") + "+$H$1", "names the added table");
+	});
+
+	QUnit.test("Calculated column: recalculate all and sheet delete", function (assert) {
+		let t = calcColSetup();
+		let other = calcColSetup(function (tableName) {
+			return calcColThisRow(tableName, "Qty") + "*" + t.sheet.getName() + "!$A$1";
+		});
+		wb.calculate(Asc.c_oAscCalculateType.All);
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "kept after recalculate all");
+		assert.ok(calcColHooks.getParsed(calcColColumn(t.sheet.TableParts[0], "Total")).isInDependencies, "still listening after recalculate all");
+		wb.removeWorksheet(t.sheet.getIndex());
+		assert.strictEqual(wb.getWorksheetByName(t.sheet.getName()), null, "sheet deleted");
+		assert.strictEqual(calcColSaved(other.sheet), null, "a formula left pointing at the deleted sheet is not saved");
+	});
+
+	QUnit.test("Calculated column: rename a column, then copy the sheet", function (assert) {
+		let t = calcColSetup();
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		wb.copyWorksheet(t.sheet.getIndex(), wb.getWorksheetCount());
+		let copy = wb.getWorksheet(wb.getWorksheetCount() - 1);
+		let copyName = copy.TableParts[0].DisplayName;
+		assert.strictEqual(calcColSaved(copy), calcColThisRow(copyName, "Quantity") + "*" + calcColThisRow(copyName, "Price") + "+$H$1", "the copy has the renamed column");
+	});
+
+	// R1C1 is a user setting that stays on while editing; the file holds A1 text.
+	// Not inserting columns here: in R1C1 mode a shift leaves R1C1 references in
+	// cell formulas too, an engine issue outside this formula.
+	QUnit.test("Calculated column: rename and copy sheet in R1C1 mode save A1 text", function (assert) {
+		let renameHeader = function (sheet, col, val) {
+			sheet.getRange4(0, col).setValue(val);
+			sheet.checkChangeTablesContent(sheet.getRange4(0, col).bbox);
+		};
+		let t = calcColSetup();
+		let copy;
+		let r1c1Mode = AscCommonExcel.g_R1C1Mode;
+		AscCommonExcel.g_R1C1Mode = true;
+		try {
+			calcColOp(function () {
+				renameHeader(t.sheet, 1, "Quantity");
+			});
+			wb.copyWorksheet(t.sheet.getIndex(), wb.getWorksheetCount());
+			copy = wb.getWorksheet(wb.getWorksheetCount() - 1);
+			calcColOp(function () {
+				renameHeader(copy, 2, "Cost");
+			});
+		} finally {
+			AscCommonExcel.g_R1C1Mode = r1c1Mode;
+		}
+		let copyName = copy.TableParts[0].DisplayName;
+		assert.strictEqual(calcColSaved(t.sheet), calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price") + "+$H$1", "rename");
+		assert.strictEqual(calcColSaved(copy), calcColThisRow(copyName, "Quantity") + "*" + calcColThisRow(copyName, "Cost") + "+$H$1", "the copy names its own table and follows its edits");
+	});
+
+	// Co-authors and the server save get a pasted table as history data, after
+	// the table it came from may have gone (another workbook, or deleted).
+	QUnit.test("Calculated column: table rebuilt from history data after its source is gone", function (assert) {
+		let t = calcColSetup();
+		let history = new AscCommonExcel.UndoRedoData_AutoFilter();
+		history.tablePart = t.sheet.TableParts[0];
+		let binary = history.getProperty(history.Properties.tablePart, t.sheet.getId());
+		let readHistory = new AscCommonExcel.UndoRedoData_AutoFilter();
+		readHistory.setProperty(readHistory.Properties.tablePart, binary);
+		t.sheet.deleteTablePart(0);
+
+		let s = calcColSetup();
+		let added = s.sheet.autoFilters._addNewFilter(new Asc.Range(0, 9, 4, 12), "TableStyleMedium2", false,
+			null, readHistory.tablePart, {offsetCol: 0, offsetRow: 9});
+		let addedName = added.DisplayName;
+		assert.strictEqual(calcColColumn(added, "Total").CalculatedColumnFormula, calcColThisRow(addedName, "Qty") + "*" + calcColThisRow(addedName, "Price") + "+$H$1", "names the added table");
+		calcColOp(function () {
+			calcColRenameHeader(s.sheet, "B10", "Quantity");
+		});
+		assert.strictEqual(calcColColumn(added, "Total").CalculatedColumnFormula, calcColThisRow(addedName, "Quantity") + "*" + calcColThisRow(addedName, "Price") + "+$H$1", "and follows its edits");
+	});
+
+	QUnit.test("Calculated column: a formula that throws while parsing doesn't stop a sheet copy", function (assert) {
+		let t = calcColSetup();
+		let count = wb.getWorksheetCount();
+		let parse = AscCommonExcel.parserFormula.prototype.parse;
+		let consoleError = console.error;
+		let logged = [];
+		AscCommonExcel.parserFormula.prototype.parse = function () {
+			if (this.parent && this.parent.column) {
+				throw new Error("parse failed");
+			}
+			return parse.apply(this, arguments);
+		};
+		console.error = function (msg) {
+			logged.push(msg);
+		};
+		try {
+			wb.copyWorksheet(t.sheet.getIndex(), count);
+		} finally {
+			AscCommonExcel.parserFormula.prototype.parse = parse;
+			console.error = consoleError;
+		}
+		assert.strictEqual(wb.getWorksheetCount(), count + 1, "sheet copied");
+		let copy = wb.getWorksheet(count);
+		assert.strictEqual(copy.TableParts.length, 1, "with its table");
+		assert.strictEqual(calcColColumn(copy.TableParts[0], "Total").CalculatedColumnFormula, t.formula, "text kept as it was");
+		assert.ok(logged.length > 0, "logged");
+		wb.removeWorksheet(count);
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "the original is unchanged");
+	});
+
+	QUnit.test("Calculated column: refreshing custom functions reaches the formula", function (assert) {
+		let t = calcColSetup(function (tableName) {
+			return "EOCALCCOLFN(" + calcColThisRow(tableName, "Qty") + ")";
+		});
+		let parsed = calcColHooks.getParsed(calcColColumn(t.sheet.TableParts[0], "Total"));
+		assert.ok(parsed.unknownOrCustomFunction, "unknown function noted");
+		let outStack = parsed.outStack;
+		wb.addCustomFunctionToChanged();
+		assert.notStrictEqual(parsed.outStack, outStack, "parsed again with the other formulas");
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		assert.strictEqual(calcColSaved(t.sheet), "EOCALCCOLFN(" + calcColThisRow(t.tableName, "Quantity") + ")", "still follows edits");
+	});
+
+	// The server save applies the recorded changes to the file again (redo path).
+	QUnit.test("Calculated column: changes applied again, as the server save does", function (assert) {
+		let t = calcColSetup(function (tableName) {
+			return calcColThisRow(tableName, "Qty") + "*" + calcColThisRow(tableName, "Price");
+		});
+		t.sheet.getRange2("J10").setValue("=SUM(" + t.tableName + "[Qty])");
+		AscCommon.History.Clear();
+		calcColOp(function () {
+			calcColRenameHeader(t.sheet, "B1", "Quantity");
+		});
+		let expected = calcColThisRow(t.tableName, "Quantity") + "*" + calcColThisRow(t.tableName, "Price");
+		assert.strictEqual(calcColSaved(t.sheet), expected, "after the edits");
+
+		let changes = api.wbModel.SerializeHistory()[0];
+		calcColUndo();
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "undone");
+		let recalculateDrawingObjects = api.wb.recalculateDrawingObjects;
+		api.wb.recalculateDrawingObjects = function () {
+		};
+		try {
+			api.wbModel.DeserializeHistory(changes);
+		} finally {
+			api.wb.recalculateDrawingObjects = recalculateDrawingObjects;
+		}
+		assert.strictEqual(t.sheet.getRange2("B1").getValue(), "Quantity", "changes applied");
+		assert.strictEqual(t.sheet.getRange2("J10").getFormula(), "SUM(" + t.tableName + "[Quantity])", "a cell formula follows the applied changes");
+		assert.strictEqual(calcColSaved(t.sheet), expected, "the formula follows the applied changes");
+	});
 });

@@ -8411,10 +8411,10 @@
                 var DxfId = this.stream.GetULongLE();
                 oTableColumn.dxf = this.initOpenManager.Dxfs[DxfId];
             }
-            /*else if ( c_oSer_TableColumns.CalculatedColumnFormula == type )
+            else if ( c_oSer_TableColumns.CalculatedColumnFormula == type )
 			{
 				oTableColumn.CalculatedColumnFormula = this.stream.GetString2LE(length);
-			}*/ else if (c_oSer_TableColumns.QueryTableFieldId === type) {
+			} else if (c_oSer_TableColumns.QueryTableFieldId === type) {
                 oTableColumn.queryTableFieldId = this.stream.GetULongLE();
             } else if (c_oSer_TableColumns.UniqueName === type) {
                 oTableColumn.uniqueName = this.stream.GetString2LE(length);
