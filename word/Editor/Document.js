@@ -14265,7 +14265,7 @@ CDocument.prototype.CanAddComment = function()
 	return this.Controller.CanAddComment();
 };
 /**
- * Returns the comment after (or before) the cursor in document order, wrapping round at the end
+ * Returns the comment after (or before) the cursor in the comments panel order, wrapping round at the end
  * @param {boolean} isNext
  * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
  */
@@ -14286,18 +14286,17 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 
 		let oDocPos = this.private_GetCommentStartPosition(oComment);
 		if (oDocPos)
-			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
+			arrComments.push({Id : sId, Start : oDocPos, End : oComment.GetDocumentPosition(), Order : oComment.GetPosition()});
 	}
 
 	let nCount = arrComments.length;
 	if (!nCount)
 		return null;
 
-	// ordered by where the comments start, so next and previous from inside a comment move on to the
-	// neighbouring comment; the panel index only decides between comments that start at the same place
+	// same order as the comments panel: CComments sorts by where the comments end, its index decides ties
 	arrComments.sort(function(oItem1, oItem2)
 	{
-		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
+		return AscWord.CompareDocumentPositions(oItem1.End, oItem2.End) || (oItem1.Order - oItem2.Order);
 	});
 
 	let oCursorPos = this.private_GetCommentNavigationPosition();
@@ -14316,22 +14315,25 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 	if (!oCursorPos)
 		return arrComments[isNext ? 0 : nCount - 1].Id;
 
-	if (isNext)
-	{
-		for (let nIndex = 0; nIndex < nCount; ++nIndex)
-		{
-			if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) > 0)
-				return arrComments[nIndex].Id;
-		}
-		return arrComments[0].Id;
-	}
+	let oCursor = this.private_GetCommentPanelPlace(arrComments, oCursorPos);
+	let nIndex  = isNext ? oCursor.Index + (oCursor.IsInside ? 1 : 0) : oCursor.Index - (oCursor.IsInside ? 0 : 1);
+	return arrComments[(nIndex + nCount) % nCount].Id;
+};
+/**
+ * Where the cursor is in the panel order: before the first comment that does not end before the cursor, or inside
+ * it. Previous then goes to the comment around the cursor or the one before, next to the one after
+ * @param {Array} arrComments sorted in panel order
+ * @param {Array} oCursorPos
+ * @returns {{Index : number, IsInside : boolean}}
+ */
+CDocument.prototype.private_GetCommentPanelPlace = function(arrComments, oCursorPos)
+{
+	let nIndex = 0;
+	while (nIndex < arrComments.length && AscWord.CompareDocumentPositions(arrComments[nIndex].End, oCursorPos) <= 0)
+		++nIndex;
 
-	for (let nIndex = nCount - 1; nIndex >= 0; --nIndex)
-	{
-		if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) < 0)
-			return arrComments[nIndex].Id;
-	}
-	return arrComments[nCount - 1].Id;
+	let isInside = nIndex < arrComments.length && AscWord.CompareDocumentPositions(arrComments[nIndex].Start, oCursorPos) < 0;
+	return {Index : nIndex, IsInside : isInside};
 };
 /**
  * Moves the cursor to the next (or previous) comment and makes it the current one

@@ -1397,7 +1397,6 @@
 		"word/Editor/Document.js | CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)": 34,
 		"word/Editor/Document.js | CDocument.prototype.DrawTable = function()": 22,
 		"word/Editor/Document.js | CDocument.prototype.FinalizeAction = function(checkEmptyAction, additional)": 24,
-		"word/Editor/Document.js | CDocument.prototype.GetNextCommentId = function(isNext)": 22,
 		"word/Editor/Document.js | CDocument.prototype.GetSearchElementId = function(bNext)": 23,
 		"word/Editor/Document.js | CDocument.prototype.Get_NearestPos = function(PageNum, X, Y, bAnchor, Drawing)": 23,
 		"word/Editor/Document.js | CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)": 35,
