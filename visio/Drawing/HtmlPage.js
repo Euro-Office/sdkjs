@@ -166,7 +166,7 @@
 		this.m_oScrollNotes_ = null;
 		this.m_oScrollAnim_ = null;
 		this.m_nVerticalSlideChangeOnScrollAllow = false;
-		this.m_nVerticalSlideChangeOnScrollInterval = 300; // как часто можно менять слайды при вертикальном скролле
+		this.m_nVerticalSlideChangeOnScrollInterval = 300; // how often slides can be changed during vertical scrolling
 		this.m_nVerticalSlideChangeOnScrollLast = -1;
 		this.m_nVerticalSlideChangeOnScrollEnabled = false;
 
@@ -260,7 +260,7 @@
 		this.Thumbnails.showContextMenu = function(bPosBySelect) {}
 		this.Thumbnails.onKeyDown = function(e) {return true;}
 
-		// сплиттеры (для табнейлов и для заметок)
+		// splitters (for thumbnails and for notes)
 		this.splitters;
 
 		this.SplitterDiv = null;
@@ -271,7 +271,7 @@
 		this.SlideScrollMIN = 0;
 		this.SlideScrollMAX = 0;
 
-		// поддерживает ли браузер нецелые пикселы
+		// whether the browser supports fractional pixels
 		this.bIsDoublePx = AscCommon.isSupportDoublePx();
 
 		this.m_nCurrentTimeClearCache = 0;
@@ -911,7 +911,7 @@
 		this.m_oThumbnails.Anchor = (g_anchor_left | g_anchor_top | g_anchor_right | g_anchor_bottom);
 		this.m_oThumbnailsContainer.AddControl(this.m_oThumbnails);
 
-		// НАДО ПЕРЕИМЕНОВАТЬ - ОН НЕ ВСЕГДА ВЕРТИКАЛЬНЫЙ ТЕПЕРЬ
+		// NEEDS TO BE RENAMED - IT IS NOT ALWAYS VERTICAL NOW
 		this.m_oThumbnails_scroll = CreateControl("id_vertical_scroll_thmbnl");
 		if (Asc.editor.getThumbnailsPosition() === thumbnailsPositionMap.left || Asc.editor.getThumbnailsPosition() === thumbnailsPositionMap.right) {
 			if (Asc.editor.isRTLInterface) {
@@ -1033,7 +1033,7 @@
 		this.m_oMainView.Anchor = (g_anchor_left | g_anchor_right | g_anchor_top | g_anchor_bottom);
 		this.m_oMainContent.AddControl(this.m_oMainView);
 
-		// проблема с фокусом fixed-позиционированного элемента внутри (bug 63194)
+		// problem with focus of a fixed-positioned element inside (bug 63194)
 		this.m_oMainView.HtmlElement.onscroll = function () {
 			this.scrollTop = 0;
 		};
@@ -1711,7 +1711,7 @@
 			AscCommon.addMouseEvent(this.m_oBody.HtmlElement, "up", this.onBodyMouseUp);
 		}
 
-		// в мобильной версии - при транзишне - не обновляется позиция/размер
+		// in the mobile version - during a transition - position/size is not updated
 		if (this.m_oApi.isMobileVersion) {
 			var _t = this;
 			document.addEventListener && document.addEventListener("transitionend", function () { _t.OnResize(false); }, false);
@@ -2210,7 +2210,7 @@
 
 		this.m_nZoomType = type;
 
-		// нужно проверить режим и сбросить кеш грамотно (ie version)
+		// need to check the mode and reset the cache properly (ie version)
 		AscCommon.g_fontManager.ClearRasterMemory();
 
 		var oWordControl = oThis;
@@ -2560,7 +2560,7 @@
 		this.SlideScrollMIN = size.SlideScrollMIN;
 		this.SlideScrollMAX = size.SlideScrollMAX;
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType) {
 			if (true === this.zoom_FitToWidth())
 				return;
@@ -2662,7 +2662,7 @@
 		var _x = -this.m_dScrollX + _centerX - _centerSlideX - _hor_width_left;
 		var _y = -(this.m_dScrollY - this.SlideScrollMIN) + _centerY - _centerSlideY - _ver_height_top;
 
-		// теперь расчитаем какие нужны позиции, чтобы слайд находился по центру
+		// now calculate which positions are needed so that the slide is centered
 		var _x_c = _centerX - _centerSlideX;
 		var _y_c = _centerY - _centerSlideY;
 		this.m_dScrollX_Central = _centerX - _centerSlideX - _hor_width_left - _x_c;
@@ -2714,7 +2714,7 @@
 			return true;
 		}
 
-		// защита от внутренних скроллах. мы превентим ТОЛЬКО самый верхний из onMouseWheel
+		// protection against inner scrolls. We prevent ONLY the topmost of onMouseWheel
 		this.m_nVerticalSlideChangeOnScrollEnabled = false;
 
 		var newTime = new Date().getTime();
@@ -2762,7 +2762,7 @@
 
 			var lNumSlide;
 			if (this.m_nVerticalSlideChangeOnScrollAllow) {
-				lNumSlide = ((scrollPositionY / this.m_dDocumentPageHeight) + 0.01) >> 0; // 0.01 - ошибка округления!!;
+				lNumSlide = ((scrollPositionY / this.m_dDocumentPageHeight) + 0.01) >> 0; // 0.01 - rounding error!!;
 			} else {
 				lNumSlide = this.m_oDrawingDocument.SlideCurrent;
 			}
@@ -3346,7 +3346,7 @@
 		if (oWordControl.m_oDrawingDocument.TransitionSlide.IsPlaying())
 			oWordControl.m_oDrawingDocument.TransitionSlide.End(true);
 
-		// после fullscreen возможно изменение X, Y после вызова Resize.
+		// after fullscreen, X, Y may change after calling Resize.
 		oWordControl.checkBodyOffset();
 
 		if (e.preventDefault)
@@ -3845,7 +3845,7 @@
 
 		if (oWordControl.Thumbnails.FocusObjType == FOCUS_OBJECT_THUMBNAILS) {
 			if (0 == oWordControl.splitters[0].position) {
-				// табнейлы не видны. Чего же тогда обрабатывать им клавиатуру
+				// thumbnails are not visible. So why process the keyboard for them
 				e.preventDefault();
 				return false;
 			}
@@ -3874,7 +3874,7 @@
 		oWordControl.bIsUseKeyPress = ((_ret_mouseDown & keydownresult_PreventKeyPress) != 0) ? false : true;
 
 		if ((_ret_mouseDown & keydownresult_PreventDefault) != 0) {
-			// убираем превент с альтом. Уж больно итальянцы недовольны.
+			// remove the prevent with Alt. The Italians are very unhappy about it.
 			e.preventDefault();
 		}
 
@@ -3913,7 +3913,7 @@
 		oWordControl.EndUpdateOverlay();
 
 		if ((_ret_mouseDown & keydownresult_PreventDefault) != 0) {
-			// убираем превент с альтом. Уж больно итальянцы недовольны.
+			// remove the prevent with Alt
 			e.preventDefault();
 			return false;
 		}
@@ -4282,7 +4282,7 @@
 			return;
 		}
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType && 0 != this.m_dDocumentPageWidth && 0 != this.m_dDocumentPageHeight) {
 			if (true === this.zoom_FitToWidth()) {
 				this.m_oBoundsController.ClearNoAttack();
@@ -4343,7 +4343,7 @@
 			return;
 		}
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType) {
 			if (true === this.zoom_FitToWidth()) {
 				this.m_oBoundsController.ClearNoAttack();
@@ -4519,7 +4519,7 @@
 		var drDoc = this.m_oDrawingDocument;
 
 		if (!this.m_oScrollVerApi) {
-			// сборка файлов
+			// building files
 			return;
 		}
 		if (this.m_oApi.isEyedropperStarted() && drDoc.SlideCurrent !== lPageNum) {
@@ -4568,7 +4568,7 @@
 			}
 		}
 
-		// теперь пошлем все шаблоны первой темы
+		// now send all templates of the first theme
 		this.CheckLayouts();
 
 		this.SlideDrawer.CheckSlide(drDoc.SlideCurrent);
@@ -4637,7 +4637,7 @@
 	CEditorPage.prototype.CheckFontCache = function () {
 		var _c = oThis;
 		_c.m_nCurrentTimeClearCache++;
-		if (_c.m_nCurrentTimeClearCache > 750) // 30 секунд. корректировать при смене интервала главного таймера!!!
+		if (_c.m_nCurrentTimeClearCache > 750) // 30 seconds. Adjust when the main timer interval changes!!!
 		{
 			_c.m_nCurrentTimeClearCache = 0;
 			_c.m_oDrawingDocument.CheckFontCache();

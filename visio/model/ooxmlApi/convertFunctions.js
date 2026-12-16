@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, document)
@@ -908,8 +913,8 @@
 		let linePattern = getPresetDash(this, pageInfo, visioDocument, lineCap);
 		if (linePattern === 11 && oStroke.Fill) {
 			// 11 type is vsdx transparent
-			//todo реализовать прозрачный тип через отдельную настройку или разделить fill для линий и наконечников
-			//в vsdx может быть прозрачная линия с видимыми наконечниками
+			// todo implement a transparent type via a separate setting or separate the fill for lines and arrowheads
+			// in vsdx there can be a transparent line with visible arrowheads
 			oStroke.Fill.fill = new AscFormat.CNoFill();
 		} else {
 			oStroke.setPrstDash(linePattern);
