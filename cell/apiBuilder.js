@@ -11029,6 +11029,7 @@
 		if (typeof bordersIndex === 'string') {
 			bordersIndex = bordersIndex.toLowerCase();
 		}
+		lineStyle = private_GetLineStyleName(lineStyle);
 		switch (bordersIndex) {
 			case 'diagonaldown':
 				borders.dd = true;
@@ -29542,6 +29543,16 @@
 		oDrawing.setDrawingBaseType(AscCommon.c_oAscCellAnchorType.cellanchorOneCell);
 		oDrawing.setDrawingBaseCoords(nFromCol, nColOffset / 36000.0, nFromRow, nRowOffset / 36000.0, 0, 0, 0, 0, 0, 0, 0, 0);
 		oDrawing.setDrawingBaseExt(nExtX / 36000.0, nExtY / 36000.0);
+	}
+
+	function private_GetLineStyleName(lineStyle) {
+		if (typeof lineStyle !== 'string') {
+			return lineStyle;
+		}
+		let lower = lineStyle.toLowerCase();
+		return Object.keys(Asc.c_oAscBorderStyles).find(function (name) {
+			return name.toLowerCase() === lower;
+		}) || lineStyle;
 	}
 
 	function private_MakeBorder(lineStyle, color) {

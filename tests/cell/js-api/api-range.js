@@ -1444,6 +1444,11 @@ $(function () {
 		assert.strictEqual(b2.r.s, thin, "\"All\" sets the inside vertical border");
 		assert.strictEqual(c3.b.s, thin, "\"All\" sets the bottom border");
 		assert.strictEqual(c3.t.s, thin, "\"All\" sets the inside horizontal border");
+
+		ws.GetRange("E7").SetBorders("all", "thin", color);
+		assert.strictEqual(ws.GetRange("E7").range.getBorder().t.s, thin, "Lower case \"thin\" sets a thin border");
+		ws.GetRange("E9").SetBorders("top", "MEDIUMDASHED", color);
+		assert.strictEqual(ws.GetRange("E9").range.getBorder().t.s, Asc.c_oAscBorderStyles.MediumDashed, "Upper case \"MEDIUMDASHED\" sets a medium dashed border");
 		ws.GetRange("A1:Z100").Clear();
 	});
 
