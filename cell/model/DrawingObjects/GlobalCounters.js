@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -116,7 +121,7 @@
     {
     };
     //-----------------------------------------------------------------------------------
-    // Функции для работы с ссылками, у новых объектов
+    // Functions for working with references of new objects
     //-----------------------------------------------------------------------------------
     CCollaborativeEditing.prototype.Apply_LinkData = function()
     {
@@ -259,13 +264,13 @@
         }
     };
     //-----------------------------------------------------------------------------------
-    // Функции для проверки корректности новых изменений
+    // Functions for checking the correctness of new changes
     //-----------------------------------------------------------------------------------
     CCollaborativeEditing.prototype.Check_MergeData = function()
     {
     };
     //-----------------------------------------------------------------------------------
-    // Функции для проверки залоченности объектов
+    // Functions for checking the lock state of objects
     //-----------------------------------------------------------------------------------
     CCollaborativeEditing.prototype.Get_GlobalLock = function()
     {
@@ -300,7 +305,7 @@
     {
     };
     //-----------------------------------------------------------------------------------
-    // Функции для работы с залоченными объектами, которые еще не были добавлены
+    // Functions for working with locked objects that have not been added yet
     //-----------------------------------------------------------------------------------
     CCollaborativeEditing.prototype.Reset_NeedLock = function()
     {
@@ -318,7 +323,7 @@
     {
     };
     //-----------------------------------------------------------------------------------
-    // Функции для работы с новыми объектами, созданными на других клиентах
+    // Functions for working with new objects created on other clients
     //-----------------------------------------------------------------------------------
     CCollaborativeEditing.prototype.OnEnd_ReadForeignChanges = function()
     {

@@ -65,7 +65,7 @@ function (window, undefined) {
 		this.isDrawingCollaborativeData = true;
 	}
 
-//главный обьект для пересылки изменений
+// main object for sending changes
 	function UndoRedoItemSerializable(oClass, nActionType, nSheetId, oRange, oData, LocalChange) {
 		AscDFH.CChangesBase.call(this, this);
 
@@ -140,7 +140,7 @@ function (window, undefined) {
 			var oThis = this;
 			if (oData.getType) {
 				var nDataType = oData.getType();
-				//не далаем копию oData, а сдвигаем в ней, потому что все равно после сериализации изменения потруться
+				// we do not make a copy of oData, but shift within it, because the changes will be lost after serialization anyway
 				// if (null != oData.applyCollaborative) {
 				// 	oData.applyCollaborative(nSheetId, collaborativeEditing);
 				// }
@@ -473,7 +473,7 @@ function (window, undefined) {
 	};
 	UndoRedoItemSerializable.prototype.CommuteRelated = function (oActionToUndo, oActionOther) {
 		if (oActionToUndo.oClass && oActionToUndo.oClass.CommuteRelated) {
-			//ничего не делаем если есть изменения на удаленном листе
+			// do nothing if there are changes on a deleted sheet
 			if (!AscCommonExcel.g_oUndoRedoWorkbook.CommuteRelatedRemoveSheet(oActionToUndo.nSheetId, oActionOther)) {
 				return false;
 			}
@@ -487,7 +487,7 @@ function (window, undefined) {
 			}
 			return oActionToUndo.oClass.CommuteRelated(oActionToUndo, oActionOther);
 		} else if (oActionToUndo.oClass.WriteToBinary) {
-			//todo просмотреть измнения автофигур которые зависят от сдвигов
+			// todo review the changes of autoshapes that depend on shifts
 			return true;
 		}
 		return false;
@@ -528,7 +528,7 @@ function (window, undefined) {
 
 	function CChangesPointChange(Class, Point, snapshot)
 	{
-		//todo наследование от CChangesTableIdDescription
+		// todo inheritance from CChangesTableIdDescription
 		AscDFH.CChangesBase.call(this, Class);
 		this.Point = Point;
 		this.snapshot = snapshot;
@@ -574,7 +574,7 @@ function (window, undefined) {
 	}
 	window['AscDFH'].CChangesPointChange = CChangesPointChange;
 
-//для сохранения в историю и пересылки изменений
+// for saving to history and sending changes
 	var UndoRedoDataTypes = new function () {
 		this.Unknown = -1;
 		this.CellSimpleData = 0;
@@ -1960,7 +1960,7 @@ function (window, undefined) {
 		this.opt_sheet = opt_sheet;
 		this.opt_sheetidToAdd = opt_sheetidToAdd;
 
-		//Эти поля заполняются после Undo/Redo
+		// These fields are filled after Undo/Redo
 		this.sheet = null;
 
 		this.tableNames = tableNames;
@@ -2337,7 +2337,7 @@ function (window, undefined) {
 			case this.Properties.tablePart: {
 				var table;
 				if (value) {
-					//TODO длину скорее всего нужно записывать
+					// TODO the length most likely needs to be written
 					var dstLen = 0;
 					dstLen += value.length;
 
@@ -2919,7 +2919,7 @@ function (window, undefined) {
 		}
 	};
 
-	//для применения изменений
+	// for applying changes
 	var UndoRedoClassTypes = new function () {
 		this.aTypes = [];
 		this.offset = 0;
@@ -3043,8 +3043,8 @@ function (window, undefined) {
 			if (bUndo) {
 				var outputParams = {sheet: null};
 				wb.removeWorksheet(Data.insertBefore, outputParams);
-				//сохраняем тот sheet который удалили, иначе может возникнуть ошибка, если какой-то обьект запоминал ссылку на sheet(например):
-				//Добавляем лист  -> Добавляем ссылку -> undo -> undo -> redo -> redo
+				// we save the sheet that was deleted, otherwise an error may occur if some object stored a reference to the sheet (for example):
+				// Add a sheet -> Add a reference -> undo -> undo -> redo -> redo
 				Data.sheet = outputParams.sheet;
 			} else {
 				if (Data.opt_sheet) {
@@ -3068,7 +3068,7 @@ function (window, undefined) {
 
 					//wb.copyWorksheet(0, Data.insertBefore, Data.name, Data.sheetid, true, Data.tableNames, tempWorkbook.aWorksheets[0]);
 				} else if (null != Data.sheet) {
-					//сюда заходим только если до этого было сделано Undo
+					// we only get here if Undo was done before
 					wb.insertWorksheet(Data.insertBefore, Data.sheet);
 				} else if (null != Data.opt_sheetidToAdd) {
 					let ws = AscCommon.g_oTableId.Get_ById(Data.opt_sheetidToAdd);
@@ -3147,7 +3147,7 @@ function (window, undefined) {
 			var to = bUndo ? Data.to : Data.from;
 			var externalReferenceIndex;
 
-			if (from && !to) {//удаление
+			if (from && !to) {// deletion
 				from.initExternalReference();
 				/* the first call is a search by referenceData, if we get null, we make a second call to search by Id below and then add or re-assign the link */
 				externalReferenceIndex = wb.getExternalReferenceByReferenceData(from.referenceData, true);
@@ -3160,7 +3160,7 @@ function (window, undefined) {
 				} else {
 					wb.externalReferences.push(from);
 				}
-			} else if (!from && to) { //добавление
+			} else if (!from && to) { // addition
 				/* the first call is a search by referenceData, if we get null, we make a second call to search by Id below and then delete the link */
 				externalReferenceIndex = wb.getExternalReferenceByReferenceData(to.referenceData, true);
 				if (!externalReferenceIndex) {
@@ -3170,8 +3170,8 @@ function (window, undefined) {
 				if (externalReferenceIndex !== null) {
 					wb._removeExternalReference(externalReferenceIndex - 1);
 				}
-			} else if (from && to) { //изменение
-				//TODO нужно сохранить ссылки на текущий лист
+			} else if (from && to) { // change
+				// TODO need to save references to the current sheet
 				/* the first call is a search by referenceData, if we get null, we make a second call to search by Id below and then change the link */
 				externalReferenceIndex = wb.getExternalReferenceByReferenceData(to.referenceData, true);
 				if (!externalReferenceIndex) {
@@ -3578,7 +3578,7 @@ function (window, undefined) {
 	UndoRedoWoorksheet.prototype.UndoRedo = function (Type, Data, nSheetId, bUndo, opt_wb) {
 		var wb = opt_wb ? opt_wb : this.wb;
 		var worksheetView, nRow, nCol, oLockInfo, index, from, to, range, r1, c1, r2, c2, temp, i, length, data;
-		var bInsert, operType; // ToDo избавиться от этого
+		var bInsert, operType; // ToDo get rid of this
 		var ws = wb.getWorksheetById(nSheetId);
 		if (null == ws) {
 			return;
@@ -3663,8 +3663,8 @@ function (window, undefined) {
 				}
 			});
 
-			//нужно для того, чтобы грамотно выставлялись цвета в ф/т при ручном скрытии строк, затрагивающих ф/т(undo/redo)
-			//TODO для случая скрытия строк фильтром(undo), может два раза вызываться функция setColorStyleTable - пересмотреть
+			// needed so that colors in formatted tables are set correctly when rows affecting formatted tables are hidden manually (undo/redo)
+			// TODO for the case of hiding rows by a filter (undo), the setColorStyleTable function may be called twice - reconsider
 			worksheetView = wb.oApi.wb.getWorksheetById(nSheetId);
 			if (worksheetView) {
 				worksheetView.model.autoFilters.reDrawFilter(null, index);
@@ -3722,12 +3722,12 @@ function (window, undefined) {
 				operType = c_oAscInsertOptions.InsertRows;
 			}
 
-			// Нужно поменять пересчетные индексы для совместного редактирования (lock-элементы), но только если это не изменения от другого пользователя
+			// Need to change the recalculation indices for co-editing (lock elements), but only if this is not a change from another user
 			if (!wb.bCollaborativeChanges) {
 				ws.workbook.handlers.trigger("undoRedoAddRemoveRowCols", nSheetId, Type, range, bUndo);
 			}
 
-			// ToDo Так делать неправильно, нужно поправить (перенести логику в model, а отрисовку отделить)
+			// ToDo This is the wrong way to do it, needs fixing (move the logic into the model and separate the rendering)
 			worksheetView = wb.oApi.wb.getWorksheetById(nSheetId);
 			if (worksheetView) {
 				worksheetView.cellCommentator.updateCommentsDependencies(bInsert, operType, range);
@@ -3769,12 +3769,12 @@ function (window, undefined) {
 				operType = c_oAscInsertOptions.InsertColumns;
 			}
 
-			// Нужно поменять пересчетные индексы для совместного редактирования (lock-элементы), но только если это не изменения от другого пользователя
+			// Need to change the recalculation indices for co-editing (lock elements), but only if this is not a change from another user
 			if (!wb.bCollaborativeChanges) {
 				ws.workbook.handlers.trigger("undoRedoAddRemoveRowCols", nSheetId, Type, range, bUndo);
 			}
 
-			// ToDo Так делать неправильно, нужно поправить (перенести логику в model, а отрисовку отделить)
+			// ToDo This is the wrong way to do it, needs fixing (move the logic into the model and separate the rendering)
 			worksheetView = wb.oApi.wb.getWorksheetById(nSheetId);
 			if (worksheetView) {
 				worksheetView.cellCommentator.updateCommentsDependencies(bInsert, operType, range);
@@ -3821,7 +3821,7 @@ function (window, undefined) {
 				operType = c_oAscDeleteOptions.DeleteCellsAndShiftLeft;
 			}
 
-			// ToDo Так делать неправильно, нужно поправить (перенести логику в model, а отрисовку отделить)
+			// ToDo This is the wrong way to do it, needs fixing (move the logic into the model and separate the rendering)
 			worksheetView = wb.oApi.wb.getWorksheetById(nSheetId);
 			if (worksheetView) {
 				worksheetView.cellCommentator.updateCommentsDependencies(bInsert, operType, range.bbox);
@@ -3860,7 +3860,7 @@ function (window, undefined) {
 				operType = c_oAscDeleteOptions.DeleteCellsAndShiftTop;
 			}
 
-			// ToDo Так делать неправильно, нужно поправить (перенести логику в model, а отрисовку отделить)
+			// ToDo This is the wrong way to do it, needs fixing (move the logic into the model and separate the rendering)
 			worksheetView = wb.oApi.wb.getWorksheetById(nSheetId);
 			if (worksheetView) {
 				worksheetView.cellCommentator.updateCommentsDependencies(bInsert, operType, range.bbox);
@@ -3931,7 +3931,7 @@ function (window, undefined) {
 			}
 			worksheetView = wb.oApi.wb.getWorksheetById(nSheetId);
 			if (worksheetView) {
-				if (bUndo)//если на Undo перемещается диапазон из форматированной таблицы - стиль форматированной таблицы не должен цепляться
+				if (bUndo)// if on Undo a range is moved out of a formatted table, the formatted table style must not stick to it
 				{
 					worksheetView.model.autoFilters._cleanStyleTable(to);
 				}
@@ -4031,7 +4031,7 @@ function (window, undefined) {
 				from = to;
 				to = temp;
 			}
-			//не делаем clone потому что предполагаем, что здесь могут быть только операции изменения рзмеров, перемещение или удаления одной ссылки
+			// we do not clone because we assume there can only be resize, move or delete operations of a single reference here
 			data = null;
 			if (null != from) {
 				var aHyperlinks = ws.hyperlinkManager.get(from);
@@ -4334,7 +4334,7 @@ function (window, undefined) {
 				ws.editUserProtectedRanges(Data.from, Data.to);
 			}
 		} else if (AscCH.historyitem_Worksheet_SetSheetViewType === Type) {
-			//накатываем только при открытии
+			// applied only on open
 			/*if (this.wb.bCollaborativeChanges) {
 				ws.setTopLeftCell(Data.to ? new Asc.Range(Data.to.c1, Data.to.r1, Data.to.c2, Data.to.r2) : null);
 			}*/
@@ -4403,7 +4403,7 @@ function (window, undefined) {
 				wb.onTimelinesDelete(Data.from.name);
 			}
 		} else if (AscCH.historyitem_Worksheet_SetRightToLeft === Type) {
-			//накатываем только при открытии
+			// applied only on open
 			if (!bUndo && this.wb.bCollaborativeChanges) {
 				ws.setRightToLeft(bUndo ? Data.from : Data.to);
 			}
@@ -4480,7 +4480,7 @@ function (window, undefined) {
 				if (index > from){
 					index -= len;
 				} else if (from <= index && index <= to) {
-					//не восстанавливаем действия внутри диапазона который уже удален. как google drive
+					// we do not restore actions inside a range that has already been deleted. like google drive
 					return false;
 				}
 
@@ -5035,7 +5035,7 @@ function (window, undefined) {
 	};
 	UndoRedoAutoFilters.prototype.CommuteRelated = function (oActionToUndo, oActionOther) {
 		if (AscCommonExcel.g_oUndoRedoAutoFilters === oActionOther.oClass) {
-			//изменения в форматированной таблице. например добавление total
+			// changes in a formatted table. for example adding total
 			return false;
 		}
 		let res = true;
