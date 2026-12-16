@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 function CCacheImage()
@@ -71,7 +76,7 @@ CCacheManager.prototype.UnLock = function(_cache_image)
 
 	_cache_image.image_locked = 0;
 	_cache_image.image_unusedCount = 0;
-	// затем нужно сбросить ссылку в ноль (_cache_image = null) <- это обязательно !!!!!!!
+	// then the reference needs to be reset to null (_cache_image = null) <- this is mandatory !!!!!!!
 };
 
 CCacheManager.prototype.Lock = function (_w, _h, _drDocument)
