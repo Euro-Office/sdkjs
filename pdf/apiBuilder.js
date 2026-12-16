@@ -4290,7 +4290,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiBaseAnnotation/Methods/SetDashPattern.js
 	 */
 	ApiBaseAnnotation.prototype.SetDashPattern = function(pattern) {
-		if (pattern.find(function(value) { let num = AscBuilder.GetNumberParameter(value, null); if (num === null) return true})) {
+		if (!Array.isArray(pattern) || pattern.some(function(value) { return !Number.isFinite(value); })) {
 			AscBuilder.throwException("The pattern parameter must be an array with numbers");
 		}
 
