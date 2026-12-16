@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (
@@ -402,9 +407,9 @@
 		};
 
 		/**
-		 * Применяем только трансформации поворота в области
+		 * We apply only the rotation transformations in the area
 		 * @param {drawingCtx} drawingCtx
-		 * @param {type} angle Угол поворота в градусах
+		 * @param {type} angle Rotation angle in degrees
 		 * @param {Number} x
 		 * @param {Number} y
 		 * @param {Number} dx
@@ -455,11 +460,11 @@
 		StringRender.prototype.getTransformBound = function (angle, w, h, textW, alignHorizontal, alignVertical, maxWidth) {
 			var ctx = this.drawingCtx;
 
-			// TODO: добавить padding по сторонам
+			// TODO: add padding on the sides
 
 			this.angle = 0;  //  angle;
 
-			var dx = 0, dy = 0, offsetX = 0,    // смещение BB
+			var dx = 0, dy = 0, offsetX = 0,    // BB offset
 
 				tm = this._doMeasure(maxWidth),
 
@@ -895,7 +900,7 @@
 
 			function insertRepeatChars() {
 				if (0 === charProp.total)
-					return;	// Символ уже изначально лежит в строке и в списке
+					return;	// The symbol is already in the string and in the list from the start
 				var repeatEnd = pos + charProp.total;
 				self.chars = [].concat(
 					self.chars.slice(0, repeatEnd),
@@ -1068,8 +1073,8 @@
 				fmt = fr.format.clone();
 				var va = fmt.getVerticalAlign();
 
-				//TODO пока не убрал эту регулярку, сначала перевожу в текст, потом обратно в сиволы
-				//TODO избавиться от регулярки!
+				// TODO for now this regular expression has not been removed, first converting to text, then back to symbols
+				// TODO get rid of the regular expression!
 				if (fr.isInitCharCodes()) {
 					fr.initText();
 				}
@@ -1126,7 +1131,7 @@
 				}
 				measureFragment(chars, fmt);
 
-				// для italic текста прибавляем к концу строки разницу между charWidth и BBox
+				// for italic text we add to the end of the string the difference between charWidth and BBox
 				for (j = startCh; font.getItalic() && j < this.charWidths.length; ++j) {
 					if (this.charProps[j] && this.charProps[j].delta && j > 0) {
 						if (this.charWidths[j - 1] > 0) {
@@ -1141,7 +1146,7 @@
 			if (0 !== this.chars.length && this.charProps[this.chars.length] !== undefined) {
 				delete this.charProps[this.chars.length];
 			} else if (font.getItalic()) {
-				// для italic текста прибавляем к концу текста разницу между charWidth и BBox
+				// for italic text we add to the end of the text the difference between charWidth and BBox
 				this.charWidths[this.charWidths.length - 1] += delta;
 			}
 

@@ -92,11 +92,11 @@
 	function asc_CAutoFilterInfo() {
 		this.tableStyleName = null;
 		this.tableName = null;
-		this.isApplyAutoFilter = false;   // Кнопка очистить фильтр: false - disable, true - pressed button
-		this.isAutoFilter = false;  // Кнопка автофильтр (также влияет на formatTable и Sort). Возможные состояния:
-		// - null - мы в пересечении с таблицой (но не полностью в ней)
-		// - true/false - когда мы полностью в таблице или вне ее (true/false в зависимости от того применен фильтр или нет)
-		this.isSlicerAdded = false;//добавлен флаг для особой ситуации - блокировать кнопку удалить фильтр с ф/т со срезом
+		this.isApplyAutoFilter = false;   // Clear filter button: false - disable, true - pressed button
+		this.isAutoFilter = false;  // Autofilter button (also affects formatTable and Sort). Possible states:
+		// - null - we are at an intersection with a table (but not fully inside it)
+		// - true/false - when we are fully inside a table or outside it (true/false depending on whether a filter is applied or not)
+		this.isSlicerAdded = false;// added a flag for a special situation - block the delete filter button for a f/t with a slicer
 	}
 
 	asc_CAutoFilterInfo.prototype = {

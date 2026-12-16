@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (/**
@@ -3576,7 +3581,7 @@ function (window, undefined) {
 	cNPV.prototype.argumentsMin = 2;
 	cNPV.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cNPV.prototype.argumentsType = [argType.number, [argType.number]];
-	//TODO нужен новый тип - все элементы приходят в виде массива, кроме первого
+	// TODO a new type is needed - all elements come as an array, except the first
 	cNPV.prototype.arrayIndexes = {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1};
 	cNPV.prototype.getArrayIndex = function (index) {
 		if (index === 0) {
