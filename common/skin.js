@@ -33,11 +33,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
-// не скрываем переменные, скин используется напрямую в sdk-all.js
-// а экспорт в AscCommon - только для sdk-all-min.js
-// если хочется скрыть - то везде GlobalSkin => AscCommon.GlobalSkin
+// we do not hide the variables, the skin is used directly in sdk-all.js
+// and the export to AscCommon - only for sdk-all-min.js
+// if you want to hide it - then everywhere GlobalSkin => AscCommon.GlobalSkin
 
 var EditorSkins = {
 	"theme-light" : {
@@ -160,7 +165,7 @@ var EditorSkins = {
 		DemTextColor                    : "#666666",
 
 		/* spreadsheets */
-		//TODO названия не менял. использую такие же как и были ранее. пересмотреть!
+		// TODO the names were not changed. The same ones as before are used. review!
 		Background               : "#F7F7F7",
 		BackgroundActive         : "#c1c1c1",
 		BackgroundHighlighted    : "#dfdfdf",
@@ -342,7 +347,7 @@ var EditorSkins = {
 };
 
 /*
-функция для генерации "else" updateGlobalSkin
+function for generating the "else" of updateGlobalSkin
 function setter_from_interface(obj)
 {
 	var code = "";
@@ -478,9 +483,9 @@ function updateGlobalSkinColors(theme)
 		SheetViewSelectAllIcon          : "canvas-sheet-view-select-all-icon"
 	};
 
-	// корректируем цвета для старого хрома:
-	// в старых хромах (desktop windows XP)
-	// если начинается цвет с цифры (#0-9) - то помечается символом \3 (конец текста)
+	// correct the colors for old chrome:
+	// in old chromes (desktop windows XP)
+	// if a color starts with a digit (#0-9) - it is marked with the character \3 (end of text)
 	for (var item in theme)
 	{
 		var testValue = theme[item];
@@ -720,7 +725,7 @@ window['AscCommon']['RgbaTextToRGBA'] = window['AscCommon'].RgbaTextToRGBA = fun
 
 if (AscCommon.TEMP_STYLE_THUMBNAIL_WIDTH !== undefined && AscCommon.TEMP_STYLE_THUMBNAIL_HEIGHT !== undefined)
 {
-	// TODO: переделать.
+	// TODO: redo.
 	GlobalSkin.STYLE_THUMBNAIL_WIDTH = AscCommon.TEMP_STYLE_THUMBNAIL_WIDTH;
 	GlobalSkin.STYLE_THUMBNAIL_HEIGHT = AscCommon.TEMP_STYLE_THUMBNAIL_HEIGHT;
 }

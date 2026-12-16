@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
@@ -120,7 +125,7 @@
 		this.FirstActionOnTimer = isOnTimer;
 	};
 	//------------------------------------------------------------------------------------------------------------------
-	// Следующие функции нужно переопределять в классе-наследнике
+	// The following functions must be overridden in the descendant class
 	//------------------------------------------------------------------------------------------------------------------
 	CActionOnTimerBase.prototype.OnBegin = function()
 	{

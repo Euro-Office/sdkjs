@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -42,25 +47,25 @@
 	/**
 	 * 1st version:
 	 *
-	 * 0) Вводим текст - произносим его. Copy/Paste не произносим.
+	 * 0) Enter text - speak it. Copy/Paste is not spoken.
 	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.Text, "a");
-	 * 1) Ходим курсором по тексту - произносим следующую а курсором букву. Если пробел - присылаем пустой текст.
+	 * 1) Move the cursor through the text - speak the letter following the cursor. If it is a space - send an empty text.
 	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.Text, "a");
-	 * 2) Ходим по тексту по словам - произносим следующее за курсором слово. Если конец - посылаем пустой текст.
+	 * 2) Move through the text by words - speak the word following the cursor. If at the end - send an empty text.
 	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.Text, "hello");
-	 * 3) Селект/УменьшениеСелета по клавиатуре/конец селекта мышью - произносится изменение в селекте (новый текст/тот что ушел из селекта).
-	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.TextSelected, { text: "текст", isBefore: false });
-	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.TextUnselected, { text: "текст", isBefore: false });
-	 * 4) Селект автофигуры/диаграммы/картинки/...
-	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.DrawingSelected, { altText: "текст" });
-	 * 5) Селект слайда
+	 * 3) Select/shrink selection by keyboard/end of selection by mouse - the change in the selection is spoken (new text/text that left the selection).
+	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.TextSelected, { text: "text", isBefore: false });
+	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.TextUnselected, { text: "text", isBefore: false });
+	 * 4) Selection of an autoshape/chart/image/...
+	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.DrawingSelected, { altText: "text" });
+	 * 5) Slide selection
 	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.SlideSelected, { num: 1 });
-	 * 6) Ходим по ячейкам в Cell
+	 * 6) Move through cells in Cell
 	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.CellSelected, { text: "cell value", cell: "A1" });
-	 * 7) Селект/УменьшениеСелета по клавиатуре/конец селекта мышью - смотрим,
-	 * если +/- одна ячейка, то используем CellRangeSelectedChangeOne/CellRangeUnselectedChangeOne
-	 * если нет - то CellRangeSelected/CellRangeUnselected
-	 * 8) Ходим по листам - даем информацию о нем
+	 * 7) Select/shrink selection by keyboard/end of selection by mouse - look at it,
+	 * if it is +/- one cell, then use CellRangeSelectedChangeOne/CellRangeUnselectedChangeOne
+	 * if not - then CellRangeSelected/CellRangeUnselected
+	 * 8) Move through sheets - give information about the sheet
 	 * --- SpeechWorker.speech(AscCommon.SpeechWorkerCommands.SheetSelected, { ... });
 	 *
 	 */
@@ -593,7 +598,7 @@
 		{
 			_t.isAction = false;
 			_t.updateState();
-			// TODO: Если нужно, то добавить описание действия
+			// TODO: If needed, add a description of the action
 		};
 		
 		this.onBeforeKeyDown = function()
@@ -616,7 +621,7 @@
 		{
 			_t.isApplyChanges = false;
 			_t.updateState();
-			// TODO: Если дополнительно сообщить о совместке, то добавить тут
+			// TODO: If co-editing should also be reported, add it here
 		};
 		
 		this.onBeforeUndoRedo = function()
@@ -629,7 +634,7 @@
 			_t.isUndoRedo = false;
 			_t.handleSpeechDescription({type: SpeakerActionType.undoRedo});
 			_t.updateState();
-			// TODO: Если дополнительно сообщить об Undo/Redo, то добавить тут
+			// TODO: If Undo/Redo should also be reported, add it here
 		};
 
 		this.onActiveSheetChanged = function(index)
