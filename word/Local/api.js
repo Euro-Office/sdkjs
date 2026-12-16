@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -316,6 +321,24 @@ Asc['asc_docs_api'].prototype.asc_DownloadAs = function(options)
 		return this.asc_DownloadAsNatural(options);
 	this.asc_Save(false, true, undefined, options);
 };
+/**
+ * Opens the merged document in a new tab instead of sending it to the server for conversion.
+ * The user picks the format when saving that tab, so typeFile and isDownload aren't used.
+ * @returns {boolean} false if there is nothing to merge
+ */
+Asc['asc_docs_api'].prototype.asc_DownloadAsMailMerge = function(typeFile, startIndex, endIndex, isDownload)
+{
+	if (this.isLongAction())
+		return false;
+
+	let mergedDocument = this.WordControl.m_oLogicDocument.Get_MailMergedDocument(startIndex, endIndex);
+	if (!mergedDocument)
+		return false;
+
+	let binary = new AscCommonWord.BinaryFileWriter(mergedDocument).Write(true);
+	window["AscDesktopEditor"]["OpenBinaryAsNewFile"](AscCommon.Base64.encode(binary));
+	return true;
+};
 
 Asc['asc_docs_api'].prototype.AddImageUrl = function(urls, imgProp, token, obj)
 {
@@ -362,6 +385,7 @@ Asc['PDFEditorApi'].prototype["AddImage"] = Asc['PDFEditorApi'].prototype.AddIma
 
 Asc['asc_docs_api'].prototype["asc_Save"] = Asc['asc_docs_api'].prototype.asc_Save;
 Asc['asc_docs_api'].prototype["asc_DownloadAs"] = Asc['asc_docs_api'].prototype.asc_DownloadAs;
+Asc['asc_docs_api'].prototype["asc_DownloadAsMailMerge"] = Asc['asc_docs_api'].prototype.asc_DownloadAsMailMerge;
 Asc['asc_docs_api'].prototype["asc_isOffline"] = Asc['asc_docs_api'].prototype.asc_isOffline;
 Asc['asc_docs_api'].prototype["SetDocumentModified"] = Asc['asc_docs_api'].prototype.SetDocumentModified;
 
