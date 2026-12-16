@@ -627,6 +627,52 @@ $(function () {
 		assert.strictEqual(logicDocument.GetSelectionStatistics().PageCount, 3, "Select all");
 	});
 
+	QUnit.test("PDF outline of a page selection", function (assert)
+	{
+		// the outline reports its changes to the interface, the test editor has none
+		["Update", "UpdateAdd", "UpdateChange", "UpdateRemove", "CurrentPosition"].forEach(function(name)
+		{
+			if (!editor["sync_OnDocumentOutline" + name])
+				editor["sync_OnDocumentOutline" + name] = function() {};
+		});
+
+		AscTest.ClearDocument();
+		let headingStyle = logicDocument.GetStyles().GetDefaultHeading(0);
+		["First", "Second", "Third"].forEach(function(text, index)
+		{
+			let p = CreateParagraphWithText(text);
+			p.SetParagraphStyleById(headingStyle);
+			p.Set_PageBreakBefore(index > 0);
+			logicDocument.AddToContent(index, p);
+		});
+		// text before the first heading gets an outline entry without a paragraph and without a position
+		logicDocument.AddToContent(0, CreateParagraphWithText("Intro"));
+		AscTest.Recalculate();
+		assert.strictEqual(logicDocument.GetPagesCount(), 3, "Document has three pages");
+
+		function getOutline(pageMap)
+		{
+			let headings = [];
+			let renderer = new AscCommon.CDocumentRenderer();
+			renderer.Memory = {
+				WriteByte : function() {},
+				GetCurPosition : function() {return 0;},
+				Skip : function() {},
+				Seek : function() {},
+				WriteDouble : function() {},
+				WriteLong : function(value) {headings.push(value);},
+				WriteString : function(text) {headings.push(text);}
+			};
+			renderer.AddHeadings(logicDocument, true, pageMap);
+			return headings;
+		}
+
+		// count, then level, page and title for each heading (the frame length is written last)
+		assert.deepEqual(getOutline(undefined).slice(0, 10), [3, 0, 0, "First", 0, 1, "Second", 0, 2, "Third"], "Whole document");
+		assert.deepEqual(getOutline([undefined, 0, 1]).slice(0, 7), [2, 0, 0, "Second", 0, 1, "Third"], "Pages 2-3 only");
+		assert.deepEqual(getOutline([0]).slice(0, 4), [1, 0, 0, "First"], "First page only");
+	});
+
 	QUnit.test("Selection in a header has no page count", function (assert)
 	{
 		AscTest.ClearDocument();
