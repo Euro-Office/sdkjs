@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (function(window, undefined){
 
@@ -195,7 +200,7 @@
 			"theme":      oNoteMaster.Theme ? (this.themesMap[oNoteMaster.Theme.Id] ? oNoteMaster.Theme.Id : this.SerTheme(oNoteMaster.Theme)) : null
 		}
 
-		// мапим, чтобы не записывать несколько раз
+		// map, so as not to write multiple times
 		this.notesMasterMap[oNoteMaster.Id] = oNotesMasterObj;
 
 		return oNotesMasterObj;
@@ -203,9 +208,9 @@
 	WriterToJSON.prototype.SerNotes = function(oNote)
 	{
 		return {
-			"lock":             undefined, /// ??? вроде не нужно
+			"lock":             undefined, /// ??? seems unnecessary
 			"clrMapOvr":        this.SerColorMapOvr(oNote.clrMap),
-			"graphicObjects":   undefined, /// ??? вроде не нужно
+			"graphicObjects":   undefined, /// ??? seems unnecessary
 			"cSld":             this.SerCSld(oNote.cSld),
 			"showMasterPhAnim": oNote.showMasterPhAnim,
 			"showMasterSp":     oNote.showMasterSp,
@@ -397,7 +402,7 @@
 		var oMaster = oSlide.Layout.Master.Id;
 		var oLayout = oSlide.Layout.Id;
 
-		// нет смысла тащить master за слайдом без layout
+		// no point in dragging the master along with the slide without a layout
 		if (bWriteLayout || (bWriteMaster && bWriteAllMasLayouts))
 		{
 			if (bWriteMaster)
@@ -1983,7 +1988,7 @@
 	ReaderFromJSON.prototype.TableStylesFromJSON = function(oParsedStyles)
 	{
 		this.RestoredStylesMap = {};
-		// восстанавливаем все стили и мапим по старым id (т.к. создаются с новыми)
+		// restore all styles and map them by the old ids (since they are created with new ones)
 		for (var key in oParsedStyles)
 			this.RestoredStylesMap[key] = this.TableStyleFromJSON(oParsedStyles[key]);
 	};
@@ -2023,7 +2028,7 @@
 		var oStyles = private_GetStyles();
 		if (oTableStyle)
 		{
-			// если такого стиля нет - добавляем новый
+			// if there is no such style - add a new one
 			var nExistingStyleId = oStyles.GetStyleIdByName(oTableStyle.Name);
 			if (nExistingStyleId === null)
 			{
@@ -2032,7 +2037,7 @@
 			else
 			{
 				var oExistingStyle = oStyles.Get(nExistingStyleId);
-				// если стили идентичны, стиль не добавляем
+				// if the styles are identical, do not add the style
 				if (!oTableStyle.IsEqual(oExistingStyle))
 					oStyles.Add(oTableStyle);
 				else
@@ -2270,7 +2275,7 @@
 		oLayout.setType(nLayoutType);
 		oLayout.ImageBase64 = oParsedLayout["imgBase64"];
 
-		// мапим, чтобы повторно не восстанавливать
+		// map, so as not to restore again
 		this.layoutsMap[oParsedLayout["id"]] = oLayout;
 
 		if (this.mastersMap[oParsedLayout["master"]])
@@ -2318,7 +2323,7 @@
 				oLayout = this.layoutsMap[oParsedSlide["layout"]];
 		}
 
-		// установим MasterSlide для Layout, если не задан
+		// set MasterSlide for the Layout, if not set
 		if (!oLayout.Master)
 		{
 			oMaster = oPresentation.getDefaultMasterSlide();
@@ -2504,7 +2509,7 @@
 		oParsedNotesMaster["hf"] && oNotesMaster.setHF(this.HFFromJSON(oParsedNotesMaster["hf"]));
 		oParsedNotesMaster["notesStyle"] && oNotesMaster.setNotesStyle(this.LstStyleFromJSON(oParsedNotesMaster["notesStyle"]));
 
-		// oTheme здесь будет либо объект темы, либо Id по которому тема уже создана и замаплена
+		// oTheme here will be either the theme object, or the Id by which the theme has already been created and mapped
 		var oTheme = typeof oParsedNotesMaster["theme"] === "object" ? this.ThemeFromJSON(oParsedNotesMaster["theme"]) : oParsedNotesMaster["theme"];
 		typeof oParsedNotesMaster["theme"] === "object" ? oNotesMaster.setTheme(oTheme) : oNotesMaster.setTheme(this.themesMap[oTheme]);
 
