@@ -42,10 +42,10 @@
 
 (function(window, document)
 {
-	// TODO: Пока тут идет наследование от класса asc_docs_api для документов
-	//       По логике нужно от этого уйти и сделать наследование от базового класса и добавить тип AscCommon.c_oEditorId.PDF
-	// TODO: Возможно стоит перенести инициализацию initDocumentRenderer и тогда не придется в каждом методе проверять
-	//       наличие this.DocumentRenderer
+	// TODO: For now this inherits from the asc_docs_api class for documents
+	//       Logically, this should be abandoned in favor of inheriting from the base class and adding the AscCommon.c_oEditorId.PDF type
+	// TODO: Maybe the initialization of initDocumentRenderer should be moved, and then there will be no need to check in every method
+	//       for the presence of this.DocumentRenderer
 	
 	/**
 	 * @param config
@@ -59,9 +59,9 @@
 		this.DocumentType     = 1;
 		
 		this.compositeInput = null;
-		this.isPdfViewer    = false; // Было решено, что флаг isViewMode присылается всегда false, т.к. пдф всегда
-		                             // можно редактировать (во вьювере заполнять поля, например)
-		                             // Данный флаг различает в каком режиме загружен документ (edit/view)
+		this.isPdfViewer    = false; // It was decided that the isViewMode flag is always sent as false, since a PDF
+		                             // can always be edited (e.g. filling in fields in the viewer)
+		                             // This flag distinguishes the mode the document was loaded in (edit/view)
 	}
 	
 	PDFEditorApi.prototype = Object.create(AscCommon.DocumentEditorApi.prototype);
@@ -75,7 +75,7 @@
 		window["AscViewer"]["baseUrl"] = (typeof document !== 'undefined' && document.currentScript) ? "" : "./../../../../sdkjs/pdf/src/engine/";
 		window["AscViewer"]["baseEngineUrl"] = "./../../../../sdkjs/pdf/src/engine/";
 		
-		// TODO: Возможно стоит перенести инициализацию в
+		// TODO: Maybe the initialization should be moved to
 		this.initDocumentRenderer();
 		this.DocumentRenderer.open(file.data);
 		
@@ -406,8 +406,8 @@
 
 		oDoc.StartAction(AscDFH.historydescription_Document_PasteHotKey);
 		
-		this.needPasteText = false; // если не вставили бинарник, то вставляем текст
-		// пока что копирование бинарником только внутри drawings или самих drawings
+		this.needPasteText = false; // if no binary was pasted, paste the text
+		// for now, copying as binary works only inside drawings or of the drawings themselves
 		if ([AscCommon.c_oAscClipboardDataFormat.Internal, AscCommon.c_oAscClipboardDataFormat.HtmlElement, AscCommon.c_oAscClipboardDataFormat.Text].includes(_format)) {
 			window['AscCommon'].g_specialPasteHelper.Paste_Process_Start(arguments[5]);
 			AscCommon.Editor_Paste_Exec(this, _format, data1, data2, text_data, undefined, callback);
@@ -1111,12 +1111,12 @@
 		}
 
 		var t = this;
-        if (this.WordControl) // после показа диалога может не прийти mouseUp
+        if (this.WordControl) // mouseUp may not arrive after a dialog is shown
         	this.WordControl.m_bIsMouseLock = false;
 		
 		AscCommon.ShowImageFileDialog(this.documentId, this.documentUserId, this.CoAuthoringApi.get_jwt(), this.documentShardKey, this.documentWopiSrc, this.documentUserSessionId, function(error, files)
 		{
-			// ошибка может быть объектом в случае отмены добавления картинки в форму
+			// the error may be an object if adding an image to a form was cancelled
 			if (typeof(error) == "object")
 				return;
 
@@ -1281,7 +1281,7 @@
 			}, AscDFH.historydescription_Pdf_AddHighlightAnnot, this);
 		}
 		else {
-			// SetMarkerFormat вызывается при включении ластика/рисовалки, курсор не сбрасываем
+			// SetMarkerFormat is called when the eraser/drawing tool is turned on, do not reset the cursor
 			if (false == this.isDrawInkMode() && false == this.isEraseInkMode()) {
 				oDrDoc.UnlockCursorType();
 				oViewer.setCursorType('default');
@@ -1396,7 +1396,7 @@
 		if (sType == AscPDF.STAMP_TYPES.Image) {
 			let t = this;
 			AscCommon.ShowImageFileDialog(this.documentId, this.documentUserId, this.CoAuthoringApi.get_jwt(), this.documentShardKey, this.documentWopiSrc, this.documentUserSessionId, function(error, files) {
-				// ошибка может быть объектом в случае отмены добавления картинки в форму
+				// the error may be an object if adding an image to a form was cancelled
 				if (typeof(error) == "object")
 					return;
 		
@@ -2989,7 +2989,7 @@
 		let oDoc	= this.getPDFDoc();
 		let oDrDoc	= oDoc.GetDrawingDocument();
 
-		// нужно определить, картинка это или нет
+		// need to determine whether it is an image or not
 		let image_url = "";
 		let sToken = undefined;
 		prop.Width    = prop.w;
@@ -4212,7 +4212,7 @@
 							return;
 						}
 
-						// Выставляем ID пользователя, залочившего данный элемент
+						// Set the ID of the user who locked this element
 						Lock.Set_UserId(e["user"]);
 						let OldType = Lock.Get_Type();
 						if (AscCommon.c_oAscLockTypes.kLockTypeOther2 === OldType || AscCommon.c_oAscLockTypes.kLockTypeOther3 === OldType) {
@@ -4240,7 +4240,7 @@
 						oThumbnails && oThumbnails._repaintPage(oPage.GetIndex());
 					}
                     if (Class.IsAnnot && Class.IsAnnot()) {
-						// если аннотация коммент или аннотация с комментом то блокируем и комментарий тоже
+						// if the annotation is a comment or an annotation with a comment, then lock the comment too
 						if (Class.IsComment() || (Class.IsUseContentAsComment() && Class.GetContents() != undefined) || Class.GetReply(0) != null) {
 							t.sync_LockComment(Class.Get_Id(), e["user"]);
 						}
@@ -4280,7 +4280,7 @@
 							AscCommon.CollaborativeEditing.Add_Unlock(Class);
 						}
 					} else if (CurType === AscCommon.c_oAscLockTypes.kLockTypeMine) {
-						// Такого быть не должно
+						// This should not happen
 						NewType = AscCommon.c_oAscLockTypes.kLockTypeMine;
 					} else if (CurType === AscCommon.c_oAscLockTypes.kLockTypeOther2 || CurType === AscCommon.c_oAscLockTypes.kLockTypeOther3) {
 						NewType = AscCommon.c_oAscLockTypes.kLockTypeOther2;
@@ -5005,7 +5005,7 @@
 		this.ImageLoader.bIsLoadDocumentFirst = false;
 		var _bIsOldPaste                      = this.isPasteFonts_Images;
 
-		// на методе _openDocumentEndCallback может поменяться this.EndActionLoadImages
+		// this.EndActionLoadImages may change in the _openDocumentEndCallback method
 		if (this.EndActionLoadImages == 1) {
 			this.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.LoadDocumentImages);
 		}
@@ -5017,7 +5017,7 @@
 		}
 		this.EndActionLoadImages = 0;
 
-		// размораживаем меню... и начинаем считать документ
+		// unfreeze the menu... and start calculating the document
 		if (false === this.isPasteFonts_Images && false === this.isSaveFonts_Images && false === this.isLoadImagesCustom) {
 			this.ServerImagesWaitComplete = true;
 			this._openDocumentEndCallback();
@@ -5109,7 +5109,7 @@
 
 		this.sendMathToMenu();
 		this.sendStandartTextures();
-		//выставляем тип copypaste
+		// set the copypaste type
 		this.isDocumentEditor = false;
 		AscCommon.PasteElementsId.g_bIsDocumentCopyPaste = false;
 		AscCommon.PasteElementsId.g_bIsPDFCopyPaste = true;
@@ -5126,10 +5126,10 @@
 			this.isApplyChangesOnOpenEnabled = false;
 			this._applyPreOpenLocks();
 
-			// TODO: onDocumentContentReady вызываем в конце загрузки всех изменений (и объектов для этих изменений)
+			// TODO: call onDocumentContentReady at the end of loading all changes (and objects for these changes)
 			let oThis = this;
 			
-			// Принимаем изменения на открытии только если это редактор, либо LiveViewer (т.е. включена быстрая совместка)
+			// Apply changes on opening only if it is an editor, or LiveViewer (i.e. fast co-editing is enabled)
 			if (this.isLiveViewer() || !this.isPdfViewer)
 			{
 				let perfStart    = performance.now();
@@ -5257,8 +5257,8 @@
 
 	/** @enum {number} */
 	let c_oAscPdfContextMenuTypes = {
-		Common       	: 0,	// Обычное контекстное меню
-		Thumbnails		: 1		// контекстное меню тамбнейлов
+		Common       	: 0,	// Regular context menu
+		Thumbnails		: 1		// thumbnails context menu
 	};
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

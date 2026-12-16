@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window) {
@@ -169,13 +174,13 @@
         
                 if (this.GuiLastTextProps.Position !== undefined && this.GuiLastTextProps.Position != null && this.GuiLastTextProps.Position != 0)
                 {
-                    // TODO: нужна высота без учета Position
+                    // TODO: need the height without taking Position into account
                     // _pxBoundsH -= (this.GuiLastTextProps.Position * g_dKoef_mm_to_pix);
                 }
         
                 if (_pxBoundsH < _hPx && _pxBoundsW < _wPx)
                 {
-                    // рисуем линию
+                    // draw a line
                     var _lineY = (((_hPx + _pxBoundsH) / 2) >> 0) + 0.5;
                     var _lineW = (((_wPx - _pxBoundsW) / 4) >> 0);
         

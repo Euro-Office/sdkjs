@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -275,8 +280,8 @@
             return [x_min, y_min, x_max, y_max];
         }
 
-        // находим ректы исходных точек. Стартовой линии учитывая lineStart фигуру, и такую же для конца
-        // далее нахоим объединения всех прямоугольников для получения результирующего
+        // find the rects of the source points. For the start line taking the lineStart shape into account, and the same for the end
+        // then find the union of all the rectangles to get the resulting one
         let aSourceRect     = findBoundingRectangle(aVertices);
         let aStartLineRect  = calculateBoundingRectangle(oStartLine, shapeSizeAtStart, {width: 0, height: 0});
         let aEndLineRect    = calculateBoundingRectangle(oEndLine, {width: 0, height: 0} , shapeSizeAtEnd);

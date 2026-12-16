@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -122,11 +127,11 @@
 		return AscPDF.ALIGN_TYPE.left;
 	};
 	CTextBoxContent.prototype.IsUseInDocument = function() {
-		// TODO: Временно, потом надо будет запрашивать у родительского класса
+		// TODO: Temporary, later it will need to be requested from the parent class
 		return true;
 	};
 	CTextBoxContent.prototype.OnContentReDraw = function() {
-		// TODO: Реализовать
+		// TODO: Implement
 	};
 	CTextBoxContent.prototype.GetStyles = function() {
 		return STYLES;

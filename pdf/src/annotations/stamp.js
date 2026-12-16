@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -156,7 +161,7 @@
             const cos = Math.cos(rad);
             const sin = Math.sin(rad);
 
-            // центр прямоугольника
+            // center of the rectangle
             let cx = 0, cy = 0;
             for (let i = 0; i < 8; i += 2) {
                 cx += pts[i];
@@ -165,7 +170,7 @@
             cx /= 4;
             cy /= 4;
 
-            // поворот каждой точки
+            // rotation of each point
             const res = new Array(8);
             for (let i = 0; i < 8; i += 2) {
                 const dx = pts[i]     - cx;
@@ -594,18 +599,18 @@
         return fontMap;
     };
     CAnnotationStamp.prototype.WriteRenderToBinary = function(memory) {
-        // пока только для основанных на фигурах
+        // for now only for shape-based ones
         if (this.IsNeedDrawFromStream() || !memory.docRenderer || (memory.isForSplit || memory.isCopyPaste)) {
             return;
         }
 
-        // тут будет длина комманд
+        // the length of the commands will be here
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
-        this.Draw(undefined, memory.docRenderer); // для каждой страницы инициализируется свой renderer
+        this.Draw(undefined, memory.docRenderer); // a separate renderer is initialized for each page
 
-        // запись длины комманд
+        // writing the length of the commands
         let nEndPos = memory.GetCurPosition();
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
