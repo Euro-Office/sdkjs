@@ -9569,7 +9569,7 @@
 		var wsView = api.wb.getWorksheetById(this.worksheet.getId());
 		if (api.canEdit() && wsView) {
 			var activeCell = wsView.model.selectionRange.activeCell;
-			api.asc_freezePane(null, activeCell.col, activeCell.row);
+			wsView.freezePane(null, activeCell.col, activeCell.row);
 		}
 	};
 

@@ -315,21 +315,43 @@
 		assert.strictEqual(sheet.GetPrintGridlines(), false, "GetPrintGridlines returns false after SetPrintGridlines(false)");
 	});
 
-	QUnit.test("FreezeActiveRange", function (assert) {
-		const sheet = AscTest.JsApi.GetActiveSheet();
-		const editor = AscTest.Editor;
-		const freezePane = editor.asc_freezePane;
+	function recordFreezePane(fn) {
+		const proto = AscCommonExcel.WorksheetView.prototype;
+		const freezePane = proto.freezePane;
 		const calls = [];
 		// The test page has no visible sheet view to freeze, so record the call instead
-		editor.asc_freezePane = function () { calls.push(Array.prototype.slice.call(arguments)); };
+		proto.freezePane = function () { calls.push([this.model.getName()].concat(Array.prototype.slice.call(arguments))); };
 		try {
+			fn();
+		} finally {
+			proto.freezePane = freezePane;
+		}
+		return calls;
+	}
+
+	QUnit.test("FreezeActiveRange", function (assert) {
+		const sheet = AscTest.JsApi.GetActiveSheet();
+		const calls = recordFreezePane(function () {
 			sheet.GetRange("C3").Select();
 			sheet.FreezeActiveRange();
+		});
+		sheet.GetRange("A1").Select();
+		assert.deepEqual(calls, [[sheet.GetName(), null, 2, 2]], "Freezes panes at the active cell C3");
+	});
+
+	QUnit.test("FreezeActiveRange on an inactive sheet freezes that sheet", function (assert) {
+		const active = AscTest.JsApi.GetActiveSheet();
+		const other = AscTest.JsApi.AddSheet("TestFreeze_" + Date.now());
+		active.SetActive();
+		other.worksheet.selectionRange.activeCell = new AscCommon.CellBase(4, 3);
+		try {
+			assert.strictEqual(AscTest.Editor.wb.getWorksheet().model.getName(), active.GetName(), "Precondition: the first sheet is the active view");
+			const calls = recordFreezePane(function () { other.FreezeActiveRange(); });
+			assert.deepEqual(calls, [[other.GetName(), null, 3, 4]], "Freezes the sheet it is called on at its own active cell D5");
+			assert.strictEqual(AscTest.Editor.wb.getWorksheet().model.getName(), active.GetName(), "The active sheet does not change");
 		} finally {
-			editor.asc_freezePane = freezePane;
-			sheet.GetRange("A1").Select();
+			other.Delete();
 		}
-		assert.deepEqual(calls, [[null, 2, 2]], "Freezes panes at the active cell C3");
 	});
 
 	QUnit.test("Builder classes are exported", function (assert) {
