@@ -603,10 +603,10 @@
     CFont.prototype["asc_getFontThumbnail"] = CFont.prototype.asc_getFontThumbnail = function() { return this.thumbnail; };
     // for compatibility
     CFont.prototype["asc_getFontType"] = CFont.prototype.asc_getFontType = function() { return 1; };
-    // A font made for another script than Latin, Greek or Cyrillic, that the document doesn't use
-    CFont.prototype["asc_isOtherScript"] = CFont.prototype.asc_isOtherScript = function()
+    // A font for another script than Latin, Greek or Cyrillic, for formulas or for emoji, that the document doesn't use
+    CFont.prototype["asc_isSpecialized"] = CFont.prototype.asc_isSpecialized = function()
     {
-        return !this.usedInDocument && !!AscFonts.g_fontApplication && AscFonts.g_fontApplication.IsOtherScriptFont(this.name);
+        return !this.usedInDocument && !!AscFonts.g_fontApplication && AscFonts.g_fontApplication.IsSpecializedFont(this.name);
     };
 
     var ImageLoadStatus =

@@ -2857,31 +2857,37 @@
 		103, 104, 105, 106, 107, 108, 109, 110, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
 	]);
 	const cjkCodePageBits = [17, 18, 19, 20, 21];
+	// Armenian, Hebrew, Devanagari, Thai, Georgian and Arabic: scripts that Latin families are often extended with
+	const commonScriptRangeBits = [10, 11, 13, 15, 24, 26, 63, 67];
 	// Characters above U+FFFF, the only bit that fonts for ancient scripts such as Avestan set
 	const nonPlane0RangeBit = 57;
 	const symbolRangeBits   = [46, 47];
 
 	/**
-	 * Whether a font is made for another script than Latin, Greek or Cyrillic. Many of those fonts have the
-	 * basic Latin letters too, and many Latin fonts cover Hebrew or Arabic. So a font that declares another
-	 * script only counts as a Latin one if it also has Latin-1, Latin Extended-A and code page 1252.
+	 * Whether a font is of little use for writing text in Latin, Greek or Cyrillic script: it is made for another
+	 * script, for formulas or for emoji. Many fonts for other scripts have the Latin letters too, and many Latin
+	 * fonts cover Hebrew or Arabic. So a font that declares another script only counts as a Latin one if it also
+	 * has Latin-1, Latin Extended-A and code page 1252, and Cyrillic if the script is an uncommon one.
 	 * @param {string} name
 	 * @param {number[]} unicodeRanges - the four ulUnicodeRange fields of the OS/2 table
 	 * @param {number[]} codePageRanges - the two ulCodePageRange fields
-	 * @returns {boolean} false for symbol and emoji fonts and for fonts that declare no script
+	 * @returns {boolean} false for symbol fonts and for fonts that declare no script
 	 */
-	function isOtherScriptFont(name, unicodeRanges, codePageRanges)
+	function isSpecializedFont(name, unicodeRanges, codePageRanges)
 	{
 		const hasRange    = function(bit) { return 0 !== (unicodeRanges[bit >> 5] & (1 << (bit & 31))); };
 		const hasCodePage = function(bit) { return 0 !== (codePageRanges[bit >> 5] & (1 << (bit & 31))); };
 
+		if (/emoji|\bmath\b/i.test(name))
+			return true;
 		if (cjkCodePageBits.some(hasCodePage) || cjkRangeBits.some(hasRange))
 			return true;
 
 		const isBroadLatin = hasRange(0) && hasRange(1) && hasRange(2) && hasCodePage(0);
-		if (otherScriptRangeBits.some(hasRange))
-			return !isBroadLatin;
-		if (hasCodePage(31) || /emoji/i.test(name)) // symbol and emoji fonts
+		const scripts      = otherScriptRangeBits.filter(hasRange);
+		if (scripts.length)
+			return !isBroadLatin || (!hasRange(9) && scripts.some(function(bit) { return !commonScriptRangeBits.includes(bit); }));
+		if (hasCodePage(31)) // symbol font
 			return false;
 		if (hasRange(nonPlane0RangeBit))
 			return !isBroadLatin && !symbolRangeBits.some(hasRange);
@@ -2893,7 +2899,7 @@
 	function CApplicationFonts()
 	{
 		this.FontPickerMap = {};
-		this.OtherScriptFonts = null;
+		this.SpecializedFonts = null;
 
 		this.g_fontDictionary = new FD_FontDictionary();
 		this.g_fontSelections = new CFontSelectList();
@@ -3177,9 +3183,9 @@
 		};
 	}
 
-	CApplicationFonts.prototype.IsOtherScriptFont = function(name)
+	CApplicationFonts.prototype.IsSpecializedFont = function(name)
 	{
-		if (!this.OtherScriptFonts)
+		if (!this.SpecializedFonts)
 		{
 			let families = {};
 			this.g_fontSelections.List.forEach(function(font)
@@ -3189,11 +3195,11 @@
 					font.m_ulCodePageRange1, font.m_ulCodePageRange2].forEach(function(value, index) { ranges[index] |= value; });
 			});
 
-			this.OtherScriptFonts = {};
+			this.SpecializedFonts = {};
 			for (let family in families)
-				this.OtherScriptFonts[family] = isOtherScriptFont(family, families[family].slice(0, 4), families[family].slice(4));
+				this.SpecializedFonts[family] = isSpecializedFont(family, families[family].slice(0, 4), families[family].slice(4));
 		}
-		return true === this.OtherScriptFonts[name];
+		return true === this.SpecializedFonts[name];
 	};
 
 	var g_fontApplication = new CApplicationFonts();
@@ -3207,7 +3213,7 @@
 	window['AscFonts'].LanguagesFontSelectTypes = LanguagesFontSelectTypes;
 
 	window['AscFonts'].g_fontApplication = g_fontApplication;
-	window['AscFonts'].isOtherScriptFont = isOtherScriptFont;
+	window['AscFonts'].isSpecializedFont = isSpecializedFont;
 
 	window['AscFonts']['pickFont'] = function(name, style) {
 		var info = AscFonts.g_fontApplication.GetFontInfo(name, style);
