@@ -417,11 +417,8 @@ CBookmarksManager.prototype.GetBookmarksByRange = function(startPos, endPos)
 		if (this.IsHiddenBookmark(bookmarkName))
 			continue;
 		
-		let startMarkPos = startMark.GetDocumentPositionFromObject();
-		let endMarkPos   = endMark.GetDocumentPositionFromObject();
-		
-		if (AscWord.CompareDocumentPositions(startMarkPos, endPos) > 0
-			|| AscWord.CompareDocumentPositions(endMarkPos, startPos) <= 0)
+		if (AscWord.CompareDocumentPositions(getMarkTextPosition(startMark, true), endPos) >= 0
+			|| AscWord.CompareDocumentPositions(getMarkTextPosition(endMark, false), startPos) <= 0)
 			continue;
 		
 		result.push(bookmarkName);
@@ -429,6 +426,38 @@ CBookmarksManager.prototype.GetBookmarksByRange = function(startPos, endPos)
 	
 	return result;
 };
+/**
+ * The position of the bookmarked text next to the mark: the start of the run after a start mark or the end of the
+ * run before an end mark, so that a selection which only touches the bookmark from outside does not count. Other
+ * marks and empty runs next to it are skipped: they are the same place in the text, and an empty bookmark then
+ * starts after its end, so it only counts when the selection goes over it
+ * @param {CParagraphBookmark} mark
+ * @param {boolean} isStart
+ * @returns {Array}
+ */
+function getMarkTextPosition(mark, isStart)
+{
+	let docPos = mark.GetDocumentPositionFromObject();
+	let markPos = docPos[docPos.length - 1];
+	let content = markPos.Class.Content;
+	let step = isStart ? 1 : -1;
+	
+	let index = markPos.Position + step;
+	while (content && isSkippedNextToMark(content[index]))
+		index += step;
+	
+	let run = content ? content[index] : null;
+	if (!(run instanceof AscWord.Run))
+		return docPos;
+	
+	markPos.Position = index;
+	docPos.push({Class : run, Position : isStart ? 0 : run.Content.length});
+	return docPos;
+}
+function isSkippedNextToMark(element)
+{
+	return element instanceof CParagraphBookmark || (element instanceof AscWord.Run && element.IsEmpty());
+}
 CBookmarksManager.prototype.HaveBookmark = function(sName)
 {
 	var _sName = sName.toLowerCase();
