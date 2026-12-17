@@ -8209,13 +8209,11 @@
 			AscBuilder.throwException("The point must be an object");
 		}
 
-		let x = AscBuilder.GetNumberParameter(point['x'], null);
-		if (x === null) {
+		if (!Number.isFinite(point['x'])) {
 			AscBuilder.throwException("The x coordinate of a point must be a number");
 		}
 
-		let y = AscBuilder.GetNumberParameter(point['y'], null);
-		if (y === null) {
+		if (!Number.isFinite(point['y'])) {
 			AscBuilder.throwException("The y coordinate of a point must be a number");
 		}
 	}

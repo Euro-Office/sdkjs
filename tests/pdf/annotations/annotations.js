@@ -240,4 +240,14 @@ $(function ()
 			assert.throws(function () { createStamp(date); }, "Rejected: " + String(date));
 		});
 	});
+
+	QUnit.test("A point with a coordinate that is not a finite number is rejected, 0 is accepted", function (assert)
+	{
+		let rect = [0, 0, 200, 200];
+		[{x : NaN, y : 5}, {x : 5, y : NaN}, {x : Infinity, y : 5}, {x : 5, y : -Infinity}].forEach(function (point)
+		{
+			assert.throws(function () { AscBuilder.Pdf.Api.CreatePolygonAnnot(rect, [point, {x : 200, y : 0}, {x : 100, y : 200}]); }, "Rejected: " + JSON.stringify(point));
+		});
+		assert.ok(AscBuilder.Pdf.Api.CreatePolygonAnnot(rect, [{x : 0, y : 0}, {x : 200, y : 0}, {x : 0, y : 200}]), "0 coordinates are accepted");
+	});
 });
