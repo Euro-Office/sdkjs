@@ -11,6 +11,7 @@ $(function ()
 	const builderApi = AscBuilder.Slide.Api;
 	if (AscBuilder.Slide.init)
 		AscBuilder.Slide.init();
+	AscFormat.CHART_STYLE_MANAGER.init();
 
 	function AddSlide()
 	{
@@ -111,6 +112,87 @@ $(function ()
 		Asc.asc_docs_api.prototype.tblApply.call(editor, {CellBorders : borders});
 		assert.ok(borders.Left.Unifill.isNoFill(), "Border set to none has no fill");
 		assert.notOk(borders.Top.Unifill.isNoFill(), "Single border keeps its color");
+	});
+
+	function AddChartWithTitles(slide)
+	{
+		const apiSlide = builderApi.GetPresentation().GetSlideByIndex(slide.num);
+		const apiChart = builderApi.CreateChart("bar", [[200, 240], [250, 260]], ["A", "B"], ["2014", "2015"], 4051300, 2347595, 24);
+		apiChart.SetTitle("Title", 13);
+		apiChart.SetHorAxisTitle("Axis", 10);
+		apiSlide.AddObject(apiChart);
+		// As in the editor: the recalculation links each title to its chart
+		apiChart.Chart.recalculate();
+		return apiChart.Chart;
+	}
+
+	// Like a click into the title text (DrawingObjectsHandlers): the chart and the title are selected
+	function PutCursorInChartTitle(slide, chartSpace, title)
+	{
+		const controller = slide.graphicObjects;
+		controller.resetSelection();
+		controller.selectObject(chartSpace, 0);
+		controller.selection.chartSelection = chartSpace;
+		chartSpace.selectTitle(title, 0);
+		chartSpace.selection.textSelection = title;
+		title.getDocContent().MoveCursorToEndPos(false);
+	}
+
+	function GetTitleText(title)
+	{
+		return AscTest.GetParagraphText(title.getDocContent().Content[0]);
+	}
+
+	function PasteText(assert, text, onPasted)
+	{
+		const done = assert.async();
+		AscCommon.PasteElementsId.g_bIsDocumentCopyPaste = false;
+		let isPasted = false;
+		editor.asc_PasteData(AscCommon.c_oAscClipboardDataFormat.Text, text, undefined, undefined, undefined, function ()
+		{
+			isPasted = true;
+		});
+		setTimeout(function ()
+		{
+			assert.ok(isPasted, "Paste finished");
+			onPasted();
+			done();
+		}, 100);
+	}
+
+	QUnit.test("Paste into a chart title", function (assert)
+	{
+		const slide = AddSlide();
+		const chartSpace = AddChartWithTitles(slide);
+		const title = chartSpace.chart.title;
+		PutCursorInChartTitle(slide, chartSpace, title);
+		PasteText(assert, "P", function ()
+		{
+			assert.strictEqual(GetTitleText(title), "TitleP", "Text is pasted at the cursor");
+		});
+	});
+
+	QUnit.test("Paste into a chart axis title", function (assert)
+	{
+		const slide = AddSlide();
+		const chartSpace = AddChartWithTitles(slide);
+		const title = chartSpace.chart.plotArea.axId.find(function (axis) {return !!axis.title;}).title;
+		PutCursorInChartTitle(slide, chartSpace, title);
+		PasteText(assert, "P", function ()
+		{
+			assert.strictEqual(GetTitleText(title), "AxisP", "Text is pasted at the cursor");
+		});
+	});
+
+	QUnit.test("Copy from a chart title", function (assert)
+	{
+		const slide = AddSlide();
+		const chartSpace = AddChartWithTitles(slide);
+		const title = chartSpace.chart.title;
+		PutCursorInChartTitle(slide, chartSpace, title);
+		title.getDocContent().SelectAll();
+		const content = logicDocument.GetSelectedContent2();
+		assert.ok(content, "Selected content is returned");
 	});
 
 	// Keep last:the layout added here can't be recalculated by the test editor
