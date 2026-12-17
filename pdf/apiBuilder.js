@@ -844,8 +844,7 @@
 		}
 
 		if (creationDate != null) {
-			creationDate = AscBuilder.GetNumberParameter(creationDate, null);
-			if (creationDate === null) {
+			if (!Number.isFinite(creationDate)) {
 				AscBuilder.throwException("The creationDate parameter must be a number");
 			}
 		}
