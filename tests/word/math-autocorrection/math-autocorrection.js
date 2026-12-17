@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
     let Root, MathContent, logicDocument, p1;
@@ -808,6 +813,7 @@ $(function () {
 			Test("_1^f x ", [["ParaRun", ""], ["CDegreeSubSup", "(_1^f)x"], ["ParaRun", ""]], false, "Check prescript index degree");
 			Test("(_(1/2)^y)f ", [["ParaRun", ""], ["CDegreeSubSup", "(_(1/2)^y)f"], ["ParaRun", ""]], false, "Check prescript index degree");
 			Test("(_(1/2)^[x_i])x ", [["ParaRun", ""], ["CDegreeSubSup", "(_(1/2)^[x_i])x"], ["ParaRun", ""]], false, "Check prescript index degree");
+			Test("I_(-1) ' ", [["ParaRun", ""], ["CDegreeSubSup", "I_(-1)^'"], ["ParaRun", ""]], false, "Check prime autocorrection for 80971 bug");
 		})
 
 		QUnit.module( "Radicals", function ()
