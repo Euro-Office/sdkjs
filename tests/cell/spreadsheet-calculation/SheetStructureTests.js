@@ -5756,19 +5756,37 @@ $(function () {
 
 	QUnit.test('Sort a range using Icelandic collation', function (assert) {
 		const range = ws.getRange2("A1:A21");
-		const language = Object.getOwnPropertyDescriptor(navigator, "language");
-		Object.defineProperty(navigator, "language", {value: "is-IS", configurable: true});
+		const locale = api.tmpLCID;
+		const supportedLocalesOf = Intl.Collator.supportedLocalesOf;
 		try {
+			api.asc_setLocale(1039); // is-IS
 			range.fillData("Árni Ari Ævar Jónatan Guðrún Sylvía Ögmundur Bára Guðmundur Heimir Ágústa Ólavía Ívar Einar Þorgrímur Jakob Helgi Gunnar Sigríður Anna Þórdís".split(" ").map(name => [name]));
 			range.sort(Asc.c_oAscSortOptions.Ascending, 0);
 			const expected = "Anna Ari Ágústa Árni Bára Einar Guðmundur Guðrún Gunnar Heimir Helgi Ívar Jakob Jónatan Ólavía Sigríður Sylvía Þorgrímur Þórdís Ævar Ögmundur";
 			compareData(assert, range.bbox, expected.split(" ").map(name => [name]), "Icelandic order");
+			Intl.Collator.supportedLocalesOf = () => [];
+			range.sort(Asc.c_oAscSortOptions.Descending, 0);
+			compareData(assert, range.bbox, expected.split(" ").reverse().map(name => [name]), "Icelandic fallback");
 		} finally {
-			if (language) {
-				Object.defineProperty(navigator, "language", language);
-			} else {
-				delete navigator.language;
-			}
+			Intl.Collator.supportedLocalesOf = supportedLocalesOf;
+			api.asc_setLocale(locale);
+			range.cleanAll();
+		}
+	});
+
+	QUnit.test('Sort text using the editor locale', function (assert) {
+		const range = ws.getRange2("A1:A4");
+		const locale = api.tmpLCID;
+		try {
+			range.fillData([["Örebro"], ["zebra"], ["Åre"], ["apple"]]);
+			api.asc_setLocale(1053); // sv-SE
+			range.sort(Asc.c_oAscSortOptions.Ascending, 0);
+			compareData(assert, range.bbox, [["apple"], ["zebra"], ["Åre"], ["Örebro"]], "Swedish order");
+			api.asc_setLocale(1033); // en-US
+			range.sort(Asc.c_oAscSortOptions.Ascending, 0);
+			compareData(assert, range.bbox, [["apple"], ["Åre"], ["Örebro"], ["zebra"]], "English order");
+		} finally {
+			api.asc_setLocale(locale);
 			range.cleanAll();
 		}
 	});

@@ -3231,18 +3231,24 @@
 		}
 		return s1.localeCompare(s2, "en");
 	}
-	function getRangeComparator(locale) {
+	function getRangeComparator(api) {
+		const editorLocale = api && Asc.g_oLcidIdToNameMap[api.tmpLCID];
+		const locale = editorLocale ? editorLocale.split("_")[0] : (window.navigator && window.navigator.language) || "en";
 		const compare = new Intl.Collator(locale).compare;
 		if (!/^is(-|$)/i.test(locale) || Intl.Collator.supportedLocalesOf(locale).length) {
 			return compare;
 		}
-		// Chromium can omit Icelandic collation. Keep each extra letter after its base.
+		// Chrome and Puppeteer's Chromium on Linux can resolve is-IS to en-US.
+		const keys = new Map();
 		const weights = {
 			"A": "A0", "Á": "A1", "D": "D0", "Ð": "D1", "E": "E0", "É": "E1", "I": "I0", "Í": "I1",
 			"O": "O0", "Ó": "O1", "U": "U0", "Ú": "U1", "Y": "Y0", "Ý": "Y1", "Z": "Z0", "Þ": "Z1", "Æ": "Z2", "Ö": "Z3"
 		};
 		function key(text) {
-			return text.normalize("NFC").toUpperCase().replace(/[AÁDÐEÉIÍOÓUÚYÝZÞÆÖ]/g, letter => weights[letter]);
+			if (!keys.has(text)) {
+				keys.set(text, text.normalize("NFC").toUpperCase().replace(/[AÁDÐEÉIÍOÓUÚYÝZÞÆÖ]/g, letter => weights[letter]));
+			}
+			return keys.get(text);
 		}
 		return (a, b) => compare(key(a), key(b)) || compare(a, b);
 	}
@@ -21740,7 +21746,7 @@
 
 			aSortElems = newArrayNeedColor.concat(newArrayAnotherColor);
 		} else {
-			const compareText = getRangeComparator(navigator.language);
+			const compareText = getRangeComparator(this.worksheet.workbook.oApi);
 			aSortElems.sort(function (a, b) {
 				var res = 0;
 				var nullVal = false;
