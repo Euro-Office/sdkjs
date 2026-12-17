@@ -204,4 +204,32 @@ $(function ()
 		assert.strictEqual(Number(stamp.GetCreationDate()), 0, "Creation date is 0");
 		assert.strictEqual(Number(stamp.GetModDate()), 0, "Modification date is 0");
 	});
+
+	QUnit.test("The stamp render shows the 1970 date for a creation date of 0, also stored as a string", function (assert)
+	{
+		let loadStamps  = Asc.editor.loadStampsJSON;
+		let stamps      = AscPDF.STAMPS_JSON;
+		let toLocale    = Date.prototype.toLocaleDateString;
+		let type        = AscPDF.STAMP_TYPES.D_Approved;
+		let rendered    = [];
+		Asc.editor.loadStampsJSON = function () { return true; };
+		AscPDF.STAMPS_JSON        = {};
+		AscPDF.STAMPS_JSON[type]  = {};
+		// Only the date formatting is observed: it receives the date and stops the render
+		Date.prototype.toLocaleDateString = function () { rendered.push(this.getTime()); throw new Error("stop"); };
+		try
+		{
+			[0, "0"].forEach(function (date)
+			{
+				try { pdfDoc.CreateStampRender(type, "Reviewer", date); } catch (e) { AscCommon.History.EndNoHistoryMode(); }
+			});
+		}
+		finally
+		{
+			Date.prototype.toLocaleDateString = toLocale;
+			Asc.editor.loadStampsJSON         = loadStamps;
+			AscPDF.STAMPS_JSON                = stamps;
+		}
+		assert.deepEqual(rendered, [0, 0], "Both are formatted as the epoch");
+	});
 });
