@@ -3231,6 +3231,21 @@
 		}
 		return s1.localeCompare(s2, "en");
 	}
+	function getRangeComparator(locale) {
+		const compare = new Intl.Collator(locale).compare;
+		if (!/^is(-|$)/i.test(locale) || Intl.Collator.supportedLocalesOf(locale).length) {
+			return compare;
+		}
+		// Chromium can omit Icelandic collation. Keep each extra letter after its base.
+		const weights = {
+			"A": "A0", "Á": "A1", "D": "D0", "Ð": "D1", "E": "E0", "É": "E1", "I": "I0", "Í": "I1",
+			"O": "O0", "Ó": "O1", "U": "U0", "Ú": "U1", "Y": "Y0", "Ý": "Y1", "Z": "Z0", "Þ": "Z1", "Æ": "Z2", "Ö": "Z3"
+		};
+		function key(text) {
+			return text.normalize("NFC").toUpperCase().replace(/[AÁDÐEÉIÍOÓUÚYÝZÞÆÖ]/g, letter => weights[letter]);
+		}
+		return (a, b) => compare(key(a), key(b)) || compare(a, b);
+	}
 	function ForwardTransformationFormula(elem, formula, parsed) {
 		this.elem = elem;
 		this.formula = formula;
@@ -21725,6 +21740,7 @@
 
 			aSortElems = newArrayNeedColor.concat(newArrayAnotherColor);
 		} else {
+			const compareText = getRangeComparator(navigator.language);
 			aSortElems.sort(function (a, b) {
 				var res = 0;
 				var nullVal = false;
@@ -21755,7 +21771,7 @@
 							if (_b && null != _b.text) {
 								var val1 = caseSensitive ? _a.text : _a.text.toUpperCase();
 								var val2 = caseSensitive ? _b.text : _b.text.toUpperCase();
-								res = stringCompare(val1, val2);
+								res = compareText(val1, val2);
 							} else if(_b && null != _b.num) {
 								res = 1;
 							} else {

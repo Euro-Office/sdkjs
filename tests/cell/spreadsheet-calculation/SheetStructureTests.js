@@ -5754,6 +5754,25 @@ $(function () {
 		ws.getRange2("A1:Z100").cleanAll();
 	});
 
+	QUnit.test('Sort a range using Icelandic collation', function (assert) {
+		const range = ws.getRange2("A1:A21");
+		const language = Object.getOwnPropertyDescriptor(navigator, "language");
+		Object.defineProperty(navigator, "language", {value: "is-IS", configurable: true});
+		try {
+			range.fillData("Árni Ari Ævar Jónatan Guðrún Sylvía Ögmundur Bára Guðmundur Heimir Ágústa Ólavía Ívar Einar Þorgrímur Jakob Helgi Gunnar Sigríður Anna Þórdís".split(" ").map(name => [name]));
+			range.sort(Asc.c_oAscSortOptions.Ascending, 0);
+			const expected = "Anna Ari Ágústa Árni Bára Einar Guðmundur Guðrún Gunnar Heimir Helgi Ívar Jakob Jónatan Ólavía Sigríður Sylvía Þorgrímur Þórdís Ævar Ögmundur";
+			compareData(assert, range.bbox, expected.split(" ").map(name => [name]), "Icelandic order");
+		} finally {
+			if (language) {
+				Object.defineProperty(navigator, "language", language);
+			} else {
+				delete navigator.language;
+			}
+			range.cleanAll();
+		}
+	});
+
 	QUnit.test('sortRangeTest', function (assert) {
 		let range, expectedRes;
 
