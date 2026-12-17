@@ -97,6 +97,7 @@ const allTests = [
 	'common/api/api-cell.html',
 	'common/api/api-slide.html',
 	'common/api/api-visio.html',
+	'common/foreign-cursor/foreign-cursor.html',
 	'common/libfont/like-fonts.html',
 	'common/fonts/font-like-names.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
