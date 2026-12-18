@@ -544,7 +544,14 @@ var c_oSerRunType = {
 	linebreakClearAll: 32,
 	linebreakClearLeft: 33,
 	linebreakClearRight: 34,
+	ptab: 35,
 	pptxDrawingAlternative: 0x99
+};
+// children of c_oSerRunType.ptab, each holds the OOXML attribute value as a string
+var c_oSerPTabType = {
+	Alignment: 0,
+	RelativeTo: 1,
+	Leader: 2
 };
 var c_oSerImageType = {
     MediaId:0,
@@ -6107,6 +6114,14 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 			});
 		}
 	};
+	this.WritePTab = function (item) {
+		this.memory.WriteByte(c_oSerPTabType.Alignment);
+		this.memory.WriteString2(item.GetAlignment());
+		this.memory.WriteByte(c_oSerPTabType.RelativeTo);
+		this.memory.WriteString2(item.GetRelativeTo());
+		this.memory.WriteByte(c_oSerPTabType.Leader);
+		this.memory.WriteString2(item.GetLeader());
+	};
 
     this.WriteRunContent = function (oRun, nStart, nEnd, delText)
     {
@@ -6143,8 +6158,12 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 					sCurText += AscCommon.encodeSurrogateChar(item.Value);
                     break;
                 case para_Tab:
-                    oThis.memory.WriteByte(c_oSerRunType.tab);
-                    oThis.memory.WriteLong(c_oSerPropLenType.Null);
+                    if (item instanceof AscWord.CRunPTab) {
+                        oThis.bs.WriteItem(c_oSerRunType.ptab, function () { oThis.WritePTab(item); });
+                    } else {
+                        oThis.memory.WriteByte(c_oSerRunType.tab);
+                        oThis.memory.WriteLong(c_oSerPropLenType.Null);
+                    }
                     break;
                 case para_NewLine:
                     switch (item.BreakType) {
@@ -7417,6 +7436,11 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
 		if (oSettings.DoNotExpandShiftReturn) {
 			flags1 |= 1 << 10;
 		}
+		// keep the legacy switches read from the file that are not modeled (the modeled bits come from the settings)
+		let rawFlags = oSettings.CompatFlags;
+		if (rawFlags) {
+			flags1 = (flags1 | (rawFlags[0] & ~((1 << 6) | (1 << 9) | (1 << 10)))) >>> 0;
+		}
 		this.bs.WriteItem(c_oSerCompat.Flags1, function() {oThis.memory.WriteULong(flags1);});
 		var flags2 = 0;
 		flags2 |=  (oSettings.DoNotUseHTMLParagraphAutoSpacing ? 1 : 0) << 5;
@@ -7424,7 +7448,16 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
 		if (this.saveParams.isCompatible) {
 			flags2 |= (oSettings.SplitPageBreakAndParaMark ? 1 : 0) << 27;
 		}
+		if (rawFlags) {
+			// bit 27 (split page break and paragraph mark) is modeled, but written only for compatible saves
+			let modeled2 = (1 << 9) | (1 << 17) | (this.saveParams.isCompatible ? (1 << 27) : 0);
+			flags2 = (flags2 | (rawFlags[1] & ~modeled2)) >>> 0;
+		}
 		this.bs.WriteItem(c_oSerCompat.Flags2, function() {oThis.memory.WriteULong(flags2);});
+		if (rawFlags && rawFlags[2]) {
+			let flags3 = rawFlags[2];
+			this.bs.WriteItem(c_oSerCompat.Flags3, function() {oThis.memory.WriteULong(flags3);});
+		}
 	};
 	this.WriteCompatSetting = function(name, uri, value)
 	{
@@ -12173,6 +12206,18 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 			}
 		}
 	};
+	this.ReadPTab = function (type, length, ptab) {
+		var res = c_oSerConstants.ReadOk;
+		if (c_oSerPTabType.Alignment === type)
+			ptab.SetAlignment(this.stream.GetString2LE(length));
+		else if (c_oSerPTabType.RelativeTo === type)
+			ptab.SetRelativeTo(this.stream.GetString2LE(length));
+		else if (c_oSerPTabType.Leader === type)
+			ptab.SetLeader(this.stream.GetString2LE(length));
+		else
+			res = c_oSerConstants.ReadUnknown;
+		return res;
+	};
 	this.ReadRunContent = function (type, length, run)
     {
         var res = c_oSerConstants.ReadOk;
@@ -12187,6 +12232,14 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
         else if (c_oSerRunType.tab === type)
         {
             oNewElem = new AscWord.CRunTab();
+        }
+        else if (c_oSerRunType.ptab === type)
+        {
+            var oPTab = new AscWord.CRunPTab();
+            res = this.bcr.Read1(length, function (t, l) {
+                return oThis.ReadPTab(t, l, oPTab);
+            });
+            oNewElem = oPTab;
         }
         else if (c_oSerRunType.pagenum === type)
         {
@@ -13701,6 +13754,14 @@ function Binary_oMathReader(stream, oReadResult, curNote, openParams)
         else if (c_oSerRunType.tab === type)
         {
             oNewElem = new AscWord.CRunTab();
+        }
+        else if (c_oSerRunType.ptab === type)
+        {
+            var oPTab = new AscWord.CRunPTab();
+            res = this.bcr.Read1(length, function (t, l) {
+                return oThis.ReadPTab(t, l, oPTab);
+            });
+            oNewElem = oPTab;
         }
         else if (c_oSerRunType.pagenum === type)
         {
@@ -17133,11 +17194,18 @@ function Binary_SettingsTableReader(doc, oReadResult, stream)
 			Settings.BalanceSingleByteDoubleByteWidth = 0 !== ((flags1 >> 6) & 1);
 			Settings.UlTrailSpace = 0 !== ((flags1 >> 9) & 1);
 			Settings.DoNotExpandShiftReturn = 0 != ((flags1 >> 10) & 1);
+			Settings.CompatFlags = Settings.CompatFlags || [0, 0, 0];
+			Settings.CompatFlags[0] = flags1 >>> 0;
 		} else if (c_oSerCompat.Flags2 === type) {
 			var flags2 = this.stream.GetULong(length);
 			Settings.DoNotUseHTMLParagraphAutoSpacing = 0 != ((flags2 >> 5) & 1);
 			Settings.UseFELayout = 0 != ((flags2 >> 17) & 1);
 			Settings.SplitPageBreakAndParaMark = 0 != ((flags2 >> 27) & 1);
+			Settings.CompatFlags = Settings.CompatFlags || [0, 0, 0];
+			Settings.CompatFlags[1] = flags2 >>> 0;
+		} else if (c_oSerCompat.Flags3 === type) {
+			Settings.CompatFlags = Settings.CompatFlags || [0, 0, 0];
+			Settings.CompatFlags[2] = this.stream.GetULong(length) >>> 0;
 		} else
 			res = c_oSerConstants.ReadUnknown;
 		return res;
