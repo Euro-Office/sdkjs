@@ -1,0 +1,139 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+"use strict";
+
+$(function ()
+{
+	const logicDocument = AscTest.CreateLogicDocument();
+	const builderApi = AscBuilder.Slide.Api;
+	if (AscBuilder.Slide.init)
+		AscBuilder.Slide.init();
+
+	function AddSlide()
+	{
+		const slideIndex = logicDocument.GetSlidesCount();
+		logicDocument.addNextSlide(0);
+		editor.WordControl.Thumbnails.CalculatePlaces();
+		logicDocument.Set_CurPage(slideIndex);
+		return logicDocument.Slides[slideIndex];
+	}
+
+	function AddTextShape(slide, sText)
+	{
+		const apiSlide = builderApi.GetPresentation().GetSlideByIndex(slide.num);
+		const fill = builderApi.CreateSolidFill(builderApi.CreateRGBColor(200, 200, 200));
+		const stroke = builderApi.CreateStroke(0, builderApi.CreateNoFill());
+		const apiShape = builderApi.CreateShape("rect", 300 * 36000, 150 * 36000, fill, stroke);
+		apiSlide.AddObject(apiShape);
+		const apiContent = apiShape.GetDocContent();
+		apiContent.RemoveAllElements();
+		const apiParagraph = builderApi.CreateParagraph();
+		apiParagraph.AddText(sText);
+		apiContent.Push(apiParagraph);
+		apiContent.RemoveElement(0);
+		return apiShape.Shape;
+	}
+
+	function PutCursorAtStart(slide, shape)
+	{
+		slide.graphicObjects.resetSelection();
+		slide.graphicObjects.selectObject(shape, 0);
+		const docContent = shape.getDocContent();
+		docContent.SetThisElementCurrent();
+		docContent.RemoveSelection();
+		docContent.CurPos.ContentPos = 0;
+		docContent.Content[0].MoveCursorToStartPos(false);
+		return docContent.Content[0];
+	}
+
+	function PutCursorAtEnd(slide, shape)
+	{
+		const paragraph = PutCursorAtStart(slide, shape);
+		paragraph.MoveCursorToEndPos(false);
+		return paragraph;
+	}
+
+	// Like CTextInput.addTextCodes: enter the text again when the correction is refused
+	function TypeAndCorrect(paragraph)
+	{
+		logicDocument.EnterText("ab");
+		const isCorrected = logicDocument.CorrectEnterText("b", "x");
+		if (true !== isCorrected)
+			logicDocument.EnterText("x");
+		return {isCorrected : isCorrected, text : AscTest.GetParagraphText(paragraph)};
+	}
+
+	QUnit.module("Presentation editor fixes");
+
+	QUnit.test("Text input corrections in shape text", function (assert)
+	{
+		let slide = AddSlide();
+		let result = TypeAndCorrect(PutCursorAtEnd(slide, AddTextShape(slide, "q")));
+		assert.deepEqual(result, {isCorrected : true, text : "qax"}, "Correction in left-to-right text");
+
+		slide = AddSlide();
+		const paragraph = PutCursorAtEnd(slide, AddTextShape(slide, "q"));
+		paragraph.SetParagraphBidi(true);
+		result = TypeAndCorrect(paragraph);
+		assert.deepEqual(result, {isCorrected : true, text : "qax"}, "Correction in right-to-left text");
+	});
+
+	QUnit.test("Arrow keys follow the visual direction in right-to-left shape text", function (assert)
+	{
+		const slide = AddSlide();
+		const shape = AddTextShape(slide, "abc");
+
+		let paragraph = PutCursorAtStart(slide, shape);
+		logicDocument.MoveCursorRight(false, false);
+		assert.ok(!paragraph.IsCursorAtBegin(), "Right moves forward in left-to-right text");
+
+		paragraph = PutCursorAtStart(slide, shape);
+		paragraph.SetParagraphBidi(true);
+		logicDocument.MoveCursorLeft(false, false);
+		assert.ok(!paragraph.IsCursorAtBegin(), "Left moves forward in right-to-left text");
+
+		paragraph = PutCursorAtEnd(slide, shape);
+		logicDocument.MoveCursorRight(false, false);
+		assert.ok(!paragraph.IsCursorAtEnd(), "Right moves back in right-to-left text");
+	});
+
+	QUnit.test("Table borders set to none get no fill", function (assert)
+	{
+		AddSlide();
+		const black = new Asc.asc_CColor(0, 0, 0);
+		const borders = {
+			Left : {Value : AscWord.BorderType.none, Color : black},
+			Top  : {Value : AscWord.BorderType.single, Color : black}
+		};
+		Asc.asc_docs_api.prototype.tblApply.call(editor, {CellBorders : borders});
+		assert.ok(borders.Left.Unifill.isNoFill(), "Border set to none has no fill");
+		assert.notOk(borders.Top.Unifill.isNoFill(), "Single border keeps its color");
+	});
+
+	// Keep last:the layout added here can't be recalculated by the test editor
+	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
+	{
+		const master = logicDocument.slideMasters[0];
+		master.addTitleLayout();
+		const layout = master.sldLayoutLst[master.sldLayoutLst.length - 1];
+		assert.ok(layout.cSld.spTree.some(function (sp) {return sp.isPlaceholder() && sp.spPr.xfrm;}), "Layout placeholders have their own transform");
+
+		// The action alone: the test editor can't recalculate thumbnails for a layout added at runtime
+		const slidesBefore = logicDocument.Slides.slice();
+		AscCommon.History.Create_NewPoint();
+		logicDocument.addNextSlideAction(logicDocument.GetAllLayouts().indexOf(layout));
+		const slide = logicDocument.Slides.find(function (slide) {return slidesBefore.indexOf(slide) === -1;});
+		assert.strictEqual(slide.Layout, layout, "New slide uses the layout");
+		const placeholders = slide.cSld.spTree.filter(function (sp) {return sp.isPlaceholder();});
+		assert.ok(placeholders.length > 0, "New slide has placeholders");
+		placeholders.forEach(function (sp)
+		{
+			assert.notOk(sp.spPr.xfrm, "Placeholder has no own transform");
+			const levels = sp.txBody ? sp.txBody.lstStyle.levels.filter(function (level) {return !!level;}) : [];
+			assert.strictEqual(levels.length, 0, "Placeholder has an empty list style");
+		});
+	});
+});

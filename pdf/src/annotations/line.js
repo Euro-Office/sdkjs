@@ -38,6 +38,8 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+"use strict";
+
 (function(){
 
     let LINE_CAP_STYLES = {
@@ -454,7 +456,7 @@
         function calculateBoundingRectangle(line, figure1, figure2) {
             let x1 = line.x1, y1 = line.y1, x2 = line.x2, y2 = line.y2;
         
-            // Расчет угла поворота в радианах
+            // Calculation of the rotation angle in radians
             let angle = Math.atan2(y2 - y1, x2 - x1);
         
             function rotatePoint(cx, cy, angle, px, py) {
@@ -500,7 +502,7 @@
                 maxY = Math.max(maxY, point.y);
             }
         
-            // Возвращаем координаты прямоугольника
+            // Return the rectangle coordinates
             return [minX, minY, maxX, maxY];
         }
 

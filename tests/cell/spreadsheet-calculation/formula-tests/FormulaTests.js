@@ -154,7 +154,7 @@ $(function () {
 		assert.strictEqual(array.getElementRowCol(0, 2).getValue(), getValue(-3), description + 'Number.');
 	}
 
-	//returnOnlyValue - те функции, на вход которых всегда должны подаваться массивы и которые возвращают единственное значение
+	// returnOnlyValue - those functions that must always receive arrays as input and that return a single value
 	function testArrayFormula2(assert, func, minArgCount, maxArgCount, dNotSupportAreaArg, returnOnlyValue) {
 
 		var getValue = function (ref, countArg) {
@@ -181,7 +181,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		var randomArray = [];
 		var randomStrArray = "{";
 		var maxArg = 4;
@@ -5914,7 +5914,7 @@ $(function () {
 			});
 		};
 
-		// Функция расчета стоимости доставки
+		// Delivery cost calculation function
 		const GetShippingCost = function() {
 			return new Promise((resolve) => {
 				setTimeout(() => {
@@ -5926,7 +5926,7 @@ $(function () {
 		const GetDiscountValue = function() {
 			return new Promise((resolve) => {
 				setTimeout(() => {
-					resolve(40); // Значение скидки
+					resolve(40); // Discount value
 				}, 1);
 			});
 		};
@@ -6190,6 +6190,44 @@ $(function () {
 			done();
 			ws.getRange2("A1:Z10000").cleanAll();
 		});
+	});
+	QUnit.test("Test: \"getRangeByRef with a comma in a quoted sheet name\"", function (assert) {
+		// instrument exports name sheets like "Ramp 15,00 °Cmin to 300,00 °C"; a chart over such a sheet must still work
+		let wsName = "Ramp 15,00 °C";
+		let newWs = wb.createWorksheet(1, wsName);
+
+		let ranges = AscCommonExcel.getRangeByRef("'" + wsName + "'!$B$2:$C$31", ws);
+		assert.strictEqual(ranges.length, 1, "A comma inside a quoted sheet name keeps the reference whole");
+		assert.ok(ranges[0] && ranges[0].worksheet === newWs, "The reference points to the sheet with the comma");
+		assert.strictEqual(ranges[0] && ranges[0].bbox.getName(), "$B$2:$C$31", "The reference keeps its cells");
+
+		ranges = AscCommonExcel.getRangeByRef("'" + wsName + "'!$A$1,'" + ws.getName() + "'!$B$1", ws);
+		assert.strictEqual(ranges.length, 2, "Commas outside quotes still separate references");
+
+		wb.removeWorksheet(1);
+	});
+
+	QUnit.test("Test: \"chart series with a comma in a quoted sheet name\"", function (assert) {
+		assert.deepEqual(AscCommon.parserHelp.splitRefs("'a,b'!$A$1,'c''s, x'!$B$2,Sheet1!$C$3"),
+			["'a,b'!$A$1", "'c''s, x'!$B$2", "Sheet1!$C$3"], "splitRefs splits only at commas outside quotes");
+
+		let newWs = wb.createWorksheet(1, "a,b");
+		newWs.getRange2("A1").setValue("1");
+		newWs.getRange2("A2").setValue("2");
+		newWs.getRange2("A3").setValue("3");
+		newWs.getRange2("B1").setValue("Series");
+
+		let oVal = new AscFormat.CYVal();
+		let oResult = oVal.setValues("='a,b'!$A$1:$A$3");
+		assert.strictEqual(oResult.getError(), Asc.c_oAscError.ID.No, "Series values on a sheet with a comma parse");
+		assert.strictEqual(oVal.numRef && oVal.numRef.f, "'a,b'!$A$1:$A$3", "Series values keep the quoted sheet name");
+
+		let oTx = new AscFormat.CTx();
+		oResult = oTx.setValues("='a,b'!$B$1");
+		assert.strictEqual(oResult.getError(), Asc.c_oAscError.ID.No, "Series name on a sheet with a comma parses");
+		assert.strictEqual(oTx.strRef && oTx.strRef.f, "'a,b'!$B$1", "Series name keeps the quoted sheet name");
+
+		wb.removeWorksheet(1);
 	});
 	QUnit.test("Test: \"3d_ref_tests\"", function (assert) {
 		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 1, 0);
@@ -6961,6 +6999,45 @@ $(function () {
 				delete g_cCalcRecursion.addCycleCell;
 			}
 			ws.getRange2("AZ7001:BE7030").cleanAll();
+		}
+	});
+
+	QUnit.test("Test: unclosed lookup formula in a cell is reported, not checked for recursion", function (assert) {
+		// The cell editor closes missing parentheses itself. The recursion check used to run on that half-built
+		// formula first and threw on the missing VLOOKUP and HLOOKUP arguments (bug 80656).
+		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 0, 0);
+		["VLOOKUP(B1,B1:C3", "HLOOKUP(B1,B1:C3"].forEach(function (formula) {
+			let parseResult = new AscCommonExcel.ParseResult([]);
+			let parser = new parserFormula(formula, cellWithFormula, ws);
+			let parsed;
+			try {
+				parsed = parser.parse(true, null, parseResult);
+			} catch (e) {
+				parsed = e;
+			}
+			assert.strictEqual(parsed, false, formula + " is not parsed");
+			assert.strictEqual(parseResult.error, Asc.c_oAscError.ID.FrmlParenthesesCorrectCount, formula + " reports the missing parenthesis");
+		});
+	});
+
+	QUnit.test("Test: recursion check follows every formula cell of a range", function (assert) {
+		// The cycle D610 -> B601 -> C602 -> D610 runs through the second cell of B602:C602. The check used to skip that
+		// cell after visiting B602, so the cycle was not found (bug 80715).
+		const g_cCalcRecursion = AscCommonExcel.g_cCalcRecursion;
+		ws.getRange2("B601").setValue("=SUM(B602:C602)");
+		ws.getRange2("B602").setValue("=SUM(B603:C603)");
+		ws.getRange2("C602").setValue("=D610");
+		ws.getRange2("D610").setValue("=B601");
+		try {
+			g_cCalcRecursion.clearCheckedCells();
+			let isRecursive = false;
+			ws._getCell(600, 1, function (cell) {
+				isRecursive = cell.checkRecursiveFormula(new AscCommonExcel.CCellWithFormula(ws, 609, 3));
+			});
+			assert.strictEqual(isRecursive, true, "B601 reaches D610 through C602");
+		} finally {
+			g_cCalcRecursion.clearCheckedCells();
+			ws.getRange2("B601:D610").cleanAll();
 		}
 	});
 

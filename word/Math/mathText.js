@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
 var g_oTextMeasurer = AscCommon.g_oTextMeasurer;
 
-// Таблица соответствия кодов ASCII (десятичные, соответствующие восьмеричные, шестнадцатиричные, двоичные, ASCII коды )
+// Table of correspondence of ASCII codes (decimal, corresponding octal, hexadecimal, binary, ASCII codes )
 // http://www.dpva.info/Guide/GuideMathematics/GuideMathematicsNumericalSystems/TableCodeEquivalent/
 
 var DIV_CENT = 0.1386;
@@ -88,8 +93,8 @@ function CMathBaseText()
     this.Parent         = null;
     this.Flags          = 0;
     this.size           = new CMathSize();
-    this.Width          = 0; // special for Run размер буквы без Gaps
-                             // в действительности это поле не должно использоваться, нужно использовать функциии GetWidth, Get_Width_2 ,GetWidthVisible
+    this.Width          = 0; // special for Run letter size without Gaps
+                             // in reality this field must not be used, the functions GetWidth, Get_Width_2, GetWidthVisible must be used
 
     this.pos = new CMathPosition();
 
@@ -98,7 +103,7 @@ function CMathBaseText()
 }
 CMathBaseText.prototype = Object.create(AscWord.CRunElementBase.prototype);
 CMathBaseText.prototype.constructor = CMathBaseText;
-CMathBaseText.prototype.GetWidth = function() // работаем через функцию, т.к. поля  GapLeft и GapRight могут измениться из-за изменения переноса, а пересчет (Measure) в этом случае не прийдет
+CMathBaseText.prototype.GetWidth = function() // we work through the function, since the GapLeft and GapRight fields may change due to a change of the break, and the recalculation (Measure) will not come in this case
 {
     var Width = this.size.width;
 
@@ -110,7 +115,7 @@ CMathBaseText.prototype.GetWidth = function() // работаем через ф�
 
     return (Width * AscWord.TEXTWIDTH_DIVIDER) | 0;
 };
-CMathBaseText.prototype.Get_Width2 = function() // работаем через функцию, т.к. поля  GapLeft и GapRight могут измениться из-за изменения переноса, а пересчет (Measure) в этом случае не прийдет
+CMathBaseText.prototype.Get_Width2 = function() // we work through the function, since the GapLeft and GapRight fields may change due to a change of the break, and the recalculation (Measure) will not come in this case
 {
     return ( (this.size.width + this.GapLeft + this.GapRight)* AscWord.TEXTWIDTH_DIVIDER ) | 0;
 };
@@ -167,7 +172,7 @@ CMathBaseText.prototype.CanAddNumbering = function()
 {
     return true;
 };
-CMathBaseText.prototype.Draw_Elements = function(PDSE)  // эта функция необходима для Draw_Elements основания Nary, когда в основании находится только JustDraw элемент
+CMathBaseText.prototype.Draw_Elements = function(PDSE)  // this function is needed for Draw_Elements of the Nary base, when the base contains only a JustDraw element
 {
     var PosLine = this.ParaMath.GetLinePosition(PDSE.Line, PDSE.Range);
     this.Draw(PosLine.x, PosLine.y, PDSE.Graphics);
@@ -215,7 +220,7 @@ function CMathText(bJDraw)
 
 
     // TO DO
-    // убрать
+    // remove
 
     /*this.transform =
     {
@@ -718,7 +723,7 @@ CMathText.prototype.Measure = function(oMeasure, TextPr, InfoMathText)
 	// measure
 	if(this.bJDraw)
 	{
-		// Font выставляется на соответствующей функции SetFont в родительском классе (в общем случае в CMathBase)
+		// Font is set in the corresponding SetFont function in the parent class (in general, in CMathBase)
 
 		this.RecalcInfo.StyleCode = this.value;
 		metricsTxt = oMeasure.Measure2Code(this.value);
@@ -729,9 +734,9 @@ CMathText.prototype.Measure = function(oMeasure, TextPr, InfoMathText)
 
 		var letter = this.private_getCode();
 
-		this.FontSlot = InfoMathText.GetFontSlot(letter); // возвращает AscWord.fontslot_ASCII || AscWord.fontslot_EastAsia || AscWord.fontslot_CS || AscWord.fontslot_HAnsi
+		this.FontSlot = InfoMathText.GetFontSlot(letter); // returns AscWord.fontslot_ASCII || AscWord.fontslot_EastAsia || AscWord.fontslot_CS || AscWord.fontslot_HAnsi
 
-		// в не математическом тексте i и j не подменяются на i и j без точек
+		// in non-math text i and j are not replaced with dotless i and j
 		var bAccentIJ = !InfoMathText.bNormalText && this.Parent.IsAccent() && (this.value == 0x69 || this.value == 0x6A);
 
 		this.RecalcInfo.StyleCode   = letter;
@@ -796,7 +801,7 @@ CMathText.prototype.Measure = function(oMeasure, TextPr, InfoMathText)
 		g_oTextMeasurer.SetFont(InfoMathText.Font);
 
 		var metricsA = oMeasure.MeasureCode(0x1D44E);   // a
-		this.rasterOffsetY = metricsA.Height - metricsTxt.Ascent; // смещение для позиции
+		this.rasterOffsetY = metricsA.Height - metricsTxt.Ascent; // offset for the position
 
 		ascent  =  metricsA.Height;
 	}
@@ -808,7 +813,7 @@ CMathText.prototype.Measure = function(oMeasure, TextPr, InfoMathText)
 	// }
 	else
 	{
-		//  смещения
+		//  offsets
 		this.rasterOffsetX = metricsTxt.rasterOffsetX;
 		this.rasterOffsetY = metricsTxt.rasterOffsetY;
 
@@ -887,7 +892,7 @@ CMathText.prototype.Draw = function(x, y, pGraphics, InfoTextPr)
 	}
 	if(this.bJDraw)
 	{
-		pGraphics.FillTextCode(X, Y, this.RecalcInfo.StyleCode);    //на отрисовку символа отправляем положение baseLine
+		pGraphics.FillTextCode(X, Y, this.RecalcInfo.StyleCode);    // for drawing the symbol we send the baseLine position
 	}
 	else if(this.RecalcInfo.bSpaceSpecial == false)
 	{
@@ -955,7 +960,7 @@ CMathText.prototype.Draw = function(x, y, pGraphics, InfoTextPr)
 			}
 			else
 			{
-				// на отрисовку символа отправляем положение baseLine
+				// for drawing the symbol we send the baseLine position
 				pGraphics.FillTextCode(X, Y, this.RecalcInfo.StyleCode);
 			}
 		}
@@ -1082,7 +1087,7 @@ CMathText.prototype.setCoeffTransform = function(sx, shx, shy, sy)
 {
     this.transform = {sx: sx, shx: shx, shy: shy, sy: sy};
 
-    //здесь надо будет по-другому считать размер, после трансформации размер будет выставляться в g_oTextMeasurer
+    // here the size will have to be calculated differently; after the transformation the size will be set in g_oTextMeasurer
     //
     //MathControl.pGraph.transform(sx, shy, shx, sy, 0, 0);
     this.applyTransformation();
@@ -1110,8 +1115,8 @@ CMathText.prototype.Copy = function()
 };
 CMathText.prototype.Write_ToBinary = function(Writer)
 {
-    // Пишем тип дла раза, 1 раз для общей функции чтения, второй раз
-    // для разделения обычного MathText от PlaceHolder
+    // We write the type twice: once for the general read function, the second time
+    // to separate an ordinary MathText from a PlaceHolder
     Writer.WriteLong(this.Type);
 
     // Long : Type
@@ -1264,7 +1269,7 @@ CMathAmp.prototype.Draw = function(x, y, pGraphics, InfoTextPr)
 {
     if(this.bAlignPoint == false)
         this.AmpText.Draw(x + this.GapLeft, y, pGraphics, InfoTextPr);
-    else if(Asc.editor.ShowParaMarks) // показать метки выравнивания, если включена отметка о знаках параграфа
+    else if(Asc.editor.ShowParaMarks) // show alignment marks if the paragraph marks option is enabled
     {
         var X  = x + this.pos.x + this.GetWidthVisible(),
             Y  = y + this.pos.y,
@@ -1314,7 +1319,7 @@ CMathAmp.prototype.GetTextOfElement = function(oMathText)
 
 function CMathInfoTextPr(InfoTextPr)
 {
-    this.CurrType         = -1; // в первый раз Font всегда выставляем
+    this.CurrType         = -1; // the first time the Font is always set
 
     this.TextPr           = InfoTextPr.TextPr;
     this.ArgSize          = InfoTextPr.ArgSize;
@@ -1332,8 +1337,8 @@ function CMathInfoTextPr(InfoTextPr)
 
     this.RFontsCompare = [];
 
-    // скопируем эти свойства для SetFontSlot
-    // для SpecialOperator нужны уже скомпилированные для мат текста текстовые настройки, поэтому важно эи свойства скопировать именно здесь, а не передавать в MathText обычные текст. настройки
+    // copy these properties for SetFontSlot
+    // SpecialOperator needs text settings already compiled for math text, so it is important to copy these properties exactly here, and not pass ordinary text settings into MathText
 
     this.RFontsCompare[AscWord.fontslot_ASCII]    = undefined !== this.TextPr.RFonts.Ascii && this.TextPr.RFonts.Ascii.Name == "Cambria Math";
     this.RFontsCompare[AscWord.fontslot_HAnsi]    = undefined !== this.TextPr.RFonts.HAnsi && this.TextPr.RFonts.HAnsi.Name == "Cambria Math";
@@ -1398,7 +1403,7 @@ CMathInfoTextPr.prototype.IsSpecilalOperator = function(val)
 {
     var bSpecialOperator = false;
 
-    // символы из интервала val >= 0x2E2 && val <= 0x36F есть, как правило, в шрифтах и используют именно их, а не заменяют символами из Cambria Math
+    // symbols from the interval val >= 0x2E2 && val <= 0x36F are, as a rule, present in fonts and those are used, rather than being replaced with symbols from Cambria Math
     if(val >= 0x2190 && val <= 0x21E9)
     {
         bSpecialOperator = q_Math_Arrows[val] !== 0;

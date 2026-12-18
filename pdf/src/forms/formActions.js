@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
     let PDF_TRIGGERS_TYPES = {
         MouseUp:    0,
@@ -295,7 +302,7 @@
             case AscPDF.GOTO_TYPES.xyz: // inherit zoom
                 break;
             case AscPDF.GOTO_TYPES.fit:
-            case AscPDF.GOTO_TYPES.fitB: { // fit to max of heigth/width
+            case AscPDF.GOTO_TYPES.fitB: { // fit to page
                 let nVerZoom = ((oViewer.canvas.height / (nNoZoomH * AscCommon.AscBrowser.retinaPixelRatio)) * 100 >> 0) / 100;
                 let nHorZoom = ((oViewer.canvas.width / (nNoZoomW * AscCommon.AscBrowser.retinaPixelRatio)) * 100 >> 0) / 100;
 
@@ -321,14 +328,14 @@
 
                 let nMinZoom = Math.min(nHorZoom, nVerZoom);
                 
-                // далее вычисляем ширину с новым потенциальным зумом,
-                // если при данных размерах будет добавлен скролл, то вычитаем его ширину и пересчитываем zoom
+                // next we calculate the width with the new potential zoom,
+                // if a scroll would be added at these sizes, then subtract its width and recalculate the zoom
                 let nNewPageW = (oViewer.file.pages[nPageIdx].W * 96 * nMinZoom / oViewer.file.pages[nPageIdx].Dpi) >> 0;
                 if (nNewPageW > oViewer.width) {
                     nVerZoom = (((oViewer.canvas.height - oViewer.scrollWidth) / (nRectH)) * 100 >> 0) / 100;
                 }
                 
-                this.zoom = Math.min(nHorZoom, nVerZoom);
+                this.zoom = Math.max(nHorZoom, nVerZoom);
             }
         }
 
@@ -359,7 +366,7 @@
 
         oActionsQueue.SetCurAction(this);
         
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -375,7 +382,7 @@
         if (nZoom && oViewer.zoom != nZoom)
             oViewer.setZoom(nZoom, true);
 
-        // выставляем смещения
+        // set the offsets
         let yOffset = this.rect.top != null ? this.rect.top : 0;
         let xOffset = this.rect.left != null ? this.rect.left : 0;
 
@@ -383,10 +390,10 @@
             let oTr = oDoc.pagesTransform[nPageIdx].invert;
             let oPos = oTr.TransformPoint(xOffset, yOffset);
 
-            oViewer.disabledPaintOnScroll = true; // вырубаем отрисовку на скроле
+            oViewer.disabledPaintOnScroll = true; // turn off drawing on scroll
             oViewer.scrollToXY(oViewer.scrollY + oPos.y, oViewer.scrollX + oPos.x);
             oViewer.disabledPaintOnScroll = false;
-            oViewer.needRedraw = true; // в конце Actions выполним отрисовку
+            oViewer.needRedraw = true; // at the end of Actions we will perform drawing
         }
 
         oActionsQueue.Continue();
@@ -494,7 +501,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -543,7 +550,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -586,7 +593,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -635,7 +642,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -670,7 +677,7 @@
     function CActionRunScript(script) {
         CActionBase.call(this, ACTIONS_TYPES.JavaScript);
         this.script = script;
-        this.bContinueAfterEval = true; // выключаем на асинхронных операциях
+        this.bContinueAfterEval = true; // turn off during asynchronous operations
     };
     CActionRunScript.prototype = Object.create(CActionBase.prototype);
 	CActionRunScript.prototype.constructor = CActionRunScript;
@@ -685,7 +692,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -747,92 +754,33 @@
         memory.WriteString(this.script);
     };
 	
+    // Form scripts come from the document and are untrusted; they never run in
+    // the editor's realm.
+    // - A script that is only AF* calls with literal arguments (what the Acrobat
+    //   wizards generate) is parsed, not evaluated, and the trusted AF functions
+    //   run synchronously, so callers read oEvent["rc"] etc. as before.
+    // - Any other script runs in a sandbox Worker (formScriptBridge.js); its
+    //   result is applied asynchronously.
     function EvalScript(str, oParentDoc, oEvent) {
-        let aArgsNamesToDelete = [
-            "window",
-            "setTimeout",
-            "setInterval",
-            "XMLHttpRequest",
-            "Promise",
-            "console"
-        ];
-    
-        let oApiConsole = {
-            "println": function(value) {
-                console.log(value);
-            },
-            "clear": function() {
-                console.clear();
-            },
-            "hide": function() {
-                return false;
-            },
-            "show": function() {
-                return false;
-            }
-        };
-        Object.freeze(oApiConsole);
-    
-        let oApiObjects = AscPDF.Api.Types;
-        let aArgsNamesPdfApi = [
-            "event",
-            "color",
-
-            "AFNumber_Format",
-            "AFNumber_Keystroke",
-            "AFPercent_Format",
-            "AFPercent_Keystroke",
-            "AFDate_Format",
-            "AFDate_Keystroke",
-            "AFDate_FormatEx",
-            "AFDate_KeystrokeEx",
-            "AFTime_Format",
-            "AFTime_Keystroke",
-            "AFTime_FormatEx",
-            "AFTime_KeystrokeEx",
-            "AFSpecial_Format",
-            "AFSpecial_Keystroke",
-            "AFSpecial_KeystrokeEx",
-            "AFSimple_Calculate",
-            "AFRange_Validate",
-        ];
-    
-        if (!oParentDoc.globalEventStack) {
-            oParentDoc.globalEventStack = [];    
+        let aCalls = AscPDF.FormScriptAF.parse(str);
+        if (aCalls) {
+            RunAFCalls(aCalls, oParentDoc, oEvent);
+            return;
         }
 
-        oParentDoc.globalEventStack.push(oParentDoc.event);
-        oParentDoc.event = oEvent;
+        AscPDF.FormScriptBridge.runScriptIsolated(oParentDoc, str, oEvent)
+            .catch(function(err) {
+                console.log("form script sandbox:", err);
+            });
+    }
 
+    function RunAFCalls(aCalls, oParentDoc, oEvent) {
         let oApiFunc = AscPDF.Api.Functions;
-        let aArgsPdfApi = [
-            oEvent,
-            oApiObjects["color"],
 
-            oApiFunc["AFNumber_Format"],
-            oApiFunc["AFNumber_Keystroke"],
-            oApiFunc["AFPercent_Format"],
-            oApiFunc["AFPercent_Keystroke"],
-            oApiFunc["AFDate_Format"],
-            oApiFunc["AFDate_Keystroke"],
-            oApiFunc["AFDate_FormatEx"],
-            oApiFunc["AFDate_KeystrokeEx"],
-            oApiFunc["AFTime_Format"],
-            oApiFunc["AFTime_Keystroke"],
-            oApiFunc["AFTime_FormatEx"],
-            oApiFunc["AFTime_KeystrokeEx"],
-            oApiFunc["AFSpecial_Format"],
-            oApiFunc["AFSpecial_Keystroke"],
-            oApiFunc["AFSpecial_KeystrokeEx"],
-            oApiFunc["AFSimple_Calculate"],
-            oApiFunc["AFRange_Validate"]
-        ];
-    
-        let funcArgs = aArgsNamesToDelete.concat(aArgsNamesPdfApi);
-        funcArgs.push(str);
-    
-        let func = Function.apply(null, funcArgs);
-        func.bind(oParentDoc.GetDocumentApi()).apply(null, new Array(aArgsNamesToDelete.length - 1).concat(oApiConsole, aArgsPdfApi));
+        oParentDoc.event = oEvent;
+        for (let i = 0; i < aCalls.length; i++) {
+            oApiFunc[aCalls[i].fn].apply(null, aCalls[i].args);
+        }
     }
     
 

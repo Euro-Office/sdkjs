@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -51,14 +56,14 @@
 	}
 	
 	/**
-	 * Статический метод, который проверяет попадаем ли целиком в разрешенный диапазон по заданным стартовому и
-	 * конечному диапазонам
+	 * Static method that checks whether we fall entirely within an allowed range, given the start and
+	 * end ranges
 	 * @param startRanges
 	 * @param endRanges
 	 */
 	PermRangesManager.isInPermRange = function(startRanges, endRanges)
 	{
-		// TODO: Пока мы просто проверяем само наличие диапазона, в будущем надо проверяеть пользователя
+		// TODO: For now we simply check the very presence of a range; in the future the user needs to be checked
 		
 		if (endRanges.length < 0)
 			return false;
@@ -114,7 +119,7 @@
 		marksToCheck.length = 0;
 	};
 	/**
-	 * Проверяем заданный отрезок, если он невалидный или пустой, тогда удаляем его из документа
+	 * Check the given segment; if it is invalid or empty, then remove it from the document
 	 * @param {number} rangeId
 	 */
 	PermRangesManager.prototype.checkRange = function(rangeId)
@@ -161,7 +166,7 @@
 	};
 	PermRangesManager.prototype._isEmptyRange = function(rangeId)
 	{
-		// Здесь мы считаем, что заданный отрезок валидный
+		// Here we assume that the given segment is valid
 		
 		let state = this.logicDocument.SaveDocumentState();
 

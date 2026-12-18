@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
 
     let TEXT_ANNOT_STATE = {
@@ -218,7 +225,7 @@
         if (this.IsHidden() == true)
             return;
 
-        // note: oGraphic параметр для рисование track
+        // note: the oGraphic parameter is for drawing the track
         if (!this.graphicObjects)
             this.graphicObjects = new AscFormat.DrawingObjectsController(this);
 

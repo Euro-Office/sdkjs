@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 function DrawTocPreview(api, canvas, index, pixW, scale)
@@ -146,7 +151,7 @@ function DrawTocPreview(api, canvas, index, pixW, scale)
 		}
 	}
 
-	// удаляем последний параграф
+	// delete the last paragraph
 	oDocumentContent.Content.splice(3, 1);
 	oDocumentContent.Reset(1, 0, 1000, 10000);
 	oDocumentContent.Recalculate_Page(0, true);

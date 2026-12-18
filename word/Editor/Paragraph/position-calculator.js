@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -277,7 +282,7 @@
 			this.y += elementLocation.y;
 		}
 		
-		// TODO: Пометить данное место, как текущее
+		// TODO: Mark this place as the current one
 		this.posInfo.x     = this.x;
 		this.posInfo.y     = this.y;
 		this.posInfo.mathY = mathY;

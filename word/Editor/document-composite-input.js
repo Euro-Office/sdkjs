@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс для композитного ввода в документ
-	 * @param document {AscWord.CDocument} можно ли разделять run во время ввода
+	 * Class for composite input into the document
+	 * @param document {AscWord.CDocument} whether the run can be split during input
 	 * @constructor
 	 */
 	function DocumentCompositeInput(document)

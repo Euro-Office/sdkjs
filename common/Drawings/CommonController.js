@@ -3389,7 +3389,7 @@
 					//TODO:this.checkSelectedObjectsAndCallback(this.setCellStyleCallBack, [name]);
 				},
 
-				// Увеличение размера шрифта
+				// Increase font size
 				increaseFontSize: function () {
 
 					if (this.checkSelectedObjectsProtectionText()) {
@@ -3399,7 +3399,7 @@
 
 				},
 
-				// Уменьшение размера шрифта
+				// Decrease font size
 				decreaseFontSize: function () {
 					if (this.checkSelectedObjectsProtectionText()) {
 						return;
@@ -5094,7 +5094,7 @@
 				},
 
 				getSeriesDefault: function (type) {
-					// Обновлены тестовые данные для новой диаграммы
+					// Test data updated for the new chart
 					var series = [], seria, Cat;
 					var createItem = function (value) {
 						return {numFormatStr: "General", isDateTimeFormat: false, val: value, isHidden: false};
@@ -6350,7 +6350,16 @@
 							}
 						} else {
 							const bIsWord = bIsMacOs ? oEvent.AltKey : bIsCtrl;
-							this.cursorMoveLeft(oEvent.ShiftKey, bIsWord);
+							const oContentL = this.getTargetDocContent();
+							let isRtlL = false;
+							if (oContentL) {
+								let curParaL = oContentL.GetCurrentParagraph();
+								isRtlL = !!(curParaL && curParaL.isRtlDirection());
+							}
+							if (isRtlL)
+								this.cursorMoveRight(oEvent.ShiftKey, bIsWord);
+							else
+								this.cursorMoveLeft(oEvent.ShiftKey, bIsWord);
 						}
 
 						this.updateSelectionState();
@@ -6377,7 +6386,16 @@
 							}
 						} else {
 							const bIsWord = bIsMacOs ? oEvent.AltKey : bIsCtrl;
-							this.cursorMoveRight(oEvent.ShiftKey, bIsWord);
+							const oContentR = this.getTargetDocContent();
+							let isRtlR = false;
+							if (oContentR) {
+								let curParaR = oContentR.GetCurrentParagraph();
+								isRtlR = !!(curParaR && curParaR.isRtlDirection());
+							}
+							if (isRtlR)
+								this.cursorMoveLeft(oEvent.ShiftKey, bIsWord);
+							else
+								this.cursorMoveRight(oEvent.ShiftKey, bIsWord);
 						}
 
 						this.updateSelectionState();
@@ -6434,7 +6452,7 @@
 
 					} else if (oEvent.KeyCode === 88 && bCanEdit && true === bIsCtrl) // Ctrl + X - cut
 					{
-						//не возвращаем true чтобы не было preventDefault
+						// we do not return true so that there is no preventDefault
 					} else if ((oEvent.KeyCode === 93 && !oEvent.MacCmdKey) || 57351 === oEvent.KeyCode/*in Opera there is such a code*/) // context menu
 					{
 						nRetValue = keydownresult_PreventDefault;
@@ -7611,8 +7629,7 @@
 					for (var i = 0; i < drawings.length; ++i) {
 						drawing = drawings[i];
 
-						// skip sticky note for pdf editor
-						if (drawing.IsAnnot && drawing.IsAnnot() && drawing.IsComment() || drawing.IsEditFieldShape && drawing.IsEditFieldShape()) {
+						if (drawing.IsDrawing && !drawing.IsDrawing()) {
 							continue;
 						}
 
@@ -8220,7 +8237,7 @@
 											chart_props.h = null;
 
 
-										if (chart_props.title !== group_drawing_props.title)
+										if (chart_props.title !== group_drawing_props.chartProps.title)
 											chart_props.title = undefined;
 										if (chart_props.description !== group_drawing_props.chartProps.description)
 											chart_props.description = undefined;
@@ -8652,7 +8669,7 @@
 						ascSelectedObjects.push(new AscCommon.asc_CSelectedObject(Asc.c_oAscTypeSelectElement.Image, new Asc.asc_CImgProperty(ret[i])));
 					}
 
-					// Текстовые свойства объекта
+					// Text properties of the object
 					var ParaPr = this.getParagraphParaPr();
 					var TextPr = this.getParagraphTextPr();
 					if (ParaPr && TextPr) {
@@ -9118,7 +9135,7 @@
 						this.setParagraphNumbering(Props.Bullet)
 					}
 
-					// TODO: как только разъединят настройки параграфа и текста переделать тут
+					// TODO: once the paragraph and text settings are separated, rework here
 					var TextPr = new CTextPr();
 
 					if (true === Props.Subscript)
@@ -10356,7 +10373,7 @@
 			if (this.m_bIsBreak)
 				return;
 
-			// TODO: нужен другой метод отрисовки!!!
+			// TODO: a different drawing method is needed!!!
 			var _x = this.m_oFullTransform.TransformPointX(x, y);
 			var _y = this.m_oFullTransform.TransformPointY(x, y);
 			this.Bounds.CheckRect(_x, _y, 1, 1);
@@ -10411,7 +10428,7 @@
 			this.Bounds.CheckPoint(_x4, _y4);
 		};
 
-		// мега крутые функции для таблиц
+		// super cool functions for tables
 		CSlideBoundsChecker.prototype.drawHorLineExt = function(align, y, x, r, penW, leftMW, rightMW) {
 			this.drawHorLine(align, y, x + leftMW, r + rightMW);
 		};
@@ -10619,7 +10636,7 @@
 				var loader = AscCommon.g_font_loader;
 				var fontinfo = g_fontApplication.GetFontInfo("Cambria Math");
 				if (undefined === fontinfo) {
-					// нет Cambria Math - нет и формул
+					// no Cambria Math - no formulas either
 					return;
 				}
 

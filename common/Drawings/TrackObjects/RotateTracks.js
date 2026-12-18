@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined) {
@@ -197,7 +202,7 @@
 		this.lineStructure = oLineStructure;
 		this.isBulletSymbol = bIsBulletSymbol;
 		this.SpaceTextElements = [];
-		/*позиция символа*/
+		/*symbol position*/
 		this.x = x;
 		this.y = y;
 

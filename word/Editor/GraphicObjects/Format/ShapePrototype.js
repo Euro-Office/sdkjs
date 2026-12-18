@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -186,7 +191,7 @@ CShape.prototype.addToRecalculate = function()
     var oLogicDoc = this.getLogicDocument();
     if(oLogicDoc && oLogicDoc.DrawingObjects)
     {
-        oLogicDoc.DrawingObjects.addToRecalculate(this);//TODO: надо уходить от editor'а;
+        oLogicDoc.DrawingObjects.addToRecalculate(this);// TODO: we need to move away from editor;
     }
 };
 CShape.prototype.handleUpdatePosition = function()

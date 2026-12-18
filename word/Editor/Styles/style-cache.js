@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -51,8 +56,8 @@
 	}
 	
 	/**
-	 * Класс для кэширования объектов стиля. В текущий момент работает только с объектами, которые пишут себя в
-	 * бинарник (WriteToBinary)
+	 * Class for caching style objects. Currently it works only with objects that write themselves to
+	 * the binary (WriteToBinary)
 	 * @constructor
 	 */
 	function StyleCache()

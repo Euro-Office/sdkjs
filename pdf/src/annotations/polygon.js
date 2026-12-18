@@ -38,6 +38,8 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+"use strict";
+
 (function(){
 
     let POLYGON_INTENT_TYPE = {
@@ -302,7 +304,7 @@
 
         let oPt, nPt;
         let nPtCount = aPoints.length;
-        // если последняя точка совпадает с первой, значит её не учитываем
+        // if the last point coincides with the first, then do not take it into account
         if (aPoints[0].x == aPoints[aPoints.length - 1].x && aPoints[0].y == aPoints[aPoints.length - 1].y)
             nPtCount = aPoints.length - 1;
 

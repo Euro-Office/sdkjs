@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Comment_Change]     = CChangesCommentChange;
@@ -46,7 +51,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Comments_Remove] = CChangesCommentsRemo
 AscDFH.changesFactory[AscDFH.historyitem_ParaComment_CommentId] = CChangesParaCommentCommentId;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Comment_Change]     = [AscDFH.historyitem_Comment_Change];
 AscDFH.changesRelationMap[AscDFH.historyitem_Comment_TypeInfo]   = [AscDFH.historyitem_Comment_TypeInfo];
@@ -214,12 +219,12 @@ CChangesCommentsAdd.prototype.Redo = function()
 };
 CChangesCommentsAdd.prototype.WriteToBinary = function(Writer)
 {
-	// String : Id комментария
+	// String : Comment Id
 	Writer.WriteString2(this.Id);
 };
 CChangesCommentsAdd.prototype.ReadFromBinary = function(Reader)
 {
-	// String : Id комментария
+	// String : Comment Id
 	this.Id      = Reader.GetString2();
 	this.Comment = AscCommon.g_oTableId.Get_ById(this.Id);
 };
@@ -271,12 +276,12 @@ CChangesCommentsRemove.prototype.Redo = function()
 };
 CChangesCommentsRemove.prototype.WriteToBinary = function(Writer)
 {
-	// String : Id комментария
+	// String : Comment Id
 	Writer.WriteString2(this.Id);
 };
 CChangesCommentsRemove.prototype.ReadFromBinary = function(Reader)
 {
-	// String : Id комментария
+	// String : Comment Id
 	this.Id      = Reader.GetString2();
 	this.Comment = AscCommon.g_oTableId.Get_ById(this.Id);
 };
@@ -334,8 +339,8 @@ CChangesParaCommentCommentId.prototype.Load = function()
 };
 CChangesParaCommentCommentId.prototype.CreateReverseChange = function()
 {
-	// Давать откатывать это действие нельзя. Поэтому мы создаем действие, которое ничего не делает,
-	// но сохраняет CommentId для удаления, потому что все комментарии, которые откатываются по этому действию,
-	// должны быть удалены
+	// This action must not be allowed to be undone. Therefore we create an action that does nothing,
+	// but saves the CommentId for deletion, because all comments that are rolled back by this action
+	// must be deleted
 	return new CChangesParaCommentCommentId(this.Class, this.New, this.New);
 };

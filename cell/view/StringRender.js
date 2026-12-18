@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (
@@ -175,7 +180,10 @@
 				let isNL = stringRenderer.codesHypNL[char];
 				let isSP = !isNL ? stringRenderer.codesHypSp[char] : false;
 
-				if (isNL || isSP) {
+				if (isNL) {
+					this.FlushWord();
+					this.private_HandleItem({idx: beginIndex + i, char: char}, AscFonts.NO_GRAPHEME, 0);
+				} else if (isSP) {
 					this.FlushWord();
 					this.AppendToString({idx: beginIndex + i, char: char});
 				} else {
@@ -399,9 +407,9 @@
 		};
 
 		/**
-		 * Применяем только трансформации поворота в области
+		 * We apply only the rotation transformations in the area
 		 * @param {drawingCtx} drawingCtx
-		 * @param {type} angle Угол поворота в градусах
+		 * @param {type} angle Rotation angle in degrees
 		 * @param {Number} x
 		 * @param {Number} y
 		 * @param {Number} dx
@@ -452,11 +460,11 @@
 		StringRender.prototype.getTransformBound = function (angle, w, h, textW, alignHorizontal, alignVertical, maxWidth) {
 			var ctx = this.drawingCtx;
 
-			// TODO: добавить padding по сторонам
+			// TODO: add padding on the sides
 
 			this.angle = 0;  //  angle;
 
-			var dx = 0, dy = 0, offsetX = 0,    // смещение BB
+			var dx = 0, dy = 0, offsetX = 0,    // BB offset
 
 				tm = this._doMeasure(maxWidth),
 
@@ -694,8 +702,11 @@
 		 * @param {Number} endPos
 		 * @return {Number}
 		 */
-		StringRender.prototype._calcLineWidth = function (startPos, endPos) {
-			var wrap = this.flags && (this.flags.wrapText || this.flags.wrapOnlyNL || this.flags.wrapOnlyCE);
+		StringRender.prototype._calcLineWidth = function (startPos, endPos, skipTrailingSpaces) {
+			if (startPos < 0 || startPos >= this.chars.length) {
+				return 0;
+			}
+			var shouldSkip = skipTrailingSpaces || (this.flags && (this.flags.wrapText || this.flags.wrapOnlyNL || this.flags.wrapOnlyCE));
 			var isAtEnd, j, chProp, tw;
 
 			if (endPos === undefined || endPos < 0) {
@@ -712,7 +723,7 @@
 			for (j = endPos, tw = 0, isAtEnd = true; j >= startPos; --j) {
 				if (isAtEnd) {
 					// skip space char at end of line
-					if ((wrap) && this.codesSpace[this.chars[j]]) {
+					if (shouldSkip && this.codesSpace[this.chars[j]]) {
 						continue;
 					}
 					isAtEnd = false;
@@ -889,7 +900,7 @@
 
 			function insertRepeatChars() {
 				if (0 === charProp.total)
-					return;	// Символ уже изначально лежит в строке и в списке
+					return;	// The symbol is already in the string and in the list from the start
 				var repeatEnd = pos + charProp.total;
 				self.chars = [].concat(
 					self.chars.slice(0, repeatEnd),
@@ -1062,8 +1073,8 @@
 				fmt = fr.format.clone();
 				var va = fmt.getVerticalAlign();
 
-				//TODO пока не убрал эту регулярку, сначала перевожу в текст, потом обратно в сиволы
-				//TODO избавиться от регулярки!
+				// TODO for now this regular expression has not been removed, first converting to text, then back to symbols
+				// TODO get rid of the regular expression!
 				if (fr.isInitCharCodes()) {
 					fr.initText();
 				}
@@ -1120,7 +1131,7 @@
 				}
 				measureFragment(chars, fmt);
 
-				// для italic текста прибавляем к концу строки разницу между charWidth и BBox
+				// for italic text we add to the end of the string the difference between charWidth and BBox
 				for (j = startCh; font.getItalic() && j < this.charWidths.length; ++j) {
 					if (this.charProps[j] && this.charProps[j].delta && j > 0) {
 						if (this.charWidths[j - 1] > 0) {
@@ -1135,7 +1146,7 @@
 			if (0 !== this.chars.length && this.charProps[this.chars.length] !== undefined) {
 				delete this.charProps[this.chars.length];
 			} else if (font.getItalic()) {
-				// для italic текста прибавляем к концу текста разницу между charWidth и BBox
+				// for italic text we add to the end of the text the difference between charWidth and BBox
 				this.charWidths[this.charWidths.length - 1] += delta;
 			}
 
@@ -1196,6 +1207,7 @@
 			ctx.setTextRotated(!!this.angle);
 			self.textColor = textColor;
 			drawState.justifyDx = dx;
+			if (l) l.justifyDx = dx;
 
 
 			function computeWordDeltaX() {
@@ -1281,6 +1293,7 @@
 						drawState.x = self.initStartX(i, l, x, maxWidth, false, la);
 						dx = computeWordDeltaX();
 						drawState.justifyDx = dx;
+						if (l) l.justifyDx = dx;
 						drawState.beginLine(l, drawState.x, y);
 					}
 				}
@@ -1293,17 +1306,18 @@
 		};
 		StringRender.prototype.initStartX = function (startPos, l, x, maxWidth, initAllLines, lineAlign) {
 			let align = lineAlign != null ? lineAlign : this.getEffectiveAlign();
+			let isRtl = this.drawState.getMainDirection() === AscBidi.DIRECTION_FLAG.RTL;
 
 			if (initAllLines) {
 				if (this.lines) {
 					for (let i = 0; i < this.lines.length; ++i) {
 						let la = this._getJustifyLastLineAlign(align, i === this.lines.length - 1);
-						let lineWidth = this._calcLineWidth(this.lines[i].beg);
+						let lineWidth = this._calcLineWidth(this.lines[i].beg, undefined, isRtl);
 						this.lines[i].initStartX(lineWidth, x, maxWidth, la);
 					}
 				}
 			} else {
-				return l.initStartX(this._calcLineWidth(startPos), x, maxWidth, align);
+				return l.initStartX(this._calcLineWidth(startPos, undefined, isRtl), x, maxWidth, align);
 			}
 		};
 		StringRender.prototype._getJustifyLastLineAlign = function (align, isLastLine) {
@@ -1363,6 +1377,48 @@
 		StringRender.prototype.removeClipRect = function() {
 			this.clipRect.use = false;
 		};
+
+		StringRender.prototype.isRtlLine = function() {
+			return this.drawState.getMainDirection() === AscBidi.DIRECTION_FLAG.RTL;
+		};
+
+		StringRender.prototype._forEachVisualChar = function(lineIndex, callback) {
+			let line = this.lines[lineIndex];
+			if (!line || line.beg < 0) return;
+
+			let drawState = this.drawState;
+			drawState.positionCallback = callback;
+			drawState.justifyDx = line.justifyDx || 0;
+
+			drawState.beginLine(line, line.startX, 0);
+
+			for (let i = line.beg; i <= line.end; ++i) {
+				let charProp = this.charProps[i];
+
+				if (charProp && charProp.skip > 0) {
+					let j = i + charProp.skip - 1;
+					drawState.x += this._calcCharsWidth(i, j);
+					i = j;
+					continue;
+				}
+
+				if (charProp && charProp.skip) {
+					continue;
+				}
+
+				if (charProp && (charProp.nl || charProp.hp) && i !== line.beg) {
+					break;
+				}
+
+				let char = this.chars[i];
+				let bidiType = drawState.getBidiType(char, charProp);
+				drawState.bidiFlow.add({charIndex: i, charProp: charProp}, bidiType);
+			}
+
+			drawState.bidiFlow.end();
+			drawState.positionCallback = null;
+		};
+
 		//------------------------------------------------------------export---------------------------------------------------
 		window['AscCommonExcel'] = window['AscCommonExcel'] || {};
 		window["AscCommonExcel"].StringRender = StringRender;
@@ -1390,6 +1446,8 @@
 			this.afterSpaceInLine = false;
 			this.seenNonSpaceInLine = false;
 			this.trailingSpaceStart = Infinity;
+			this.trailingSpaceX = 0;
+			this.positionCallback = null;
 		}
 
 
@@ -1488,6 +1546,17 @@
 			let charIndex = data.charIndex;
 
 			if (charIndex >= this.trailingSpaceStart) {
+				if (this.positionCallback) {
+					let width = this.stringRender.charWidths[charIndex];
+					if (this.bidiFlow.direction === AscBidi.DIRECTION.R) {
+						this.positionCallback(charIndex, this.trailingSpaceX, width, direction);
+						this.trailingSpaceX += width;
+					} else {
+						this.positionCallback(charIndex, this.x, width, direction);
+						this.x += width;
+					}
+					this.afterSpaceInLine = true;
+				}
 				return;
 			}
 
@@ -1497,6 +1566,14 @@
 
 			if (!isSpace && this.afterSpaceInLine && this.seenNonSpaceInLine && this.justifyDx) {
 				this.x += this.justifyDx;
+			}
+
+			if (this.positionCallback) {
+				this.positionCallback(charIndex, this.x, width, direction);
+				this.x += width;
+				if (!isSpace) this.seenNonSpaceInLine = true;
+				this.afterSpaceInLine = isSpace;
+				return;
 			}
 
 			let cr = this.stringRender.clipRect;
@@ -1574,6 +1651,7 @@
 			this.seenNonSpaceInLine = false;
 
 			this.trailingSpaceStart = line ? line.end + 1 : Infinity;
+			this.trailingSpaceX = x;
 			if (line && line.beg >= 0) {
 				let endPos = line.end;
 				let endProp = this.stringRender.charProps[endPos];
@@ -1586,6 +1664,13 @@
 					} else {
 						break;
 					}
+				}
+				if (this.trailingSpaceStart <= endPos) {
+					let totalTrailingWidth = 0;
+					for (let j = this.trailingSpaceStart; j <= endPos; ++j) {
+						totalTrailingWidth += this.stringRender.charWidths[j];
+					}
+					this.trailingSpaceX = x - totalTrailingWidth;
 				}
 			}
 
@@ -1610,6 +1695,8 @@
 			this.afterSpaceInLine = false;
 			this.seenNonSpaceInLine = false;
 			this.trailingSpaceStart = Infinity;
+			this.trailingSpaceX = 0;
+			this.positionCallback = null;
 			this.textColor = textColor || null;
 			this.angle = angle || 0;
 			this.zoom = this.drawingCtx.getZoom();

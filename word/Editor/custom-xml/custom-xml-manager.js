@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
 {
 	/**
-	 * Класс представляющий менеджер CustomXMLs
+	 * Class representing the CustomXMLs manager
 	 * @param {AscWord.CDocument} document
 	 * @constructor
 	 */
@@ -331,7 +336,7 @@
 			strLinearXML = strLinearXML.replaceAll("<?xml version=\"1.0\" standalone=\"yes\"?>", "");
 			strLinearXML = strLinearXML.replaceAll("<?mso-application progid=\"Word.Document\"?>", "");
 			
-			// при записи в атрибут больше проблем, изменить подход если в будущем еще будут проблемы c html entry
+			// writing into an attribute has more problems; change the approach if there are more problems with html entry in the future
 			strLinearXML = strLinearXML.replaceAll("&#xA;", "");
 			strLinearXML = strLinearXML.replaceAll("&amp;", "&");
 			strLinearXML = strLinearXML.replaceAll("&quot;", "\"");
@@ -436,8 +441,8 @@
 			oBinaryFileReader.PreLoadPrepare(undefined, false);
 			
 			Doc.fromZip(jsZlib, xmlParserContext, oBinaryFileReader.oReadResult);
-			//очищать pptx_content_loader не надо чтобы не было проблем с вызовом внутри ReadPPTXElement и т.к. открываем zip
-			//лучше уйти от глобального pptx_content_loader
+			// there is no need to clear pptx_content_loader so as to avoid problems with calls inside ReadPPTXElement and since we are opening a zip
+			// it is better to move away from the global pptx_content_loader
 			oBinaryFileReader.PostLoadPrepare(xmlParserContext, false);
 			jsZlib.close();
 			return Doc.Content;

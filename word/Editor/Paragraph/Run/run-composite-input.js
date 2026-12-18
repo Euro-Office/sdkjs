@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс для композитного ввода в ран
-	 * @param canSplit {boolean} можно ли разделять run во время ввода
+	 * A class for composite input into a run
+	 * @param canSplit {boolean} whether the run can be split during input
 	 * @constructor
 	 */
 	function RunCompositeInput(canSplit)

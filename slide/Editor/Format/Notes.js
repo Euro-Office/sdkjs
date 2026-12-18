@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -92,7 +97,7 @@
         this.Master      = null;
 
 
-        this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+        this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
         this.kind = AscFormat.TYPE_KIND.NOTES;
 
         this.Lock = new AscCommon.CLock();

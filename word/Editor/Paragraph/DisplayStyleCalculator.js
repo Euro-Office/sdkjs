@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Данный класс рассчитывает отображаемый стиль в панели стилей
+	 * This class calculates the displayed style in the styles panel
 	 * @constructor
 	 */
 	function CDisplayStyleCalculator()
@@ -111,7 +116,7 @@
 		let rStyleHidden = null;
 		let rStyle       = null;
 		let overAllCount = 0;
-		let overAllMax   = 10000;  // Не учитываем более 10000 ранов
+		let overAllMax   = 10000;  // We do not take into account more than 10000 runs
 		docContent.CheckSelectedRunContent(function(run, startPos, endPos)
 		{
 			if (undefined === rStyle || overAllCount >= overAllMax || run.IsMathRun())

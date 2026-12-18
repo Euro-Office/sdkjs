@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 (function(window, undefined){
 
 	// correct fetch for desktop application
@@ -217,7 +222,7 @@ else
 	 */
 	function ZLib()
 	{
-		this.engine = 0; // указатель на нативный класс Zlib
+		this.engine = 0; // pointer to the native Zlib class
 		this.files = {};
 	}
 
@@ -244,17 +249,17 @@ else
 
 		var arrayBuffer = (undefined !== buf.byteLength) ? new Uint8Array(buf) : buf;
 
-		// TODO: открыли архив, и заполнили this.files
-		// объектами { path : null }
+		// TODO: the archive was opened, and this.files was filled
+		// with objects { path : null }
 
-		// копируем память в память webasm
+		// copy memory to webasm memory
 		var FileRawDataSize = arrayBuffer.length;
 		var FileRawData = Module["_Zlib_Malloc"](FileRawDataSize);
 		if (0 == FileRawData)
 			return false;
 		Module["HEAP8"].set(arrayBuffer, FileRawData);
 
-		// грузим данные
+		// load the data
 		this.engine = Module["_Zlib_Open"](FileRawData, FileRawDataSize);
 		if (0 == this.engine)
 		{
@@ -262,7 +267,7 @@ else
 			return false;
 		}
 
-		// получаем пути в архиве
+		// get the paths in the archive
 		var pointer = Module["_Zlib_GetPaths"](this.engine);
 		if (0 == pointer)
 		{
@@ -352,11 +357,11 @@ else
 		if (!this.isModuleInit || !this.engine)
 			return null;
 
-		// проверяем - есть ли файл вообще?
+		// check - is there such a file at all?
 		if (undefined === this.files[path])
 			return null;
 
-		// проверяем - может мы уже его разжимали?
+		// check - maybe we have already decompressed it?
 		if (null !== this.files[path])
 		{
 			if (this.files[path].l > 0)
@@ -406,7 +411,7 @@ else
 		if (!data)
 			return false;
 
-		// проверяем - может такой файл уже есть? тогда его надо сначала удалить?
+		// check - maybe such a file already exists? Then it must be deleted first?
 		if (undefined !== this.files[path])
 			this.removeFile(path);
 
@@ -444,7 +449,7 @@ else
 		if (!this.isModuleInit || !this.engine)
 			return false;
 
-		// проверяем - может такого файла и нет?
+		// check - maybe there is no such file?
 		if (undefined === this.files[path])
 			return false;
 			

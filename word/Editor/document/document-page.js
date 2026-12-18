@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 
@@ -62,9 +67,9 @@
 		this.XLimit = 0;
 		this.YLimit = 0;
 		
-		this.OriginX      = 0; // Начальные значения X, Y без учета использования функции Shift
-		this.OriginY      = 0; // Используется, например, при расчете позиции автофигуры внутри ячейки таблицы,
-		this.OriginXLimit = 0; // которая имеет вертикальное выравнивание по центру или по низу
+		this.OriginX      = 0; // Initial X, Y values without taking the use of the Shift function into account
+		this.OriginY      = 0; // Used, for example, when calculating the position of an autoshape inside a table cell
+		this.OriginXLimit = 0; // that has vertical alignment to the center or to the bottom
 		this.OriginYLimit = 0;
 		
 		this.SectPr   = null;

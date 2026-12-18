@@ -65,10 +65,10 @@ var c_oAscXAlign = Asc.c_oAscXAlign;
 var c_oAscYAlign = Asc.c_oAscYAlign;
 
 //dif:
-//Version:2 добавлены свойства стилей qFormat, uiPriority, hidden, semiHidden, unhideWhenUsed, для более ранних бинарников считаем qFormat = true
-//Version:3 все рисованные обьекты открываются через презентации
-//Version:4 добавилось свойство CTablePr.TableLayout(проблема в том что если оно отсутствует, то это tbllayout_AutoFit, а у нас в любом случае считалось tbllayout_Fixed)
-//Version:5 добавлены секции, учитываются флаги title и EvenAndOddHeaders, изменен формат chart
+// Version:2 added the style properties qFormat, uiPriority, hidden, semiHidden, unhideWhenUsed; for earlier binaries we assume qFormat = true
+// Version:3 all drawn objects are opened through presentations
+// Version:4 added the CTablePr.TableLayout property (the problem is that if it is absent, it is tbllayout_AutoFit, but in our editor it was in any case treated as tbllayout_Fixed)
+// Version:5 added sections, the title and EvenAndOddHeaders flags are taken into account, the chart format changed
 var c_oSerTableTypes = {
     Signature:0,
     Info:1,
@@ -230,7 +230,7 @@ var c_oSerProp_tblPrType = {
 };
 var c_oSer_tblpPrType = {
     Page:0,
-    X:1,//начиная с версии 2, отсчитывается от начала текста(как в docx), раньше отсчитывался от левой границы.
+    X:1,// starting from version 2, it is counted from the start of the text (as in docx), before it was counted from the left boundary.
     Y:2,
     Paddings:3
 };
@@ -522,7 +522,7 @@ var c_oSerRunType = {
 	fldend_deprecated: 10,
 	CommentReference: 11,
 	pptxDrawing: 12,
-	_LastRun: 13, //для копирования через бинарник
+	_LastRun: 13, // for copying through the binary
 	object: 14,
 	delText: 15,
     del: 16,
@@ -1832,7 +1832,7 @@ function ReadDocumentShd(length, bcr, oShd) {
 		return bcr.ReadShd(t, l, oShd, themeColor, themeFill);
 	});
 
-	//если нет Value, но есть цвет, то Value по умолчанию ShdClear(Тарифы May,01,2016.docx, Тарифы_на_комплексное_обслуживание_клиен.docx)
+	// if there is no Value but there is a color, then Value defaults to ShdClear (Тарифы May,01,2016.docx, Тарифы_на_комплексное_обслуживание_клиен.docx)
 	if (undefined === oShd.Value) {
 		if (oShd.Color || oShd.Fill || oShd.Unifill || oShd.ThemeFill) {
 			oShd.Value = Asc.c_oAscShdClear;
@@ -1840,7 +1840,7 @@ function ReadDocumentShd(length, bcr, oShd) {
 			oShd.Value = Asc.c_oAscShdNil;
 		}
 	}
-	// TODO: Как только будем нормально воспринимать CDocumentShd.Color = undefined, убрать отсюда проверку (!oShd.Color)
+	// TODO: As soon as we properly handle CDocumentShd.Color = undefined, remove the (!oShd.Color) check from here
 	if (!oShd.Color || themeColor.Auto)
 		oShd.Color = new AscCommonWord.CDocumentColor(255, 255, 255, true);
 
@@ -1939,10 +1939,10 @@ function BinaryFileWriter(doc, bMailMergeDocx, bMailMergeHtml, isCompatible, opt
     }
 	this.WriteMainTableStart = function()
     {
-        var nTableCount = 128;//Специально ставим большое число, чтобы не увеличивать его при добавлении очередной таблицы.
+        var nTableCount = 128;// We deliberately set a large number so as not to increase it when adding each next table.
         this.nRealTableCount = 0;
         this.nStart = this.memory.GetCurPosition();
-        //вычисляем с какой позиции можно писать таблицы
+        // calculate from which position tables can be written
         var nmtItemSize = 5;//5 byte
         this.nLastFilePos = this.nStart + nTableCount * nmtItemSize;
         //Write mtLen 
@@ -2044,11 +2044,11 @@ function BinaryFileWriter(doc, bMailMergeDocx, bMailMergeHtml, isCompatible, opt
     }
 	this.WriteMainTableEnd = function()
     {
-        //Пишем количество таблиц
+        // Write the number of tables
         this.memory.Seek(this.nStart);
         this.memory.WriteByte(this.nRealTableCount);
         
-        //seek в конец, потому что GetBase64Memory заканчивает запись на текущей позиции.
+        // seek to the end, because GetBase64Memory finishes writing at the current position.
         this.memory.Seek(this.nLastFilePos);
     }
 	this.WriteGlossary = function()
@@ -2113,7 +2113,7 @@ function BinaryFileWriter(doc, bMailMergeDocx, bMailMergeHtml, isCompatible, opt
 	}
 	this.CopyParagraph = function(Item, selectedAll)
     {
-		//сами параграфы скопируются в методе CopyTable, нужно только проанализировать стили
+		// the paragraphs themselves are copied in the CopyTable method, we only need to analyze the styles
 		if(this.copyParams.bLockCopyElems > 0)
 			return;
 		var oThis = this;
@@ -2122,7 +2122,7 @@ function BinaryFileWriter(doc, bMailMergeDocx, bMailMergeHtml, isCompatible, opt
 	}
 	this.CopyTable = function(Item, aRowElems, nMinGrid, nMaxGrid)
     {
-		//сама таблица скопируются в методе CopyTable у родительской таблицы, нужно только проанализировать стили
+		// the table itself is copied in the CopyTable method of the parent table, we only need to analyze the styles
 		if(this.copyParams.bLockCopyElems > 0)
 			return;
 		var oThis = this;
@@ -2173,17 +2173,17 @@ function BinaryFileWriter(doc, bMailMergeDocx, bMailMergeHtml, isCompatible, opt
         this.memory.WriteLong(this.nLastFilePos);
         
         //Write table
-        //Запоминаем позицию в MainTable
+        // Remember the position in MainTable
         var nCurPos = this.memory.GetCurPosition();
-        //Seek в свободную область
+        // Seek to the free area
         this.memory.Seek(this.nLastFilePos);
 		return nCurPos;
 	}
 	this.WriteTableEnd = function(nCurPos)
     {
-		//сдвигаем позицию куда можно следующую таблицу
+		// shift the position where the next table can go
         this.nLastFilePos = this.memory.GetCurPosition();
-        //Seek вобратно в MainTable
+        // Seek back to MainTable
         this.memory.Seek(nCurPos);
         
         this.nRealTableCount++;
@@ -2503,14 +2503,14 @@ function Binary_pPrWriter(memory, oNumIdMap, oBinaryHeaderFooterTableWriter, sav
     this.Write_pPr = function(pPr, pPr_rPr, EndRun, paragraph, oDocument)
     {
         var oThis = this;
-        //Стили надо писать первыми, потому что применение стиля при открытии уничтажаются настройки параграфа
+        // Styles must be written first, because applying a style on opening destroys the paragraph settings
         if(null != pPr.PStyle)
         {
             this.memory.WriteByte(c_oSerProp_pPrType.ParaStyle);
             this.memory.WriteByte(c_oSerPropLenType.Variable);
             this.memory.WriteString2(pPr.PStyle);
         }
-        //Списки надо писать после стилей, т.к. при открытии в методах добавления списка проверяются стили
+        // Lists must be written after styles, since on opening the styles are checked in the list-adding methods
         if(null != pPr.NumPr)
         {
 			var numPr = pPr.NumPr;
@@ -4606,8 +4606,8 @@ Binary_tblPrWriter.prototype =
     {
 		var oThis = this;
 		
-		// Обязательно пишем стиль самым первым (при сохранении в docx из бинарника эти данные напрямую в xml
-		// сохраняются), а MSWord плохо воспринимает некоторые параметры, если стиль идет после них (76106)
+		// Be sure to write the style first (when saving to docx from the binary this data is saved directly to xml),
+		// and MSWord handles some parameters badly if the style comes after them (76106)
 		let styleId = table.GetTableStyle();
 		if (styleId)
 		{
@@ -5444,8 +5444,8 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 		if(null != this.copyParams)
         {
 			var checkStyleNumInside = function (id) {
-				//TODO общую правку заливаю именно для работы плагина. данная правка только для копирования(копипаст)
-				//чтобы не затронуть общий копипаст, функция данная пока работать не будет
+				// TODO the general fix is being made specifically for the plugin to work. This fix is only for copying (copy-paste)
+				// so as not to affect the general copy-paste, this function will not work for now
 				return;
 
 				var logicDocument = editor && editor.WordControl && editor.WordControl.m_oLogicDocument;
@@ -5476,7 +5476,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 				}
 			};
 
-			//анализируем используемые списки и стили
+			// analyze the lists and styles in use
 			var sParaStyle = par.Style_Get();
 			if(null != sParaStyle) {
 				this.copyParams.oUsedStyleMap[sParaStyle] = 1;
@@ -5491,7 +5491,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 				{
 					this.copyParams.oUsedNumIdMap[oNumPr.NumId] = this.copyParams.nNumIdIndex;
 					this.copyParams.nNumIdIndex++;
-					//проверяем PStyle уровней списка
+					// check the PStyle of the list levels
 					var Numbering = par.Parent.Get_Numbering();
 					var oNum = null;
 					if(null != Numbering)
@@ -5572,14 +5572,14 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
             }
         };
 		
-		//TODO Стоит пересмотреть флаг bUseSelection и учитывать внутри Selection флаг use.
+		// TODO The bUseSelection flag should be reconsidered and the use flag inside Selection should be taken into account.
 		if(ParaEnd < 0)
 			ParaEnd = 0;
 		if(ParaStart < 0)
 			ParaStart = 0;	
 		
 		var Content = par.Content;
-        //todo commentStart для копирования
+        // todo commentStart for copying
         var oThis = this;
         for ( var i = ParaStart; i <= ParaEnd && i < Content.length; ++i )
         {
@@ -5666,7 +5666,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 						{
 							if(this.saveParams && this.saveParams.bMailMergeHtml)
 							{
-								//заменяем на картинку, если бы был аналог CachedImage не надо было бы заменять
+								// replace with a picture; if there were an analog of CachedImage, no replacement would be needed
 								var sSrc = item.MathToImageConverter();
 								if (null != sSrc && null != sSrc.ImageUrl && sSrc.w_mm > 0 && sSrc.h_mm > 0){
 									var doc = this.Document;
@@ -5846,12 +5846,12 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
         });
     }
     this.WriteRun = function (oRun, bUseSelection, delText) {
-        //Paragraph.Selection последний элемент входит в выделение
-        //Run.Selection последний элемент не входит в выделение
+        // Paragraph.Selection the last element is included in the selection
+        // Run.Selection the last element is not included in the selection
         var oThis = this;
 		if(null != this.copyParams)
         {
-			//анализируем используемые стили
+			// analyze the styles in use
 			var runStyle = oRun.Pr.RStyle !== undefined ? oRun.Pr.RStyle : null;
 			if(null != runStyle)
 				this.copyParams.oUsedStyleMap[runStyle] = 1;
@@ -5868,7 +5868,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
                 ParaStart = Temp2;
             }
         }
-        //разбиваем по para_PageNum на массив диапазонов.
+        // split by para_PageNum into an array of ranges.
         var nPrevIndex = ParaStart;
         var aRunRanges = [];
         for (var i = ParaStart; i < ParaEnd && i < oRun.Content.length; i++) {
@@ -5907,7 +5907,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 				}
 				this.bs.WriteItem(c_oSerParType.FldSimple, function(){oThis.WriteFldSimple(Instr, null, function(){
                     oThis.WriteRun2(function () {
-                        //todo не писать через fldsimple
+                        // todo do not write through fldsimple
 						var textType = delText ? c_oSerRunType.delText : c_oSerRunType.run;
 						oThis.WriteText(elem.pageNum.ToString(), textType);
                     }, oRun);
@@ -5937,7 +5937,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 	this.WriteFldSimple = function (Instr, oFFData, fWriteContent)
     {
 		var oThis = this;
-		//порядок записи важен
+		// the order of writing is important
 		//Instr
 		this.memory.WriteByte(c_oSer_FldSimpleType.Instr);
         this.memory.WriteString2(Instr);
@@ -6642,7 +6642,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 	this.WriteWrapPolygon = function(wrappingPolygon, Contour)
 	{
 		var oThis = this;
-		//всегда пишем Edited == true потому что наш контур отличается от word.
+		// always write Edited == true because our outline differs from Word.
 		this.memory.WriteByte(c_oSerWrapPolygon.Edited);
 		this.memory.WriteByte(c_oSerPropLenType.Byte);
 		this.memory.WriteBool(true);
@@ -6690,13 +6690,13 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
         var oThis = this;
 		if(null != this.copyParams)
 		{
-			//анализируем используемые списки и стили
+			// analyze the lists and styles in use
 			var sTableStyle = table.Get_TableStyle();
 			if(null != sTableStyle)
 				this.copyParams.oUsedStyleMap[sTableStyle] = 1;
 		}
         //tblPr
-        //tblPr должна идти раньше Content
+        // tblPr must come before Content
         if(null != table.Pr)
             this.bs.WriteItem(c_oSerDocTableType.tblPr, function(){oThis.btblPrs.WriteTbl(table);});
         //tblGrid
@@ -8015,7 +8015,7 @@ function BinaryFileReader(doc, openParams)
 		stDefault.Table = null;
 
 		if (bClearPptxLoader) {
-			//надо сбросить то, что остался после открытия документа(повторное открытие в Version History)
+			// need to reset what remained after opening the document (reopening in Version History)
 			pptx_content_loader.Clear(bClearStreamOnly);
 		}
 	}
@@ -8072,7 +8072,7 @@ function BinaryFileReader(doc, openParams)
             res = this.stream.Seek(nOtherTableSeek);
             if(c_oSerConstants.ReadOk != res)
                 return res;
-			//todo сделать зачитывание в oReadResult, одновременно с кодом презентаций
+			// todo make reading into oReadResult, simultaneously with the presentations code
 			if(!this.oReadResult.bCopyPaste)
 			{
 				res = (new Binary_OtherTableReader(this.Document, this.oReadResult, this.stream)).Read();
@@ -8122,7 +8122,7 @@ function BinaryFileReader(doc, openParams)
             res = this.stream.Seek(nSettingTableSeek);
             if(c_oSerConstants.ReadOk != res)
                 return res;
-			//todo сделать зачитывание в oReadResult, одновременно с кодом презентаций
+			// todo make reading into oReadResult, simultaneously with the presentations code
 			if(!this.oReadResult.bCopyPaste)
 			{
 				res = (new Binary_SettingsTableReader(this.Document, this.oReadResult, this.stream)).Read();
@@ -8131,7 +8131,7 @@ function BinaryFileReader(doc, openParams)
                 return res;
         }
 		
-        //Читаем Numbering, чтобы была возможность заполнить его даже в стилях
+        // We read Numbering so that it is possible to fill it even in styles
         if(-1 != nNumberingTableSeek)
         {
             res = this.stream.Seek(nNumberingTableSeek);
@@ -8161,7 +8161,7 @@ function BinaryFileReader(doc, openParams)
                     // res = oBinary_DocumentTableReader.ReadAsTable(this.oReadResult.DocumentContent);
                     // break;
                 case c_oSerTableTypes.HdrFtr:
-					//todo сделать зачитывание в oReadResult
+					// todo make reading into oReadResult
 					if(!this.oReadResult.bCopyPaste)
 					{
 						res = (new Binary_HdrFtrTableReader(this.Document, this.oReadResult,  this.openParams, this.stream)).Read();
@@ -8289,7 +8289,7 @@ function BinaryFileReader(doc, openParams)
     {
 		let api = this.Document.DrawingDocument && this.Document.DrawingDocument.m_oWordControl && this.Document.DrawingDocument.m_oWordControl.m_oApi;
 		this.Document.UpdateDefaultsDependingOnCompatibility();
-		//списки
+		// lists
 		this.oReadResult.updateNumPrLinks();
 		
 		var oDocStyle = this.Document.Styles;
@@ -8299,7 +8299,7 @@ function BinaryFileReader(doc, openParams)
 				this.oReadResult.styles[i].style.qFormat = true;
 		}
 		//RemapIdReferences
-		//запоминаем имена стилей, которые были изначально в нашем документе, чтобы потом подменить их
+		// remember the names of the styles that were originally in our document, to replace them later
 		var aStartDocStylesNames = {};
 		for(var stId in styles)
 		{
@@ -8307,10 +8307,10 @@ function BinaryFileReader(doc, openParams)
 			if(style && style.Name)
 				aStartDocStylesNames[style.Name.toLowerCase().replace(/\s/g,"")] = style;
 		}
-		//запоминаем default стили имена или id которых совпали с стилями открываемого документа и ссылки на них надо подменить
+		// remember the default styles whose names or ids matched the styles of the document being opened and the references to them must be replaced
 		var oIdRenameMap = {};
 		var oIdMap = {};
-		//Удаляем стили с тем же именем
+		// Delete styles with the same name
 		for(var i in this.oReadResult.styles)
 		{
 			var elem = this.oReadResult.styles[i];
@@ -8318,8 +8318,8 @@ function BinaryFileReader(doc, openParams)
 			var sNewStyleId = oNewStyle.Get_Id();
 			var oNewId = elem.param;
 			oIdMap[oNewId.id] = sNewStyleId;
-            //такой код для сранения имен есть в DrawingDocument.js
-            // как только меняется DrawingDocument - меняется и код здесь.
+            // such code for comparing names is in DrawingDocument.js
+            // as soon as DrawingDocument changes, the code here changes too.
             var sNewStyleName = oNewStyle.Name.toLowerCase().replace(/\s/g,"");
 			var oStartDocStyle = aStartDocStylesNames[sNewStyleName];
             if(oStartDocStyle)
@@ -8330,7 +8330,7 @@ function BinaryFileReader(doc, openParams)
 				oDocStyle.Remove(stId);
 			}
 		}
-		//меняем BasedOn и Next
+		// change BasedOn and Next
 		for(var stId in styles)
         {
             var stObj = styles[stId];
@@ -8352,7 +8352,7 @@ function BinaryFileReader(doc, openParams)
 			}
         }
 		
-		//добавляем новые стили
+		// add new styles
 		for(var i in this.oReadResult.styles)
 		{
 			var elem = this.oReadResult.styles[i];
@@ -8394,7 +8394,7 @@ function BinaryFileReader(doc, openParams)
 		}
 		fParseStyle(this.oReadResult.styleLinks, styles);
 
-		// Проверяем наличие 4 основных дефолтовых стилей
+		// Check for the presence of the 4 main default styles
 		let styleName = "Default Paragraph Font";
 		let startDocStyle = aStartDocStylesNames[styleName.toLowerCase().replace(/\s/g,"")]
 		if (!startDocStyle) {
@@ -8427,7 +8427,7 @@ function BinaryFileReader(doc, openParams)
 		}
 		
 		oDocStyle.UpdateDefaultStyleLinks();
-		//проверяем циклы в styles по BasedOn
+		// check for cycles in styles by BasedOn
 		var aStylesGrey = {};
 		for(var stId in styles)
 		{
@@ -8437,7 +8437,7 @@ function BinaryFileReader(doc, openParams)
 		this.Document.GetGlossaryDocument().UpdateStyleLinks(oIdRenameMap);
 		
 		//DefpPr, DefrPr
-		//важно чтобы со списками разобрались выше чем этот код
+		// it is important that lists are sorted out before this code
 		if(null != this.oReadResult.DefpPr)
 			this.Document.Styles.Default.ParaPr.Merge( this.oReadResult.DefpPr );
 		if(null != this.oReadResult.DefrPr)
@@ -8605,7 +8605,7 @@ function BinaryFileReader(doc, openParams)
 		}
 		if(bSendComments)
 		{
-			//посылаем событие о добавлении комментариев
+			// send an event about adding comments
 			var allComments = this.Document.Comments.GetAllComments();
 			for(var i in allComments)
 			{
@@ -8657,12 +8657,12 @@ function BinaryFileReader(doc, openParams)
 		}
 
 		if (bClearPptxLoader) {
-			//чтобы удалялся stream с бинарником
+			// so that the stream with the binary is deleted
 			pptx_content_loader.Clear(true);
 		}
     };
     this.ReadFromString = function (sBase64, copyPasteObj) {
-        //надо сбросить то, что остался после открытия документа
+        // need to reset what remained after opening the document
 		var isWordCopyPaste = copyPasteObj ? copyPasteObj.wordCopyPaste : null;
 		var isExcelCopyPaste = copyPasteObj ? copyPasteObj.excelCopyPaste : null;
 		var isCopyPaste = isWordCopyPaste || isExcelCopyPaste;
@@ -8674,10 +8674,10 @@ function BinaryFileReader(doc, openParams)
         this.ReadMainTable();
         var oReadResult = this.oReadResult;
 
-        //обрабатываем списки
+        // process lists
 		oReadResult.updateNumPrLinks();
 
-        //обрабатываем стили
+        // process styles
 		var addNewStyles = false;
 		var fParseStyle = function (aStyles, oDocumentStyles, oReadResult) {
 			if (aStyles == null) {
@@ -8691,7 +8691,7 @@ function BinaryFileReader(doc, openParams)
 				var _elem = oReadResult.styles[_style.style];
 				if (_elem && _elem.style && _elem.style.BasedOn) {
 					
-					// TODO: Скорее всего pPr: null уже не нужно, и следует снаследовать данный объект от BinaryStyleUpdaterBase
+					// TODO: Most likely pPr: null is no longer needed, and this object should be inherited from BinaryStyleUpdaterBase
 					var basedOnObj = {
 						pPr: null,
 						style: _elem.style.BasedOn,
@@ -8710,7 +8710,7 @@ function BinaryFileReader(doc, openParams)
 
 					var isContains = false;
 					for (var j in oDocumentStyles.Style) {
-						//TODO пока закомментировал, поскольку всегда добавляем новый стиль
+						// TODO commented out for now, since we always add a new style
 						if (oDocumentStyles.Style[j].Name === res) {
 							index++;
 							isContains = true;
@@ -8740,7 +8740,7 @@ function BinaryFileReader(doc, openParams)
 					var styleDoc = oDocumentStyles.Style[j];
 					isAlreadyContainsStyle = styleDoc.isEqual(_stylePaste.style, isDefaultStyleName);
 
-					//TODO пока закомментировал, поскольку всегда добавляем новый стиль
+					// TODO commented out for now, since we always add a new style
 					if (styleDoc.GetName(isDefaultStyleName) === _stylePaste.style.GetName(isDefaultStyleName) /*|| (styleDoc.Custom === false && stylePaste.style.Custom === false && styleDoc.Name.toLowerCase() === stylePaste.style.Name.toLowerCase())*/) {
 						isEqualName = j;
 					}
@@ -8752,20 +8752,20 @@ function BinaryFileReader(doc, openParams)
 				}
 
 				if (!isAlreadyContainsStyle && isEqualName != null) {
-					//если нашли имя такого же стиля
-					//поскольку содержимое отличается, нужно проверять, используется ли данный стиль в документе
-					//если не используется - нужно его заменить
-					//на данный момент функции для замены нет, добавляю новый стиль с новым именем
+					// if a style with the same name was found
+					// since the content differs, we need to check whether this style is used in the document
+					// if it is not used - it needs to be replaced
+					// at the moment there is no function for replacing, a new style with a new name is added
 
 
-					//пока работаем как и раньше, только расширяем количество стилей за счёт putBasedOn
-					//TODO нужна функци для поиска check(_basedOnElems) && check(_elem)
+					// for now we work as before, only extending the number of styles via putBasedOn
+					// TODO a function is needed to find check(_basedOnElems) && check(_elem)
 					var isUseStyleInDoc = true; // = check(_basedOnElems) && check(_elem)
 					if (!isUseStyleInDoc) {
 
-						//подменяем стили документа
-						//TODO нужна функция для подмены
-						//присваиваем элементу id соответсвующего стиля + отправляем в функцию выще id  и проходимся там по всем родительским элементам basedOn
+						// replace the document styles
+						// TODO a function for replacing is needed
+						// assign to the element the id of the corresponding style + pass to the function above the id and go through all the parent basedOn elements there
 						//putStyle(_elem, isEqualName);
 						//return isEqualName;
 
@@ -8780,12 +8780,12 @@ function BinaryFileReader(doc, openParams)
 							return nStyleId;
 						}
 					} else {
-						//просто присваиваем элементу id соответсвующего стиля
+						// just assign to the element the id of the corresponding style
 						putStyle(_elem, isEqualName);
 					}
-				} else if (!isAlreadyContainsStyle && isEqualName == null)//нужно добавить новый стиль
+				} else if (!isAlreadyContainsStyle && isEqualName == null)// need to add a new style
 				{
-					//todo править и BaseOn
+					// todo fix BaseOn as well
 					//stylePaste.style.BasedOn = null;
 
 					var nStyleId = oDocumentStyles.Add(_stylePaste.style);
@@ -8806,15 +8806,15 @@ function BinaryFileReader(doc, openParams)
 				var stylePaste = oReadResult.styles[elem.style];
 
 				if (null != stylePaste && null != stylePaste.style && oDocumentStyles) {
-					//1. ищем родительсие стили стили
+					// 1. look for the parent styles
 					var basedOnElems = [];
 					if (elem.isParagraphStyle() || elem.isNumLvlStyle()) {
 						putBasedOn(elem, basedOnElems);
 					}
 
-					//2. передаём основной стиль и родительские
-					//3. в функции tryAddStyle определяем, используются уже эти стили + основной стиль в документе
-					//TODO пункт 3. такой функции пока нет
+					// 2. pass the main style and the parent ones
+					// 3. in the tryAddStyle function determine whether these styles + the main style are already used in the document
+					// TODO item 3. there is no such function yet
 
 
 					var styleId = tryAddStyle(stylePaste, elem, basedOnElems);
@@ -8822,7 +8822,7 @@ function BinaryFileReader(doc, openParams)
 						mapStylesIds[stylePaste.param.id] = styleId;
 						allAddedStylesIds.push(styleId);
 					}
-					//4. далее если основной стиль добавлен, то необходимо добавить и все родительские
+					// 4. then if the main style is added, all the parent ones must be added too
 					if (basedOnElems && basedOnElems.length) {
 						for (var j = 0; j < basedOnElems.length; j++) {
 							var elemBasedOn = basedOnElems[j];
@@ -8839,7 +8839,7 @@ function BinaryFileReader(doc, openParams)
 				}
 			}
 			
-			//подменяем у всех элементов basedOn
+			// replace basedOn in all elements
 			for (i = 0, length = allAddedStylesIds.length; i < length; ++i) {
 				var addedStyle = oDocumentStyles.Style[allAddedStylesIds[i]];
 				if (addedStyle && addedStyle.BasedOn != null && mapStylesIds[addedStyle.BasedOn]) {
@@ -8856,7 +8856,7 @@ function BinaryFileReader(doc, openParams)
             bInBlock = false;
         else
             bInBlock = true;
-        //создаем список используемых шрифтов
+        // create a list of the fonts in use
         var AllFonts = {};
 		
 		if (this.Document.Numbering)
@@ -8872,7 +8872,7 @@ function BinaryFileReader(doc, openParams)
 
 		var fontScheme;
 		var m_oLogicDocument = editor.WordControl.m_oLogicDocument;
-		//для презентаций находим fontScheme
+		// for presentations find fontScheme
 		if(m_oLogicDocument && m_oLogicDocument.slideMasters && m_oLogicDocument.slideMasters[0] && m_oLogicDocument.slideMasters[0].Theme && m_oLogicDocument.slideMasters[0].Theme.themeElements)
 			fontScheme = m_oLogicDocument.slideMasters[0].Theme.themeElements.fontScheme;
 		else
@@ -8882,7 +8882,7 @@ function BinaryFileReader(doc, openParams)
 
         for (var i in AllFonts)
             aPrepeareFonts.push(new AscFonts.CFont(i));
-        //создаем список используемых картинок
+        // create a list of the pictures in use
         var oPastedImagesUnique = {};
         var aPastedImages = pptx_content_loader.End_UseFullUrl();
         for (var i = 0, length = aPastedImages.length; i < length; ++i) {
@@ -8936,7 +8936,7 @@ function BinaryFileReader(doc, openParams)
 		};
 
 		var oCommentsNewId = {};
-		//меняем CDocumentContent на Document для возможности вставки комментариев в колонтитул и таблицу
+		// replace CDocumentContent with Document to be able to insert comments into a header/footer and a table
 		var isIntoShape = this.Document && this.Document.Parent && this.Document.Parent instanceof AscFormat.CShape;
 		var isIntoDocumentContent = this.Document instanceof CDocumentContent;
 		var document = this.Document && isIntoDocumentContent && !isIntoShape ? this.Document.LogicDocument : this.Document;
@@ -8995,7 +8995,7 @@ function BinaryFileReader(doc, openParams)
 				}
 			}
 		}
-		//посылаем событие о добавлении комментариев
+		// send an event about adding comments
 		if(api)
 		{
 			for(var i in oCommentsNewId)
@@ -9012,7 +9012,7 @@ function BinaryFileReader(doc, openParams)
 			var table = this.oReadResult.aTableCorrect[i];
 			table.ReIndexing(0);
 
-			//при вставке вложенных таблиц из документов в презентации и создании cDocumentContent не проставляется CStyles
+			// when inserting nested tables from documents into presentations and creating cDocumentContent, CStyles is not set
 			if(editor && !editor.isDocumentEditor && !table.Parent.Styles)
 			{
 				var oldStyles = table.Parent.Styles;
@@ -9024,7 +9024,7 @@ function BinaryFileReader(doc, openParams)
 			{
 				table.CorrectBadTable();
 			}
-		}		//чтобы удалялся stream с бинарником
+		}		// so that the stream with the binary is deleted
 		pptx_content_loader.Clear(true);
         return { content: aContent, fonts: aPrepeareFonts, images: aPrepeareImages, bAddNewStyles: addNewStyles, aPastedImages: aPastedImages, bInBlock: bInBlock };
     }
@@ -9279,7 +9279,7 @@ function BinaryStyleTableReader(doc, oReadResult, stream)
 	};
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Классы для обновления ссылок на стили
+// Classes for updating references to styles
 //----------------------------------------------------------------------------------------------------------------------
 function BinaryStyleUpdaterBase(element, style)
 {
@@ -11487,7 +11487,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 	this.btblPrr = new Binary_tblPrReader(this.Document, this.oReadResult, this.stream);
     this.oComments = oComments;
 	this.nCurCommentsCount = 0;
-	this.oCurComments = {};//вспомогательный массив  для заполнения QuotedText
+	this.oCurComments = {};// auxiliary array for filling QuotedText
 	this.curNote = curNote;
     this.ReadAsTable = function(OpenContent)
     {
@@ -11532,7 +11532,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 				this.oReadResult.aTableCorrect.push(oNewTable);
               if(2 == AscCommon.CurFileVersion && false == oNewTable.Inline)
               {
-                  //делаем смещение левой границы
+                  // shift the left boundary
                   if(false == oNewTable.PositionH.Align)
                   {
                       var dx = GetTableOffsetCorrection(oNewTable);
@@ -12449,7 +12449,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 				GraphicObj.setLocks(graphicFramePr.locks);
 			}
 
-			if(GraphicObj.getObjectType() !== AscDFH.historyitem_type_ChartSpace)//диаграммы могут быть без spPr
+			if(GraphicObj.getObjectType() !== AscDFH.historyitem_type_ChartSpace)// charts may have no spPr
 			{
 				if(!GraphicObj.spPr)
 				{
@@ -12482,7 +12482,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 					delete GraphicObj.bEmptyTransform;
 				}
 
-				if(drawing_Anchor == oParaDrawing.DrawingType && typeof AscCommon.History.RecalcData_Add === "function")//TODO некорректная проверка typeof
+				if(drawing_Anchor == oParaDrawing.DrawingType && typeof AscCommon.History.RecalcData_Add === "function")// TODO incorrect typeof check
 					AscCommon.History.RecalcData_Add( { Type : AscDFH.historyitem_recalctype_Flow, Data : oParaDrawing});
 
 				if (GraphicObj.getObjectType() === AscDFH.historyitem_type_SmartArt)
@@ -12687,8 +12687,8 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 		else if( c_oSerImageType2.PositionH === type )
 		{
 			var oNewPositionH = {
-				RelativeFrom      : Asc.c_oAscRelativeFromH.Column, // Относительно чего вычисляем координаты
-				Align             : false,                      // true : В поле Value лежит тип прилегания, false - в поле Value лежит точное значени
+				RelativeFrom      : Asc.c_oAscRelativeFromH.Column, // Relative to what we calculate the coordinates
+				Align             : false,                      // true : The Value field holds the alignment type, false - the Value field holds the exact value
 				Value             : 0,                          //
                 Percent           : false
 			};
@@ -12700,8 +12700,8 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 		else if( c_oSerImageType2.PositionV === type )
 		{
 			var oNewPositionV = {
-				RelativeFrom      : Asc.c_oAscRelativeFromV.Paragraph, // Относительно чего вычисляем координаты
-				Align             : false,                         // true : В поле Value лежит тип прилегания, false - в поле Value лежит точное значени
+				RelativeFrom      : Asc.c_oAscRelativeFromV.Paragraph, // Relative to what we calculate the coordinates
+				Align             : false,                         // true : The Value field holds the alignment type, false - the Value field holds the exact value
 				Value             : 0,                             //
                 Percent           : false
 			};
@@ -13257,7 +13257,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
 			if(oCellContent.length > 0) {
 				cell.Content.ReplaceContent(oCellContent);
 			}
-			//если 0 == oCellContent.length в ячейке остается параграф который был там при создании.
+			// if 0 == oCellContent.length, the paragraph that was there at creation remains in the cell.
         }
         else
             res = c_oSerConstants.ReadUnknown;
@@ -13955,7 +13955,7 @@ function Binary_oMathReader(stream, oReadResult, curNote, openParams)
         }
 		else if (c_oSer_OMathContentType.ArgPr === type)
         {
-			//этой обертки пока нет
+			// this wrapper does not exist yet
             res = this.bcr.Read1(length, function(t, l){
                 return oThis.ReadMathArgPr(t,l,oElem);
             });
@@ -16602,14 +16602,14 @@ function Binary_SettingsTableReader(doc, oReadResult, stream)
 		else if ( c_oSer_SettingsType.DefaultTabStop === type )
         {
 			var dNewTab_Stop = this.bcr.ReadDouble();
-			//word поддерживает 0, но наш редактор к такому не готов.
+			// word supports 0, but our editor is not ready for that.
 			if(dNewTab_Stop > 0)
 				this.oReadResult.defaultTabStop = dNewTab_Stop;
         }
 		else if ( c_oSer_SettingsType.DefaultTabStopTwips === type )
 		{
 			var dNewTab_Stop = g_dKoef_twips_to_mm * this.stream.GetULongLE();
-			//word поддерживает 0, но наш редактор к такому не готов.
+			// word supports 0, but our editor is not ready for that.
 			if(dNewTab_Stop > 0)
 				this.oReadResult.defaultTabStop = dNewTab_Stop;
 		}
@@ -17411,7 +17411,7 @@ function Binary_NotesTableReader(doc, oReadResult, openParams, stream, notes, lo
 			if(noteContent.length > 0) {
 				noteElem.ReplaceContent(noteContent);
 			}
-			//если 0 == noteContent.length в ячейке остается параграф который был там при создании.
+			// if 0 == noteContent.length, the paragraph that was there at creation remains in the cell.
 			note.content = noteElem;
 		} else
 			res = c_oSerConstants.ReadUnknown;

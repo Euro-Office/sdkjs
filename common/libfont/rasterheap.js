@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined) {
@@ -66,7 +71,7 @@
 
 		var _size = this.Count;
 		var arr = null;
-		if (typeof(Int8Array) != 'undefined' && !window.opera)
+		if (typeof(Int8Array) != 'undefined')
 			arr = new Int8Array(_size);
 		else
 			arr = new Array(_size);
@@ -176,8 +181,8 @@
 			}
 		}
 
-		// линию не нашли. Начинаем искать из свободной памяти
-		// ищем 3/2 от нужного размера. и параллельно 1
+		// the line was not found. Start looking in the free memory
+		// look for 3/2 of the needed size. and in parallel 1
 		var _need_height1 = (3 * _need_height) >> 1;
 		if (this.FindOnlyEqualHeight)
 			_need_height1 = _need_height;
@@ -189,7 +194,7 @@
 			var _line = this.LinesFree[i];
 			if (_line.Height >= _need_height1)
 			{
-				// нашли
+				// found
 				var _new_line = new CRasterHeapLine();
 				_new_line.CreatePlaces(_need_height1, _need_height1, this.Width);
 				_new_line.Y = _line.Y;
@@ -214,7 +219,7 @@
 			}
 		}
 
-		// 3/2 не нашли. если нашли для 1, то выделяем там
+		// 3/2 not found. if found for 1, then allocate there
 		if (-1 != _index_found_koef1)
 		{
 			var _line = this.LinesFree[_index_found_koef1];
@@ -238,7 +243,7 @@
 			return _ret;
 		}
 
-		// не нашли.
+		// not found.
 		return null;
 	};
 	CRasterHeapChuck.prototype.Free = function(obj)
@@ -246,7 +251,7 @@
 		var _refs = obj.Line.Free(obj.Index);
 		if (_refs == 0)
 		{
-			// нужно удалить линию и перебить всем оставшимся индексы
+			// need to delete the line and renumber the indices of all the remaining ones
 
 			var _line = obj.Line;
 			this.LinesBusy.splice(_line.Index, 1);
@@ -256,7 +261,7 @@
 			for (var i = _line.Index; i < _busy_len; i++)
 				_lines_busy[i].Index = i;
 
-			// теперь нужно поправить linesfree
+			// now we need to fix linesfree
 			var y1 = _line.Y;
 			var y2 = _line.Y + _line.Height;
 			var _lines_free = this.LinesFree;
@@ -283,7 +288,7 @@
 				}
 			}
 
-			// нашли прилегаюую свободную память. теперь нужно их склеить, или создать новую
+			// found adjacent free memory. now we need to merge them, or create a new one
 			if (-1 != _ind_prev && -1 != _ind_next)
 			{
 				_lines_free[_ind_prev].Height += (_line.Height + _lines_free[_ind_next].Height);
@@ -322,7 +327,7 @@
 			this.Chunks[i].Clear();
 		}
 
-		// теперь наверное удалим и память лишнюю
+		// now we will probably delete the extra memory too
 		if (_len > 1)
 			this.Chunks.splice(1, _len - 1);
 	};

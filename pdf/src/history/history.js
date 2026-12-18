@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window) {
 	
 	/**
-	 * Класс локальной истории изменений
+	 * Local change history class
 	 * @param logicDocument
 	 * @constructor
 	 */
@@ -50,7 +55,7 @@
 	History.prototype.constructor = History;
 	
 	History.prototype.ClearAdditional = function() {
-		// Ничего не делаем
+		// Do nothing
 	};
 	History.prototype.GetLastPointSourceObjectsPdf = function() {
 		if (this.Index !== -1) {
@@ -93,11 +98,11 @@
 	};
 	History.prototype.CheckUnionLastPoints = function()
     {
-        // Не объединяем точки во время Undo/Redo
+        // Do not merge points during Undo/Redo
         if (this.Index < this.Points.length - 1)
         	return false;
 
-        // Не объединяем точки истории, если на предыдущей точке произошло сохранение
+        // Do not merge history points if a save happened at the previous point
         if (this.Points.length < 2
             || (true !== this.Is_UserSaveMode() && null !== this.SavedIndex && this.SavedIndex >= this.Points.length - 2)
             || (true === this.Is_UserSaveMode() && null !== this.UserSavedIndex && this.UserSavedIndex >= this.Points.length - 2))
@@ -106,12 +111,12 @@
         var Point1 = this.Points[this.Points.length - 2];
         var Point2 = this.Points[this.Points.length - 1];
 
-        // запрет на объединение
+        // prohibition on merging
         if (Point1.forbidUnion || Point2.forbidUnion) {
             return false;
         }
 
-        // Не объединяем слова больше 63 элементов
+        // Do not merge words longer than 63 elements
         if (Point1.Items.length > 63 && AscDFH.historydescription_Document_AddLetterUnion === Point1.Description)
             return false;
 
@@ -127,7 +132,7 @@
         if ((AscDFH.historydescription_Document_CompositeInput === Point1.Description || AscDFH.historydescription_Document_CompositeInputReplace === Point1.Description)
             && AscDFH.historydescription_Document_CompositeInputReplace === Point2.Description)
         {
-            // Ничего не делаем. Эта ветка означает, что эти две точки можно объединить
+            // Do nothing. This branch means that these two points can be merged
             NewDescription = Point1.Description;
         }
 		else if (AscDFH.historydescription_Document_CompositeInput === Point1.Description
@@ -135,7 +140,7 @@
 			|| AscDFH.historydescription_Document_CompositeInput === Point2.Description
 			|| AscDFH.historydescription_Document_CompositeInputReplace === Point2.Description)
 		{
-			// Композитный ввод не разрешаем объединять ни с чем, кроме композитного ввода
+			// Composite input is not allowed to be merged with anything except composite input
 			return false;
 		}
 		else if ((AscDFH.historydescription_Document_AddLetter === Point1.Description || AscDFH.historydescription_Document_AddLetterUnion === Point1.Description)
@@ -233,7 +238,7 @@
 			contentChanges.RemoveByHistoryItem(Item);
 	};
 		/**
-	 * Проверяем лок для последних нескольких точек
+	 * Check the lock for the last several points
 	 * @param pointCount
 	 */
 	History.prototype.checkLock = function(pointCount)

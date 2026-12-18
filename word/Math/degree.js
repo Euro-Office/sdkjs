@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -93,8 +98,8 @@ function CDegreeBase(props, bInside)
 {
 	CMathBase.call(this, bInside);
 
-	this.upBase = 0; // отступ сверху для основания
-	this.upIter = 0; // отступ сверху для итератора
+	this.upBase = 0; // top margin for the base
+	this.upIter = 0; // top margin for the iterator
 
 	this.Pr = new CMathDegreePr(this.CtrPrp);
 
@@ -203,7 +208,7 @@ CDegreeBase.prototype.GetSizeSup = function(oMeasure, Metric)
     }
 
     var PlH = 0.64*this.ParaMath.GetPlh(oMeasure, mgCtrPrp);
-    var UpBaseline = 0.75*PlH; // расстояние от baseline основания до бейзлайна итератора
+    var UpBaseline = 0.75*PlH; // distance from the baseline of the base to the baseline of the iterator
 
     if(bTextElement)
     {
@@ -233,7 +238,7 @@ CDegreeBase.prototype.GetSizeSup = function(oMeasure, Metric)
     {
         var shCenter = this.ParaMath.GetShiftCenter(oMeasure, mgCtrPrp);
 
-        if(iter.height - iter.ascent + shCenter > baseAsc) // для дробей и т.п.
+        if(iter.height - iter.ascent + shCenter > baseAsc) // for fractions, etc.
         {
             this.upBase = iter.height - (baseAsc - shCenter);
         }
@@ -316,7 +321,7 @@ CDegreeBase.prototype.GetSizeSubScript = function(oMeasure, Metric)
     {
         this.upIter = baseHeight + shCenter - iter.ascent;
 
-        // ограничение для случая, когда аскент итератора >> высоты основания
+        // restriction for the case when the ascent of the iterator >> the height of the base
         if(baseAsc - 1.5*shCenter > this.upIter)
             this.upIter = baseAsc - 1.5*shCenter;
 
@@ -497,7 +502,7 @@ CDegree.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
 
     if(this.bOneLine == false && this.baseContent.Math_Is_End( _CurLine, _CurRange))
     {
-        // чтобы при вычислении метрик итератора не были перебили метрики (например, у внутр мат объекта Asc может быть больше Asc текущего объекта)
+        // so that, when calculating the iterator metrics, the metrics are not overridden (for example, an inner math object may have an Asc larger than the Asc of the current object)
 
         var NewContentMetrics = new CMathBoundsMeasures();
         this.iterContent.Recalculate_LineMetrics(PRS, ParaPr, _CurLine, _CurRange, NewContentMetrics);
@@ -536,7 +541,7 @@ CDegree.prototype.setPosition = function(pos, PosInfo)
     var EndPos   = this.protected_GetRangeEndPos(CurLine, CurRange);
     var Len = this.Content.length;
 
-    // у степени всегда итератор идет в конце, поэтому сделать проверку на то, что текущий контент последний (т.е. это и будет итератор)
+    // for a degree the iterator always comes last, so make a check that the current content is the last one (i.e. it will be the iterator)
 
     if(this.bOneLine || EndPos == Len - 1)
     {
@@ -554,7 +559,7 @@ CDegree.prototype.Get_InterfaceProps = function()
 };
 CDegree.prototype.Can_ModifyArgSize = function()
 {
-    return this.CurPos == 1 && false === this.Is_SelectInside(); // находимся в итераторе
+    return this.CurPos == 1 && false === this.Is_SelectInside(); // we are in the iterator
 };
 CDegree.prototype.GetTextOfElement = function(oMathText)
 {
@@ -684,8 +689,8 @@ CIterators.prototype.setPosition = function(pos, PosInfo)
     DownIterPos.x = this.pos.x + this.GapLeft + al.x;
     DownIterPos.y = this.pos.y + this.dH + this.iterUp.size.height + this.iterDn.size.ascent;
 
-    // сначала выставляем setPosition у верхнего итератора, потом у нижнего
-    // такой порядок нужен для выравнивания Box по операторам (так же как в Ворде)
+    // first we set setPosition for the top iterator, then for the bottom one
+    // this order is needed for aligning the Box by operators (the same as in Word)
 
     this.iterDn.setPosition(DownIterPos, PosInfo);
     this.iterUp.setPosition(UpIterPos, PosInfo);
@@ -696,7 +701,7 @@ CIterators.prototype.setPosition = function(pos, PosInfo)
 function CMathDegreeSubSupPr(ctrPr)
 {
 	this.type	= DEGREE_SubSup;
-	this.alnScr	= false;// не выровнены, итераторы идут в соответствии с наклоном буквы/мат. объекта
+	this.alnScr	= false;// not aligned, the iterators follow the slant of the letter/math object
 	this.ctrPr	= new CMathCtrlPr(ctrPr);
 }
 CMathDegreeSubSupPr.prototype.GetRPr = function ()
@@ -816,9 +821,9 @@ CDegreeSubSupBase.prototype.recalculateSize = function(oMeasure)
 };
 CDegreeSubSupBase.prototype.GetSize = function(oMeasure, Metric)
 {
-    var mgCtrPrp = this.Get_CompiledCtrPrp(); // Get_CompiledCtrPrp -  чтобы итераторы не разъезжались
-    // половину ascent брать нельзя, т.к. черта дроби будет разделительной для верхнего и нижнего итератора => соответственно
-    // если числитель меньше/больше знаменателя расположение итераторов у степени будет неправильным
+    var mgCtrPrp = this.Get_CompiledCtrPrp(); // Get_CompiledCtrPrp -  so that the iterators do not drift apart
+    // half of the ascent cannot be taken, since the fraction bar will be the separator for the top and bottom iterator => accordingly
+    // if the numerator is smaller/larger than the denominator, the placement of the iterators of the degree will be wrong
 
     var iterUp   = this.iters.iterUp.size,
         iterDown = this.iters.iterDn.size;
@@ -898,8 +903,8 @@ CDegreeSubSupBase.prototype.GetSize = function(oMeasure, Metric)
         }
         else
         {
-            UpGap   = lUpBase > DescUpIter    ? lUpBase   - DescUpIter  : 0;           // расстояние от центра основания до верхнего итератора
-            DownGap = lDownBase > AscDownIter ? lDownBase - AscDownIter : 0;           // расстояние от центра основания до нижнего итератора
+            UpGap   = lUpBase > DescUpIter    ? lUpBase   - DescUpIter  : 0;           // distance from the center of the base to the top iterator
+            DownGap = lDownBase > AscDownIter ? lDownBase - AscDownIter : 0;           // distance from the center of the base to the bottom iterator
         }
 
         if(UpGap + DownGap > minGap)
@@ -1012,13 +1017,13 @@ CDegreeSubSup.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine
 
     if(this.bOneLine === false && true === this.Need_Iters(_CurLine, _CurRange))
     {
-        // чтобы при вычислении метрик итератора не были перебили метрики (например, у внутр мат объекта Asc может быть больше Asc текущего объекта)
+        // so that, when calculating the iterator metrics, the metrics are not overridden (for example, an inner math object may have an Asc larger than the Asc of the current object)
 
         var NewContentMetrics = new CMathBoundsMeasures();
 
         this.Content[1].Recalculate_LineMetrics(PRS, ParaPr, _CurLine, _CurRange, NewContentMetrics);
         this.Content[2].Recalculate_LineMetrics(PRS, ParaPr, _CurLine, _CurRange, NewContentMetrics);
-        // основание, baseContent
+        // base, baseContent
         this.Content[0].Recalculate_LineMetrics(PRS, ParaPr, _CurLine, _CurRange, NewContentMetrics);
 
         var BoundBase = this.baseContent.Get_LineBound(_CurLine, _CurRange);
@@ -1256,7 +1261,7 @@ CDegreeSubSup.prototype.Get_InterfaceProps = function()
 };
 CDegreeSubSup.prototype.Can_ModifyArgSize = function()
 {
-    return this.CurPos !== 0 && false === this.Is_SelectInside(); // находимся в итераторе
+    return this.CurPos !== 0 && false === this.Is_SelectInside(); // we are in the iterator
 };
 CDegreeSubSup.prototype.GetTextOfElement = function(oMathText)
 {

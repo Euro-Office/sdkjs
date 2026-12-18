@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
 	Asc.spreadsheet_api.prototype._init = function () {
@@ -97,7 +102,7 @@ $(function () {
         var d = isStartPoint ? ws.changeSelectionStartPoint(dc, dr, isCoord, isCtrl) :
             ws.changeSelectionEndPoint(dc, dr, isCoord, isCoord && this.keepType);
         if (!isCoord && !isStartPoint) {
-            // Выделение с зажатым shift
+            // Selection with shift held down
             this.canUpdateAfterShiftUp = true;
         }
         this.keepType = isCoord;

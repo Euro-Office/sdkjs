@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
@@ -626,7 +631,8 @@
 		disableNumLock       : 37,
 		disableF2            : 42,
 		increaseFontSize     : 46,
-		decreaseFontSize     : 47
+		decreaseFontSize     : 47,
+		saveToSelection      : 48
 	};
 
 	const oCellEditorEvents = {};
@@ -741,6 +747,7 @@
 	];
 	oCellEditorEvents[cellEditorHotkeyTypes.increaseFontSize] = [new CNativeEvent(keyCodes.BracketRight, true, false, false, false)];
 	oCellEditorEvents[cellEditorHotkeyTypes.decreaseFontSize] = [new CNativeEvent(keyCodes.BracketLeft, true, false, false, false)];
+	oCellEditorEvents[cellEditorHotkeyTypes.saveToSelection] = [new CNativeEvent(keyCodes.Enter, true, false, false, false)];
 	function ExecuteGraphicHotkey(type, eventIndex)
 	{
 		const event = graphicEvents[type][eventIndex || 0];

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 var footnote_ContinuationNotice  = 0;
@@ -41,7 +46,7 @@ var footnote_Normal = 2;
 var footnote_Separator   = 3;
 
 /**
- * Класс представляющий сноску в документе.
+ * Class representing a note in the document.
  * @param {CDocumentControllerBase} DocumentController
  * @constructor
  * @extends {CDocumentContent}
@@ -55,8 +60,8 @@ function CFootEndnote(DocumentController)
 	this.CurtomMarkFollows = false;
 	this.NeedUpdateHint    = true;
 	this.Hint              = "";
-	this.SectionIndex      = -1; // Номер секции, к которой относится данная сноска (нужно для концевых сносок)
-	this.Ref               = null; // Связанная с данной сноской ссылка
+	this.SectionIndex      = -1; // Number of the section this note belongs to (needed for endnotes)
+	this.Ref               = null; // Reference associated with this note
 
 	this.PositionInfo     = {
 		Paragraph : null,
@@ -87,7 +92,7 @@ CFootEndnote.prototype.Copy = function(oDocumentController)
 };
 CFootEndnote.prototype.GetElementPageIndex = function(nPageAbs, nColumnAbs)
 {
-	// Функция аналогична Document.private_GetElementPageIndex
+	// The function is similar to Document.private_GetElementPageIndex
 	var nStartPage    = this.StartPage;
 	var nStartColumn  = this.StartColumn;
 	var nColumnsCount = this.ColumnsCount;
@@ -121,7 +126,7 @@ CFootEndnote.prototype.Write_ToBinary2 = function(Writer)
 };
 CFootEndnote.prototype.Read_FromBinary2 = function(Reader)
 {
-	Reader.GetLong(); // Должен вернуть historyitem_type_DocumentContent
+	Reader.GetLong(); // Must return historyitem_type_DocumentContent
 	CDocumentContent.prototype.Read_FromBinary2.call(this, Reader);
 };
 CFootEndnote.prototype.SetNumber = function(nNumber, oSectPr, bCustomMarkFollows)
@@ -249,7 +254,7 @@ CFootEndnote.prototype.LoadRecalculateObject = function(oRecalcObj)
 	CDocumentContent.prototype.LoadRecalculateObject.call(this, oRecalcObj.DocContent);
 };
 /**
- * Конвертируем содержимое сноски из концевой в обычную, или ноборот
+ * Convert the note content from endnote to regular, or vice versa
  * @param isToFootnote {boolean}
  */
 CFootEndnote.prototype.ConvertFootnoteType = function(isToFootnote)

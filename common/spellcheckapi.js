@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window) {
 	'use strict';
 
-	// Класс надстройка, для online и offline работы
+	// Add-on class, for online and offline work
 	var CSpellCheckApi = function () {
 		this._SpellCheckApi = new SpellCheckApi();
 		this._onlineWork = false;
@@ -110,9 +115,9 @@
 	};
 
 	/**
-	 * Event об отсоединении от сервера
-	 * @param {jQuery} e  event об отсоединении с причиной
-	 * @param {Bool} isDisconnectAtAll  окончательно ли отсоединяемся(true) или будем пробовать сделать reconnect(false) + сами отключились
+	 * Event about disconnecting from the server
+	 * @param {jQuery} e  event about the disconnect with the reason
+	 * @param {Bool} isDisconnectAtAll  whether we disconnect completely (true) or will try to reconnect (false) + we disconnected ourselves
 	 */
 	CSpellCheckApi.prototype.callback_OnDisconnect = function (e, isDisconnectAtAll, isCloseCoAuthoring) {
 		if (this.onDisconnect) {
@@ -133,13 +138,13 @@
 		this.onInit = null;
 
 		this._state = 0;
-		// Мы сами отключились от совместного редактирования
+		// We ourselves disconnected from co-editing
 		this.isCloseCoAuthoring = false;
 		this.isInit = false;
 
 		this.languages = null;
 
-		// Массив данных, который стоит отправить как только подключимся
+		// Array of data that should be sent as soon as we connect
 		this.dataNeedSend = [];
 
 		this._url = "";
@@ -167,7 +172,7 @@
 	};
 
 	SpellCheckApi.prototype.disconnect = function () {
-		// Отключаемся сами
+		// We disconnect ourselves
 		this.isCloseCoAuthoring = true;
 		return this.sockjs.close();
 	};
@@ -213,8 +218,8 @@
 			return;
 		}
 
-		//ограничиваем transports WebSocket и XHR / JSONP polling, как и engine.io https://github.com/socketio/engine.io
-		//при переборе streaming transports у клиента с wirewall происходило зацикливание(не повторялось в версии sock.js 0.3.4)
+		// we restrict transports to WebSocket and XHR / JSONP polling, like engine.io https://github.com/socketio/engine.io
+		// when iterating over streaming transports, a client with a firewall got stuck in a loop (did not reproduce in sock.js version 0.3.4)
 		var sockjs = new (AscCommon.getSockJs())(url, null,
 			{'transports': ['websocket', 'xdr-polling', 'xhr-polling', 'iframe-xhr-polling', 'jsonp-polling']});
 
@@ -228,7 +233,7 @@
 				docsCoApi.onConnect();
 			}
 
-			// Отправляем все данные, которые пришли до соединения с сервером
+			// Send all the data that arrived before connecting to the server
 			docsCoApi._sendAfterConnect();
 		};
 

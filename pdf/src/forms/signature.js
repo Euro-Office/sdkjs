@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
 
     /**
@@ -116,18 +123,19 @@
     CSignatureField.prototype.Reset = function() {
     };
 	
+    CSignatureField.prototype.WriteToBinary = function(memory) {};
     function MakeColorMoreGray(rgbColor, nPower) {
-        // Получаем значения компонентов цвета
+        // Get the values of the color components
         const r = rgbColor.r;
         const g = rgbColor.g;
         const b = rgbColor.b;
       
-        // Вычисляем новые значения компонентов с учетом затемнения (уменьшения интенсивности)
+        // Calculate the new component values taking darkening (decreasing intensity) into account
         const grayR = Math.max(0, r - nPower);
         const grayG = Math.max(0, g - nPower);
         const grayB = Math.max(0, b - nPower);
       
-        // Возвращаем новый серый цвет
+        // Return the new gray color
         return {
             r: grayR,
             g: grayG,

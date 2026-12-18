@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -41,10 +46,10 @@
 
 function CBounds()
 {
-    this.L      = 0;    // левая граница
-    this.T      = 0;    // верхняя граница
-    this.R      = 0;    // правая граница (если поднят флаг isAbsR, то это расстояние справа, а не R)
-    this.B      = 0;    // верхняя граница (если поднят флаг isAbsB, то это расстояние справа, а не B)
+    this.L      = 0;    // left border
+    this.T      = 0;    // top border
+    this.R      = 0;    // right border (if the isAbsR flag is raised, then this is the distance from the right, not R)
+    this.B      = 0;    // top border (if the isAbsB flag is raised, then this is the distance from the right, not B)
 
     this.isAbsL = false;
     this.isAbsT = false;

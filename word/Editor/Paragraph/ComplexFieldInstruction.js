@@ -628,7 +628,7 @@ CFieldInstructionHYPERLINK.prototype.ToString = function()
 	return sInstr;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для совместимости с обычным ParaHyperlink
+// Functions for compatibility with the ordinary ParaHyperlink
 //----------------------------------------------------------------------------------------------------------------------
 CFieldInstructionHYPERLINK.prototype.GetAnchor = function()
 {
@@ -642,7 +642,7 @@ CFieldInstructionHYPERLINK.prototype.SetVisited = function(isVisited)
 {
 };
 /**
- * Проверяем является ли данная ссылка ссылкой в начало документа
+ * Check whether this link is a link to the start of the document
  * @returns {boolean}
  */
 CFieldInstructionHYPERLINK.prototype.IsTopOfDocument = function()
@@ -1322,7 +1322,7 @@ CFieldInstructionNOTEREF.prototype.ToString = function()
 	return sInstruction;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для совместимости с обычным ParaHyperlink
+// Functions for compatibility with the ordinary ParaHyperlink
 //----------------------------------------------------------------------------------------------------------------------
 CFieldInstructionNOTEREF.prototype.IsTopOfDocument = function()
 {
@@ -1368,7 +1368,7 @@ CFieldInstructionNOTEREF.prototype.GetToolTip = function()
 
 
 /**
- * Класс для разбора строки с инструкцией
+ * A class for parsing the instruction string
  * @constructor
  */
 function CFieldInstructionParser()
@@ -1504,7 +1504,7 @@ CFieldInstructionParser.prototype.private_ReadNext = function()
 			if (bWord && 2 === this.Buffer.length && '\\' === this.Buffer.charAt(0))
 				return true;
 
-			// Кавычки
+			// Quotation marks
 			this.Pos++;
 			bWord = true;
 			while (this.Pos < nLen)
@@ -1928,7 +1928,7 @@ CFieldInstructionParser.prototype.private_ReadHYPERLINK = function()
 					this.Result.SetBookmarkName(arrArguments[0]);
 			}
 
-			// TODO: Остальные флаги \m \n \t для нас бесполезны
+			// TODO: The other flags \m \n \t are useless for us
 		}
 	}
 };

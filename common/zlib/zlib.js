@@ -33,23 +33,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-(function(window, undefined){
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 
-	var useWasm = false;
-	var webAsmObj = window["WebAssembly"];
-	if (typeof webAsmObj === "object")
-	{
-		if (typeof webAsmObj["Memory"] === "function")
-		{
-			if ((typeof webAsmObj["instantiateStreaming"] === "function") || (typeof webAsmObj["instantiate"] === "function"))
-				useWasm = true;
-		}
-	}
+(function(window, undefined){
 
 	var enginePath = "../../../../sdkjs/common/zlib/engine/";
 
-	var scriptSrc = useWasm ? "zlib.js" : "zlib_ie.js";
-	scriptSrc = enginePath + scriptSrc;
+	var scriptSrc = enginePath + "zlib.js";
 
 	window["AscCommon"].zlib_load = function(onSuccess, onError)
 	{

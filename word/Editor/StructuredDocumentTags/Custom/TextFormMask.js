@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -147,7 +152,7 @@
 	}
 
 	/**
-	 * Класс представляющий маску для текстовой формы
+	 * Class representing a mask for a text form
 	 * @constructor
 	 */
 	function CTextFormMask()

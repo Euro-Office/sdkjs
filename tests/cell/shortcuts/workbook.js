@@ -33,11 +33,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
 {
-	const charCellEditorWidth = 5 * 96 / 25.4; // Шейпер возвращает ширину символа 5мм для шрифта размером 10
+	const charCellEditorWidth = 5 * 96 / 25.4; // The shaper returns a character width of 5mm for a font of size 10
 	const cellEditorWidth = 100 * 96 / 25.4;
 
 	AscCommonExcel.WorkbookView.prototype._onUpdateCursor = function () {};

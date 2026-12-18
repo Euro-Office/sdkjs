@@ -45,7 +45,7 @@
 	const DEFAULT_HYPHENATION_ZONE = 360;
 	
 	/**
-	 * Класс с глобальными настройками для документа
+	 * Class with global settings for the document
 	 * @param {AscWord.CDocument} logicDocument
 	 * @constructor
 	 */
@@ -60,9 +60,9 @@
 		this.SpecialFormsSettings = new AscWord.SpecialFormsGlobalSettings();
 		this.WriteProtection      = undefined;
 		this.DocumentProtection   = undefined !== AscCommonWord.CDocProtect && logicDocument ? new AscCommonWord.CDocProtect() : null;
-		// TODO: Переделать AscCommonWord.CDocProtect. Класс с Id внутри класса без Id - очень плохо
+		// TODO: Rework AscCommonWord.CDocProtect. A class with an Id inside a class without an Id is very bad
 		
-		// Параметры, связанные с автоматической расстановкой переносов
+		// Parameters related to automatic hyphenation
 		this.autoHyphenation        = undefined;
 		this.hyphenationZone        = undefined;
 		this.consecutiveHyphenLimit = undefined;
@@ -72,7 +72,7 @@
 		this.DecimalSymbol   = undefined;
 		this.GutterAtTop     = false;
 		this.MirrorMargins   = false;
-		this.TrackRevisions  = false; // Флаг рецензирования, который записан в самом файле
+		this.TrackRevisions  = false; // Track changes flag that is stored in the file itself
 
 		// Compatibility
 		this.SplitPageBreakAndParaMark        = false;
