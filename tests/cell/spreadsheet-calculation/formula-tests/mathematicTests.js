@@ -21308,7 +21308,7 @@ $(function () {
 		// Case #6: Area. Mismatched range sizes (3 vs 2 cells) returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(A100:A102,A103:A104)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(A100:A102,A103:A104) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area. Mismatched range sizes (3 vs 2 cells) returns #VALUE!.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area. Mismatched range sizes (3 vs 2 cells) returns #VALUE!.');
 		// Case #7: Reference link. Reference to empty range returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(A103:A104)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(A103:A104) is parsed.');
@@ -21348,15 +21348,15 @@ $(function () {
 		// Case #16: Number. Mismatched array sizes returns #VALUE!. 2 arguments used.
 		oParser = new parserFormula('SUMPRODUCT({1},{2,3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT({1},{2,3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Number. Mismatched array sizes returns #VALUE!. 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Number. Mismatched array sizes returns #VALUE!. 2 arguments used.');
 		// Case #17: Reference link. Mismatched range sizes (2 vs 1 cell) returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(A100:A101,A102)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(A100:A101,A102) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Reference link. Mismatched range sizes (2 vs 1 cell) returns #VALUE!.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Reference link. Mismatched range sizes (2 vs 1 cell) returns #VALUE!.');
 		// Case #18: Area3D. Mismatched 3D range sizes returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(Sheet2!A1:A2,Sheet2!A3:A5)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(Sheet2!A1:A2,Sheet2!A3:A5) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area3D. Mismatched 3D range sizes returns #VALUE!.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area3D. Mismatched 3D range sizes returns #VALUE!.');
 		// Case #19: Name. Mismatched named range sizes returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(TestName1,TestName2)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(TestName1,TestName2) is parsed.');
@@ -21831,7 +21831,7 @@ $(function () {
 		// Case #5: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2MY2({1,2},{3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2MY2({1,2},{3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
 		// Case #6: Array. Non-numeric array element returns #VALUE!. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2MY2({1,"abc"},{3,4})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2MY2({1,"abc"},{3,4}) is parsed.');
@@ -22093,7 +22093,7 @@ $(function () {
 		// Case #5: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2PY2({1,2},{3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2PY2({1,2},{3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
 		// Case #6: Array. Non-numeric array element returns #VALUE!. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2PY2({1,"abc"},{3,4})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2PY2({1,"abc"},{3,4}) is parsed.');
@@ -22354,7 +22354,7 @@ $(function () {
 		// Case #5: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMXMY2({1,2},{3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMXMY2({1,2},{3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
 		// Case #6: Array. Non-numeric array element returns #VALUE!. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMXMY2({1,"abc"},{3,4})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMXMY2({1,"abc"},{3,4}) is parsed.');

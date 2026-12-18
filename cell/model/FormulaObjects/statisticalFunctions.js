@@ -5417,6 +5417,10 @@ function (window, undefined) {
 
 		function covar(x, y) {
 
+			if (x.length !== y.length) {
+				return new cError(cErrorType.not_available);
+			}
+
 			var s1 = 0, _x = 0, _y = 0, xLength = 0, i;
 			for (i = 0; i < x.length; i++) {
 
