@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Генератор ключей специальных форм
+	 * Generator of keys for special forms
 	 * @param {AscWord.CFormsManager} formManager
 	 * @constructor
 	 */
@@ -122,7 +127,7 @@
 		else if (form.IsSignatureForm())
 			return "Signature" + counter;
 		else if (form.IsRadioButton())
-			return "Group " + counter; // Добавил пробел, потому что в UI с пробелом генерится, чтобы не было разницы
+			return "Group " + counter; // Added a space, because in the UI it is generated with a space, so that there is no difference
 		else if (form.IsComplexForm())
 			return "Complex" + counter;
 		else if (form.IsTextForm())

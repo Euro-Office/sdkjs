@@ -98,4 +98,14 @@ $(function ()
 		assert.ok(annot.spPr.Fill.isNoFill(), "Fill is removed");
 		assert.strictEqual(annot.GetFillColor(), undefined, "No fill color is stored");
 	});
+
+	QUnit.test("A link with a zero border is not drawn from its stream", function (assert)
+	{
+		let link = addAnnot(AscPDF.ANNOTATIONS_TYPES.Link);
+		link._bDrawFromStream = true;
+		link.SetBorderWidth(2);
+		assert.ok(link.IsNeedDrawFromStream(), "A bordered link is drawn from its stream");
+		link.SetBorderWidth(0);
+		assert.notOk(link.IsNeedDrawFromStream(), "A link without border is not");
+	});
 });

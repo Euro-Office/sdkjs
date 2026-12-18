@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -46,13 +51,13 @@
 	};
 
 	/**
-	 * Базовый класс для всех форматов
+	 * Base class for all formats
 	 * @constructor
 	 */
 	function CTextFormFormat()
 	{
 		this.BaseFormat = FormatType.None;
-		this.Symbols    = []; // Специальный параметр для возможного ограничения на ввод символов
+		this.Symbols    = []; // Special parameter for a possible restriction on character input
 
 		this.Mask   = new AscWord.CTextFormMask();
 		this.RegExp = "";
@@ -142,8 +147,8 @@
 		this.BaseFormat = FormatType.Letter;
 	};
 	/**
-	 * Выствляем маску. Маску используем как в Adobe:
-	 * 9 - число, a - текстовый символ, * - либо число, либо текстовый символ
+	 * Set the mask. We use the mask as in Adobe:
+	 * 9 - a digit, a - a text character, * - either a digit or a text character
 	 * @param sMask
 	 */
 	CTextFormFormat.prototype.SetMask = function(sMask)

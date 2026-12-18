@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 var DRAWING_ARRAY_TYPE_INLINE = 0x00;
 var DRAWING_ARRAY_TYPE_BEHIND = 0x01;
 var DRAWING_ARRAY_TYPE_WRAPPING = 0x02;
@@ -51,7 +56,7 @@ function CGraphicPage(pageIndex, graphicObjects)
         selectionArray: []
     };
 
-    //массивы для отрисовки
+    // arrays for drawing
     this.inlineObjects = [];
     this.behindDocObjects = [];
     this.beforeTextObjects = [];

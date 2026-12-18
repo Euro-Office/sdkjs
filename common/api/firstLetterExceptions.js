@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
@@ -137,7 +142,7 @@
 	
 	
 	/**
-	 * Класс для работы с исключениями автозамены первого символа в предложении
+	 * Class for working with exceptions of the autocorrect of the first character in a sentence
 	 * @constructor
 	 */
 	function CFirstLetterExceptions()

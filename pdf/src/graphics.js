@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -182,12 +187,12 @@
         let tr = this.GetTransform();
         
         ctx.setTransform(
-            tr.sx,  // масштаб по оси X
-            tr.shy, // наклон по оси Y
-            tr.shx, // наклон по оси X
-            tr.sy,  // масштаб по оси Y
-            tr.tx,  // сдвиг по оси X
-            tr.ty   // сдвиг по оси Y
+            tr.sx,  // scale along the X axis
+            tr.shy, // skew along the Y axis
+            tr.shx, // skew along the X axis
+            tr.sy,  // scale along the Y axis
+            tr.tx,  // shift along the X axis
+            tr.ty   // shift along the Y axis
         );
     }
     CPDFGraphics.prototype.BeginPath = function() {
@@ -297,12 +302,12 @@
         ctx.save();
 
         ctx.setTransform(
-            tr.sx,  // масштаб по оси X
-            tr.shy, // наклон по оси Y
-            tr.shx, // наклон по оси X
-            tr.sy,  // масштаб по оси Y
-            tr.tx,  // сдвиг по оси X
-            tr.ty   // сдвиг по оси Y
+            tr.sx,  // scale along the X axis
+            tr.shy, // skew along the Y axis
+            tr.shx, // skew along the X axis
+            tr.sy,  // scale along the Y axis
+            tr.tx,  // shift along the X axis
+            tr.ty   // shift along the Y axis
         );
 
         ctx.drawImage(image, sx, sy, sWidth, sHeight, dx, dy, dWidth, dHeight);
@@ -410,13 +415,13 @@
     
         ctx.lineWidth = 1;
     
-        let eps = 5; // Коэффициент расширения
+        let eps = 5; // Expansion coefficient
     
         let tr = this.GetTransform();
     
         ctx.beginPath();
         for (let i = 0; i < aRegions.length; i++) {
-            let aPoints = aRegions[i]; // Массив точек [[x1, y1], [x2, y2], ..., [xn, yn]]
+            let aPoints = aRegions[i]; // Array of points [[x1, y1], [x2, y2], ..., [xn, yn]]
             let expandedPoints = [];
     
             let numPoints = aPoints.length;
@@ -424,13 +429,13 @@
                 let current = aPoints[j];
                 let next = aPoints[(j + 1) % numPoints];
     
-                // Векторы текущего и следующего ребра
+                // Vectors of the current and next edge
                 let dx1 = next[0] - current[0];
                 let dy1 = next[1] - current[1];
                 let dx2 = aPoints[(j + 2) % numPoints][0] - next[0];
                 let dy2 = aPoints[(j + 2) % numPoints][1] - next[1];
     
-                // Нормали к ребрам
+                // Normals to the edges
                 let len1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
                 let len2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
                 let nx1 = dy1 / len1;
@@ -438,11 +443,11 @@
                 let nx2 = dy2 / len2;
                 let ny2 = -dx2 / len2;
     
-                // Усредненная нормаль
+                // Averaged normal
                 let avgNx = (nx1 + nx2) / 2;
                 let avgNy = (ny1 + ny2) / 2;
     
-                // Нормализуем усредненную нормаль
+                // Normalize the averaged normal
                 let avgLen = Math.sqrt(avgNx * avgNx + avgNy * avgNy);
                 if (avgLen === 0) {
                     avgNx = 0;
@@ -452,20 +457,20 @@
                     avgNy /= avgLen;
                 }
     
-                // Смещение точки
+                // Point offset
                 let x_expanded = next[0] + avgNx * eps;
                 let y_expanded = next[1] + avgNy * eps;
     
-                // Преобразуем координаты
+                // Convert the coordinates
                 let tx = tr.TransformPointX(x_expanded, y_expanded);
                 let ty = tr.TransformPointY(x_expanded, y_expanded);
     
                 expandedPoints.push([tx, ty]);
             }
     
-            // Рисуем пунктир вручную
-            let w_dot = 2;  // Длина штриха
-            let w_dist = 2; // Расстояние между штрихами
+            // Draw the dashed line manually
+            let w_dot = 2;  // Dash length
+            let w_dist = 2; // Distance between the dashes
     
             for (let j = 0; j < expandedPoints.length; j++) {
                 let start = expandedPoints[j];

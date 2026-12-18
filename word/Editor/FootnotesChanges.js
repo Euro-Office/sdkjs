@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Footnotes_AddFootnote]              = CChangesFootnotesAddFootnote;
@@ -42,7 +47,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Footnotes_SetContinuationNotice]    = C
 AscDFH.changesFactory[AscDFH.historyitem_Footnotes_RemoveFootnote]           = CChangesFootnotesRemoveFootnote;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Footnotes_AddFootnote]              = [AscDFH.historyitem_Footnotes_AddFootnote];
 AscDFH.changesRelationMap[AscDFH.historyitem_Footnotes_SetSeparator]             = [AscDFH.historyitem_Footnotes_SetSeparator];

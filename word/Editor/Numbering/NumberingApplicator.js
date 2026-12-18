@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -40,7 +45,7 @@
 	const NumberingType = Asc.c_oAscJSONNumberingType;
 
 	/**
-	 * Класс для применения нумерации к документу
+	 * Class for applying numbering to the document
 	 * @param {AscWord.CDocument} document
 	 * @constructor
 	 */
@@ -58,7 +63,7 @@
 	}
 
 	/**
-	 * Применяем нумерацию по заданному объекту
+	 * Apply the numbering according to the given object
 	 * @param numInfo {object}
 	 */
 	CNumberingApplicator.prototype.Apply = function(numInfo)
@@ -177,10 +182,10 @@
 		if (this.ApplyBulletedToCurrent())
 			return true;
 
-		// 1. Пытаемся присоединить список к списку предыдущего параграфа (если только он маркированный)
-		// 2. Пытаемся присоединить список к списку следующего параграфа (если он маркированный)
-		// 3. Пытаемся добавить список, который добавлялся предыдущий раз
-		// 4. Создаем новый маркированный список
+		// 1. Try to attach the list to the list of the previous paragraph (only if it is bulleted)
+		// 2. Try to attach the list to the list of the next paragraph (if it is bulleted)
+		// 3. Try to add the list that was added the previous time
+		// 4. Create a new bulleted list
 
 		let numberingManager = this.Document.GetNumbering();
 
@@ -286,10 +291,10 @@
 		if (this.ApplyNumberedToCurrent())
 			return true;
 
-		// 1. Пытаемся присоединить список к списку предыдущего параграфа (если он нумерованный)
-		// 2. Пытаемся присоединить список к списку следующего параграфа (если он нумерованный)
-		// 3. Пытаемся добавить список, который добавлялся предыдущий раз (добавляем его копию, и опционально продолжаем)
-		// 4. Создаем новый нумерованный список
+		// 1. Try to attach the list to the list of the previous paragraph (if it is numbered)
+		// 2. Try to attach the list to the list of the next paragraph (if it is numbered)
+		// 3. Try to add the list that was added the previous time (we add a copy of it, and optionally continue)
+		// 4. Create a new numbered list
 
 		let numberingManager = this.Document.GetNumbering();
 
@@ -388,7 +393,7 @@
 		{
 			if (lastNum.IsHaveRelatedLvlText())
 			{
-				// В этом случае мы не можем подменить просто текущий уровень, меняем целиком весь список
+				// In this case we cannot just replace the current level, we change the whole list entirely
 				for (let iLvl = 0; iLvl < 9; ++iLvl)
 				{
 					num.SetLvl(lastNum.GetLvl(iLvl).Copy(), iLvl);
@@ -623,7 +628,7 @@
 		}
 		else if (numId)
 		{
-			// TODO: Проверить нужна ли эта проверка, если да, то написать тесты (если нет - тоже)
+			// TODO: Check whether this check is needed; if yes, write tests (if no - also)
 			if (!skipBulletedCheck &&
 				this.NumInfo.IsBulleted()
 				&& !this.Numbering.CheckFormat(numId, ilvl, Asc.c_oAscNumberingFormat.Bullet))
@@ -678,7 +683,7 @@
 	};
 	CNumberingApplicator.prototype.ApplyNumPr = function(numId, ilvl)
 	{
-		// TODO: Надо перенести сюда всю логику подбора уровня по отступам, а в классе параграфа делать простое выставление
+		// TODO: All the logic of selecting a level by indents needs to be moved here, and the paragraph class should do a simple setting
 		let checkIndents = this.IsCheckIndents();
 		for (let index = 0, count = this.Paragraphs.length; index < count; ++index)
 		{
@@ -751,7 +756,7 @@
 	};
 	CNumberingApplicator.prototype.IsCheckIndents = function()
 	{
-		// TODO: Возможно, наоборот, надо тут false возвращать
+		// TODO: Perhaps, on the contrary, false should be returned here
 		if (this.Paragraphs.length <= 1)
 			return true;
 		

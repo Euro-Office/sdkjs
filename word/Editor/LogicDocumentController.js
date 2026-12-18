@@ -33,11 +33,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
- * Специальный класс-обработчик команд для основной части документа
- * @param {CDocument} LogicDocument - Ссылка на главный документ.
+ * Special handler class for commands for the main part of the document
+ * @param {CDocument} LogicDocument - Reference to the main document.
  * @constructor
  * @extends {CDocumentControllerBase}
  */
@@ -78,31 +83,31 @@ CLogicDocumentController.prototype.AddOleObject = function(nW, nH, nWidthPix, nH
 };
 CLogicDocumentController.prototype.LoadChartData = function(bNeedRecalculate)
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.EditChart = function(Chart)
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.UpdateChart = function(Chart)
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.OpenChartEditor = function()
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.ApplyChartSettings = function(oChartSettings)
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.GetChartSettings = function()
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.OpenOleEditor = function(Chart)
 {
-	// Ничего не делаем
+	// Do nothing
 };
 CLogicDocumentController.prototype.AddSignatureLine = function(oSignatureDrawing)
 {

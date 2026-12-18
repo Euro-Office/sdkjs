@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -49,12 +54,12 @@
 
 	const DEFAULT_TEXTFONTINFO = new CTextFontInfo();
 
-	// Функции для возможной перегрузки
-	// 1. FlushGrapheme - основная функция, которую нужно ОБЯЗАТЕЛЬНО реализовывать в дочернем классе
-	// 2. Shape - простая функция для шейпинга текста
-	// 3. GetFontInfo - получаем информацию о шрифте на момент составления графем
-	// 4. GetCodePoint - данная функция нужна, чтобы в буфере можно было хранить не сам юникод, а его содержащий класс
-	// 5. GetLigaturesType - какие лигатуры поддерживать
+	// Functions for possible overriding
+	// 1. FlushGrapheme - the main function that MUST be implemented in the child class
+	// 2. Shape - a simple function for shaping text
+	// 3. GetFontInfo - get information about the font at the moment of composing graphemes
+	// 4. GetCodePoint - this function is needed so that the buffer can store not the unicode itself, but a class containing it
+	// 5. GetLigaturesType - which ligatures to support
 
 	/**
 	 * @constructor
@@ -123,7 +128,7 @@
 
 		AscFonts.HB_ShapeString(this, nFontId, oFontInfo.Style, this.FontId, this.GetLigaturesType(nScript), nScript, this.Direction, "en");
 
-		// Значит шрифт был подобран, возвращаем назад состояние отрисовщика
+		// This means the font was picked, return the renderer state back
 		if (this.FontId.m_pFaceInfo.family_name !== oFontInfo.Name)
 		{
 			AscCommon.g_oTextMeasurer.SetFontInternal(oFontInfo.Name, AscFonts.MEASURE_FONTSIZE, oFontInfo.Style);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -364,9 +369,9 @@
     function calculateAngle(x1, y1, x2, y2) {
         let dy = y2 - y1;
         let dx = x2 - x1;
-        let theta = Math.atan2(dy, dx); // диапазон [-PI, PI]
-        theta *= 180 / Math.PI; // радианы в градусы
-        // если нужен угол в диапазоне [0, 360)
+        let theta = Math.atan2(dy, dx); // range [-PI, PI]
+        theta *= 180 / Math.PI; // radians to degrees
+        // if an angle in the range [0, 360) is needed
         if (theta < 0) theta = 360 + theta;
         return theta;
     }

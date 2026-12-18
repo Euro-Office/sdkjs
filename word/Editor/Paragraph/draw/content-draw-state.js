@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -330,7 +335,7 @@
 		drawing.Draw(this.X, this.calcY - this.yOffset, this.Graphics, this, this.textPr);
 		this.X += drawing.GetWidthVisible();
 		
-		// Внутри отрисовки инлайн-автофигур могут изменится цвета и шрифт, поэтому восстанавливаем настройки
+		// Inside the drawing of inline autoshapes the colors and font may change, so we restore the settings
 		this.updateGraphicsState();
 	};
 	/**
@@ -457,7 +462,7 @@
 			
 			if (!isHaveNumbering || (!numPr && !prevNumPr))
 			{
-				// Ничего не делаем
+				// Do nothing
 			}
 			else
 			{
@@ -566,7 +571,7 @@
 					}
 				}
 				
-				// Рисуется только сам символ нумерации
+				// Only the numbering character itself is drawn
 				switch (nNumJc)
 				{
 					case align_Right:
@@ -609,7 +614,7 @@
 					else
 						graphics.p_color(oReviewColor.r, oReviewColor.g, oReviewColor.b, 255);
 					
-					// Либо у нас есть удаленная часть, либо у нас одновременно добавлен и удален параграф, тогда мы зачеркиваем суффикс
+					// Either we have a deleted part, or the paragraph is both added and deleted at the same time, then we strike out the suffix
 					if (numItem.havePrevNumbering() || (!numItem.havePrevNumbering() && !numItem.haveFinalNumbering()))
 					{
 						if (numItem.haveFinalNumbering() || nReviewType !== reviewtype_Remove)
@@ -669,7 +674,7 @@
 				
 				if (true === editor.ShowParaMarks && (Asc.c_oAscNumberingSuff.Tab === nNumSuff || oNumLvl.IsLegacy()))
 				{
-					let tabSymbolWidth = 3.143; // ширина символа "стрелка влево" в шрифте Wingding3,10
+					let tabSymbolWidth = 3.143; // width of the "left arrow" character in the Wingding3,10 font
 					let tabX = this.X;
 					
 					if (!isRtl)

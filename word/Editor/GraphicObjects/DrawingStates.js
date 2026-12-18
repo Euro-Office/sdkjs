@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 
 (function(window, undefined){
 
@@ -107,7 +112,7 @@ function StartAddNewShape(drawingObjects, preset)
     this.preset = preset;
 
     this.bStart = false;
-    this.bMoved = false;//отошли ли мы от начальной точки
+    this.bMoved = false;// whether we have moved away from the starting point
 
     this.pageIndex = null;
     this.startX = null;
@@ -249,10 +254,10 @@ StartAddNewShape.prototype =
             }
             else
             {
-                // рисование кистью
+                // brush drawing
                 if (Asc.editor.isInkDrawerOn()) {
                     oLogicDocument.DoAction(function() {
-                        // добавлем path если рисование не закончено (нужна доработка для ластика)
+                        // add a path if drawing is not finished (needs refinement for the eraser)
                         // if (oLogicDocument.currInkInDrawingProcess && oLogicDocument.currInkInDrawingProcess.GetPage() == this.pageIndex) {
                         //     let aInkPath = [];
                         //     for (let i = 0; i < oTrack.arrPoint.length; i++) {
@@ -289,7 +294,7 @@ StartAddNewShape.prototype =
                         oInkAnnot.SetOpacity(oTrack.pen.Fill.transparent / 255);
 						oInkAnnot.SetRect(oInkAnnot.private_CalculateBoundingBox());
 
-                        // запомнили добавленную Ink фигуру, к ней будем добавлять новые path пока рисование не закончится
+                        // remembered the added Ink shape; we will add new paths to it until drawing ends
                         oLogicDocument.currInkInDrawingProcess = oInkAnnot;
                     }, AscDFH.historydescription_Pdf_AddAnnot, this);
                 }
@@ -964,20 +969,20 @@ RotateState.prototype =
                     }
 
                     if (oTrack.originalObject.getPresetGeom() == "line") { 
-                        // если изменяли callout
-                        if (this.handleNum == 0) { // x1, y1 точка callout
+                        // if the callout was changed
+                        if (this.handleNum == 0) { // x1, y1 callout point
                             let oXY = oTrack.correctXYForPdfFreeText(x, y);
                             aNewCallout[0 * 2] = oXY.x * g_dKoef_mm_to_pt;
                             aNewCallout[0 * 2 + 1] = oXY.y * g_dKoef_mm_to_pt;
                         }
-                        else if (this.handleNum === 4) { // x2, y2 точка callout
+                        else if (this.handleNum === 4) { // x2, y2 callout point
                             let oXY = oTrack.correctXYForPdfFreeText(x, y);
                             aNewCallout[1 * 2] = oXY.x * g_dKoef_mm_to_pt;
                             aNewCallout[1 * 2 + 1] = oXY.y * g_dKoef_mm_to_pt;
                         }
 
                         let aNewTextBoxRect = aTextBoxRect.slice();
-                        // расширяем рект на ширину линии (или на радиус cloud бордера)
+                        // expand the rect by the line width (or by the radius of the cloud border)
                         let nLineWidth = oFreeText.GetBorderWidth();
                         if (oFreeText.GetBorderEffectStyle() === AscPDF.BORDER_EFFECT_STYLES.cloud) {
                             aNewTextBoxRect[0] -= 12 * oFreeText.GetBorderEffectIntensity();
@@ -992,12 +997,12 @@ RotateState.prototype =
                             aNewTextBoxRect[3] += nLineWidth;
                         }
 
-                        // находим рект стрелки, учитывая окончание линии
+                        // find the arrow rect, taking the line ending into account
                         let aArrowRect = oFreeText.GetArrowRect([aNewCallout[2], aNewCallout[3], aNewCallout[0], aNewCallout[1]])
 
                         aNewRect = AscPDF.unionRectangles([aArrowRect, aNewTextBoxRect, findBoundingRectangle(aNewCallout)]);
 
-                        // пересчитываем RD.
+                        // recalculate RD.
                         aNewRD = [
                             aCurRD[0] + (oFreeTextRect[0] - aNewRect[0]),
                             aCurRD[1] + (oFreeTextRect[1] - aNewRect[1]),
@@ -1006,7 +1011,7 @@ RotateState.prototype =
                         ];
                     }
                     else {
-                        // находим координаты textbox
+                        // find the textbox coordinates
                         xMin = oTrack.transform.TransformPointX(0, 0) * g_dKoef_mm_to_pt;
                         yMin = oTrack.transform.TransformPointY(0, 0) * g_dKoef_mm_to_pt;
                         if (oTrack.resizedExtX) {
@@ -1022,46 +1027,46 @@ RotateState.prototype =
                             yMax = (oTrack.transform.TransformPointY(0, 0) + oTrack.originalShape.extY) * g_dKoef_mm_to_pt;
                         }
                         
-                        // находим точку выхода callout для нового ректа textbox
+                        // find the callout exit point for the new textbox rect
                         let nCalloutExitPos = oFreeText.GetCalloutExitPos([xMin, yMin, xMax, yMax]);
 
-                        // значит стрелка внутри textbox, нужно скорректировать координаты textbox
+                        // this means the arrow is inside the textbox, the textbox coordinates need to be corrected
                         if (nCalloutExitPos == undefined) {
                             let x = aNewCallout[0 * 2];
                             let y = aNewCallout[0 * 2 + 1];
 
-                            // Проверяем, находится ли точка внутри прямоугольника
+                            // Check whether the point is inside the rectangle
                             if (x > xMin && x < xMax && y > yMin && y < yMax) {
-                                // Находим центр прямоугольника
+                                // Find the center of the rectangle
                                 const centerX   = (xMin + xMax) / 2;
                                 const centerY   = (yMin + yMax) / 2;
                                 const nWidth    = (xMax - xMin) / 2;
                                 const nHeight   = (yMax - yMin) / 2;
 
-                                // Определяем направление сдвига прямоугольника
+                                // Determine the direction of the rectangle shift
                                 const deltaX = x - centerX;
                                 const deltaY = y - centerY;
                         
-                                // Сдвигаем прямоугольник в направлении, противоположном положению точки
+                                // Shift the rectangle in the direction opposite to the point position
                                 if (Math.abs(deltaX) > Math.abs(deltaY)) {
-                                    // Сдвигаем по горизонтали
+                                    // Shift horizontally
                                     if (deltaX < 0) {
-                                        // Точка справа от центра, сдвигаем прямоугольник влево
+                                        // The point is to the right of the center, shift the rectangle left
                                         xMin += Math.max(nWidth + 1, 2 * oFreeText.defaultPerpLength);
                                         xMax += Math.max(nWidth + 1, 2 * oFreeText.defaultPerpLength);
                                     } else {
-                                        // Точка слева от центра, сдвигаем прямоугольник вправо
+                                        // The point is to the left of the center, shift the rectangle right
                                         xMin -= Math.max(nWidth + 1, 2 * oFreeText.defaultPerpLength);
                                         xMax -= Math.max(nWidth + 1, 2 * oFreeText.defaultPerpLength);
                                     }
                                 } else {
-                                    // Сдвигаем по вертикали
+                                    // Shift vertically
                                     if (deltaY < 0) {
-                                        // Точка выше центра, сдвигаем прямоугольник вниз
+                                        // The point is above the center, shift the rectangle down
                                         yMin += Math.max(nHeight + 1, 2 * oFreeText.defaultPerpLength);
                                         yMax += Math.max(nHeight + 1, 2 * oFreeText.defaultPerpLength);
                                     } else {
-                                        // Точка ниже центра, сдвигаем прямоугольник вверх
+                                        // The point is below the center, shift the rectangle up
                                         yMin -= Math.max(nHeight + 1, 2 * oFreeText.defaultPerpLength);
                                         yMax -= Math.max(nHeight + 1, 2 * oFreeText.defaultPerpLength);
                                     }
@@ -1071,14 +1076,14 @@ RotateState.prototype =
                             nCalloutExitPos = oFreeText.GetCalloutExitPos([xMin, yMin, xMax, yMax]);
                         }
 
-                        // пересчитываем callout
+                        // recalculate the callout
                         switch (nCalloutExitPos) {
                             case AscPDF.CALLOUT_EXIT_POS.left: {
-                                // точка выхода (x3, y3)
+                                // exit point (x3, y3)
                                 aNewCallout[2 * 2]      = xMin;
                                 aNewCallout[2 * 2 + 1]  = (yMin + (yMax - yMin) / 2);
 
-                                // точка начала стрелки
+                                // arrow start point
                                 aNewCallout[2 * 1]      = xMin - oFreeText.defaultPerpLength;
                                 aNewCallout[2 * 1 + 1]  = (yMin + (yMax - yMin) / 2);
                                 break;
@@ -1110,7 +1115,7 @@ RotateState.prototype =
                         }
 
                         let aNewTextBoxRect = [xMin, yMin, xMax, yMax];
-                        // расширяем рект на ширину линии (или на радиус cloud бордера)
+                        // expand the rect by the line width (or by the radius of the cloud border)
                         let nLineWidth = oFreeText.GetBorderWidth();
                         if (oFreeText.GetBorderEffectStyle() === AscPDF.BORDER_EFFECT_STYLES.cloud) {
                             aNewTextBoxRect[0] -= 12 * oFreeText.GetBorderEffectIntensity();
@@ -1125,13 +1130,13 @@ RotateState.prototype =
                             aNewTextBoxRect[3] += nLineWidth;
                         }
 
-                        // находим рект стрелки, учитывая окончание линии
+                        // find the arrow rect, taking the line ending into account
                         let aArrowRect = aNewCallout.length ? oFreeText.GetArrowRect([aNewCallout[2], aNewCallout[3], aNewCallout[0], aNewCallout[1]]) : null;
 
-                        // находим результирующий rect аннотации
+                        // find the resulting rect of the annotation
                         aNewRect = AscPDF.unionRectangles([aArrowRect, aNewTextBoxRect, findBoundingRectangle(aNewCallout)]);
 
-                        // пересчитываем RD.
+                        // recalculate RD.
                         aNewRD = [
                             (xMin - aNewRect[0]),
                             (yMin - aNewRect[1]),
@@ -1160,7 +1165,7 @@ RotateState.prototype =
     
                             let oMajorObj = oTrack.originalObject.getMainGroup() || oTrack.originalObject;
 
-                            // для аннотаций свой расчет ректа и точек, потому что меняем саму геометрию при редактировании
+                            // annotations have their own calculation of the rect and points, because the geometry itself is changed during editing
                             if (oMajorObj.IsAnnot()) {
                                 let oAnnot = oMajorObj;
 
@@ -1412,11 +1417,11 @@ RotateState.prototype =
                                     let aRect = [bounds.posX * g_dKoef_mm_to_pt, bounds.posY * g_dKoef_mm_to_pt, (bounds.posX + bounds.extX) * g_dKoef_mm_to_pt, (bounds.posY + bounds.extY) * g_dKoef_mm_to_pt];
                                     
                                     if (oAnnot.IsPolygon()) {
-                                        // меняем только редактируемую точку в массиве vertices
+                                        // change only the point being edited in the vertices array
                                         var pageObject  = oViewer.getPageByCoords(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
                                         let aVertices   = oAnnot.GetVertices().slice();
                                         
-                                        // если редактируется последняя точка, то надо отредактировать ещё начальную (только у Polygon, в случае если первая совпадает с последней)
+                                        // if the last point is being edited, the starting one must be edited as well (only for Polygon, if the first one coincides with the last)
                                         let nStartPos = (oTrack.gmEditPtIdx + 1) * 2;
         
                                         let nFirstX = aVertices[0];
@@ -1431,7 +1436,7 @@ RotateState.prototype =
                                         aVertices.splice(nStartPos, 2, pageObject.x, pageObject.y);
                                         oAnnot.SetVertices(aVertices);
         
-                                        // расширяем рект на ширину линии (или на радиус cloud бордера)
+                                        // expand the rect by the line width (or by the radius of the cloud border)
                                         let nLineWidth = oAnnot.GetBorderWidth();
                                         if (oAnnot.GetBorderEffectStyle() === AscPDF.BORDER_EFFECT_STYLES.cloud) {
                                             aRect[0] -= 12 * oAnnot.GetBorderEffectIntensity();
@@ -1449,7 +1454,7 @@ RotateState.prototype =
                                         oAnnot.SetRect(aRect);
                                     }
                                     else if (oAnnot.IsPolyLine()) {
-                                        // меняем только редактируемую точку в массиве vertices
+                                        // change only the point being edited in the vertices array
                                         var pageObject  = oViewer.getPageByCoords(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
                                         let aVertices   = oAnnot.GetVertices().slice();
                                         let nStartPos   = oTrack.gmEditPtIdx * 2;
@@ -1457,14 +1462,14 @@ RotateState.prototype =
                                         aVertices.splice(nStartPos, 2, pageObject.x, pageObject.y);
                                         oAnnot.SetVertices(aVertices);
         
-                                        // расширяем рект на ширину линии
+                                        // expand the rect by the line width
                                         let nLineWidth = oAnnot.GetBorderWidth();
                                         aRect[0] -= nLineWidth;
                                         aRect[1] -= nLineWidth;
                                         aRect[2] += nLineWidth;
                                         aRect[3] += nLineWidth;
         
-                                        // у polyline могут быть окончания линии, их тоже учитываем
+                                        // a polyline may have line endings, take them into account too
                                         let aResultRect = aRect;
                                         if (oAnnot.IsPolyLine()) {
                                             let aMinShapeRect = oAnnot.private_CalcBoundingRect();
@@ -1520,7 +1525,7 @@ RotateState.prototype =
                                             let my  = (y1 + y2) * 0.5;
                                             let nx  = -dy / len, ny = dx / len;
 
-                                            // ← единственное изменение: учёт стороны
+                                            // ← the only change: accounting for the side
                                             let dir = isTop ? 1 : -1;
                                             let cx  = mx + nx * h * 0.5 * dir;
                                             let cy  = my + ny * h * 0.5 * dir;
@@ -1852,11 +1857,11 @@ RotateState.prototype =
                                 }
                                 if(bMoveState && aNearestPos[i].Paragraph !== aParentParagraphs[i] && aDrawings[i].Locked !== true && !(oTrack.originalObject && oTrack.originalObject.isCrop))
                                 {
-                                    // На удалении включаем пересчет из-за бага (28015), чтобы во время добавления автофигуры на эту же страницу
-                                    // расположение всех элементов было рассчитано с уже удаленной автофигурой.
+                                    // On deletion we turn on recalculation because of a bug (28015), so that when adding a shape to the same page
+                                    // the position of all elements was calculated with the shape already deleted.
 
-                                    // Автофигуры мы переносим так, как будто это происходит не в режиме рецензирования, но
-                                    // при этом мы должны сохранить их начальные настройки рецензирования.
+                                    // We move shapes as if this were not happening in track changes mode, but
+                                    // we must preserve their initial track changes settings.
                                     var bTrackRevisions = false;
                                     if (this.drawingObjects.document.IsTrackRevisions())
 									{
@@ -1868,7 +1873,7 @@ RotateState.prototype =
 
                                     var oOriginalRun = original.Parent.Get_DrawingObjectRun(original.Id);
 
-                                    // Всегда создаем копию при переносе, чтобы не было проблем при совместном редактировании
+                                    // Always create a copy when moving, to avoid problems with co-editing
                                     var originalCopy = original.Copy();
                                     originalCopy.CopyComments();
                                     original.Remove_FromDocument(false);

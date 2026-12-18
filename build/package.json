@@ -5,19 +5,21 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18.13.0"
+    "node": "^20.19.0 || ^22.13.0 || >=24",
+    "npm": ">=10"
   },
   "dependencies": {
-    "esbuild": "0.25.10",
+    "esbuild": "0.28.2",
     "glob": "^8.1.0",
     "source-map-js": "^1.2.1",
     "terser": "^5.20.0",
     "terser-webpack-plugin": "^5.3.11",
-    "webpack": "5.108.4",
-    "webpack-cli": "^6.0.1"
+    "webpack": "5.113.0",
+    "webpack-cli": "^7.0.0"
   },
   "devDependencies": {
-    "cross-env": "^7.0.3"
+    "cross-env": "^10.0.0",
+    "eslint": "10.14.0"
   },
   "scripts": {
     "build": "node scripts/build-pipeline.cjs",
@@ -31,6 +33,8 @@
     "watch:visio": "cross-env NODE_ENV=development webpack --config webpack.visio.mjs --watch",
     "develop": "node scripts/build-develop.cjs",
     "gen:form-sandbox": "node scripts/gen-form-sandbox-worker.cjs",
-    "test": "node --test test/*.test.cjs ../pdf/test/*.test.cjs"
+    "test": "node --test test/*.test.cjs ../pdf/test/*.test.cjs",
+    "lint": "node scripts/lint.cjs --cache",
+    "lint:update": "node scripts/lint.cjs --update"
   }
 }

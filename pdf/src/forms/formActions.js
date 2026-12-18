@@ -302,7 +302,7 @@
             case AscPDF.GOTO_TYPES.xyz: // inherit zoom
                 break;
             case AscPDF.GOTO_TYPES.fit:
-            case AscPDF.GOTO_TYPES.fitB: { // fit to max of heigth/width
+            case AscPDF.GOTO_TYPES.fitB: { // fit to page
                 let nVerZoom = ((oViewer.canvas.height / (nNoZoomH * AscCommon.AscBrowser.retinaPixelRatio)) * 100 >> 0) / 100;
                 let nHorZoom = ((oViewer.canvas.width / (nNoZoomW * AscCommon.AscBrowser.retinaPixelRatio)) * 100 >> 0) / 100;
 
@@ -328,14 +328,14 @@
 
                 let nMinZoom = Math.min(nHorZoom, nVerZoom);
                 
-                // далее вычисляем ширину с новым потенциальным зумом,
-                // если при данных размерах будет добавлен скролл, то вычитаем его ширину и пересчитываем zoom
+                // next we calculate the width with the new potential zoom,
+                // if a scroll would be added at these sizes, then subtract its width and recalculate the zoom
                 let nNewPageW = (oViewer.file.pages[nPageIdx].W * 96 * nMinZoom / oViewer.file.pages[nPageIdx].Dpi) >> 0;
                 if (nNewPageW > oViewer.width) {
                     nVerZoom = (((oViewer.canvas.height - oViewer.scrollWidth) / (nRectH)) * 100 >> 0) / 100;
                 }
                 
-                this.zoom = Math.min(nHorZoom, nVerZoom);
+                this.zoom = Math.max(nHorZoom, nVerZoom);
             }
         }
 
@@ -366,7 +366,7 @@
 
         oActionsQueue.SetCurAction(this);
         
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -382,7 +382,7 @@
         if (nZoom && oViewer.zoom != nZoom)
             oViewer.setZoom(nZoom, true);
 
-        // выставляем смещения
+        // set the offsets
         let yOffset = this.rect.top != null ? this.rect.top : 0;
         let xOffset = this.rect.left != null ? this.rect.left : 0;
 
@@ -390,10 +390,10 @@
             let oTr = oDoc.pagesTransform[nPageIdx].invert;
             let oPos = oTr.TransformPoint(xOffset, yOffset);
 
-            oViewer.disabledPaintOnScroll = true; // вырубаем отрисовку на скроле
+            oViewer.disabledPaintOnScroll = true; // turn off drawing on scroll
             oViewer.scrollToXY(oViewer.scrollY + oPos.y, oViewer.scrollX + oPos.x);
             oViewer.disabledPaintOnScroll = false;
-            oViewer.needRedraw = true; // в конце Actions выполним отрисовку
+            oViewer.needRedraw = true; // at the end of Actions we will perform drawing
         }
 
         oActionsQueue.Continue();
@@ -501,7 +501,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -550,7 +550,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -593,7 +593,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -642,7 +642,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;
@@ -677,7 +677,7 @@
     function CActionRunScript(script) {
         CActionBase.call(this, ACTIONS_TYPES.JavaScript);
         this.script = script;
-        this.bContinueAfterEval = true; // выключаем на асинхронных операциях
+        this.bContinueAfterEval = true; // turn off during asynchronous operations
     };
     CActionRunScript.prototype = Object.create(CActionBase.prototype);
 	CActionRunScript.prototype.constructor = CActionRunScript;
@@ -692,7 +692,7 @@
 
         oActionsQueue.SetCurAction(this);
 
-        // если onFocus но форма не активна, то скипаем дейсвтие
+        // if onFocus but the form is not active, then skip the action
         if (this.GetTriggerType() == PDF_TRIGGERS_TYPES.OnFocus && oField != oDoc.activeForm) {
             oActionsQueue.Continue();
             return;

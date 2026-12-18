@@ -85,6 +85,7 @@ const allTests = [
 
 	'common/charts/chartEx-serialize.html',
 	'common/color-mods/color-mods.html',
+	'common/coauthoring/changes-size.html',
 	'pdf/forms/actions.html',
 	'slide/copypaste/copy-paste-tests.html',
 	'slide/js-api/js-api.html',
@@ -99,10 +100,14 @@ const allTests = [
 	'common/libfont/like-fonts.html',
 	'common/fonts/font-like-names.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
+	'common/dark-mode/dark-mode.html',
 
 	'pdf/comments/navigation.html',
 	'pdf/annotations/annotations.html',
 	'pdf/forms/listbox.html',
+	'pdf/forms/fields.html',
+
+	'pdf/watermark/watermark.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',
@@ -143,10 +148,12 @@ const allTests = [
 	'word/styles/tableStylesWrite.html',
 	'word/text-autocorrection/as-you-type.html',
 	'word/plugins/pluginsApi.html',
+	'word/plugins/pasteHtml.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
 	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/rotated-text-keys/rotated-text-keys.html',
+	'word/statistics/word-count.html',
 	'word/merge-documents/mergeDocuments.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
@@ -265,7 +272,8 @@ const {
 	let count  = 0;
 	let failed = [];
 	let promiseTests = [];
-	const browser = await puppeteer.launch({args : ["--no-sandbox", "--disable-setuid-sandbox"]});
+	// the engines are wasm only, fetched from file:// pages
+	const browser = await puppeteer.launch({args : ["--no-sandbox", "--disable-setuid-sandbox", "--allow-file-access-from-files"]});
 
 	async function runTest(test)
 	{

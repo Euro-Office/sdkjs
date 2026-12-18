@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
- * Специальный класс-обработчик команд в автофигурах
- * @param {CDocument} LogicDocument - Ссылка на главный документ.
- * @param {CDrawingsObjects} DrawingsObjects - ССылка на объект, работающий с автофигурами
+ * Special handler class for commands in shapes
+ * @param {CDocument} LogicDocument - Reference to the main document.
+ * @param {CDrawingsObjects} DrawingsObjects - Reference to the object that works with shapes
  * @constructor
  * @extends {CDocumentControllerBase}
  */
@@ -52,7 +57,7 @@ CDrawingsController.prototype = Object.create(CDocumentControllerBase.prototype)
 CDrawingsController.prototype.constructor = CDrawingsController;
 
 /**
- * Получаем контент контрол, внутри которого лежит текущая автофигура
+ * Get the content control that contains the current shape
  * @returns {CInlineLevelSdt|CBlockLevelSdt}
  */
 CDrawingsController.prototype.private_GetParentContentControl = function()
@@ -196,9 +201,9 @@ CDrawingsController.prototype.MoveCursorToStartPos = function(AddToSelect)
 {
 	if (true === AddToSelect)
 	{
-		// TODO: Пока ничего не делаем, в дальнейшем надо будет делать в зависимости от селекта внутри
-		//       автофигуры: если селект текста внутри, то делать для текста внутри, а если выделена
-		//       сама автофигура, тогда мы перемещаем курсор влево от нее в контенте параграфа и выделяем все до конца
+		// TODO: Do nothing for now; later this should depend on the selection inside
+		//       the shape: if text is selected inside, act on the text inside, and if
+		//       the shape itself is selected, then move the cursor to the left of it in the paragraph content and select everything to the end
 	}
 	else
 	{
@@ -209,9 +214,9 @@ CDrawingsController.prototype.MoveCursorToEndPos = function(AddToSelect)
 {
 	if (true === AddToSelect)
 	{
-		// TODO: Пока ничего не делаем, в дальнейшем надо будет делать в зависимости от селекта внутри
-		//       автофигуры: если селект текста внутри, то делать для текста внутри, а если выделена
-		//       сама автофигура, тогда мы перемещаем курсор влево от нее в контенте параграфа и выделяем все до конца
+		// TODO: Do nothing for now; later this should depend on the selection inside
+		//       the shape: if text is selected inside, act on the text inside, and if
+		//       the shape itself is selected, then move the cursor to the left of it in the paragraph content and select everything to the end
 	}
 	else
 	{
@@ -220,7 +225,7 @@ CDrawingsController.prototype.MoveCursorToEndPos = function(AddToSelect)
 };
 CDrawingsController.prototype.MoveCursorLeft = function(AddToSelect, Word)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -228,7 +233,7 @@ CDrawingsController.prototype.MoveCursorLeft = function(AddToSelect, Word)
 };
 CDrawingsController.prototype.MoveCursorRight = function(AddToSelect, Word, FromPaste)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -236,7 +241,7 @@ CDrawingsController.prototype.MoveCursorRight = function(AddToSelect, Word, From
 };
 CDrawingsController.prototype.MoveCursorUp = function(AddToSelect, CtrlKey)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -247,7 +252,7 @@ CDrawingsController.prototype.MoveCursorUp = function(AddToSelect, CtrlKey)
 };
 CDrawingsController.prototype.MoveCursorDown = function(AddToSelect, CtrlKey)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -347,7 +352,7 @@ CDrawingsController.prototype.SetParagraphBorders = function(Borders)
 };
 CDrawingsController.prototype.SetParagraphFramePr = function(FramePr, bDelete)
 {
-	// Не добавляем и не работаем с рамками в автофигурах
+	// Do not add or work with frames in shapes
 };
 CDrawingsController.prototype.IncreaseDecreaseFontSize = function(bIncrease)
 {
@@ -451,7 +456,7 @@ CDrawingsController.prototype.GetSelectedContent = function(SelectedContent)
 };
 CDrawingsController.prototype.UpdateCursorType = function(X, Y, PageAbs, MouseEvent)
 {
-	// TODO: Надо вызывать не у LogicDocument, а у DocumentContent заданного
+	// TODO: This should be called not on LogicDocument, but on the given DocumentContent
 	this.LogicDocument.controller_UpdateCursorType(X, Y, PageAbs, MouseEvent);
 };
 CDrawingsController.prototype.PasteFormatting = function(oData)
@@ -590,7 +595,7 @@ CDrawingsController.prototype.UpdateInterfaceState = function()
 };
 CDrawingsController.prototype.UpdateRulersState = function()
 {
-	// Вызываем данную функцию, чтобы убрать рамку буквицы
+	// Call this function to remove the drop cap frame
 	this.DrawingDocument.Set_RulerState_Paragraph(null);
 	this.LogicDocument.Document_UpdateRulersStateBySection();
 	this.DrawingObjects.documentUpdateRulersState();
@@ -657,7 +662,7 @@ CDrawingsController.prototype.AddComment = function(Comment)
 };
 CDrawingsController.prototype.CanAddComment = function()
 {
-	// TODO: Как будет реализовано добавление комментариев к объекту, возвращать тут true
+	// TODO: Once adding comments to an object is implemented, return true here
 	if (true != this.DrawingObjects.isSelectedText())
 		return false;
 	else

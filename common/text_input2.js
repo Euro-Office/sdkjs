@@ -44,7 +44,7 @@
 {
 	window["AscInputMethod"] = window["AscInputMethod"] || {};
 	///
-	// такие методы нужны в апи
+	// such methods are needed in the api
 	// baseEditorsApi.prototype.Begin_CompositeInput = function()
 	// baseEditorsApi.prototype.Replace_CompositeText = function(arrCharCodes)
 	// baseEditorsApi.prototype.Set_CursorPosInCompositeText = function(nPos)
@@ -84,8 +84,8 @@
 		this.Api = api;
 
 		this.TargetId = null; // id caret
-		this.HtmlDiv  = null; // для незаметной реализации одной textarea недостаточно. parent для HtmlArea
-		this.HtmlArea = null; // HtmlArea - элемент для ввода
+		this.HtmlDiv  = null; // one textarea is not enough for an unnoticeable implementation. parent for HtmlArea
+		this.HtmlArea = null; // HtmlArea - the input element
 		// On iOS (word editor only), a full-canvas contenteditable is required so that
 		// every tap lands on a text input element — iOS only keeps keyboard when the tap
 		// target IS a text input. opacity:0 excludes elements from iOS hit-testing; we
@@ -108,21 +108,21 @@
 		this.HtmlAreaWidth = 200;
 		// ---------------------------------------------------------------
 
-		// информация о текущем состоянии текста -------------------------
+		// information about the current state of the text -------------------------
 
-		// текущее значение в textarea
+		// current value in the textarea
 		this.Text = "";
 
-		// текст до того, как пришли сообщения onCompositeStart/onCompositeUpdate
-		// т.е. текст, который пришел на onInput/onTextInput, и когда мы не внутри onComposite[Begin-End]
+		// text before the onCompositeStart/onCompositeUpdate messages arrived
+		// i.e. the text that arrived on onInput/onTextInput, and when we are not inside onComposite[Begin-End]
 		this.TextBeforeComposition = "";
 
-		// в каком состоянии апи (композитный ли ввод сейчас)
+		// what state the api is in (whether composite input is in progress now)
 		this.IsComposition = false;
 
 		// ---------------------------------------------------------------
 
-		// не обрабатывать keyPress после keyDown
+		// do not process keyPress after keyDown
 		this.IsDisableKeyPress = false;
 
 		this.nativeFocusElement = null;
@@ -137,13 +137,13 @@
 		this.isInputHelpersPresent = false;
 		this.isInputHelpers = {};
 
-		// параметры для показа/скрытия виртуальной клавиатуры.
+		// parameters for showing/hiding the virtual keyboard.
 		this.isHardCheckKeyboard = AscCommon.AscBrowser.isSailfish;
 
 		this.virtualKeyboardClickTimeout = -1;
 		this.virtualKeyboardReadOnly_ShowKeyboard = AscCommon.AscBrowser.isAndroid && AscCommon.AscBrowser.isMozilla;
 
-		// для сброса текста при фокусе
+		// for resetting the text on focus
 		this.checkClearTextOnFocusTimerId = -1;
 
 		this.isDisableKeyboard = false;
@@ -164,7 +164,7 @@
 			console.log(value);
 	};
 
-	// для совместимости. убрал системный ввод
+	// for compatibility. removed the system input
 	CTextInputPrototype.systemInputEnable = function()
 	{
 	};
@@ -194,7 +194,7 @@
 			return false;
 		}
 
-		// проверим - может это навигация в окне хэлпера
+		// let's check - maybe this is navigation in the helper window
 		if (this.isInputHelpersPresent)
 		{
 			switch (e.keyCode)
@@ -301,8 +301,8 @@
 			}
 		}
 
-		// ios копирование и вырезка через клавиатуру внешнюю - требует селекта в фокусном textarea
-		// но если селектить - его видно. да и куча проблем. попробуем сэмулировать
+		// ios copying and cutting via an external keyboard - requires a selection in the focused textarea
+		// but if we select - it is visible. and there are a lot of problems. let's try to emulate
 		if (this.Api.isMobileVersion && AscCommon.AscBrowser.isAppleDevices)
 		{
 			if (e.metaKey)
@@ -370,7 +370,7 @@
 			return false;
 		}
 
-		// вся обработка - в onInput
+		// all processing - in onInput
 	};
 	CTextInputPrototype.onKeyUp = function(e)
 	{
@@ -425,13 +425,13 @@
 
 		if (("compositionstart" === type) && this.IsComposition)
 		{
-			// не пришел end - пришлем сами
+			// end did not arrive - we will send it ourselves
 			this.compositeEnd();
 		}
 
 		if (("compositionstart" === type || "compositionupdate" === type) && !this.IsComposition)
 		{
-			// начался композитный ввод
+			// composite input has started
 			this.TextBeforeComposition = this.Text;
 
 			this.log("compositionStart: " + this.TextBeforeComposition);
@@ -463,7 +463,7 @@
 		}
 		else
 		{
-			// текст может не только добавиться, но и замениться (например на маке зажать i - и выбрать вариант)
+			// the text may not only be added but also replaced (for example on a mac, hold i - and choose a variant)
 			let codesOld = [];
 			for (let iter = this.Text.getUnicodeIterator(); iter.check(); iter.next())
 				codesOld.push(iter.value());
@@ -486,12 +486,12 @@
 
 			newTextLength = newLen;
 
-			// удаляем то, чего уже нет
+			// delete what is no longer there
 			let codesRemove = undefined;
 			if (oldLen > equalsLen)
 				codesRemove = codesOld.slice(equalsLen);
 
-			// удаляем старые из массива
+			// delete the old ones from the array
 			if (0 !== equalsLen)
 				codesNew.splice(0, equalsLen);
 
@@ -500,18 +500,18 @@
 
 			if (10 === lastSymbol)
 			{
-				// заглушка на интерфейс (если там enter был нажат - и сначала blur(), и только затем применение).
+				// stub for the interface (if enter was pressed there - and first blur(), and only then the application).
 				this.clear();
 				return;
 			}
 
-			// добавляем новые
+			// add the new ones
 			isAsyncInput = this.checkTextInput(codesNew, codesRemove);
 		}
 
 		if (("compositionend" === type) && this.IsComposition)
 		{
-			// закончился композитный ввод
+			// composite input has ended
 			this.compositeEnd();
 
 			this.log("compositionEnd: " + newValue);
@@ -519,7 +519,7 @@
 
 		if (!isAsyncInput)
 		{
-			// если асинхронно - то на коллбеке придет onInput - и текст добавится позже
+			// if asynchronous - then onInput will arrive in the callback - and the text will be added later
 			this.Text = newValue;
 		}
 
@@ -531,19 +531,19 @@
 			let isClear = false;
 			switch (lastSymbol)
 			{
-				case 32: // пробел
-				case 46: // точка
-				case 44: // запятая
-				//case 12290: // азиатская точка
-				//case 65292: // азиатская запятая
+				case 32: // space
+				case 46: // period
+				case 44: // comma
+				// case 12290: // Asian period
+				// case 65292: // Asian comma
 				{
 					isClear = true;
 					break;
 				}
 				default:
 				{
-					// надеемся, что при вводе все-таки будут точки/пробелы/запятые
-					// если нет - то не даем копить до бесконечности.
+					// we hope that periods/spaces/commas will appear during input after all
+					// if not - we do not let it accumulate infinitely.
 					let currentTextLenMax = this.Api.isMobileVersion ? 20 : 100;
 					if (newTextLength > currentTextLenMax)
 						isClear = true;
@@ -660,7 +660,7 @@
 		{
 			if (!this.isSpaceOnKeyDown)
 			{
-				// иначе пробел добавился на onKeyDown
+				// otherwise the space was added on onKeyDown
 				let keyObject = this.getKeyboardEventObject(code);
 				this.Api.onKeyDown(keyObject);
 				this.Api.onKeyUp(keyObject);
@@ -669,9 +669,9 @@
 		}
 		else
 		{
-			// TODO: отдельный метод в апи
-			// пока имитируем через keyCode - для keyDown/Up - сделаем такой код,
-			// который ни на что не влияет. код для буквы 'a' - 65
+			// TODO: a separate method in the api
+			// for now we imitate via keyCode - for keyDown/Up - we will make such a code
+			// that affects nothing. the code for the letter 'a' - 65
 			let keyObject = this.getKeyboardEventObject(code);
 			let keyObjectUpDown = this.getKeyboardEventObject(65);
 
@@ -827,7 +827,7 @@
 
 		if (!this.IsLockTargetMode)
 		{
-			// никакого смысла прыгать курсором туда-сюда
+			// there is no point in jumping the cursor back and forth
 			if (_offset == 0 && this.compositionValue.length == 1)
 				_offset = 1;
 		}
@@ -877,9 +877,9 @@
 		else
 			this.ReadOnlyCounter--;
 
-		// при синхронной загрузке шрифтов (десктоп)
-		// может вызываться и в обратном порядке (setReadOnly(false), setReadOnly(true))
-		// поэтому сравнение с нулем неверно. отрицательные значение могут быть.
+		// with synchronous font loading (desktop)
+		// may also be called in the reverse order (setReadOnly(false), setReadOnly(true))
+		// so comparison with zero is incorrect. negative values are possible.
 
 		this.setReadOnlyWrapper((0 >= this.ReadOnlyCounter) ? false : true);
 	};
@@ -954,7 +954,7 @@
 		this.HtmlDiv.style.background = "transparent";
 		this.HtmlDiv.style.border     = "none";
 
-		// в хроме скроллируется редактор, когда курсор текстового поля выходит за пределы окна
+		// in chrome the editor scrolls when the text field cursor goes outside the window
 		if (AscCommon.AscBrowser.isChrome && !TEXT_INPUT_DEBUG)
 			this.HtmlDiv.style.position = "fixed";
 		else
@@ -1092,7 +1092,7 @@
 		else
 			oHtmlParent = document.getElementById(parent_id);
 
-		// нужен еще один родитель. чтобы скроллился он, а не oHtmlParent
+		// one more parent is needed. so that it scrolls, and not oHtmlParent
 		var oHtmlDivScrollable = document.createElement("div");
 		oHtmlDivScrollable.id = "area_id_main";
 		let styleZIndex = TEXT_INPUT_DEBUG ? "z-index:50;" : "z-index:0;";
@@ -1525,15 +1525,15 @@
 			}
 			if ("IFRAME" == _name)
 			{
-				// перехват клавиатуры
+				// keyboard interception
 				t.Api.asc_enableKeyEvents(false, true);
 				t.nativeFocusElement = null;
 				return;
 			}
 
-			// перехватывает ли элемент ввод
+			// whether the element intercepts the input
 			var _oo_editor_input    = _getAttirbute(t.nativeFocusElement, "oo_editor_input", 3);
-			// нужно ли прокидывать нажатие клавиш элементу (ТОЛЬКО keyDown)
+			// whether the key press needs to be passed through to the element (ONLY keyDown)
 			var _oo_editor_keyboard = _getAttirbute(t.nativeFocusElement, "oo_editor_keyboard", 3);
 
 			if (!_oo_editor_input && !_oo_editor_keyboard)
@@ -1544,7 +1544,7 @@
 
 			if (_oo_editor_input == "true")
 			{
-				// перехват клавиатуры
+				// keyboard interception
 				t.Api.asc_enableKeyEvents(false, true);
 				t.nativeFocusElement = null;
 				return;
@@ -1552,13 +1552,13 @@
 
 			if (_isElementEditable && (_oo_editor_input != "false"))
 			{
-				// перехват клавиатуры
+				// keyboard interception
 				t.Api.asc_enableKeyEvents(false, true);
 				t.nativeFocusElement = null;
 				return;
 			}
 
-			// итак, ввод у нас. теперь определяем, нужна ли клавиатура элементу
+			// so, the input is ours. now we determine whether the element needs the keyboard
 			if (_oo_editor_keyboard != "true")
 				t.nativeFocusElement = null;
 
@@ -1596,6 +1596,12 @@
 	};
 
 	window['AscCommon'].StartIntervalDrawText = function (isStart) {
+		// Only one draw timer may run. Stop the old one first, so opening the
+		// editor again does not leave the previous timer running.
+		if (undefined !== window.renderIntervalId) {
+			clearInterval(window.renderIntervalId);
+			window.renderIntervalId = undefined;
+		}
 		if (isStart) {
 			window.renderIntervalId = setInterval(function(){
 
@@ -1609,7 +1615,11 @@
 
 			}, 20);
 		} else {
-			clearInterval(window.renderIntervalId);
+			// The editor is closing: drop a draw that was still waiting for the timer,
+			// so the next open does not start locked.
+			window.LOCK_DRAW = false;
+			window.TEXT_DRAW_INSTANCE = undefined;
+			window.TEXT_DRAW_INSTANCE_POS = 0;
 		}
 	};
 

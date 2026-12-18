@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (function (window) {
 	const Literals			= AscMath.MathLiterals;
@@ -155,11 +160,11 @@
 				let strValue = oData.data;
 				let oStyle = oData.style;
 
-				if ("\\bmod" === strValue) // todo в новой версии конвертора добавить отдельный модуль для такого типа токенов
+				if ("\\bmod" === strValue) // todo in the new version of the converter add a separate module for this type of tokens
 				{
-					strValue = " mod "; // в обратную сторону (линейную) такие токены вряд ли получится конвертнуть,
-										// а ворде такого токена просто нет
-										// todo продумать как будет происходить преобразование в линейную форму
+					strValue = " mod "; // it is unlikely that such tokens can be converted in the reverse (linear) direction,
+										// and Word simply has no such token
+										// todo think over how the conversion to linear form will work
 				}
 
 				arrExp.push({

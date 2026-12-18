@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window) {
@@ -98,7 +103,7 @@
 					//c_oAscServerCommandErrors.NoError - everything all right
 					//c_oAscServerCommandErrors.NotModified - no file, no changes
 					//c_oAscServerCommandErrors.Token - wrong token
-					//inProgress && с c_oAscServerCommandErrors.NoError -> the function was called several times and did'nt wait answer
+					// inProgress && with c_oAscServerCommandErrors.NoError -> the function was called several times and did'nt wait answer
 
 					//url - file link
 

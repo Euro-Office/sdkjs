@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс представляющий элемент "количество страниц"
+	 * A class representing the "page count" element
 	 * @param pageCount {number}
 	 * @constructor
 	 * @extends {AscWord.CRunPageNum}

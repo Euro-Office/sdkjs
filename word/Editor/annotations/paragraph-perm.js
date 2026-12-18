@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -120,9 +125,9 @@
 			graphics.drawPermissionMark(x, y, h, isRTL ? !this.isStart() : this.isStart(), lineDrawState.isActivePermRanges());
 	};
 	/**
-	 * Очень важно, что в режимах комментирования и просмотра, мы проход через данный элемент считаем как перемещение курсора,
-	 * т.к. на этом завязано выделение текущего слова и применение настроек к текущему слову (оно должно применяться
-	 * только к той части, что внутри разрешенного диапазона)
+	 * It is very important that in commenting and view modes we count passing through this element as a cursor move,
+	 * since selection of the current word and applying settings to the current word depend on it (it must be applied
+	 * only to the part that is inside the allowed range)
 	 * @returns {boolean}
 	 */
 	ParagraphPermBase.prototype.IsStopCursorOnEntryExit = function()
@@ -221,7 +226,7 @@
 	ParagraphPermStart.prototype.GetCurrentPermRanges = function(permRanges, isCurrent)
 	{
 		let pos = permRanges.indexOf(this.rangeId);
-		// TODO: Такого не должно быть
+		// TODO: This should not happen
 		if (-1 !== pos)
 			return;
 		
@@ -342,7 +347,7 @@
 	{
 		let pos = permRanges.indexOf(this.rangeId);
 		
-		// TODO: Такого не должно быть
+		// TODO: This should not happen
 		if (-1 === pos)
 			return;
 		
