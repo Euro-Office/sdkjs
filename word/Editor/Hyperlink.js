@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -42,7 +57,7 @@ function ParaHyperlink()
     this.ToolTip = "";
     this.Anchor  = "";
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -87,7 +102,7 @@ ParaHyperlink.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 {
     if (para_Hyperlink === Item.Type)
     {
-        // При добавлении гиперссылки в гиперссылку мы добавляем контент гиперссылки, а не ее целиком
+        // When adding a hyperlink into a hyperlink we add the hyperlink content, not the whole of it
         for (var ItemPos = 0, Count = Item.Content.length; ItemPos < Count; ItemPos++)
         {
             this.Add_ToContent(Pos + ItemPos, Item.Content[ItemPos], UpdatePosition);
@@ -103,7 +118,7 @@ ParaHyperlink.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 
 ParaHyperlink.prototype.Remove_FromContent = function(Pos, Count, UpdatePosition)
 {
-    // Получим массив удаляемых элементов
+    // Get the array of elements to be removed
     var DeletedItems = this.Content.slice( Pos, Pos + Count );
     AscCommon.History.Add(new CChangesHyperlinkRemoveItem(this, Pos, DeletedItems));
 
@@ -114,7 +129,7 @@ ParaHyperlink.prototype.Add = function(Item)
 {
 	if (para_Hyperlink === Item.Type)
 	{
-		// Вместо добавления самого элемента добавляем его содержимое
+		// Instead of adding the element itself, add its content
 		var Count = Item.Content.length;
 
 		if (Count > 0)
@@ -198,7 +213,7 @@ ParaHyperlink.prototype.CopyContent = function(Selected)
     return Content;
 };
 //-----------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //-----------------------------------------------------------------------------------
 ParaHyperlink.prototype.Draw_Elements = function(PDSE)
 {
@@ -224,7 +239,7 @@ ParaHyperlink.prototype.Draw_HighLights = function(drawState)
 	drawState.popHyperlink();
 };
 //-----------------------------------------------------------------------------------
-// Работаем со значениями
+// Work with values
 //-----------------------------------------------------------------------------------
 ParaHyperlink.prototype.GetVisited = function()
 {
@@ -321,7 +336,7 @@ ParaHyperlink.prototype.SetValue = function(sValue)
 	this.Set_Value(sValue);
 };
 /**
- * Проверяем является ли данная ссылка внутренней
+ * Check whether the given link is internal
  * @returns {boolean}
  */
 ParaHyperlink.prototype.IsAnchor = function()
@@ -329,7 +344,7 @@ ParaHyperlink.prototype.IsAnchor = function()
 	return !!(this.Anchor);
 };
 /**
- * Проверяем является ли данная ссылка ссылкой в начало документа
+ * Check whether the given link is a link to the beginning of the document
  * @returns {boolean}
  */
 ParaHyperlink.prototype.IsTopOfDocument = function()
@@ -337,7 +352,7 @@ ParaHyperlink.prototype.IsTopOfDocument = function()
 	return (this.Anchor === "_top");
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 ParaHyperlink.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -346,8 +361,8 @@ ParaHyperlink.prototype.Write_ToBinary2 = function(Writer)
     // String : Id
     // String : Value
     // String : ToolTip
-    // Long   : Количество элементов
-    // Array of Strings : массив с Id элементов
+    // Long   : Number of elements
+    // Array of Strings : array of element Ids
 	// String : Anchor
 
     Writer.WriteString2( this.Id );
@@ -376,8 +391,8 @@ ParaHyperlink.prototype.Read_FromBinary2 = function(Reader)
     // String : Id
     // String : Value
     // String : ToolTip
-    // Long   : Количество элементов
-    // Array of Strings : массив с Id элементов
+    // Long   : Number of elements
+    // Array of Strings : array of element Ids
 	// String : Anchor
 
     this.Id      = Reader.GetString2();
@@ -450,7 +465,7 @@ function CParaHyperLinkStartState(HyperLink)
 }
 
 /**
- * Класс описывающий типы привязок для гиперссылки
+ * Class describing the anchor types for a hyperlink
  * @param {c_oAscHyperlinkAnchor} nType
  * @param vParam
  * @constructor

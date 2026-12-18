@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -184,7 +199,7 @@
 			"sheetViews":            oWorksheet.sheetViews.length > 0 ? this.SerSheetViews(oWorksheet.sheetViews, oWorksheet) : undefined,
 			"sheetPr":               oWorksheet.sheetPr != null ? this.SerSheetPr(oWorksheet.sheetPr) : undefined,
 			"sparklineGroup":        oWorksheet.aSparklineGroups.length > 0 ? this.SerSparklineGroups(oWorksheet.aSparklineGroups) : undefined,
-			"headerFooter":          oWorksheet.headerFooter != null ? this.SerHdrFtrExcell(oWorksheet.headerFooter) : undefined, /// всегда лежит объект CHeaderFooterData
+			"headerFooter":          oWorksheet.headerFooter != null ? this.SerHdrFtrExcell(oWorksheet.headerFooter) : undefined, /// always an object CHeaderFooterData
 			"dataValidations":       oWorksheet.dataValidations != null ? this.SerDataValidations(oWorksheet.dataValidations) : undefined,
 			"pivotTables":           oWorksheet.pivotTables.length > 0 ? this.SerPivotTables(oWorksheet.pivotTables) : undefined,
 			"slicers":               oWorksheet.aSlicers.length > 0 ? this.SerSlicers(oWorksheet.aSlicers) : undefined,
@@ -388,7 +403,7 @@
 	WriterToJSON.prototype.SerProtectedRange = function(oRange)
 	{
 		return {
-			"algorithmName":      oRange.algorithmName != null ? To_XML_CryptoAlgorithmName(oRange.AlgorithmName) : undefined,
+			"algorithmName":      oRange.algorithmName != null ? To_XML_CryptoAlgorithmName(oRange.algorithmName) : undefined,
 			"spinCount":          oRange.spinCount != null ? oRange.spinCount : undefined,
 			"hashValue":          oRange.hashValue != null ? oRange.hashValue : undefined,
 			"saltValue":          oRange.saltValue != null ? oRange.saltValue : undefined,
@@ -524,7 +539,7 @@
 		
 		return {
 			"activePane":  nActivePane != null ? ToXML_EActivePane(nActivePane) : undefined,
-			"state":       "frozen", // Всегда пишем Frozen
+			"state":       "frozen", // Always write Frozen
 			"topLeftCell": oPane.topLeftFrozenCell.getID(),
 			"xSplit":      0 < nCol ? nCol : undefined,
 			"ySplit":      0 < nRow ? nRow : undefined
@@ -1328,7 +1343,7 @@
 			"showDataAs": oDataField.showDataAs != null ? ToXml_ST_ShowDataAs(oDataField.showDataAs) : undefined,
 			"baseField":  oDataField.baseField != null ? oDataField.baseField : undefined,
 			"baseItem":   oDataField.baseItem != null ? oDataField.baseItem : undefined,
-			"numFmtId":   oDataField.num != null ? this.stylesForWrite.getNumIdByFormat(oDataField.num) : undefined, // тут, отсюда
+			"numFmtId":   oDataField.num != null ? this.stylesForWrite.getNumIdByFormat(oDataField.num) : undefined, // here, from here
 			"extLst":     oDataField.extLst != null ? this.SerExtensionList(oDataField.extLst) : undefined
 		}
 	};
@@ -1571,7 +1586,7 @@
 			"colHierarchyUsage": aUsages
 		}
 	};
-	WriterToJSON.prototype.SerSlicers = function(aSlicers) // CT_slicers (такой объект создается на чтении, но по факту просто массив)
+	WriterToJSON.prototype.SerSlicers = function(aSlicers) // CT_slicers (such an object is created on reading, but in fact it is just an array)
 	{
 		var aResult = [];
 		for (var nSlicer = 0; nSlicer < aSlicers.length; nSlicer++)
@@ -1622,7 +1637,7 @@
 	{
 		return {
 			"sheetId":   oTable.sheetId,
-			"tabIdOpen": oTable.tabIdOpen, // to do возможно не нужно
+			"tabIdOpen": oTable.tabIdOpen, // to do maybe not needed
 			"name":      oTable.name
 		}
 	};
@@ -1633,9 +1648,9 @@
 	
 		return {
 			"tableId":        oCache.tableId != null ? oCache.tableId : undefined,
-			"tableIdOpen":    oCache.tableIdOpen != null ? oCache.tableIdOpen : undefined, // возможно не нужно
+			"tableIdOpen":    oCache.tableIdOpen != null ? oCache.tableIdOpen : undefined, // maybe not needed
 			"column":         oCache.column != null ? oCache.column : undefined,
-			"columnOpen":     oCache.columnOpen != null ? oCache.columnOpen : undefined, // возможно не нужно
+			"columnOpen":     oCache.columnOpen != null ? oCache.columnOpen : undefined, // maybe not needed
 			"sortOrder":      oCache.sortOrder != null ? ToXML_ST_tabularSlicerCacheSortOrder(oCache.sortOrder) : undefined,
 			"customListSort": oCache.customListSort != null ? oCache.customListSort : undefined,
 			"crossFilter":    oCache.crossFilter != null ? ToXML_ST_slicerCacheCrossFilter(oCache.crossFilter) : undefined
@@ -1795,7 +1810,7 @@
 			"measureGroups":         oCache.measureGroups !== null ? this.SerMeasureGroups(oCache.measureGroups) : undefined,
 			"maps":                  oCache.maps !== null ? this.SerMeasureDimensionMaps(oCache.maps) : undefined,
 			// ext
-			"pivotCacheDefinitionX14": oCache.pivotCacheDefinitionX14 !== null ? this.SerPivotCacheDefinitionX14(oCache.pivotCacheDefinitionX14) : undefined // to do (возожно стоит записать как extLst)
+			"pivotCacheDefinitionX14": oCache.pivotCacheDefinitionX14 !== null ? this.SerPivotCacheDefinitionX14(oCache.pivotCacheDefinitionX14) : undefined // to do (maybe should be written as extLst)
 		}
 	};
 	WriterToJSON.prototype.SerPivotCacheRecords = function(oRecords) // CT_PivotCacheRecords
@@ -1926,7 +1941,7 @@
 			"ref":   oWSource.ref != null ? oWSource.ref : undefined,
 			"name":  oWSource.name != null ? oWSource.name : undefined,
 			"sheet": oWSource.sheet != null ? oWSource.sheet : undefined
-			//"r:id":  oSource.id != null ? oSource.id : undefined // мб не надо
+			// "r:id":  oSource.id != null ? oSource.id : undefined // maybe not needed
 		}
 	};
 	WriterToJSON.prototype.SerCacheFields = function(oFields) // CT_CacheFields
@@ -2583,8 +2598,8 @@
 		return {
 			"filterId":      oFilter.filterId != null ? oFilter.filterId : undefined,
 			"ref":           oFilter.ref != null ? this.SerRef(oFilter.ref) : undefined,
-			"tableIdOpen":   oFilter.tableIdOpen != null ? oFilter.tableIdOpen : undefined, // тут хз
-			"tableId":       oFilter.tableId != null ? oFilter.tableId : undefined, // мб не надо, надо смотреть
+			"tableIdOpen":   oFilter.tableIdOpen != null ? oFilter.tableIdOpen : undefined, // no idea here
+			"tableId":       oFilter.tableId != null ? oFilter.tableId : undefined, // maybe not needed, need to look
 			"columnsFilter": aColFilter.length > 0 ? aColFilter : undefined,
 			"sortRules":     oFilter.sortRules != null ? this.SerSortRules(oFilter.sortRules) : undefined
 		}
@@ -3285,7 +3300,7 @@
 		// table styles
 		oTableStyles = this.Workbook.TableStyles != null ? this.SerTableStyles(this.Workbook.TableStyles) : undefined;
 
-		//Dxfs пишется после TableStyles, потому что Dxfs может пополниться при записи TableStyles
+		// Dxfs is written after TableStyles, because Dxfs may grow when writing TableStyles
 		for (i = 0; i < this.InitSaveManager.aDxfs.length; i++)
 			aDxfs.push(this.SerDxf(this.InitSaveManager.aDxfs[i]));
 
@@ -3297,7 +3312,7 @@
 		// slicer styles
 		oSlicerStyles = this.SerSlicerStyles(oSlicerStyles);
 
-		//numfmts пишется в конце потому что они могут пополниться при записи Dxfs
+		// numfmts is written at the end because they may grow when writing Dxfs
 		elems = this.stylesForWrite.oNumMap.elems;
 		for (var i = 0; i < elems.length; ++i)
 			aNumFmts.push(this.SerNumFmtExcell(elems[i], Asc.g_nNumsMaxId + i));
@@ -3713,7 +3728,7 @@
 				renameSheetMap[renameParams.lastName] = renameParams.newName;
 				api.asc_showWorksheet(where);
 				api.asc_setZoom(1);
-				// Посылаем callback об изменении списка листов
+				// Send a callback about the change of the sheet list
 				api.sheetsChanged();
 
 				for (let i = 0; i < oNewWorksheet.aSlicers.length; ++i) {
@@ -3865,7 +3880,7 @@
 		for (var nCol = 0; nCol < oParsedCols.length; nCol++)
 			aTempCols.push(this.ColFromJSON(oParsedCols[nCol], oWorksheet));
 
-		//если есть стиль последней колонки, назначаем его стилем всей таблицы и убираем из колонок
+		// if there is a style of the last column, we assign it as the style of the whole table and remove it from the columns
 		var oAllCol = null;
 		if(aTempCols.length > 0)
 		{
@@ -4041,7 +4056,7 @@
 		{
 			oHyperlink = this.HyperlinkExcelFromJSON(aParsedLinks[nLink], oWorksheet);
 			aHyperlinks = oWorksheet.hyperlinkManager.get(oHyperlink.Ref.bbox);
-			//удаляем ссылки с тем же адресом
+			// remove references with the same address
 			for(var i = 0, length = aHyperlinks.all.length; i < length; i++)
 			{
 				var hyp = aHyperlinks.all[i];
@@ -4775,7 +4790,7 @@
 			oTable.altText = oParsed["altText"];
 		if (oParsed["altTextSummary"] != null)
 			oTable.altTextSummary = oParsed["altTextSummary"];
-		if (oParsed["id"] != null) // to do (похоже надо мапить)
+		if (oParsed["id"] != null) // to do (it seems it needs to be mapped)
 			oTable.id = oParsed["id"];
 		if (oParsed["queryTable"] != null)
 			oTable.QueryTable = this.QueryTableFromJSON(oParsed["queryTable"]);
@@ -6413,7 +6428,7 @@
 		for (var nElm = 0; nElm < aParsed.length; nElm++)
 			oSlicers.slicer.push(this.SlicerFromJSON(aParsed[nElm], oWorksheet));
 
-		// тут отсюда здесь
+		// TODO: check if we need to return oSlicers or not, because we are adding slicers to worksheet directly
 		//return oSlicers;
 	};
 	ReaderFromJSON.prototype.SlicerFromJSON = function(oParsed, oWorksheet)
@@ -6512,7 +6527,7 @@
 			for (var nElm = 0; nElm < oParsed["selections"].length; nElm++)
 				oOlap.selections.push(this.OlapSlicerCacheSelectionFromJSON(oParsed["selections"][nElm]));
 		}
-		// to do (возможно стоит писать в какой-то общий массив, после оттуда зачитывать)
+		// to do (maybe should be written to some common array, then read from there)
 		if (oParsed["pivotCacheDefinition"] != null)
 			oOlap.pivotCacheDefinition = this.PivotCacheDefinitionFromJSON(oParsed["pivotCacheDefinition"]);
 
@@ -9174,37 +9189,34 @@
 		var sVal = undefined;
 		switch(nVal)
 		{
-			case AscCommon.CryptoAlgorithmName.Unknown:
-				sVal = "Unknown";
-				break;
-			case AscCommon.CryptoAlgorithmName.MD2:
+			case AscCommon.c_oSerAlgorithmNameTypes.MD2:
 				sVal = "MD2";
 				break;
-			case AscCommon.CryptoAlgorithmName.MD4:
+			case AscCommon.c_oSerAlgorithmNameTypes.MD4:
 				sVal = "MD4";
 				break;
-			case AscCommon.CryptoAlgorithmName.MD5:
+			case AscCommon.c_oSerAlgorithmNameTypes.MD5:
 				sVal = "MD5";
 				break;
-			case AscCommon.CryptoAlgorithmName.RIPEMD128:
+			case AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_128:
 				sVal = "RIPEMD128";
 				break;
-			case AscCommon.CryptoAlgorithmName.RIPEMD160:
+			case AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_160:
 				sVal = "RIPEMD160";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA1:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_1:
 				sVal = "SHA1";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA256:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_256:
 				sVal = "SHA256";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA384:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_384:
 				sVal = "SHA384";
 				break;
-			case AscCommon.CryptoAlgorithmName.SHA512:
+			case AscCommon.c_oSerAlgorithmNameTypes.SHA_512:
 				sVal = "SHA512";
 				break;
-			case AscCommon.CryptoAlgorithmName.WHIRLPOOL:
+			case AscCommon.c_oSerAlgorithmNameTypes.WHIRLPOOL:
 				sVal = "WHIRLPOOL";
 				break;
 		}
@@ -9216,38 +9228,35 @@
 		var nVal = undefined;
 		switch(sVal)
 		{
-			case "Unknown":
-				nVal = AscCommon.CryptoAlgorithmName.Unknown;
-				break;
 			case "MD2":
-				nVal = AscCommon.CryptoAlgorithmName.MD2;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.MD2;
 				break;
 			case "MD4":
-				nVal = AscCommon.CryptoAlgorithmName.MD4;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.MD4;
 				break;
 			case "MD5":
-				nVal = AscCommon.CryptoAlgorithmName.MD5;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.MD5;
 				break;
 			case "RIPEMD128":
-				nVal = AscCommon.CryptoAlgorithmName.RIPEMD128;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_128;
 				break;
 			case "RIPEMD160":
-				nVal = AscCommon.CryptoAlgorithmName.RIPEMD160;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.RIPEMD_160;
 				break;
 			case "SHA1":
-				nVal = AscCommon.CryptoAlgorithmName.SHA1;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_1;
 				break;
 			case "SHA256":
-				nVal = AscCommon.CryptoAlgorithmName.SHA256;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_256;
 				break;
 			case "SHA384":
-				nVal = AscCommon.CryptoAlgorithmName.SHA384;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_384;
 				break;
 			case "SHA512":
-				nVal = AscCommon.CryptoAlgorithmName.SHA512;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.SHA_512;
 				break;
 			case "WHIRLPOOL":
-				nVal = AscCommon.CryptoAlgorithmName.WHIRLPOOL;
+				nVal = AscCommon.c_oSerAlgorithmNameTypes.WHIRLPOOL;
 				break;
 		}
 

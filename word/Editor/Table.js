@@ -1,48 +1,63 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
-// TODO: При расчете таблиц есть один баг, который надо будет поправить в будущем:
-//       при разбиении строки на страницы возможен вариант, когда у каких-то ячеек
-//       убирается содержимое на первой странице, а у каких-то - нет. В данном случае
-//       надо для всех ячеек содержимое переносить на новую страницу(как в Word).
+// TODO: When calculating tables there is a bug that will need to be fixed in the future:
+//       when a row is split across pages, it is possible that the content of some cells
+//       is removed from the first page while for others it is not. In this case
+//       the content of all cells should be moved to the new page (as in Word).
 
-// TODO: Несовсем правильно(всмысле не как в Word) обрабатывается верхнее поле ячеек:
-//       особенно это проявляется в таблицах с ненулевым расстоянием между ячейками.
+// TODO: The top margin of cells is handled not quite correctly (i.e. not as in Word):
+//       this is especially noticeable in tables with non-zero spacing between cells.
 
 
-// TODO: Оказалось, что параметр "не отрывать от следующего" влияет и на таблицы, если
-//       после параграфа с таким параметром идет таблица. (см. MSFT_FY11Q3_10Q.docx стр. 3)
+// TODO: It turned out that the "keep with next" parameter also affects tables, if
+//       a table follows a paragraph with this parameter. (see MSFT_FY11Q3_10Q.docx page 3)
 
-// TODO: Поскольку, расстояния до/после параграфа для первого и последнего параграфов
-//       в ячейке зависит от следующей и предыдущей ячеек, надо включать их в пересчет
+// TODO: Since the spacing before/after a paragraph for the first and last paragraphs
+//       in a cell depends on the next and previous cells, they must be included in the recalculation
 
-// TODO: Расчет таблицы происходит по строкам, причем строки расчитываются независимо друг от
-//       друга, вплоть до того, что разные строки могут быть внутри разных рамок, и тогда
-//       эти строки нужно считать отдельными таблицами
+// TODO: The table is calculated row by row, and the rows are calculated independently of
+//       each other, to the point that different rows can be inside different frames, and then
+//       those rows must be treated as separate tables
 
 // Import
 var align_Left = AscCommon.align_Left;
@@ -59,21 +74,21 @@ var c_oAscCellTextDirection = Asc.c_oAscCellTextDirection;
 var c_oAscRevisionsChangeType = Asc.c_oAscRevisionsChangeType;
 
 
-var table_Selection_Cell = 0x00; // Селектим целыми ячейками
-var table_Selection_Text = 0x01; // Селектим текст внутри текущей ячейки
+var table_Selection_Cell = 0x00; // Select whole cells
+var table_Selection_Text = 0x01; // Select text inside the current cell
 
 var table_Selection_Common            = 0x00;
 var table_Selection_Border            = 0x01;
 var table_Selection_Border_InnerTable = 0x02;
-var table_Selection_Rows              = 0x03; // Селектим по строкам
-var table_Selection_Columns           = 0x04; // Селектим по колонкам
-var table_Selection_Cells             = 0x05; // Селектим только по ячейкам
+var table_Selection_Rows              = 0x03; // Select by rows
+var table_Selection_Columns           = 0x04; // Select by columns
+var table_Selection_Cells             = 0x05; // Select cells only
 
 var type_Table = 0x0002;
 
 
 /**
- * Класс CTable
+ * CTable class
  * @constructor
  * @extends {CDocumentContentElementBase}
  */
@@ -87,9 +102,9 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
 
     this.Lock = new AscCommon.CLock();
 
-	// TODO: Когда у g_oIdCounter будет тоже проверка на TurnOff заменить здесь
-	// Когда пользователь сидит 1, мы не лочим параграф на добавлении, т.к. лок не отсылается на сервер в такой
-	// ситуации, а лочим при любом первом действии с параграфом
+	// TODO: When g_oIdCounter also gets a TurnOff check, replace here
+	// When the user is alone (1 user), we do not lock the paragraph on adding, since the lock is not sent to the server in such a
+	// situation, but we lock it on any first action with the paragraph
 	if (false === AscCommon.g_oIdCounter.m_bLoad
 		&& true === AscCommon.History.Is_On()
 		&& AscCommon.CollaborativeEditing
@@ -109,8 +124,8 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
 
     this.CompiledPr =
     {
-        Pr         : null,  // Скомпилированный (окончательный стиль)
-        NeedRecalc : true   // Нужно ли пересчитать скомпилированный стиль
+        Pr         : null,  // Compiled (final) style
+        NeedRecalc : true   // Whether the compiled style needs to be recalculated
     };
 
     this.Pr = new CTablePr();
@@ -118,12 +133,12 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
 
     this.bPresentation = bPresentation === true;
 
-    // TODO: TableLook и TableStyle нужно перемесить в TablePr
+    // TODO: TableLook and TableStyle need to be moved to TablePr
     this.TableStyle = (undefined !== this.DrawingDocument && null !== this.DrawingDocument && this.DrawingDocument.m_oLogicDocument && this.DrawingDocument.m_oLogicDocument.Styles ? this.DrawingDocument.m_oLogicDocument.Styles.Get_Default_TableGrid() : null);
     this.TableLook  = new AscCommon.CTableLook(false, false, false, false, false, false);
 	this.TableLook.SetDefault();
 
-    this.TableSumGrid  = []; // данный массив будет заполнен после private_RecalculateGrid
+    this.TableSumGrid  = []; // this array will be filled after private_RecalculateGrid
     this.TableGrid     = TableGrid ? TableGrid : [];
     this.TableGridCalc = this.private_CopyTableGrid();
 	
@@ -141,7 +156,7 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
     this.Rows = Rows;
     this.Cols = Cols;
 
-    // Массив строк
+    // Array of rows
     this.Content = [];
     for ( var Index = 0; Index < Rows; Index++ )
     {
@@ -150,15 +165,15 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
 
     this.Internal_ReIndexing(0);
 
-    // Информация о строках (расположение, высота и остальные метрики)
+    // Information about rows (position, height and other metrics)
     this.RowsInfo = [];
     this.TableRowsBottom = [];
     this.HeaderInfo =
     {
-		HeaderRecalculate : false, // В данный момент идет пересчет самих заголовков
-		Count             : 0,     // Количество строк, входящих в заголовок
-		H                 : 0,     // Суммарная высота, занимаемая заголовком
-		PageIndex         : 0,     // Страница, на которой лежит исходный заголовок (либо 0, либо 1)
+		HeaderRecalculate : false, // The headers themselves are currently being recalculated
+		Count             : 0,     // Number of rows included in the header
+		H                 : 0,     // Total height occupied by the header
+		PageIndex         : 0,     // Page on which the original header lies (either 0 or 1)
 		Pages             : []
 	};
 
@@ -183,36 +198,36 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
 		Data     : null,
 		Type2    : table_Selection_Common,
 		Data2    : null,
-		CurRow   : 0  // Специальный параметр, используемый для стрелок вправо/влево
+		CurRow   : 0  // Special parameter used for the right/left arrows
 	};
 
-    // this.X_origin - точка, которую нам задали как начальную для рисования таблицы
-    // this.X        - фактическая начальная точка для рисования и обсчета таблицы
+    // this.X_origin - the point that was given to us as the start for drawing the table
+    // this.X        - the actual start point for drawing and calculating the table
     this.X_origin = 0;
 
     this.AllowOverlap = true;
 
-    // Позиция по горизонтали
+    // Horizontal position
     this.PositionH =
     {
-        RelativeFrom : c_oAscHAnchor.Page, // Относительно чего вычисляем координаты
-        Align        : true,               // true : В поле Value лежит тип прилегания, false - в поле Value лежит точное значени
+        RelativeFrom : c_oAscHAnchor.Page, // What the coordinates are calculated relative to
+        Align        : true,               // true : the Value field holds the alignment type, false - the Value field holds the exact value
         Value        : c_oAscXAlign.Center //
     };
 
     this.PositionH_Old = undefined;
 
-    // Позиция по горизонтали
+    // Horizontal position
     this.PositionV =
     {
-        RelativeFrom : c_oAscVAnchor.Page, // Относительно чего вычисляем координаты
-        Align        : true,               // true : В поле Value лежит тип прилегания, false - в поле Value лежит точное значени
+        RelativeFrom : c_oAscVAnchor.Page, // What the coordinates are calculated relative to
+        Align        : true,               // true : the Value field holds the alignment type, false - the Value field holds the exact value
         Value        : c_oAscYAlign.Center //
     };
 
     this.PositionV_Old = undefined;
 
-    // Расстояние до окружающего текста
+    // Distance to the surrounding text
     this.Distance =
     {
         T : 0,
@@ -230,7 +245,7 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
     this.MaxBotBorder = [];
     this.MaxBotMargin = [];
 
-    // Выставляем текущую ячейку
+    // Set the current cell
     if ( this.Content.length > 0 )
         this.CurCell = this.Content[0].Get_Cell( 0 );
     else
@@ -238,11 +253,11 @@ function CTable(DrawingDocument, Parent, Inline, Rows, Cols, TableGrid, bPresent
 
     this.TurnOffRecalc = false;
 
-    this.ApplyToAll = false; // Специальный параметр, используемый в ячейках таблицы.
-                             // True, если ячейка попадает в выделение по ячейкам.
+    this.ApplyToAll = false; // Special parameter used in table cells.
+                             // True if the cell falls within the cell selection.
 
-    this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
+    // Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 	
 	this.updateTrackRevisions();
@@ -256,7 +271,7 @@ CTable.prototype.GetType = function()
 	return type_Table;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Общие функции
+// Common functions
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.Get_Theme = function()
 {
@@ -287,7 +302,7 @@ CTable.prototype.Get_Props = function()
 
 	Pr.AllowOverlap = this.AllowOverlap;
 
-	// Пока у нас во всей таблицы одинаковый Spacing
+	// For now the whole table has the same Spacing
 	Pr.TableSpacing = this.Content[0].Get_CellSpacing();
 
 	Pr.TableDefaultMargins = {
@@ -384,7 +399,7 @@ CTable.prototype.Get_Props = function()
 					CellWidth = undefined;
 			}
 
-			// Крайняя левая ли данная ячейка в выделении?
+			// Is this cell the leftmost in the selection?
 			if (0 === Index || this.Selection.Data[Index - 1].Row != Pos.Row)
 			{
 				if (null === Border_left)
@@ -400,7 +415,7 @@ CTable.prototype.Get_Props = function()
 					Border_insideV = this.Internal_CompareBorders2(Border_insideV, Cell_borders.Left);
 			}
 
-			// Крайняя правая ли данная ячейка в выделении?
+			// Is this cell the rightmost in the selection?
 			if (this.Selection.Data.length - 1 === Index || this.Selection.Data[Index + 1].Row != Pos.Row)
 			{
 				if (null === Border_right)
@@ -499,7 +514,7 @@ CTable.prototype.Get_Props = function()
 
 				var nRowSummaryH = 0;
 
-				// Проверка на случай непересчитанной таблицы
+				// Check for the case of a table that has not been recalculated
 				if (this.RowsInfo[nCurRow])
 				{
 					for (var nCurPage in this.RowsInfo[nCurRow].H)
@@ -653,7 +668,7 @@ CTable.prototype.Get_Props = function()
 						CellShd = null;
 				}
 
-				// Крайняя левая ли данная ячейка в выделении?
+				// Is this cell the leftmost in the selection?
 				if (0 === CurCell)
 				{
 					if (null === Border_left)
@@ -669,7 +684,7 @@ CTable.prototype.Get_Props = function()
 						Border_insideV = this.Internal_CompareBorders2(Border_insideV, Cell_borders.Left);
 				}
 
-				// Крайняя правая ли данная ячейка в выделении?
+				// Is this cell the rightmost in the selection?
 				if (Cells_Count - 1 === CurCell)
 				{
 					if (null === Border_right)
@@ -949,7 +964,7 @@ CTable.prototype.Set_Props = function(Props)
 	var bRecalc_All = false;
 	var bRedraw     = false;
 
-	// TableStyle (стиль таблицы)
+	// TableStyle (table style)
 	if (undefined !== Props.TableStyle)
 	{
 		this.Set_TableStyle(Props.TableStyle);
@@ -989,7 +1004,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// TableSpacing (расстояние между ячейками)
+	// TableSpacing (spacing between cells)
 	if ("undefined" != typeof(Props.TableSpacing))
 	{
 		var NeedChange = false;
@@ -1012,7 +1027,7 @@ CTable.prototype.Set_Props = function(Props)
 
 			bRecalc_All = true;
 
-			// При изменении Spacing мы должны изменить сетку таблицы
+			// When Spacing changes we must change the table grid
 			var GridKoeff = [];
 			var ColsCount = this.TableGridCalc.length;
 			for (var Index = 0; Index < ColsCount; Index++)
@@ -1037,10 +1052,10 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// Определим, есть ли у таблицы Spacing, уже с учетом новых настроек
+	// Determine whether the table has Spacing, already taking the new settings into account
 	var bSpacing = null === this.Content[0].Get_CellSpacing() ? false : true;
 
-	// TableDefaultMargins (отступы в ячейках по умолчанию)
+	// TableDefaultMargins (default margins in cells)
 	if ("undefined" != typeof(Props.TableDefaultMargins))
 	{
 		var UsingDefaultMar = false;
@@ -1081,7 +1096,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// CellMargins (отступы в ячейках)
+	// CellMargins (margins in cells)
 	if ("undefined" != typeof(Props.CellMargins) && null != Props.CellMargins)
 	{
 		var NeedChange = false;
@@ -1126,7 +1141,7 @@ CTable.prototype.Set_Props = function(Props)
 						var Pos  = this.Selection.Data[Index];
 						var Cell = this.Content[Pos.Row].Get_Cell(Pos.Cell);
 
-						// Ячейки, у которых маргины дефелтовые, мы не трогаем
+						// Cells whose margins are default are not touched
 						if (true != Cell.Is_TableMargins())
 						{
 							if (null != Props.CellMargins.Left)
@@ -1147,7 +1162,7 @@ CTable.prototype.Set_Props = function(Props)
 				}
 				else
 				{
-					// Сюда вообще не должны заходить, но на всякий случай реализуем.
+					// We should not get here at all, but implement it just in case.
 					var Cell = this.CurCell;
 					if (true != Cell.Is_TableMargins())
 					{
@@ -1202,7 +1217,7 @@ CTable.prototype.Set_Props = function(Props)
 						var Pos  = this.Selection.Data[Index];
 						var Cell = this.Content[Pos.Row].Get_Cell(Pos.Cell);
 
-						// Ячейки, у которых маргины дефелтовые, мы не трогаем
+						// Cells whose margins are default are not touched
 						if (true != Cell.Is_TableMargins())
 						{
 							if (null != Props.CellMargins.Left)
@@ -1292,7 +1307,7 @@ CTable.prototype.Set_Props = function(Props)
 			bRecalc_All = true;
 	}
 
-	// TableWidth (ширина таблицы)
+	// TableWidth (table width)
 	if (undefined !== Props.TableWidth)
 	{
 		if (null === Props.TableWidth)
@@ -1325,7 +1340,7 @@ CTable.prototype.Set_Props = function(Props)
 	// TableWrappingStyle
 	if (undefined != Props.TableWrappingStyle)
 	{
-		// При изменении flow на inline или наоборот, пересчет таблицы будет запущен позже
+		// When flow is changed to inline or vice versa, the table recalculation will be started later
 		if (0 === Props.TableWrappingStyle && true != this.Inline)
 		{
 			this.Set_Inline(true);
@@ -1340,7 +1355,7 @@ CTable.prototype.Set_Props = function(Props)
 
 			if (undefined === Props.PositionV)
 			{
-				// Сдвигаемся на 1 twips вниз, чтобы не было пересечения с предыдущей строкой
+				// Shift down by 1 twip so that there is no intersection with the previous row
 				var ValueY = AscCommon.CorrectMMToTwips(this.AnchorPosition.Calculate_Y_Value(c_oAscVAnchor.Page)) + AscCommon.TwipsToMM(1);
 				this.Set_PositionV(c_oAscVAnchor.Page, false, ValueY);
 			}
@@ -1354,8 +1369,8 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	var _Jc = TablePr.Jc; // Запоминаем, чтобы не пересчитывать стиль
-	// TableAlignment (прилегание таблицы)
+	var _Jc = TablePr.Jc; // Remember it so as not to recalculate the style
+	// TableAlignment (table alignment)
 	if ("undefined" != typeof(Props.TableAlignment) && true === this.Is_Inline())
 	{
 		var NewJc = ( 0 === Props.TableAlignment ? align_Left : ( 1 === Props.TableAlignment ? AscCommon.align_Center : AscCommon.align_Right ) );
@@ -1367,7 +1382,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// TableIndent (отступ слева)
+	// TableIndent (left indent)
 	if ("undefined" != typeof(Props.TableIndent) && true === this.Is_Inline() && align_Left === _Jc)
 	{
 		if (Props.TableIndent != TablePr.TableInd)
@@ -1423,7 +1438,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// TableBorders(границы таблицы)
+	// TableBorders (table borders)
 	if ("undefined" != typeof(Props.TableBorders) && null != Props.TableBorders)
 	{
 		if (false === this.Internal_CheckNullBorder(Props.TableBorders.Top) && false === this.Internal_CompareBorders3(Props.TableBorders.Top, TablePr.TableBorders.Top))
@@ -1536,12 +1551,12 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// CellBorders (границы ячеек)
+	// CellBorders (cell borders)
 	if ("undefined" != typeof(Props.CellBorders) && null != Props.CellBorders)
 	{
 		var Cells_array = null;
 
-		// Переделаем идеальный вариант, на новый
+		// Rework the ideal variant into a new one
 		if (true === bSpacing)
 		{
 			if (true === this.Selection.Use && table_Selection_Cell === this.Selection.Type)
@@ -1618,8 +1633,8 @@ CTable.prototype.Set_Props = function(Props)
 		//    Cells_array = this.Selection.Data;
 		//else
 		//{
-		//    // TODO: Если данная ячейка имеет вертикальное объединение, тогда нам надо добавить
-		//    //       все ячейки в него попадающие
+		//    // TODO: If this cell has a vertical merge, then we need to add
+		//    //       all cells falling into it
 		//    Cells_array = [ { Row : this.CurCell.Row.Index, Cell : this.CurCell.Index } ];
 		//}
 
@@ -1637,7 +1652,7 @@ CTable.prototype.Set_Props = function(Props)
 
 		if (true != bSpacing)
 		{
-			// Узначем GridCol начала и конца первой и последней строк
+			// Find the GridCol of the start and end of the first and last rows
 			var Grid_row_first_start = 0, Grid_row_first_end = 0, Grid_row_last_start = 0, Grid_row_last_end = 0;
 			var Pos                  = {Row : 0, Cell : 0};
 
@@ -1943,7 +1958,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// TableBackground  (заливка таблицы)
+	// TableBackground (table shading)
 	if (undefined !== Props.TableBackground)
 	{
 		if (Props.TableBackground.Value != TablePr.Shd.Value || Props.TableBackground.Color.r != TablePr.Shd.Color.r || Props.TableBackground.Color.g != TablePr.Shd.Color.g || Props.TableBackground.Color.b != TablePr.Shd.Color.b)
@@ -1976,7 +1991,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// CellsBackground (заливка ячеек)
+	// CellsBackground (cell shading)
 	if ("undefined" != typeof(Props.CellsBackground) && null != Props.CellsBackground)
 	{
 		if (false === Props.CellSelect && true === bSpacing)
@@ -2086,7 +2101,7 @@ CTable.prototype.Set_Props = function(Props)
 		}
 	}
 
-	// CellsVAlign (вертикальное выравнивание ячеек)
+	// CellsVAlign (vertical alignment of cells)
 	if (undefined != Props.CellsVAlign && null != Props.CellsVAlign)
 	{
 		if (this.Selection.Use === true && table_Selection_Cell === this.Selection.Type)
@@ -2225,7 +2240,7 @@ CTable.prototype.Get_Styles = function(Lvl)
 };
 CTable.prototype.Get_TextBackGroundColor = function()
 {
-	// Сначала проверим заливку данной таблицы, если ее нет, тогда спрашиваем у родительского класса
+	// First check the shading of this table, if there is none, then ask the parent class
 	var Shd = this.Get_Shd();
 
 	if (Shd && !Shd.IsNil())
@@ -2258,7 +2273,7 @@ CTable.prototype.getRowBounds = function(iRow, relPage)
 		|| undefined === rowInfo.Y[relPage])
 		return new CDocumentBounds(0, 0, 0, 0);
 	
-	// Возвращаем границы, по которым реально происходит отрисовка
+	// Return the borders along which the drawing is actually done
 	let leftCorrection = this.GetTableOffsetCorrection();
 	return new CDocumentBounds(
 		rowInfo.X0 + page.X_origin + leftCorrection,
@@ -2490,7 +2505,7 @@ CTable.prototype.FindParaWithOutlineLvl = function (nOutlineLvl, bBackward, nSta
 	return this.FindParagraph(fCondition, bBackward, nStartIdx);
 };
 /**
- * Данная функция запрашивает новую позицию для содержимого у ячейки, разбивающейся на несколько страниц
+ * This function requests a new content position from a cell that is split across several pages
  */
 CTable.prototype.GetCellPageContentFrame = function(CurPage, RowIndex, CellIndex)
 {
@@ -2501,16 +2516,16 @@ CTable.prototype.GetCellPageContentFrame = function(CurPage, RowIndex, CellIndex
 
 	var VMerge_count = this.Internal_GetVertMergeCount(RowIndex, CellInfo.StartGridCol, Cell.Get_GridSpan());
 
-	// Возможно первая ячейка, для которой мы рассчитваем перенос на следующую страницу
-	// имеет вертикальное объединение. Поэтому строка, по которой идет перенос не RowIndex,
-	// а последняя строка в объединении.
+	// It is possible that the first cell for which we calculate the move to the next page
+	// has a vertical merge. Therefore the row at which the move happens is not RowIndex,
+	// but the last row in the merge.
 	RowIndex = RowIndex + VMerge_count - 1;
 	Row      = this.Content[RowIndex];
 
 	let contentFrame = this.GetPageContentFrame(CurPage);
 
-	// На момент обращения к данной функции, у всех ячеек всех строк до текущей (включительно) должны быть
-	// просчитаны верхние границы. И также должен быть просчитан заголовок на данной странице, если он есть.
+	// At the time this function is called, all cells of all rows up to the current one (inclusive) must have
+	// their top borders calculated. The header on this page must also be calculated, if there is one.
 
 	var bHeader = false;
 	var Y       = contentFrame.Y;
@@ -2533,22 +2548,22 @@ CTable.prototype.GetCellPageContentFrame = function(CurPage, RowIndex, CellIndex
 			Y += CellSpacing / 2;
 	}
 
-	// Далее вычислим маскимальную ширину верхней границы всех ячеек в данной
-	// строке, учитывая ячейки, учавствующие в вертикальном объединении.
+	// Next, calculate the maximum width of the top border of all cells in this
+	// row, taking into account the cells that participate in the vertical merge.
 	var MaxTopBorder = this.private_GetMaxTopBorderWidth(RowIndex, bHeader);
 	
 	contentFrame.X = this.Pages[CurPage].X;
 
 	Y += MaxTopBorder;
 
-	// Учтем верхнее поле ячейки
+	// Take the top margin of the cell into account
 	Y += CellMar.Top.W;
 
 	var YLimit = contentFrame.YLimit;
 
 	YLimit -= this.Pages[CurPage].FootnotesH;
 
-	// TODO: Здесь надо учитывать нижнюю границу ячейки и вычесть ее ширину из YLimit
+	// TODO: Here we need to take the bottom border of the cell into account and subtract its width from YLimit
 	return {X        : contentFrame.X + CellInfo.X_content_start,
 		XLimit       : contentFrame.X + CellInfo.X_content_end,
 		Y            : Y,
@@ -2558,8 +2573,8 @@ CTable.prototype.GetCellPageContentFrame = function(CurPage, RowIndex, CellIndex
 };
 CTable.prototype.Get_MaxTopBorder = function(RowIndex)
 {
-	// Вычислим маскимальную ширину верхней границы всех ячеек в данной
-	// строке, учитывая ячейки, учавствующие в вертикальном объединении.
+	// Calculate the maximum width of the top border of all cells in this
+	// row, taking into account the cells that participate in the vertical merge.
 
 	var Row = this.Content[RowIndex];
 
@@ -2592,7 +2607,7 @@ CTable.prototype.Get_MaxTopBorder = function(RowIndex)
 	return MaxTopBorder;
 };
 /**
- * Вычисляем небольшое смещение по X, необходимое для совместимости с Word разных версий
+ * Calculate a small X offset needed for compatibility with different Word versions
  */
 CTable.prototype.GetTableOffsetCorrection = function()
 {
@@ -2684,7 +2699,7 @@ CTable.prototype.GetRightTableOffsetCorrection = function()
 	return X;
 };
 /**
- * Получаем первый параграф первой ячейки. (Нужно, например, для контроля ContextualSpacing)
+ * Get the first paragraph of the first cell. (Needed, for example, for controlling ContextualSpacing)
  */
 CTable.prototype.Get_FirstParagraph = function()
 {
@@ -2756,7 +2771,7 @@ CTable.prototype.GetPrevElementEndInfo = function(RowIndex)
 		return this.Content[RowIndex - 1].GetEndInfo();
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции к которым идет обращение из родительского класса
+// Functions that are accessed from the parent class
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.Copy = function(Parent, DrawingDocument, oPr)
 {
@@ -2767,7 +2782,7 @@ CTable.prototype.Copy = function(Parent, DrawingDocument, oPr)
 	Table.Set_PositionH(this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value);
 	Table.Set_PositionV(this.PositionV.RelativeFrom, this.PositionV.Align, this.PositionV.Value);
 
-	// Копируем настройки
+	// Copy the settings
 	var sStyle = this.TableStyle;
 	if(oPr && oPr.Comparison)
 	{
@@ -2780,7 +2795,7 @@ CTable.prototype.Copy = function(Parent, DrawingDocument, oPr)
 	Table.Rows = this.Rows;
 	Table.Cols = this.Cols;
 
-	// Копируем строки
+	// Copy the rows
 	var Rows = this.Content.length;
 	var Index;
 	for (Index = 0; Index < Rows; Index++)
@@ -2883,7 +2898,7 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 		{
 			logicDocument.StartAction(AscDFH.historydescription_Document_MoveFlowTable);
 
-			// Переносим привязку (если получается, что заносим таблицу саму в себя, тогда привязку не меняем)
+			// Transfer the anchor (if it turns out that we insert the table into itself, then we do not change the anchor)
 			var NewDocContent = NearestPos.Paragraph.Parent;
 			var OldDocContent = this.Parent;
 
@@ -2893,19 +2908,19 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 				var OldIndex = this.Index;
 				var NewIndex = NearestPos.Paragraph.Index;
 
-				// Проверим можем ли мы добавить таблицу перед параграфом так, чтобы таблица осталась на данной странице
+				// Check whether we can add the table before the paragraph so that the table stays on this page
 				if (PageNum > NearestPos.Paragraph.GetAbsoluteStartPage())
 				{
 					if (NearestPos.Paragraph.Pages.length > 2)
 					{
-						// Параграф начинается до заданной страницы и заканчивается после. Нам нужно разделить его на
-						// 2 параграфа в заданной точке.
+						// The paragraph starts before the given page and ends after it. We need to split it into
+						// 2 paragraphs at the given point.
 
 						var NewParagraph = new AscWord.Paragraph();
 						NearestPos.Paragraph.Split(NewParagraph, NearestPos.ContentPos);
 						NewDocContent.Internal_Content_Add(NewIndex + 1, NewParagraph);
 
-						// Если все происходило в одном классе-документе, тогда проверяем индексы
+						// If everything happened within one document class, then check the indices
 						if (NewDocContent === OldDocContent && NewIndex + 1 <= OldIndex)
 							OldIndex++;
 
@@ -2913,8 +2928,8 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 					}
 					else
 					{
-						// Вставляем таблицу после найденного параграфа. Если параграф последний, тогда
-						// в конец добавляем новый пустой параграф
+						// Insert the table after the found paragraph. If the paragraph is the last one, then
+						// add a new empty paragraph at the end
 						NewIndex++;
 						if (NewIndex >= NewDocContent.Content.length - 1)
 							NewDocContent.Internal_Content_Add(NewDocContent.Content.length, new AscWord.Paragraph());
@@ -2950,11 +2965,11 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 				oPageLimits = OldDocContent.Get_PageLimits(this.GetRelativePage(0))
 			}
 
-			// Обновляем координаты
+			// Update the coordinates
 
-			// Здесь мы должны для первого рассчета оставить привязку относительно страницы, а после рассчета
-			// изменить привязку на старую, при этом пересчитав координаты так, чтобы картинка не изменила
-			// своего положения.
+			// Here, for the first calculation we must keep the anchor relative to the page, and after the calculation
+			// change the anchor back to the old one, recalculating the coordinates so that the picture does not change
+			// its position.
 
 			oTargetTable.PositionH_Old = {
 				RelativeFrom : oTargetTable.PositionH.RelativeFrom,
@@ -2986,12 +3001,12 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 
 			oTargetTable.StartTrackTable();
 
-			// Если так случилось, что после пересчета позиции не пересчитались, тогда нам нужно оставить привязку к
-			// странице, чтобы таблица правильна расположилась. Такое происходит, если перемещать таблицу больше,
-			// чем на 3 страницы и до пересчета успевает пройти сохранение.
+			// If it happens that the positions were not recalculated after the recalculation, then we need to keep the anchor to
+			// the page so that the table is positioned correctly. This happens if the table is moved by more
+			// than 3 pages and a save manages to occur before the recalculation.
 			if (undefined !== oTargetTable.PositionH_Old)
 			{
-				// Восстанови старые значения, чтобы в историю изменений все нормально записалось
+				// Restore the old values so that everything is recorded correctly in the change history
 				oTargetTable.PositionH.RelativeFrom = oTargetTable.PositionH_Old.RelativeFrom;
 				oTargetTable.PositionH.Align        = oTargetTable.PositionH_Old.Align;
 				oTargetTable.PositionH.Value        = oTargetTable.PositionH_Old.Value;
@@ -3002,7 +3017,7 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 
 			if (undefined !== oTargetTable.PositionV_Old)
 			{
-				// Восстанови старые значения, чтобы в историю изменений все нормально записалось
+				// Restore the old values so that everything is recorded correctly in the change history
 				oTargetTable.PositionV.RelativeFrom = oTargetTable.PositionV_Old.RelativeFrom;
 				oTargetTable.PositionV.Align        = oTargetTable.PositionV_Old.Align;
 				oTargetTable.PositionV.Value        = oTargetTable.PositionV_Old.Value;
@@ -3016,7 +3031,7 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 	}
 	else
 	{
-		// Проверяем, можно ли двигать данную таблицу
+		// Check whether this table can be moved
 		if (false === logicDocument.Document_Is_SelectionLocked(AscCommon.changestype_Table_Properties, {
 				Type    : AscCommon.changestype_2_InlineObjectMove,
 				PageNum : PageNum,
@@ -3037,8 +3052,8 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 				var OldIndex = this.Index;
 				var NewIndex = NearestPos.Paragraph.Index;
 
-				// Если позиция в начале параграфа, тогда добавляем таблицу до параграфа, если в конце, тогда
-				// после параграфа, в противном случае разделяем параграф.
+				// If the position is at the start of a paragraph, then add the table before the paragraph, if at the end, then
+				// after the paragraph, otherwise split the paragraph.
 				if (true === TarParagraph.IsCursorAtEnd(ParaContentPos))
 				{
 					NewIndex++;
@@ -3049,7 +3064,7 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 					NearestPos.Paragraph.Split(NewParagraph, NearestPos.ContentPos);
 					NewDocContent.Internal_Content_Add(NewIndex + 1, NewParagraph);
 
-					// Если все происходило в одном классе-документе, тогда проверяем индексы
+					// If everything happened within one document class, then check the indices
 					if (NewDocContent === OldDocContent && NewIndex + 1 <= OldIndex)
 						OldIndex++;
 
@@ -3059,10 +3074,10 @@ CTable.prototype.Move = function(X, Y, PageNum, NearestPos)
 				oTargetTable = AscCommon.CollaborativeEditing.Is_SingleUser() ? this : this.Copy(NewDocContent);
 				if (NewDocContent !== OldDocContent)
 				{
-					// Сначала добавляем таблицу в новый класс
+					// First add the table to the new class
 					NewDocContent.Internal_Content_Add(NewIndex, oTargetTable);
 
-					// Удаляем таблицу из родительского класса
+					// Remove the table from the parent class
 					OldDocContent.Internal_Content_Remove(OldIndex, 1);
 
 					oTargetTable.Parent = NewDocContent;
@@ -3110,7 +3125,7 @@ CTable.prototype.Reset = function(X, Y, XLimit, YLimit, PageNum, ColumnNum, Colu
 {
 	this.X_origin = X;
 	this.X        = X;
-	this.Y        = Y + 0.001; // Погрешность для Flow-таблиц
+	this.Y        = Y + 0.001; // Tolerance for Flow tables
 	this.XLimit   = XLimit;
 	this.YLimit   = YLimit;
 
@@ -3169,11 +3184,11 @@ CTable.prototype.private_CheckRangeOnReset = function()
 };
 CTable.prototype.private_CheckYLimitForFlowTableInHdrFtr = function()
 {
-	// Здесь мы проверяем специальный случай, когда данная таблица находится в колонтитуле, она плавающая, и
-	// привязана к странице или к полю по вертикали, у такой таблицы мы считаем, что нет нижней границы
+	// Here we check a special case, when this table is in a header/footer, is floating, and
+	// is anchored to the page or to the margin vertically; for such a table we consider that there is no bottom border
 	
-	// Можно добавить условие, что это только в режиме совместимости Word14 и ниже, но с 15-ой версии у всего колонтитула
-	// нижняя граница не задана
+	// A condition could be added that this applies only in Word14 and lower compatibility mode, but since version 15 the whole header/footer
+	// has no bottom border set
 
 	let logicDocument = this.GetLogicDocument();
 	if (!logicDocument
@@ -3189,7 +3204,7 @@ CTable.prototype.private_CheckYLimitForFlowTableInHdrFtr = function()
 };
 CTable.prototype.Recalculate = function()
 {
-	// Пересчитываем сетку колонок
+	// Recalculate the column grid
 	this.private_RecalculateGrid();
 	this.Internal_Recalculate_1();
 };
@@ -3272,8 +3287,8 @@ CTable.prototype.RecalculateMinMaxContentWidth = function(isRotated)
 		var arrMinMargin  = [],
 			arrMinContent = [],
 			arrMaxContent = [],
-			arrPreferred  = [], // 0 - ориентируемся на содержимое ячеек, > 0 - ориентируемся только на ширину ячеек записанную в свойствах
-			arrMinNoPref  = []; // минимальное значение контента, только без учета предпочитаемы ширин
+			arrPreferred  = [], // 0 - rely on the cell content, > 0 - rely only on the cell widths recorded in the properties
+			arrMinNoPref  = []; // minimum content value, only without taking preferred widths into account
 
 		var nColsCount = this.TableGridCalc.length;
 		for (var nCurCol = 0; nCurCol < nColsCount; ++nCurCol)
@@ -3347,7 +3362,7 @@ CTable.prototype.GetLastRangeVisibleBounds = function()
 	var CurRow  = this.Content.length - 1;
 	var Row     = this.Content[CurRow];
 
-	// Ищем границы по горизонтали для последней ячейки
+	// Look for the horizontal borders for the last cell
 	var CurCell = Row.Get_CellsCount() - 1;
 
 	var Cell     = Row.Get_Cell(CurCell);
@@ -3359,8 +3374,8 @@ CTable.prototype.GetLastRangeVisibleBounds = function()
 
 	var Cell_PageRel = CurPage - Cell.Content.GetRelativeStartPage();
 
-	// Не все ячейки могут иметь страницу с номером Cell_PageRel, но хотя бы одна такая должна быть (иначе переноса
-	// на новую страницу не было бы)
+	// Not all cells may have a page with number Cell_PageRel, but at least one such cell must exist (otherwise there would be no move
+	// to a new page)
 	var CellsCount = Row.Get_CellsCount();
 	for (CurCell = 0; CurCell < CellsCount; CurCell++)
 	{
@@ -3380,7 +3395,7 @@ CTable.prototype.GetLastRangeVisibleBounds = function()
 	var H = 0;
 	if (0 != Cell_PageRel)
 	{
-		// мы должны определить ряд, на котором случился перенос на новую страницу
+		// we must determine the row at which the move to a new page occurred
 		var TempRowIndex = this.Pages[CurPage].FirstRow;
 
 		Y = this.RowsInfo[TempRowIndex].Y[CurPage] + this.RowsInfo[TempRowIndex].TopDy[CurPage] + CellMar.Top.W + Y_offset;
@@ -3486,7 +3501,7 @@ CTable.prototype.Get_ParentTextTransform = function()
 	return null;
 };
 /**
- * Проверяем начинается ли текущий параграф с новой страницы.
+ * Check whether the current paragraph starts on a new page.
  */
 CTable.prototype.IsStartFromNewPage = function()
 {
@@ -3592,8 +3607,8 @@ CTable.prototype.GetAbsoluteCurrentPage = function()
 {
 	if (this.IsCellSelection())
 	{
-		// Проходимся по всей последней выделенной строке и находим текущую страницу с наибольшим значением
-		// Если мы будет брать текущую страницу просто у последней ячейки выделения, тогда нужно переделать функцию
+		// Go through the whole last selected row and find the current page with the largest value
+		// If we simply take the current page from the last cell of the selection, then this function needs to be reworked
 		// CDocument.GetCurPage
 
 		var nCurPage = 0;
@@ -3642,8 +3657,8 @@ CTable.prototype.UpdateCursorType = function(X, Y, CurPage)
 
 	if (this.LogicDocument && this.LogicDocument.IsShowTableAdjustments && this.LogicDocument.IsShowTableAdjustments())
 	{
-		// Случай, когда у нас уже есть трэк вложенной таблицы и курсор выходит во внешнюю. Чтобы трэк сразу не пропадал,
-		// пока курсор находится в области табличного трэка для вложенной таблицы.
+		// The case when we already have a track of a nested table and the cursor goes out to the outer one. So that the track does not disappear immediately,
+		// while the cursor is in the area of the table track for the nested table.
 		if (true !== this.DrawingDocument.IsCursorInTableCur(X, Y, this.GetAbsolutePage(CurPage), true)
 			&& true === this.Check_EmptyPages(CurPage - 1)
 			&& true !== this.IsEmptyPage(CurPage))
@@ -3937,13 +3952,13 @@ CTable.prototype.SetInline = function(isInline)
 	return this.Set_Inline(isInline);
 };
 /**
- * Берем настройки рамки для всей таблицы
+ * Take the frame settings for the whole table
  * @returns {?CFramePr}
  */
 CTable.prototype.GetFramePr = function()
 {
-	// Word разные строки может записывать в разные ракми, для этого нужно сильно менять логику пересчета, поэтому мы
-	// пока будем основываться по последней строке
+	// Word can write different rows into different frames; this would require greatly changing the recalculation logic, so for now we
+	// will rely on the last row
 
 	var nRowsCount = this.GetRowsCount();
 	if (nRowsCount <= 0)
@@ -3968,7 +3983,7 @@ CTable.prototype.SetCalculatedFrame = function(oFrame)
 	}
 };
 /**
- * Функция, которую нужно вызвать перед удалением данного элемента
+ * Function that must be called before deleting this element
  */
 CTable.prototype.PreDelete = function()
 {
@@ -4129,7 +4144,7 @@ CTable.prototype.CanSplitTableCells = function()
 	if (true === this.IsInnerTable())
 		return this.CurCell.Content.CanSplitTableCells();
 
-	// Разделение ячейки работает, только если выделена ровно одна ячейка.
+	// Cell splitting works only if exactly one cell is selected.
 	if (!( false === this.Selection.Use || ( true === this.Selection.Use && ( table_Selection_Text === this.Selection.Type || ( table_Selection_Cell === this.Selection.Type && 1 === this.Selection.Data.length  ) ) ) ))
 		return false;
 
@@ -4146,7 +4161,7 @@ CTable.prototype.CanMergeTableCells = function()
 	return this.Internal_CheckMerge().bCanMerge;
 };
 /**
- * Выставляем селект по заданным строкам таблицы
+ * Set the selection by the given table rows
  * @param nStartRow {number}
  * @param nEndRow {number}
  */
@@ -4195,7 +4210,7 @@ CTable.prototype.GetCurCell = function()
 	return this.CurCell;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.GetSelectionState = function()
 {
@@ -4209,8 +4224,8 @@ CTable.prototype.GetSelectionState = function()
 			Y          : this.Selection.StartPos.Y,
 			PageIndex  : this.Selection.StartPos.PageIndex,
 			MouseEvent : {
-				// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-				// здесь
+				// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+				// here
 				ClickCount : this.Selection.StartPos.MouseEvent.ClickCount,
 				Type       : this.Selection.StartPos.MouseEvent.Type,
 				CtrlKey    : this.Selection.StartPos.MouseEvent.CtrlKey
@@ -4222,8 +4237,8 @@ CTable.prototype.GetSelectionState = function()
 			Y          : this.Selection.EndPos.Y,
 			PageIndex  : this.Selection.EndPos.PageIndex,
 			MouseEvent : {
-				// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-				// здесь
+				// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+				// here
 				ClickCount : this.Selection.EndPos.MouseEvent.ClickCount,
 				Type       : this.Selection.EndPos.MouseEvent.Type,
 				CtrlKey    : this.Selection.EndPos.MouseEvent.CtrlKey
@@ -4271,8 +4286,8 @@ CTable.prototype.SetSelectionState = function(State, StateIndex)
 			Y          : TableState.Selection.StartPos.Y,
 			PageIndex  : TableState.Selection.StartPos.PageIndex,
 			MouseEvent : {
-				// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-				// здесь
+				// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+				// here
 				ClickCount : TableState.Selection.StartPos.MouseEvent.ClickCount,
 				Type       : TableState.Selection.StartPos.MouseEvent.Type,
 				CtrlKey    : TableState.Selection.StartPos.MouseEvent.CtrlKey
@@ -4284,8 +4299,8 @@ CTable.prototype.SetSelectionState = function(State, StateIndex)
 			Y          : TableState.Selection.EndPos.Y,
 			PageIndex  : TableState.Selection.EndPos.PageIndex,
 			MouseEvent : {
-				// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-				// здесь
+				// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+				// here
 				ClickCount : TableState.Selection.EndPos.MouseEvent.ClickCount,
 				Type       : TableState.Selection.EndPos.MouseEvent.Type,
 				CtrlKey    : TableState.Selection.EndPos.MouseEvent.CtrlKey
@@ -4397,7 +4412,7 @@ CTable.prototype.Refresh_RecalcData = function(Data)
 };
 CTable.prototype.Refresh_RecalcData2 = function(nRowIndex, nCurPage)
 {
-	// Если Index < 0, значит данный элемент еще не был добавлен в родительский класс
+	// If Index < 0, then this element has not yet been added to the parent class
 	if (this.Index >= 0)
 	{
 
@@ -4408,26 +4423,26 @@ CTable.prototype.Refresh_RecalcData2 = function(nRowIndex, nCurPage)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с совместным редактирования
+// Functions for working with co-editing
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.Write_ToBinary2 = function(Writer)
 {
 	Writer.WriteLong(AscDFH.historyitem_type_Table);
 
 	// Long               : type_Table
-	// String             : Id самой таблицы
-	// String             : Id стиля (если стока пустая, то null)
+	// String             : Id of the table itself
+	// String             : Id of the style (if the string is empty, then null)
 	// Bool               : Inline
-	// Long               : количество элементов в TableGrid
-	// Array of doubles   : массив TableGrid
+	// Long               : number of elements in TableGrid
+	// Array of doubles   : TableGrid array
 	// Double             : X_origin
 	// Double             : X
 	// Double             : Y
 	// Double             : XLimit
 	// Double             : YLimit
-	// Variable           : свойства таблицы (TablePr)
-	// Long               : количество строк
-	// Array of Strings   : массив Id строк
+	// Variable           : table properties (TablePr)
+	// Long               : number of rows
+	// Array of Strings   : array of row Ids
 
 	Writer.WriteLong(type_Table);
 	Writer.WriteString2(this.Id);
@@ -4456,19 +4471,19 @@ CTable.prototype.Write_ToBinary2 = function(Writer)
 CTable.prototype.Read_FromBinary2 = function(Reader)
 {
 	// Long               : type_Table
-	// String             : Id самой таблицы
-	// String             : Id стиля (если стока пустая, то null)
+	// String             : Id of the table itself
+	// String             : Id of the style (if the string is empty, then null)
 	// Bool               : Inline
-	// Long               : количество элементов в TableGrid
-	// Array of doubles   : массив TableGrid
+	// Long               : number of elements in TableGrid
+	// Array of doubles   : TableGrid array
 	// Double             : X_origin
 	// Double             : X
 	// Double             : Y
 	// Double             : XLimit
 	// Double             : YLimit
-	// Variable           : свойства таблицы (TablePr)
-	// Long               : количество строк
-	// Array of Strings   : массив Id строк
+	// Variable           : table properties (TablePr)
+	// Long               : number of rows
+	// Array of Strings   : array of row Ids
 
 	this.Prev = null;
 	this.Next = null;
@@ -4583,11 +4598,11 @@ CTable.prototype.Set_SelectionState2 = function(TableState)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с гиперссылками
+// Functions for working with hyperlinks
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.AddHyperlink = function(HyperProps)
 {
-	// Выделения по ячейкам быть не должно
+	// There must be no cell selection
 	return this.CurCell.Content.AddHyperlink(HyperProps);
 };
 CTable.prototype.ModifyHyperlink = function(HyperProps)
@@ -4617,7 +4632,7 @@ CTable.prototype.IsCursorInHyperlink = function(bCheckEnd)
 	return null;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с комментариями
+// Functions for working with comments
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.AddComment = function(Comment, bStart, bEnd)
 {
@@ -4651,8 +4666,8 @@ CTable.prototype.AddComment = function(Comment, bStart, bEnd)
 				Cell_Content.SetApplyToAll(false);
 			}
 
-			// TODO: Пока нам приходится пересчитывать ячейки после добавления комментариев. Как только
-			//       избавимся от этого, то надо будет переделать здесь.
+			// TODO: For now we have to recalculate the cells after adding comments. As soon as
+			//       we get rid of that, this needs to be reworked here.
 
 			var RowsCount = this.Content.length;
 			for (var RowIndex = 0; RowIndex < RowsCount; RowIndex++)
@@ -4702,8 +4717,8 @@ CTable.prototype.AddComment = function(Comment, bStart, bEnd)
 					Cell_Content.SetApplyToAll(false);
 				}
 
-				// TODO: Пока нам приходится пересчитывать ячейки после добавления комментариев. Как только
-				//       избавимся от этого, то надо будет переделать здесь.
+				// TODO: For now we have to recalculate the cells after adding comments. As soon as
+				//       we get rid of that, this needs to be reworked here.
 
 				var StartRow = 0, EndRow = -1, StartCell = 0, EndCell = -1;
 				if (null !== StartPos && null !== EndPos)
@@ -4909,7 +4924,7 @@ CTable.prototype.GetSelectionAnchorPos = function()
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Работаем с текущей позицией и селектом таблицы
+// Work with the current position and selection of the table
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.MoveCursorToXY = function(X, Y, bLine, bDontChangeRealPos, CurPage)
 {
@@ -4923,7 +4938,7 @@ CTable.prototype.MoveCursorToXY = function(X, Y, bLine, bDontChangeRealPos, CurP
 	this.Selection.EndPos.Pos   = {Row : oPos.Row, Cell : oPos.Cell};
 	this.Selection.CurRow       = oPos.Row;
 
-	// Устанавливаем найденную ячейку текущей и перемещаемся в контент ячейки по координатам X,Y
+	// Set the found cell as current and move into the cell content by the X,Y coordinates
 	this.CurCell = oCell;
 	this.CurCell.Content_MoveCursorToXY(X, Y, false, true, CurPage - this.CurCell.Content.GetRelativeStartPage());
 };
@@ -4955,8 +4970,8 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 		this.Selection.StartPos.Y          = Y;
 		this.Selection.StartPos.PageIndex  = CurPage;
 		this.Selection.StartPos.MouseEvent = {
-			// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-			// здесь
+			// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+			// here
 			ClickCount : MouseEvent.ClickCount,
 			Type       : MouseEvent.Type,
 			CtrlKey    : MouseEvent.CtrlKey
@@ -4991,8 +5006,8 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 		this.Selection.EndPos.Y          = Y;
 		this.Selection.EndPos.PageIndex  = CurPage;
 		this.Selection.EndPos.MouseEvent = {
-			// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-			// здесь
+			// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+			// here
 			ClickCount : MouseEvent.ClickCount,
 			Type       : MouseEvent.Type,
 			CtrlKey    : MouseEvent.CtrlKey
@@ -5007,7 +5022,7 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 		var bInnerTableBorder = ( null != this.IsTableBorder(X, Y, CurPage) ? true : false );
 		if (true === bInnerTableBorder)
 		{
-			// Значит двигается граница внутренней таблицы, мы не должны отменять селект
+			// This means a border of an inner table is being moved, we must not cancel the selection
 			var Cell = this.Content[Pos.Row].Get_Cell(Pos.Cell);
 			Cell.Content_Selection_SetStart(X, Y, CurPage - Cell.Content.GetRelativeStartPage(), MouseEvent);
 
@@ -5032,8 +5047,8 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 			this.Selection.StartPos.Y          = Y;
 			this.Selection.StartPos.PageIndex  = CurPage;
 			this.Selection.StartPos.MouseEvent = {
-				// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить
-				// здесь
+				// TODO : If MouseEvent starts to use anything other than ClickCount, Type and CtrlKey, add
+				// here
 				ClickCount : MouseEvent.ClickCount,
 				Type       : MouseEvent.Type,
 				CtrlKey    : MouseEvent.CtrlKey
@@ -5074,7 +5089,7 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 				Y_min       = this.RowsInfo[TempRow].Y[CurPage];
 			}
 
-			// Подправим Y, чтобы первоначально точно по границе проходила линия
+			// Adjust Y so that the line initially passes exactly along the border
 			if (this.Selection.Data2.Index !== Row_end - Row_start + 1)
 				_Y = this.RowsInfo[this.Selection.Data2.Index + Row_start].Y[CurPage];
 			else
@@ -5126,7 +5141,7 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 					X_max = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index).X_grid_end - (Margins.Left.W + Margins.Right.W + 1.5 * CellSpacing);
 			}
 
-			// Подправим значение по X, чтобы первоначально точно по границе проходила линия
+			// Adjust the X value so that the line initially passes exactly along the border
 			if (CellsCount != this.Selection.Data2.Index)
 				_X = Page.X + Row.Get_CellInfo(this.Selection.Data2.Index).X_grid_start;
 			else
@@ -5151,9 +5166,9 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 		this.Selection.Data2.X = _X;
 		this.Selection.Data2.Y = _Y;
 
-		this.Selection.Data2.StartCX = _X; // Начальная позиция скорректированная относительно положения границы
+		this.Selection.Data2.StartCX = _X; // Start position adjusted relative to the border position
 		this.Selection.Data2.StartCY = _Y;
-		this.Selection.Data2.StartX  = X; // Начальная позиция нажатия мыши (без корректировки)
+		this.Selection.Data2.StartX  = X; // Start position of the mouse press (without adjustment)
 		this.Selection.Data2.StartY  = Y;
 		this.Selection.Data2.Start   = true;
 
@@ -5176,7 +5191,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 		var _X = X;
 		var _Y = Y;
 
-		// Проверяем, случайное нажатие на границу. (т.е. случайное однократное нажатие или с малым смещением)
+		// Check for an accidental click on the border. (i.e. an accidental single click or one with a small shift)
 		if (true !== this.Selection.Data2.Start || Math.abs(X - this.Selection.Data2.StartX) > 0.05 || Math.abs(Y - this.Selection.Data2.StartY) > 0.05)
 		{
 			_X                         = this.DrawingDocument.CorrectRulerPosition(X);
@@ -5199,7 +5214,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 
 		if (MouseEvent.Type === AscCommon.g_mouse_event_type_up)
 		{
-			// Обрабатываем случай, когда граница не изменила своего первоначального положения
+			// Handle the case when the border has not changed its initial position
 			if (Math.abs(_X - this.Selection.Data2.StartCX) < 0.001 && Math.abs(_Y - this.Selection.Data2.StartCY) < 0.001)
 			{
 				this.Selection.Type2 = table_Selection_Common;
@@ -5218,14 +5233,14 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 
 				if (true === this.Selection.Data2.bCol)
 				{
-					// Найдем колонку в TableGrid, с которой мы работаем
+					// Find the column in TableGrid that we are working with
 					var Index  = this.Selection.Data2.Index;
 					var CurRow = this.Selection.Data2.Pos.Row;
 					var Row    = this.Content[CurRow];
 
 					var Col = 0;
 
-					// границ на 1 больше, чем самих ячеек в строке
+					// there is 1 more border than there are cells in the row
 					if (Index === this.Markup.Cols.length)
 						Col = Row.Get_CellInfo(Index - 1).StartGridCol + Row.Get_Cell(Index - 1).Get_GridSpan();
 					else
@@ -5233,10 +5248,10 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 
 					var Dx = _X - (Page.X + this.TableSumGrid[Col - 1]);
 
-					// Строим новую секту для таблицы
+					// Build a new selection for the table
 					var Rows_info = [];
 
-					// Если граница, которую мы двигаем не попадает в селект, тогда работает, как будто селекта и нет
+					// If the border we are moving does not fall into the selection, then work as if there were no selection
 					var bBorderInSelection = false;
 					if (true === this.Selection.Use && table_Selection_Cell === this.Selection.Type && this.Selection.Data.length > 0 && !this.bPresentation)
 					{
@@ -5426,7 +5441,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 							}
 						}
 
-						// Возможно, что во всех рядах RowsInfo в начале есть запись BeforeGrid
+						// It is possible that in all rows of RowsInfo there is a BeforeGrid entry at the start
 						var MinBefore = 0;
 						for (CurRow = 0; CurRow < this.Content.length; CurRow++)
 						{
@@ -5628,7 +5643,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 					{
 						if (true === this.Is_Inline())
 						{
-							// Ничего не делаем
+							// Do nothing
 						}
 						else
 						{
@@ -5644,7 +5659,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 					{
 						if (this.Selection.Data2.PageNum > 0 && 0 === this.Selection.Data2.Index)
 						{
-							// Ничего не делаем
+							// Do nothing
 						}
 						else
 						{
@@ -5718,7 +5733,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 	this.Selection.EndPos.MouseEvent = MouseEvent;
 	this.Selection.CurRow            = Pos.Row;
 
-	// При селекте внутри ячейки мы селектим содержимое ячейки
+	// When selecting inside a cell we select the cell content
 	if (table_Selection_Common === this.Selection.Type2
 		&& (this.Parent.IsSelectedSingleElement() || (LogicDocument && LogicDocument.IsDocumentEditor() && LogicDocument.IsNumberingSelection()))
 		&& this.Selection.StartPos.Pos.Row === this.Selection.EndPos.Pos.Row
@@ -6011,7 +6026,7 @@ CTable.prototype.SelectAll = function(nDirection)
 	this.private_UpdateSelectedCellsArray();
 };
 /**
- * В данной функции проверяется идет ли выделение таблицы до конца таблицы.
+ * This function checks whether the table selection goes to the end of the table.
  */
 CTable.prototype.IsSelectionToEnd = function()
 {
@@ -6144,7 +6159,7 @@ CTable.prototype.IsCursorAtEnd = function()
 	return false;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Работаем с содержимым таблицы
+// Work with the table content
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.AddNewParagraph = function()
 {
@@ -6208,7 +6223,7 @@ CTable.prototype.AddToParagraph = function(ParaItem, bRecalculate)
 			Cell_Content.SetApplyToAll(false);
 		}
 
-		// Если в TextPr только HighLight, тогда не надо ничего пересчитывать, только перерисовываем
+		// If TextPr contains only HighLight, then nothing needs to be recalculated, just redraw
 		if (true === ParaItem.Value.Check_NeedRecalc())
 		{
 			if (Cells_array[0].Row - 1 >= 0)
@@ -6280,7 +6295,7 @@ CTable.prototype.Remove = function(Count, bOnlyText, bRemoveOnlySelection, bOnTe
 
 		if (true === bOnTextAdd && Cells_array.length > 0)
 		{
-			// Снимаем выделением со всех ячеек, кроме первой, попавшей в выделение
+			// Remove the selection from all cells except the first one that fell into the selection
 			var Pos  = Cells_array[0];
 			var Cell = this.Content[Pos.Row].Get_Cell(Pos.Cell);
 			Cell.Content.SelectAll();
@@ -6305,7 +6320,7 @@ CTable.prototype.Remove = function(Count, bOnlyText, bRemoveOnlySelection, bOnTe
 				Cell_Content.SetApplyToAll(false);
 			}
 
-			// Снимаем выделение
+			// Remove the selection
 			var Pos      = Cells_array[0];
 			var Cell     = this.Content[Pos.Row].Get_Cell(Pos.Cell);
 			this.CurCell = Cell;
@@ -6360,19 +6375,19 @@ CTable.prototype.MoveCursorLeft = function(AddToSelect, Word)
 
 			if (StartPos.Cell == EndPos.Cell && StartPos.Row == EndPos.Row && this.Parent.IsSelectedSingleElement())
 			{
-				// Если была выделена одна ячейка, тогда мы убираем выделение по ячейкам
+				// If one cell was selected, then we remove the cell selection
 				this.Selection.Type = table_Selection_Text;
 				return true;
 			}
 			else
 			{
-				// Если текущая ячейка - первая в первой строке и данная таблица - первый элемент, тогда мы ничего не
-				// делаем
+				// If the current cell is the first in the first row and this table is the first element, then we do not
+				// do anything
 				if (0 == EndPos.Cell && 0 == EndPos.Row && ( null === this.Get_DocumentPrev() && true === this.Parent.Is_TopDocument() ))
 					return false;
 
-				// Если текущая ячейка - первая в первой строке (и таблица не первый элемент документа),
-				// тогда мы выделаяем первую строку
+				// If the current cell is the first in the first row (and the table is not the first element of the document),
+				// then we select the first row
 
 				var bRet = true;
 				if (0 == EndPos.Cell && 0 == EndPos.Row || ( !this.Parent.IsSelectedSingleElement() && 0 == EndPos.Row && 0 == StartPos.Row ))
@@ -6396,7 +6411,7 @@ CTable.prototype.MoveCursorLeft = function(AddToSelect, Word)
 		}
 		else
 		{
-			// Перемещаем курсор в начало первой выделенной ячейки
+			// Move the cursor to the start of the first selected cell
 			this.Selection.Use = false;
 			var Pos            = this.Selection.Data[0];
 			this.CurCell       = this.Content[Pos.Row].Get_Cell(Pos.Cell);
@@ -6449,16 +6464,16 @@ CTable.prototype.MoveCursorLeft = function(AddToSelect, Word)
 			}
 			else
 			{
-				// Если текущая ячейка - первая в первой строке и данная таблица - первый элемент, тогда мы ничего не
-				// делаем
+				// If the current cell is the first in the first row and this table is the first element, then we do not
+				// do anything
 				if (0 == this.CurCell.Index && 0 == this.CurCell.Row.Index && ( null === this.Get_DocumentPrev() && true === this.Parent.Is_TopDocument() ))
 					return false;
 
 				this.Selection.Use  = true;
 				this.Selection.Type = table_Selection_Cell;
 
-				// Если текущая ячейка - первая в первой строке (и таблица не первый элемент документа),
-				// тогда мы выделаяем первую строку
+				// If the current cell is the first in the first row (and the table is not the first element of the document),
+				// then we select the first row
 
 				var bRet                    = true;
 				this.Selection.StartPos.Pos = {Cell : this.CurCell.Index, Row : this.CurCell.Row.Index};
@@ -6502,7 +6517,7 @@ CTable.prototype.MoveCursorLeftWithSelectionFromEnd = function(Word)
 
 	var LastRow = this.Content[this.Content.length - 1];
 
-	// Нам нужно выделить последний ряд таблицы
+	// We need to select the last row of the table
 
 	this.Selection.Use          = true;
 	this.Selection.Type         = table_Selection_Cell;
@@ -6534,13 +6549,13 @@ CTable.prototype.MoveCursorRight = function(AddToSelect, Word, FromPaste)
 
 			if (StartPos.Cell == EndPos.Cell && StartPos.Row == EndPos.Row && this.Parent.IsSelectedSingleElement())
 			{
-				// Если была выделена одна ячейка, тогда мы убираем выделение по ячейкам
+				// If one cell was selected, then we remove the cell selection
 				this.Selection.Type = table_Selection_Text;
 				return true;
 			}
 			else
 			{
-				// Если текущая ячейка - последняя в последней строке, тогда мы выделаяем последнюю строку
+				// If the current cell is the last in the last row, then we select the last row
 				var oLastRow = this.GetRow(this.GetRowsCount() - 1);
 				var oEndRow  = this.GetRow(EndPos.Row);
 
@@ -6581,7 +6596,7 @@ CTable.prototype.MoveCursorRight = function(AddToSelect, Word, FromPaste)
 		}
 		else
 		{
-			// Перемещаем курсор в конец последней выделенной ячейки
+			// Move the cursor to the end of the last selected cell
 			this.Selection.Use = false;
 			var Pos            = this.Selection.Data[this.Selection.Data.length - 1];
 			this.CurCell       = this.Content[Pos.Row].Get_Cell(Pos.Cell);
@@ -6641,7 +6656,7 @@ CTable.prototype.MoveCursorRight = function(AddToSelect, Word, FromPaste)
 				this.Selection.Use  = true;
 				this.Selection.Type = table_Selection_Cell;
 
-				// Если текущая ячейка - последняя в последней строке, тогда мы выделаяем последнюю строку
+				// If the current cell is the last in the last row, then we select the last row
 				var oLastRow = this.GetRow(this.GetRowsCount() - 1);
 				var oCurRow  = this.CurCell.Row;
 
@@ -6710,7 +6725,7 @@ CTable.prototype.MoveCursorRightWithSelectionFromStart = function(Word)
 
 	var FirstRow = this.Content[0];
 
-	// Нам нужно выделить первый ряд таблицы
+	// We need to select the first row of the table
 	this.Selection.Use          = true;
 	this.Selection.Type         = table_Selection_Cell;
 	this.Selection.StartPos.Pos = {
@@ -6820,7 +6835,7 @@ CTable.prototype.MoveCursorUp = function(AddToSelect)
 	{
 		if (false === this.CurCell.Content.MoveCursorUp(AddToSelect))
 		{
-			// Ничего не делаем, если это "плавающая" таблица или первый элемент документа
+			// Do nothing if this is a "floating" table or the first element of the document
 			if (0 === this.CurCell.Row.Index && (false === this.Is_Inline() || ( null === this.Get_DocumentPrev() && true === this.Parent.Is_TopDocument() )))
 				return true;
 
@@ -7181,7 +7196,7 @@ CTable.prototype.MoveCursorUpToLastRow = function(X, Y, AddToSelect)
 
 			this.private_UpdateSelectedCellsArray();
 
-			// У последней ячейки у первого параграфа, мы выставим RealX, RealY
+			// For the last cell of the first paragraph, we will set RealX, RealY
 			var Cell = this.Content[this.Content.length - 1].Get_Cell(0);
 			Cell.Content_SetCurPosXY(X, Y);
 		}
@@ -7253,7 +7268,7 @@ CTable.prototype.MoveCursorDownToFirstRow = function(X, Y, AddToSelect)
 
 			this.private_UpdateSelectedCellsArray();
 
-			// У последней ячейки у первого параграфа, мы выставим RealX, RealY
+			// For the last cell of the first paragraph, we will set RealX, RealY
 			var Cell = this.Content[0].Get_Cell(0);
 			Cell.Content_SetCurPosXY(X, Y);
 		}
@@ -7380,7 +7395,7 @@ CTable.prototype.MoveCursorToCell = function(bNext)
 		}
 
 
-		// Т.к. мы собираемся выставить селект заново, то предварительно очистим текущий селект
+		// Since we are going to set the selection anew, first clear the current selection
 		oLogicDocument.RemoveSelection();
 
 		this.CurCell = CurCell;
@@ -7515,7 +7530,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 
 	if (table_Selection_Cell === this.Selection.Type || true === this.ApplyToAll)
 	{
-		// Сначала проверим выделена ли таблица целиком, если да, тогда просто копируем ее.
+		// First check whether the whole table is selected, and if so, just copy it.
 		if (true === this.ApplyToAll)
 		{
 			SelectedContent.Add(new AscCommonWord.CSelectedElement(this.Copy(this.Parent), true));
@@ -7525,7 +7540,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 		var bAllSelected  = true;
 		var SelectedCount = this.Selection.Data.length;
 
-		// Собираем информацию по строкам
+		// Collect information about the rows
 		var RowsInfoArray = [];
 
 		var RowsCount = this.Content.length;
@@ -7549,7 +7564,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 				var bSelected = false;
 				if (VMerge === vmerge_Restart)
 				{
-					// Ищем текущую ячейку среди выделенных
+					// Look for the current cell among the selected ones
 
 					for (var Index = 0; Index < SelectedCount; Index++)
 					{
@@ -7565,9 +7580,9 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 				}
 				else
 				{
-					// Данная ячейка попала в вертикальное объединение, находим ячейку, с которой это объединение
-					// началось и проверяем была ли она выделена (эту ячейку мы уже проверяли, т.к. она находится
-					// выше).
+					// This cell fell into a vertical merge, find the cell from which this merge
+					// started and check whether it was selected (we have already checked that cell, since it is located
+					// above).
 
 					var StartMergedCell = this.GetStartMergedCell(CurCell, CurRow);
 					if (StartMergedCell)
@@ -7596,7 +7611,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 
 		var TableGrid = this.Internal_Copy_Grid(this.TableGridCalc);
 
-		// Посчитаем сколько слева и справа пустых спанов
+		// Count how many empty spans there are on the left and on the right
 		var MinBefore = -1;
 		var MinAfter  = -1;
 		for (var CurRow = 0; CurRow < RowsCount; CurRow++)
@@ -7650,10 +7665,10 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 		if (MinBefore > 0)
 			TableGrid.splice(0, MinBefore);
 
-		// Формируем новую таблицу, по выделенно части.
+		// Form a new table from the selected part.
 		var Table = new CTable(this.DrawingDocument, this.Parent, this.Inline, 0, 0, TableGrid, this.bPresentation);
 
-		// Копируем настройки
+		// Copy the settings
 		Table.Set_TableStyle(this.TableStyle);
 		Table.Set_TableLook(this.TableLook.Copy());
 		Table.Set_PositionH(this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value);
@@ -7661,7 +7676,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 		Table.Set_Distance(this.Distance.L, this.Distance.T, this.Distance.R, this.Distance.B);
 		Table.SetPr(this.Pr.Copy());
 
-		// Копируем строки
+		// Copy the rows
 		for (var CurRow = 0, CurRow2 = 0; CurRow < RowsCount; CurRow++)
 		{
 			var RowInfo = RowsInfoArray[CurRow];
@@ -7672,7 +7687,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 
 			var Row = new CTableRow(Table, 0);
 
-			// Копируем настройки строки
+			// Copy the row settings
 			Row.Set_Pr(this.Content[CurRow].Pr.Copy());
 
 			var bMergedRow     = true;
@@ -7686,7 +7701,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 				{
 					bBefore = false;
 
-					// Добавляем ячейку
+					// Add the cell
 					Row.Content[CurCell] = CellInfo.Cell.Copy(Row);
 					AscCommon.History.Add(new CChangesTableRowAddCell(Row, CurCell, [Row.Content[CurCell]]));
 					Row.private_UpdateTableGrid();
@@ -7706,7 +7721,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 				}
 			}
 
-			// Строку, составленную полностью из вертикально объединенных ячеек не добавляем
+			// We do not add a row made up entirely of vertically merged cells
 			if (true === bMergedRow)
 				continue;
 
@@ -7715,7 +7730,7 @@ CTable.prototype.GetSelectedContent = function(SelectedContent)
 
 			Row.Internal_ReIndexing();
 
-			// Добавляем строку в новую таблицу
+			// Add the row to the new table
 			Table.Content[CurRow2] = Row;
 			AscCommon.History.Add(new CChangesTableAddRow(Table, CurRow2, [Table.Content[CurRow2]]));
 			CurRow2++;
@@ -8168,39 +8183,16 @@ CTable.prototype.IncreaseDecreaseIndent = function(bIncrease)
 {
 	if (this.IsCellSelection())
 	{
-		var TablePr = this.Get_CompiledPr(false).TablePr;
-
-		var LeftIndOld = TablePr.TableInd;
-		if (undefined === LeftIndOld || null === LeftIndOld)
+		// With whole cells (or rows) selected the text in these cells is indented, as with the ruler and the indent
+		// fields. The table itself (its indent and so its column borders) stays where it is.
+		var arrCells = this.GetSelectionArray();
+		for (var nIndex = 0, nCount = arrCells.length; nIndex < nCount; ++nIndex)
 		{
-			LeftIndOld = 0;
+			var oCellContent = this.GetRow(arrCells[nIndex].Row).GetCell(arrCells[nIndex].Cell).GetContent();
+			oCellContent.SetApplyToAll(true);
+			oCellContent.IncreaseDecreaseIndent(bIncrease);
+			oCellContent.SetApplyToAll(false);
 		}
-		else if (LeftIndOld < 0)
-		{
-			this.Set_TableInd(0);
-			return;
-		}
-
-		var LeftIndNew = 0;
-		if (true === bIncrease)
-		{
-			if (LeftIndOld >= 0)
-			{
-				LeftIndOld = 12.5 * parseInt(10 * LeftIndOld / 125);
-				LeftIndNew = ( (LeftIndOld - (10 * LeftIndOld) % 125 / 10) / 12.5 + 1) * 12.5;
-			}
-
-			if (LeftIndNew < 0)
-				LeftIndNew = 12.5;
-		}
-		else
-		{
-			var TempValue = (125 - (10 * LeftIndOld) % 125);
-			TempValue     = ( 125 === TempValue ? 0 : TempValue );
-			LeftIndNew    = Math.max(( (LeftIndOld + TempValue / 10) / 12.5 - 1 ) * 12.5, 0);
-		}
-
-		this.Set_TableInd(LeftIndNew);
 	}
 	else
 	{
@@ -8474,12 +8466,12 @@ CTable.prototype.SetImageProps = function(Props)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Работаем со стилем таблицы
+// Work with the table style
 //----------------------------------------------------------------------------------------------------------------------
 /**
- * Сообщаем таблице, что ей надо будет пересчитать скомпилированный стиль
- * (Такое может случится, если у данной таблицы задан стиль,
- * который меняется каким-то внешним образом)
+ * Tell the table that it will need to recalculate the compiled style
+ * (This can happen if this table has a style set
+ * that is changed by some external means)
  *
  */
 CTable.prototype.Recalc_CompiledPr = function()
@@ -8506,7 +8498,7 @@ CTable.prototype.Recalc_CompiledPr2 = function()
 	}
 };
 /**
- * Формируем конечные свойства параграфа на основе стиля и прямых настроек.
+ * Build the final paragraph properties based on the style and direct settings.
  */
 CTable.prototype.Get_CompiledPr = function(bCopy)
 {
@@ -8581,7 +8573,7 @@ CTable.prototype.Get_CompiledPr = function(bCopy)
 		Pr.TableBRCell     = this.CompiledPr.Pr.TableBRCell.Copy();
 		Pr.TableWholeTable = this.CompiledPr.Pr.TableWholeTable.Copy();
 
-		return Pr; // Отдаем копию объекта, чтобы никто не поменял извне настройки стиля
+		return Pr; // Return a copy of the object so that nobody changes the style settings from outside
 	}
 };
 CTable.prototype.Get_Style = function()
@@ -8597,11 +8589,11 @@ CTable.prototype.Set_Style = function(Id)
 	if (null === Id)
 		return;
 
-	// Если стиль является стилем по умолчанию для таблицы, тогда не надо его записывать.
+	// If the style is the default style for tables, then it does not need to be written.
 	if (Id != this.Get_Styles().Get_Default_Table())
 		this.TableStyle = Id;
 
-	// Надо пересчитать конечный стиль
+	// The final style needs to be recalculated
 	this.CompiledPr.NeedRecalc = true;
 };
 CTable.prototype.Remove_Style = function()
@@ -8609,24 +8601,24 @@ CTable.prototype.Remove_Style = function()
 	if ("undefined" != typeof(this.TableStyle))
 		delete this.TableStyle;
 
-	// Надо пересчитать конечный стиль
+	// The final style needs to be recalculated
 	this.CompiledPr.NeedRecalc = true;
 };
 /**
- * Формируем конечные свойства таблицы на основе стиля и прямых настроек.
+ * Build the final table properties based on the style and direct settings.
  */
 CTable.prototype.Internal_Compile_Pr = function()
 {
 	var Styles  = this.Get_Styles();
 	var StyleId = this.Get_Style();
 
-	// Считываем свойства для текущего стиля
+	// Read the properties for the current style
 	var Pr = Styles.Get_Pr(StyleId, styletype_Table);
 	if (this.bPresentation)
 	{
 		this.Check_PresentationPr(Pr);
 	}
-	// Копируем прямые настройки параграфа.
+	// Copy the direct paragraph settings.
 	Pr.TablePr.Merge(this.Pr);
 	
 	let logicDocument = this.GetLogicDocument();
@@ -8655,11 +8647,11 @@ CTable.prototype.Check_PresentationPr = function(Pr)
 	Pr.TableBRCell.Check_PresentationPr(Theme);
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Устанавливаем прямые настройки таблицы
+// Set the direct table settings
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.Clear_DirectFormatting = function(bClearMerge)
 {
-	// Очищаем все прямые настройки таблицы, всех ее строк и всех ее ячеек
+	// Clear all direct settings of the table, all its rows and all its cells
 
 	this.Set_TableStyleRowBandSize(undefined);
 	this.Set_TableStyleColBandSize(undefined);
@@ -8701,18 +8693,18 @@ CTable.prototype.SetPr = function(oTablePr)
 	this.Set_Pr(oTablePr);
 };
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// TODO: Заменять вызовы Set_TableStyle функции на SetTableStyle и доп обработку, если нужно
-// Set_TableStyle2 нужно убрать вообще
+// TODO: Replace calls of the Set_TableStyle function with SetTableStyle and additional handling, if needed
+// Set_TableStyle2 needs to be removed altogether
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 CTable.prototype.Set_TableStyle = function(StyleId, bNoClearFormatting)
 {
-	// Здесь мы не проверяем изменился ли стиль, потому что при выставлении стиля нужно сбрасывать
-	// прямые настройки, даже если мы выставляем тот же самый стиль.
+	// Here we do not check whether the style has changed, because when setting a style the direct
+	// settings must be reset, even if we set the very same style.
 
 	AscCommon.History.Add(new CChangesTableTableStyle(this, this.TableStyle, StyleId));
 	this.TableStyle = StyleId;
 
-	// Очищаем все прямое форматирование таблицы
+	// Clear all direct formatting of the table
 	if (!(bNoClearFormatting === true))
 	{
 		this.Clear_DirectFormatting(false);
@@ -8937,7 +8929,7 @@ CTable.prototype.Get_TableW = function()
 	return Pr.TableW;
 };
 /**
- * Задаем предпочитаемую ширину таблицы
+ * Set the preferred table width
  * @param nType
  * @param nW
  */
@@ -8946,7 +8938,7 @@ CTable.prototype.SetTableW = function(nType, nW)
 	this.Set_TableW(nType, nW);
 };
 /**
- * Получаем предпочитаемую ширину таблицы
+ * Get the preferred table width
  * @returns {CTableMeasurement}
  */
 CTable.prototype.GetTableW = function()
@@ -9239,12 +9231,12 @@ CTable.prototype.Get_TableCaption = function()
 	return Pr.TableCaption;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Работаем с сеткой таблицы
+// Work with the table grid
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.Split = function()
 {
-	// Пока данная функция используется только при добавлении секции. В этом случае мы делим таблицу на 2 части по
-	// текущей строке. Если текущая строка первая, тогда не делим таблицу.
+	// For now this function is used only when adding a section. In this case we split the table into 2 parts at
+	// the current row. If the current row is the first, then we do not split the table.
 
 	var CurRow = this.CurCell.Row.Index;
 
@@ -9267,7 +9259,7 @@ CTable.prototype.Split = function()
 	NewTable.Set_TableStyle2(this.TableStyle);
 	NewTable.Set_TableLook(this.TableLook.Copy());
 
-	// Сбросим селект и текущую позицию в таблицах
+	// Reset the selection and the current position in tables
 	this.MoveCursorToStartPos(false);
 	NewTable.MoveCursorToStartPos(false);
 
@@ -9322,7 +9314,7 @@ CTable.prototype.Internal_CheckMerge = function()
 		}
 	}
 
-	// Проверим, что селект строк идет без пропусков
+	// Check that the row selection goes without gaps
 	for (var nRowIndex = nRowMin; nRowIndex <= nRowMax; ++nRowIndex)
 	{
 		if (!RowsInfo[nRowIndex])
@@ -9353,11 +9345,11 @@ CTable.prototype.Internal_CheckMerge = function()
 
 	if (true === bCanMerge)
 	{
-		// Далее, мы должны убедиться, что у выеделенных ячеек верхние и нижние поля также
-		// ровные (т.е. без выступов).
-		// Для этого для каждой колонки, попавшей в отрезок [Grid_start, Grid_end] находим
-		// верхнюю и нижнюю ячейку и смотрим на верхнюю и нижнюю строки данных ячеек,
-		// соответственно
+		// Next, we must make sure that the top and bottom edges of the selected cells are also
+		// even (i.e. without protrusions).
+		// To do this, for each column that falls into the segment [Grid_start, Grid_end] we find
+		// the top and bottom cell and look at the top and bottom rows of those cells,
+		// respectively
 
 		var TopRow = -1;
 		var BotRow = -1;
@@ -9414,8 +9406,8 @@ CTable.prototype.Internal_CheckMerge = function()
 			}
 		}
 
-		// Объединенные ячейки образуют прямоугольник, но возможно в нем есть вырезы,
-		// т.е. выделение такое, что в него попала строка с GridBefore или GridAfter > 0
+		// The merged cells form a rectangle, but it may contain cut-outs,
+		// i.e. the selection is such that a row with GridBefore or GridAfter > 0 fell into it
 		if (true === bCanMerge)
 		{
 			for (var RowIndex = TopRow; RowIndex <= BotRow; RowIndex++)
@@ -9447,8 +9439,8 @@ CTable.prototype.Internal_CheckMerge = function()
 	return {Grid_start : Grid_start, Grid_end : Grid_end, RowsInfo : RowsInfo, bCanMerge : bCanMerge};
 };
 /**
- * Объединяем выделенные ячейки таблицы.
- * @param isClearMerge - используем или нет рассчетные данные (true - не используем, false - default value)
+ * Merge the selected table cells.
+ * @param isClearMerge - whether or not to use the calculated data (true - do not use, false - default value)
  */
 CTable.prototype.MergeTableCells = function(isClearMerge)
 {
@@ -9462,9 +9454,9 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 	if (true !== this.Selection.Use || table_Selection_Cell !== this.Selection.Type || this.Selection.Data.length <= 1)
 		return false;
 
-	// В массиве this.Selection.Data идет список ячеек по строкам (без разрывов)
-	// Перед объединением мы должны проверить совпадают ли начальная и конечная колонки
-	// в сетке TableGrid для каждого ряда.
+	// The array this.Selection.Data holds the list of cells by rows (without gaps)
+	// Before merging we must check whether the start and end columns match
+	// in the TableGrid for each row.
 	var Temp       = this.Internal_CheckMerge();
 	var bCanMerge  = Temp.bCanMerge;
 	var Grid_start = Temp.Grid_start;
@@ -9478,17 +9470,17 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 	if (oLogicDocument && !oLogicDocument.IsDocumentEditor())
 		oLogicDocument = undefined;
 
-	// Объединяем содержимое всех ячеек в левую верхнюю ячейку. (Все выделенные
-	// ячейки идут у нас последовательно, начиная с левой верхней), и объединяем
-	// сами ячейки.
+	// Merge the content of all cells into the top-left cell. (All selected
+	// cells go consecutively, starting from the top-left one), and merge
+	// the cells themselves.
 
 	var Pos_tl  = this.Selection.Data[0];
 	var Cell_tl = this.GetRow(Pos_tl.Row).GetCell(Pos_tl.Cell);
 
-	// Добавляем содержимое данной ячейки к содержимому левой верхней ячейки
-	// Комментарии сохраняем, т.к. метка начала комментария при этом перенесится только еще в более раннюю
-	// позицию, поэтому нарушения логики быть не должно
-	// TODO: Возможно стоить обновление позиций комментариев запихнуть внутрь CDocumentContent.AddContent
+	// Add the content of this cell to the content of the top-left cell
+	// We keep the comments, since the comment start mark will in this case only move to an even earlier
+	// position, so the logic should not be broken
+	// TODO: Perhaps the update of comment positions should be put inside CDocumentContent.AddContent
 
 	var isRemoveComments = null;
 	if (oLogicDocument)
@@ -9525,7 +9517,7 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 
 	if (true !== isClearMerge)
 	{
-		// Выставим ширину результируещей ячейки
+		// Set the width of the resulting cell
 		var SumW = 0;
 		for (var CurGridCol = Grid_start; CurGridCol <= Grid_end; CurGridCol++)
 		{
@@ -9534,8 +9526,8 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 		Cell_tl.Set_W(new CTableMeasurement(tblwidth_Mm, SumW));
 	}
 
-	// Теперь нам надо удалить лишние ячейки и добавить ячейки с
-	// вертикальным объединением.
+	// Now we need to remove the extra cells and add cells with
+	// vertical merge.
 	for (var RowIndex in RowsInfo)
 	{
 		var Row = this.Content[RowIndex];
@@ -9566,7 +9558,7 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 		}
 	}
 
-	// Удаляем лишние строки
+	// Remove the extra rows
 	this.CorrectTableRows(true !== isClearMerge ? true : false);
 	for (var PageNum = 0; PageNum < this.Pages.length - 1; PageNum++)
 	{
@@ -9574,7 +9566,7 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 			break;
 	}
 
-	// Выделяем полученную ячейку
+	// Select the resulting cell
 	this.Selection.Use          = true;
 	this.Selection.StartPos.Pos = Pos_tl;
 	this.Selection.EndPos.Pos   = Pos_tl;
@@ -9587,7 +9579,7 @@ CTable.prototype.MergeTableCells = function(isClearMerge)
 	return true;
 };
 /**
- * Разделяем текущую ячейку
+ * Split the current cell
  * @param Cols {number}
  * @param Rows {number}
  * @param [isFailureEvents=true] {boolean}
@@ -9602,7 +9594,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 	if (true === bApplyToInnerTable)
 		return true;
 
-	// Разделение ячейки работает, только если выделена ровно одна ячейка.
+	// Cell splitting works only if exactly one cell is selected.
 	if (!( false === this.Selection.Use || ( true === this.Selection.Use && ( table_Selection_Text === this.Selection.Type || ( table_Selection_Cell === this.Selection.Type && 1 === this.Selection.Data.length  ) ) ) ))
 		return false;
 
@@ -9631,19 +9623,19 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 
 	var VMerge_count = this.Internal_GetVertMergeCount(Cell_pos.Row, Grid_start, Grid_span);
 
-	// Если данная ячейка имеет вертикальное объединение, тогда по вертикали мы
-	// ее разбиваем максимально на VMerge_count частей, если значение Rows превышает
-	// заданное максимально допустимое значение или Rows не является делителем
-	// числа VMerge_count - выдаем ошибку.
-	// Если данная ячейка не учавствует в вертикальном объединении, тогда мы спокойно
-	// можем делить ячейку на любое количество строк.
+	// If this cell has a vertical merge, then vertically we
+	// split it into at most VMerge_count parts; if the Rows value exceeds
+	// the given maximum allowed value or Rows is not a divisor
+	// of the number VMerge_count - we give an error.
+	// If this cell does not participate in a vertical merge, then we can freely
+	// split the cell into any number of rows.
 	if (VMerge_count > 1)
 	{
 		if (Rows > VMerge_count)
 		{
 			if (false !== isFailureEvents)
 			{
-				// Сообщение об ошибке : "Value Rows must be between 1 and " + VMerge_count
+				// Error message : "Value Rows must be between 1 and " + VMerge_count
 				var ErrData = new AscCommon.CErrorData();
 				ErrData.put_Value(VMerge_count);
 				editor.sendEvent("asc_onError", c_oAscError.ID.SplitCellMaxRows, c_oAscError.Level.NoCritical, ErrData);
@@ -9654,7 +9646,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		{
 			if (false !== isFailureEvents)
 			{
-				// Сообщение об ошибке : "Value must be a divisor of the number " + VMerge_count
+				// Error message : "Value must be a divisor of the number " + VMerge_count
 				var ErrData = new AscCommon.CErrorData();
 				ErrData.put_Value(VMerge_count);
 				editor.sendEvent("asc_onError", c_oAscError.ID.SplitCellRowsDivider, c_oAscError.Level.NoCritical, ErrData);
@@ -9663,7 +9655,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		}
 	}
 
-	// Сделаем оценку макимального количества колонок
+	// Estimate the maximum number of columns
 	if (this.IsRecalculated())
 	{
 		var Sum_before = this.TableSumGrid[Grid_start - 1];
@@ -9682,7 +9674,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 			if (false !== isFailureEvents)
 			{
 				var MaxCols = Math.floor(Span_width / MinW);
-				// Сообщение об ошибке : "Value Cols must be a between 1 and " + MaxCols
+				// Error message : "Value Cols must be a between 1 and " + MaxCols
 				var ErrData = new AscCommon.CErrorData();
 				ErrData.put_Value(MaxCols);
 				editor.sendEvent("asc_onError", c_oAscError.ID.SplitCellMaxCols, c_oAscError.Level.NoCritical, ErrData);
@@ -9706,7 +9698,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 			Cells[Index]     = null;
 			Cells_pos[Index] = null;
 
-			// Ищем ячейку, начинающуюся с Grid_start
+			// Look for the cell that starts at Grid_start
 
 			var CellsCount = TempRow.Get_CellsCount();
 			for (var CurCell = 0; CurCell < CellsCount; CurCell++)
@@ -9734,7 +9726,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 				Cells[Index]     = null;
 				Cells_pos[Index] = null;
 
-				// Ищем ячейку, начинающуюся с Grid_start
+				// Look for the cell that starts at Grid_start
 				var CellsCount = TempRow.Get_CellsCount();
 				for (var CurCell = 0; CurCell < CellsCount; CurCell++)
 				{
@@ -9755,10 +9747,10 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		}
 		else
 		{
-			// Делаем разбиение по вертикали
+			// Do the vertical split
 
-			// Нам нужно добавить несколько точных копий текущей строки, только все ячейки,
-			// кроме текущей, должны быть объединены по вертикали.
+			// We need to add several exact copies of the current row, but all cells
+			// except the current one must be merged vertically.
 
 			Rows_[0]     = Row;
 			Cells[0]     = Cell;
@@ -9774,7 +9766,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 				Cells[Index]     = null;
 				Cells_pos[Index] = null;
 
-				// Копируем настройки всех ячеек исходной строки в новую строку
+				// Copy the settings of all cells of the source row into the new row
 				for (var CurCell = 0; CurCell < CellsCount; CurCell++)
 				{
 					var New_Cell = NewRow.Get_Cell(CurCell);
@@ -9797,24 +9789,24 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		}
 	}
 
-	// Сделаем разбиение по горизонтали
+	// Do the horizontal split
 	if (Cols > 1)
 	{
-		// Найдем позиции новых колонок в сетке
+		// Find the positions of the new columns in the grid
 		var Sum_before = this.TableSumGrid[Grid_start - 1];
 		var Sum_with   = this.TableSumGrid[Grid_start + Grid_span - 1];
 
 		var Span_width = Sum_with - Sum_before;
 		var Grid_width = Span_width / Cols;
 
-		// Данный массив содержит информацию о том сколько новых колонок
-		// было добавлено после i-ой колонки
+		// This array contains information about how many new columns
+		// were added after the i-th column
 		var Grid_Info = [];
 		for (var Index = 0; Index < this.TableGridCalc.length; Index++)
 			Grid_Info[Index] = 0;
 
-		// Массив содержит информацию о том сколько промежутков будет в
-		// новых ячейках
+		// The array contains information about how many gaps there will be in
+		// the new cells
 		var Grid_Info_new = [];
 		for (var Index = 0; Index < Cols; Index++)
 			Grid_Info_new[Index] = 1;
@@ -9830,7 +9822,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		{
 			var bNewCol = true;
 
-			// Если мы попали в уже имеющуюся границу не добавляем новую точку
+			// If we hit an already existing border, we do not add a new point
 			if (Math.abs(CurWidth - this.TableSumGrid[Grid_index]) < 0.001)
 			{
 				NewCol_Index++;
@@ -9848,7 +9840,7 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 				NewCol_Index++;
 				CurWidth += Grid_width;
 
-				// Если мы попали в уже имеющуюся границу не добавляем новую точку
+				// If we hit an already existing border, we do not add a new point
 				if (Math.abs(CurWidth - this.TableSumGrid[Grid_index]) < 0.001)
 				{
 					NewCol_Index++;
@@ -9862,12 +9854,16 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 				Grid_Info_new[NewCol_Index] += 1;
 		}
 
-		// Добавим в данной строке (Cols - 1) ячеек, с теми же настроками,
-		// что и исходной. Значение GridSpan мы берем из массива Grid_Info_new
+		// Add (Cols - 1) cells to this row, with the same settings
+		// as the source one. We take the GridSpan value from the array Grid_Info_new
 
+		// Like Word, the parts get the width they have now as their preferred width. With an automatic width, an autofit
+		// table calculates the columns from the contents again and the new empty cell becomes a narrow strip.
 		var oCellW = Cell.GetW().Copy();
-		if (!oCellW.IsAuto())
+		if (oCellW.IsPercent())
 			oCellW.SetValue(oCellW.GetValue() / Cols);
+		else
+			oCellW = new CTableMeasurement(tblwidth_Mm, Grid_width);
 
 		for (var Index2 = 0; Index2 < Rows_.length; Index2++)
 		{
@@ -9891,11 +9887,14 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 			}
 		}
 
+		// The new columns are calculated from the columns as they are drawn (TableGridCalc). The grid saved in the file
+		// can differ from them (a table with a width in %, a table fitted to its contents): mixed with it, the table got
+		// wider or narrower and all columns moved.
 		var OldTableGridLen = this.TableGridCalc.length;
-		var arrNewGrid      = this.private_CopyTableGrid();
+		var arrNewGrid      = this.private_CopyTableGridCalc();
 
-		// Добавим новые колонки в TableGrid
-		// начинаем с конца, чтобы не пересчитывать номера
+		// Add the new columns to TableGrid
+		// we start from the end so as not to recalculate the numbers
 		for (var Index = OldTableGridLen - 1; Index >= 0; Index--)
 		{
 			var Summary = this.TableGridCalc[Index];
@@ -9918,8 +9917,8 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 		}
 		this.SetTableGrid(arrNewGrid);
 
-		// Проходим по всем строкам и изменяем у ячеек GridSpan, в
-		// соответствии со значениями массива Grid_Info
+		// Go through all rows and change GridSpan of the cells in
+		// accordance with the values of the array Grid_Info
 		for (var CurRow = 0; CurRow < this.Content.length; CurRow++)
 		{
 			if (CurRow >= Cells_pos[0].Row && CurRow <= Cells_pos[Cells_pos.length - 1].Row)
@@ -9976,10 +9975,10 @@ CTable.prototype.SplitTableCells = function(Cols, Rows, isFailureEvents)
 	return true;
 };
 /**
- * Добавление строки.
- * @param bBefore - true - до(сверху) первой выделенной строки, false - после(снизу) последней выделенной строки.
- * @param {number} [nCount=undefined] форсированное количество добавляемых строк
- * @param {boolean} [isCheckInnerTable=true] Выполнять ли данную функцию для внутренней таблицы
+ * Adding a row.
+ * @param bBefore - true - before (above) the first selected row, false - after (below) the last selected row.
+ * @param {number} [nCount=undefined] forced number of rows to add
+ * @param {boolean} [isCheckInnerTable=true] Whether to run this function for the inner table
  */
 CTable.prototype.AddTableRow = function(bBefore, nCount, isCheckInnerTable)
 {
@@ -9995,9 +9994,9 @@ CTable.prototype.AddTableRow = function(bBefore, nCount, isCheckInnerTable)
 
 	var Cells_pos = [];
 
-	// Количество, вставляемых строк зависит от того сколько содержится
-	// строк в выделении. Если вставляем до, тогда копируем верхнюю строку
-	// выделения, а если после, тогда последнюю.
+	// The number of inserted rows depends on how many rows are contained
+	// in the selection. If we insert before, then we copy the top row of the
+	// selection, and if after, then the last one.
 	var Count = 1;
 	var RowId = 0;
 
@@ -10036,8 +10035,8 @@ CTable.prototype.AddTableRow = function(bBefore, nCount, isCheckInnerTable)
 	var Row        = this.Content[RowId];
 	var CellsCount = Row.Get_CellsCount();
 
-	// Сначала пробежимся по строке, которую мы будем копировать, и получим
-	// всю необходимую информацию.
+	// First run through the row that we are going to copy and get
+	// all the necessary information.
 	var Cells_info = [];
 	for (var CurCell = 0; CurCell < CellsCount; CurCell++)
 	{
@@ -10056,7 +10055,7 @@ CTable.prototype.AddTableRow = function(bBefore, nCount, isCheckInnerTable)
 		};
 	}
 
-	// TODO: Пока делаем одинаковый CellSpacing
+	// TODO: For now we use the same CellSpacing
 	var CellSpacing = this.Content[0].Get_CellSpacing();
 
 	for (var Index = 0; Index < Count; Index++)
@@ -10096,7 +10095,7 @@ CTable.prototype.AddTableRow = function(bBefore, nCount, isCheckInnerTable)
 		}
 	}
 
-	// Выделим новые строки
+	// Select the new rows
 	this.Selection.Use = true;
 
 	this.Selection.Use  = true;
@@ -10133,7 +10132,7 @@ CTable.prototype.AddTableRow = function(bBefore, nCount, isCheckInnerTable)
 	this.Recalc_CompiledPr2();
 };
 /**
- * Удаление строки либо по номеру Ind, либо по выделению Selection, либо по текущей ячейке.
+ * Deleting a row either by the number Ind, or by the Selection, or by the current cell.
  */
 CTable.prototype.RemoveTableRow = function(Ind)
 {
@@ -10170,12 +10169,12 @@ CTable.prototype.RemoveTableRow = function(Ind)
 	if (Rows_to_delete.length <= 0)
 		return true;
 
-	// Строки мы удаляем либо по 1, либо непрервным блоком. При удалении мы
-	// смотрим на следующую строку после удаляемого блока и проверяем, если
-	// какая-либо из ячеек данной строки учавствует в вертикальном объединении,
-	// тогда проверяем где оно началось. Если начало объединения выше
-	// строк, тогда ничего не делаем, в противном случае начинаем вертикальное
-	// объединение с текущей ячейки.
+	// Rows are deleted either one at a time, or as a continuous block. When deleting we
+	// look at the next row after the block being deleted and check whether
+	// any of the cells of this row participates in a vertical merge,
+	// and then we check where it started. If the start of the merge is above the
+	// rows, then we do nothing, otherwise we start the vertical
+	// merge from the current cell.
 
 	var FirstRow_to_delete = Rows_to_delete[0];
 	var CurRow             = Rows_to_delete[Rows_to_delete.length - 1] + 1;
@@ -10192,8 +10191,8 @@ CTable.prototype.RemoveTableRow = function(Ind)
 			if (vmerge_Continue != VMerge)
 				continue;
 
-			// Данная ячейка продолжает вертикальное объединение ячеек
-			// Найдем строку, с которой начинается данное объединение.
+			// This cell continues a vertical merge of cells
+			// Find the row at which this merge starts.
 			var VMerge_count = this.Internal_GetVertMergeCountUp(CurRow, Row.Get_CellInfo(CurCell).StartGridCol, Cell.Get_GridSpan());
 			if (CurRow - ( VMerge_count - 1 ) >= FirstRow_to_delete)
 				Cell.SetVMerge(vmerge_Restart);
@@ -10239,13 +10238,13 @@ CTable.prototype.RemoveTableRow = function(Ind)
 		}
 	}
 	
-	// При удалении последней строки, надо сообщить об этом родительскому классу
+	// When deleting the last row, the parent class must be notified about it
 	if (this.Content.length <= 0)
 		return false;
 	
 	this.Recalc_CompiledPr2();
 	
-	// Перемещаем курсор в начало следующей строки, либо в следующий параграф
+	// Move the cursor to the start of the next row, or to the next paragraph
 	let curRow = Rows_to_delete[0];
 	if (curRow >= this.Content.length)
 	{
@@ -10267,7 +10266,7 @@ CTable.prototype.RemoveTableRow = function(Ind)
 	return true;
 };
 /**
- * Специальная функция для удаления строк таблицы, когда выделены одновременно параграф и таблица
+ * Special function for deleting table rows when a paragraph and a table are selected at the same time
  */
 CTable.prototype.Row_Remove2 = function()
 {
@@ -10298,19 +10297,19 @@ CTable.prototype.Row_Remove2 = function()
 	if (!this.GetRowsCount())
 		return false;
 	
-	// Проверяем текущую ячейку
+	// Check the current cell
 	if (this.CurCell.Row.Index >= this.Content.length)
 		this.CurCell = this.GetRow(this.GetRowsCount() - 1).GetCell(0);
 
 	return true;
 };
 /**
- * Удаление колонки либо по выделению Selection, либо по текущей ячейке
+ * Deleting a column either by the Selection, or by the current cell
  *
- * ВАЖНО:
- * Данная функция больше не должна использоваться. Удаление колонки должно теперь осуществляться через
- * выделение колонки, с помощью функции SelectTable(c_oAscTableSelectionType.Column), и последующим удалением ячеек,
- * с помощью функции RemoveTableCells
+ * IMPORTANT:
+ * This function should no longer be used. Column deletion should now be done through
+ * selecting the column with the function SelectTable(c_oAscTableSelectionType.Column), and then deleting the cells
+ * with the function RemoveTableCells
  *
  */
 CTable.prototype.RemoveTableColumn = function()
@@ -10322,7 +10321,7 @@ CTable.prototype.RemoveTableColumn = function()
 	if (true === bApplyToInnerTable)
 		return true;
 
-	// Найдем правую и левую границы выделенных ячеек.
+	// Find the right and left borders of the selected cells.
 	var Cells_pos = [];
 
 	if (true === this.Selection.Use && table_Selection_Cell === this.Selection.Type)
@@ -10350,9 +10349,9 @@ CTable.prototype.RemoveTableColumn = function()
 			Grid_end = Cur_Grid_end;
 	}
 
-	// Пробегаемся по всем строкам и смотрим, если у какой либо ячейки
-	// есть пересечение с отрезком [Grid_start, Grid_end], тогда удаляем
-	// данную ячейку.
+	// Run through all rows and look: if any cell
+	// intersects with the segment [Grid_start, Grid_end], then we delete
+	// that cell.
 
 	var Delete_info = [];
 	var Rows_info   = [];
@@ -10387,7 +10386,7 @@ CTable.prototype.RemoveTableColumn = function()
 		}
 	}
 
-	// Удалим все ячейки
+	// Delete all the cells
 	for (var CurRow = 0; CurRow < this.Content.length; CurRow++)
 	{
 		var Row = this.Content[CurRow];
@@ -10398,11 +10397,11 @@ CTable.prototype.RemoveTableColumn = function()
 		}
 	}
 
-	// При удалении колонки возможен случай, когда удаляется строка целиком
+	// When deleting a column, a case is possible when a whole row is deleted
 	for (var CurRow = this.Content.length - 1; CurRow >= 0; CurRow--)
 	{
-		// Строка удалена целиком, если в RowsInfo нет ни одной записи
-		// о ячейках (т.е. с типом равным 0)
+		// A row is deleted entirely if RowsInfo has no entry
+		// about cells (i.e. with type equal to 0)
 		var bRemove = true;
 		for (var Index = 0; Index < Rows_info[CurRow].length; Index++)
 		{
@@ -10420,7 +10419,7 @@ CTable.prototype.RemoveTableColumn = function()
 		}
 	}
 
-	// Возвращаем курсор
+	// Return the cursor
 	if(!this.bPresentation)
 	{
 		this.DrawingDocument.TargetStart();
@@ -10428,22 +10427,22 @@ CTable.prototype.RemoveTableColumn = function()
 		this.DrawingDocument.SelectEnabled(false);
 	}
 
-	// При удалении последней строки, надо сообщить об этом родительскому классу
+	// When deleting the last row, the parent class must be notified about it
 	if (this.Content.length <= 0)
 		return false;
 
-	// TODO: При удалении колонки надо запоминать информацию о вертикально
-	//       объединенных ячейках, и в новой сетке объединять ячейки только
-	//       если они были объединены изначально. Сейчас если ячейка была
-	//       объединена с какой-либо ячейков, то она может после удаления колонки
-	//       объединиться с совсем другой ячейкой.
+	// TODO: When deleting a column we need to remember information about vertically
+	//       merged cells, and in the new grid merge cells only
+	//       if they were merged originally. Currently, if a cell was
+	//       merged with some cell, then after the column is deleted it may
+	//       get merged with a completely different cell.
 
 	this.Internal_CreateNewGrid(Rows_info);
 
-	// Пробегаемся по всем ячейкам и смотрим на их вертикальное объединение, было ли оно нарушено
+	// Run through all cells and check their vertical merge, whether it was broken
 	this.private_CorrectVerticalMerge();
 
-	// Возможен случай, когда у нас остались строки, полностью состоящие из объединенных вертикально ячеек
+	// A case is possible when we are left with rows consisting entirely of vertically merged cells
 	for (var CurRow = this.Content.length - 1; CurRow >= 0; CurRow--)
 	{
 		var bRemove    = true;
@@ -10466,7 +10465,7 @@ CTable.prototype.RemoveTableColumn = function()
 		}
 	}
 
-	// Перемещаем курсор в начало следующей колонки
+	// Move the cursor to the start of the next column
 	var CurRow     = 0;
 	var Row        = this.Content[CurRow];
 	var CellsCount = Row.Get_CellsCount();
@@ -10492,9 +10491,9 @@ CTable.prototype.RemoveTableColumn = function()
 	return true;
 };
 /**
- * Добавление колонки.
- * @param bBefore - true - до(слева) первой выделенной колонки, false - после(справа) последней выделенной колонки.
- * @param {number} [nCount=undefined] форсированное количество добавляемых колонок
+ * Adding a column.
+ * @param bBefore - true - before (to the left of) the first selected column, false - after (to the right of) the last selected column.
+ * @param {number} [nCount=undefined] forced number of columns to add
  */
 CTable.prototype.AddTableColumn = function(bBefore, nCount)
 {
@@ -10510,9 +10509,9 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 
 	var Cells_pos = [];
 
-	// Количество, вставляемых столбцов зависит от того сколько содержится
-	// ячеек в первой строке выделения. Ширина берется у первой ячейки, если
-	// bBefore = true, и у последней, если bBefore = false.
+	// The number of inserted columns depends on how many
+	// cells are in the first row of the selection. The width is taken from the first cell if
+	// bBefore = true, and from the last one if bBefore = false.
 	var Count = 1;
 	var Width = 0;
 
@@ -10552,14 +10551,14 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 
 	if (true === bBefore)
 	{
-		// Вычислим ширину первой ячейки
+		// Calculate the width of the first cell
 		var FirstCell_Grid_start = this.Content[Cells_pos[0].Row].Get_CellInfo(Cells_pos[0].Cell).StartGridCol;
 		var FirstCell_Grid_end   = FirstCell_Grid_start + this.Content[Cells_pos[0].Row].Get_Cell(Cells_pos[0].Cell).Get_GridSpan() - 1;
 		Width                    = this.TableSumGrid[FirstCell_Grid_end] - this.TableSumGrid[FirstCell_Grid_start - 1];
 	}
 	else
 	{
-		// Вычислим ширину последней ячейки
+		// Calculate the width of the last cell
 		var LastPos = Cells_pos.length - 1;
 
 		var LastCell_Grid_start = this.Content[Cells_pos[LastPos].Row].Get_CellInfo(Cells_pos[LastPos].Cell).StartGridCol;
@@ -10571,7 +10570,7 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 	var Add_info  = [];
 	if (true === bBefore)
 	{
-		// Ищем левую границу выделенных ячеек
+		// Look for the left border of the selected cells
 		var Grid_start = -1;
 		for (var Index = 0; Index < Cells_pos.length; Index++)
 		{
@@ -10616,8 +10615,8 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 			}
 		}
 
-		// Теперь нам надо добавить ячейки в найденные позиции, и в те же позиции
-		// добавить элементы в массиве Rows_info
+		// Now we need to add cells at the found positions, and at the same positions
+		// add elements in the Rows_info array
 		for (var CurRow = 0; CurRow < this.Content.length; CurRow++)
 		{
 			var Row = this.Content[CurRow];
@@ -10630,16 +10629,16 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 			{
 				var NewCell = Row.Add_Cell(Add_info[CurRow], Row, null, false);
 
-				// Скопируем свойства следующуй ячейки в данной строке, а если мы добавляем в конец, то предыдущей
+				// Copy the properties of the next cell in this row, and if we are adding at the end, then of the previous one
 				var NextCell = ( Add_info[CurRow] >= Row.Get_CellsCount() - 1 ? Row.Get_Cell(Add_info[CurRow] - 1) : Row.Get_Cell(Add_info[CurRow] + 1) );
 				NewCell.Copy_Pr(NextCell.Pr, true);
 
-				// Скопируем текстовые настройки
+				// Copy the text settings
 				var FirstPara = NextCell.Content.Get_FirstParagraph();
 				var TextPr    = FirstPara.GetFirstRunPr();
 				NewCell.Content.SetApplyToAll(true);
 
-				// Добавляем стиль во все параграфы
+				// Add the style to all paragraphs
 				var PStyleId = FirstPara.Style_Get();
 				if (undefined !== PStyleId && null !== this.LogicDocument)
 				{
@@ -10659,7 +10658,7 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 	}
 	else
 	{
-		// Ищем правую границу выделенных ячеек
+		// Look for the right border of the selected cells
 		var Grid_end = -1;
 		for (var Index = 0; Index < Cells_pos.length; Index++)
 		{
@@ -10698,8 +10697,8 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 			}
 		}
 
-		// Теперь нам надо добавить ячейки в найденные позиции, и в те же позиции
-		// добавить элементы в массиве Rows_info
+		// Now we need to add cells at the found positions, and at the same positions
+		// add elements in the Rows_info array
 		for (var CurRow = 0; CurRow < this.Content.length; CurRow++)
 		{
 			var Row = this.Content[CurRow];
@@ -10712,16 +10711,16 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 			{
 				var NewCell = Row.Add_Cell(Add_info[CurRow] + 1, Row, null, false);
 
-				// Скопируем свойства следующуй ячейки в данной строке, а если мы добавляем в конец, то предыдущей
+				// Copy the properties of the next cell in this row, and if we are adding at the end, then of the previous one
 				var NextCell = ( Add_info[CurRow] + 1 >= Row.Get_CellsCount() - 1 ? Row.Get_Cell(Add_info[CurRow]) : Row.Get_Cell(Add_info[CurRow] + 2) );
 				NewCell.Copy_Pr(NextCell.Pr, true);
 
-				// Скопируем текстовые настройки
+				// Copy the text settings
 				var FirstPara = NextCell.Content.Get_FirstParagraph();
 				var TextPr    = FirstPara.GetFirstRunPr();
 				NewCell.Content.SetApplyToAll(true);
 
-				// Добавляем стиль во все параграфы
+				// Add the style to all paragraphs
 				var PStyleId = FirstPara.Style_Get();
 				if (undefined !== PStyleId && null !== this.LogicDocument)
 				{
@@ -10743,7 +10742,7 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 
 	this.Internal_CreateNewGrid(Rows_info);
 	
-	// Выделим добавленные ячейки
+	// Select the added cells
 	this.Selection.Use  = true;
 	this.Selection.Type = table_Selection_Cell;
 	
@@ -10775,9 +10774,9 @@ CTable.prototype.AddTableColumn = function(bBefore, nCount)
 };
 CTable.prototype.DrawTableCells = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd, drawMode)
 {
-	this.RemoveSelection(); // сбрасываем выделение
+	this.RemoveSelection(); // reset the selection
 
-	// Приводим к координатам таблицы
+	// Convert to table coordinates
 	X1 					= X1 - this.Pages[CurPageStart].X;
 	X2 					= X2 - this.Pages[CurPageStart].X;
 
@@ -10786,31 +10785,31 @@ CTable.prototype.DrawTableCells = function(X1, Y1, X2, Y2, CurPageStart, CurPage
 	if (Y2 < 0)
 		Y2 = 0;
 
-	// Если рисуем (ctrl + F1)
+	// If drawing (ctrl + F1)
 	if (drawMode === true)
 	{
-		// Если делаем просто щелчок по границе
+		// If we are just clicking on a border
 		if (X1 === X2 && Y1 === Y2)
 		{
 			return this.DrawBorderByClick(X1, Y1, CurPageStart);
 		}
-		// Если рисуем вертикальную линию
+		// If drawing a vertical line
 		else if (Math.abs(Y2 - Y1) > 2 && Math.abs(X2 - X1) < 3)
 		{
 			this.DrawVertLine(X1, Y1, X2, Y2, CurPageStart)
 		}
-		// Если рисуем горизонтальную линию
+		// If drawing a horizontal line
 		else if (Math.abs(X2 - X1) > 2 && Math.abs(Y2 - Y1) < 3)
 		{
 			this.DrawHorLine(X1, Y1, X2, Y2, CurPageStart);
 		}
-		// Если рисуем ячейку, внутри другой ячейки
+		// If drawing a cell inside another cell
 		else
 		{
 			this.DrawCellInCell(X1, Y1, X2, Y2, CurPageStart);
 		}
 	}
-	// Если стираем (ctrl + F2)
+	// If erasing (ctrl + F2)
 	else if (drawMode === false)
 	{
 		return this.EraseTable(X1, Y1, X2, Y2, CurPageStart);
@@ -10826,7 +10825,7 @@ CTable.prototype.DrawTableCells = function(X1, Y1, X2, Y2, CurPageStart, CurPage
  */
 CTable.prototype.DrawVertLine = function(X1, Y1, X2, Y2, CurPageStart)
 {
-	//если рисуем линию снизу вверх
+	// if drawing a line from bottom to top
 	if (Y1 > Y2)
 	{
 		var cache;
@@ -10840,14 +10839,14 @@ CTable.prototype.DrawVertLine = function(X1, Y1, X2, Y2, CurPageStart)
 		Y1 = this.Pages[CurPageStart].Bounds.Top;
 	}
 
-	var CellAdded  = false;		// была ли добавлена ячейка
-	var Rows	   = [];        // массив строк подлежащих делению (которые мы режем)
-	var rowsInfo   = []; 		// масив строк с ширинами ячеейк (используется для создания новой сетки таблицы)
+	var CellAdded  = false;		// whether a cell was added
+	var Rows	   = [];        // array of rows to be split (the ones we cut)
+	var rowsInfo   = []; 		// array of rows with cell widths (used to create the new table grid)
 
-	// Индексы строк, попавших под режущую линию
+	// Indices of rows that fell under the cutting line
 	Rows = this.GetAffectedRows(X1, Y1, X2, Y2, CurPageStart, 0);
 
-	//если массив строк подлежащих делению пуст, выходим
+	// if the array of rows to be split is empty, exit
 	if (Rows.length === 0)
 		return;
 
@@ -10878,8 +10877,8 @@ CTable.prototype.DrawHorLine = function(X1, Y1, X2, Y2, CurPageStart)
 		X1 = cache;
 	}
 
-	var RowNumb = []; // Строка, попавшая в вертикальное разбиение
-	var CellsIndexes = []; // Массив номеров ячеек, попавших в вертикальное разбиение
+	var RowNumb = []; // Row that fell into the vertical split
+	var CellsIndexes = []; // Array of numbers of cells that fell into the vertical split
 
 	RowNumb = this.GetAffectedRows(X1, Y1, X2, Y2, CurPageStart, 1);
 
@@ -10918,7 +10917,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 {
 	var isClearMerge  = false;
 
-	var oldRows  	  = []; // количество строк и ячеек может изменяться в процессе работы ластика, это необходимо учитывать, поэтому запоминаем изначальное их количество
+	var oldRows  	  = []; // the number of rows and cells may change while the eraser works, this must be taken into account, so we remember their initial number
 	var oldCells 	  = [];
 
 	for (var curRow = 0; curRow < this.Get_RowsCount(); curRow++)
@@ -10936,32 +10935,32 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 		oldRows.push(this.GetRow(curRow));
 	}
 
-	// Проверка, была ли выбрана граница (для случая, когда щелкаем по границе);
-	// Проверка, были ли выбраны начало и конец выделения
-	// *Необходимо для случаев, когда у ячейки VMerge_count > 1*
-	var isSelected = false; // Для щелчка по границе
-	var isVSelect  = false;  // Была ли выбрана вертикальная граница
-	var isHSelect  = false;   // Была ли выбрана горизонтальная граница
+	// Check whether a border was selected (for the case when we click on a border);
+	// Check whether the start and end of the selection were selected
+	// *Needed for cases when a cell has VMerge_count > 1*
+	var isSelected = false; // For a click on a border
+	var isVSelect  = false;  // Whether a vertical border was selected
+	var isHSelect  = false;   // Whether a horizontal border was selected
 
 	var isRightBorder  = false;
 	var isLeftBorder   = false;
 	var isTopBorder    = false;
 	var isBottomBorder = false;
 
-	var click   = false; // ключ, по которому определяем, был совершен клик или было совершено выделение (true - Был клик)
-	var Y_Over  = false; // выделение начинается выше таблицы
-	var Y_Under = false; // выделение заканчивается ниже таблицы
-	var X_Front = false; // выделение начинается левее таблицы
-	var X_After = false; // выделение заканчивается правее таблицы
+	var click   = false; // flag by which we determine whether a click or a selection was made (true - it was a click)
+	var Y_Over  = false; // the selection starts above the table
+	var Y_Under = false; // the selection ends below the table
+	var X_Front = false; // the selection starts to the left of the table
+	var X_After = false; // the selection ends to the right of the table
 
-	// Заполнение this.Selection.Data
-	// Если делаем просто щелчок по границе
+	// Filling this.Selection.Data
+	// If we are just clicking on a border
 	if (X1 === X2 && Y1 === Y2)
 	{
 		var SelectedCells = this.GetCellAndBorderByClick(X1, Y1, CurPageStart, false);
 
-		isVSelect  = SelectedCells.isVSelect;  // Была ли выбрана вертикальная граница
-		isHSelect  = SelectedCells.isHSelect;   // Была ли выбрана горизонтальная граница
+		isVSelect  = SelectedCells.isVSelect;  // Whether a vertical border was selected
+		isHSelect  = SelectedCells.isHSelect;   // Whether a horizontal border was selected
 
 		isRightBorder  = SelectedCells.isRightBorder;
 		isLeftBorder   = SelectedCells.isLeftBorder;
@@ -10978,7 +10977,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 
 		this.private_SetSelectionData(SelectedCells.Cells);
 	}
-	// Если выделяем несколько ячеек
+	// If we select several cells
 	else
 	{
 		this.Selection.Data = this.GetCellsByRect(X1, Y1, X2, Y2, CurPageStart);
@@ -10986,7 +10985,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 		if (this.Selection.Data.length != 0)
 			isSelected = true;
 
-		// Если выделение справа налево
+		// If the selection goes right to left
 		if (X1 > X2)
 		{
 			var cache;
@@ -10994,7 +10993,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 			X2    = X1;
 			X1    = cache;
 		}
-		// Если выделение снизу вверх
+		// If the selection goes bottom to top
 		if (Y1 > Y2)
 		{
 			var cache;
@@ -11003,7 +11002,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 			Y1    = cache;
 		}
 
-		// Проверяем, выходит ли наш rect за границы таблицы
+		// Check whether our rect goes beyond the table borders
 		if (Y2 >= this.RowsInfo[this.Pages[CurPageStart].LastRow].Y[CurPageStart] + this.RowsInfo[this.Pages[CurPageStart].LastRow].H[CurPageStart])
 			Y_Under = true;
 		if (Y1 <= this.RowsInfo[this.Pages[CurPageStart].FirstRow].Y[CurPageStart])
@@ -11014,32 +11013,32 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 			X_After = true;
 	}
 
-	// Если не были определены границы для удаления или ячейки для объединения -> выход
+	// If no borders to delete or cells to merge were determined -> exit
 	if (isSelected === false || this.Selection.Data === null)
 		return;
 
-	// В массиве this.Selection.Data идет список ячеек по строкам (без разрывов)
-	// Перед объединением мы должны проверить совпадают ли начальная и конечная колонки
-	// в сетке TableGrid для каждого ряда.
+	// The array this.Selection.Data holds the list of cells by rows (without gaps)
+	// Before merging we must check whether the start and end columns match
+	// in the TableGrid for each row.
 	var Temp       = this.Internal_CheckMerge();
 	var bCanMerge  = Temp.bCanMerge;
 	var Grid_start = Temp.Grid_start;
 	var Grid_end   = Temp.Grid_end;
 	var RowsInfo   = Temp.RowsInfo;
 
-	// Проверяем можем ли удалить всю таблицу целиком, или её часть (столбец или строку, или несколько)
+	// Check whether we can delete the whole table, or a part of it (a column or a row, or several)
 	if (this.DeleteTablePart(X_Front, X_After, Y_Over, Y_Under, bCanMerge))
 		return;
 
-	var CellsCanBeMerge = [];// Массив из групп ячеек, которые можно будет объеденить
+	var CellsCanBeMerge = [];// Array of groups of cells that can be merged
 	CellsCanBeMerge.push(this.Selection.Data);
-	// Добавляем массив с выделенными ячейками, если они не объединяемы, тогда будет осуществлять поиск тех, которые объединить можно
+	// Add the array of selected cells; if they cannot be merged, then a search will be performed for those that can be merged
 
-	var CellsCantBeMerge  = []; // Ячейки, которые нельзя объединить
-	var SelectedCells = this.Selection.Data; // Массив ячеек, которые были выделены
+	var CellsCantBeMerge  = []; // Cells that cannot be merged
+	var SelectedCells = this.Selection.Data; // Array of cells that were selected
 
-	// Удаление внешних границ,
-	// в выделении должна быть только одна ячейка
+	// Deleting outer borders,
+	// there must be only one cell in the selection
 	if (this.Selection.Data.length === 1)
 	{
 		var Cell_pos 	 = this.Selection.Data[0];
@@ -11099,19 +11098,19 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 		return;
 	}
 
-	// Если текущее выделение невозможно объеденить,
-	// пробуем из него выделить группы, которые объеденить можно
+	// If the current selection cannot be merged,
+	// try to pick out of it groups that can be merged
 	if (false === bCanMerge)
 	{
 		CellsCanBeMerge  = this.FindCellsCanBeMerge(SelectedCells);
 
-		// После выполнения функции FindCellsCanBeMerge в массиве SelectedCells остались только те ячейки, которые нельзя объединить
+		// After the FindCellsCanBeMerge function runs, only the cells that cannot be merged remain in the SelectedCells array
 		CellsCantBeMerge = SelectedCells;
 	}
 	else
 	{
-		// При объединении двух ячеек следующих друг за другом,
-		// необходимо, чтобы правый Border ячейки справа сохранился в новой ячейке
+		// When merging two cells following one another,
+		// the right Border of the right cell must be preserved in the new cell
 		if (this.Selection.Data.length === 2)
 		{
 			var Cell_pos_1 	  = this.Selection.Data[0];
@@ -11130,7 +11129,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 		}
 	}
 
-	// Для каждой группы из CellsCanBeMerge объединяем ячейки
+	// For each group from CellsCanBeMerge we merge the cells
 	for (var Selection = 0; Selection < CellsCanBeMerge.length; Selection++)
 	{
 		var curRows 	  = [];
@@ -11150,16 +11149,16 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 		var Pos_tl  = this.Selection.Data[0];
 		var Cell_tl = this.GetRow(Pos_tl.Row).Get_Cell(Pos_tl.Cell);
 
-		// Объединяем содержимое всех ячеек в левую верхнюю ячейку. (Все выделенные
-		// ячейки идут у нас последовательно, начиная с левой верхней), и объединяем
-		// сами ячейки.
+		// Merge the content of all cells into the top-left cell. (All selected
+		// cells go consecutively, starting from the top-left one), and merge
+		// the cells themselves.
 		for (var Index = 0; Index < this.Selection.Data.length; Index++)
 		{
 			var Pos  = this.Selection.Data[Index];
 			var Row  = this.GetRow(Pos.Row);
 			var Cell = Row.Get_Cell(Pos.Cell);
 
-			// Добавляем содержимое данной ячейки к содержимому левой верхней ячейки
+			// Add the content of this cell to the content of the top-left cell
 			if (0 != Index)
 			{
 				Cell_tl.Content_Merge(Cell.Content);
@@ -11169,7 +11168,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 
 		if (true !== isClearMerge)
 		{
-			// Выставим ширину результируещей ячейки
+			// Set the width of the resulting cell
 			var SumW = 0;
 			for (var CurGridCol = Grid_start; CurGridCol <= Grid_end; CurGridCol++)
 			{
@@ -11178,8 +11177,8 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 			Cell_tl.Set_W(new CTableMeasurement(tblwidth_Mm, SumW));
 		}
 
-		// Теперь нам надо удалить лишние ячейки и добавить ячейки с
-		// вертикальным объединением.
+		// Now we need to remove the extra cells and add cells with
+		// vertical merge.
 		for (var RowIndex in RowsInfo)
 		{
 			var Row = this.GetRow(RowIndex);
@@ -11210,7 +11209,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 			}
 		}
 
-		// Ячейки были объединены в ячейку Cell_tl, посчитаем для неё VMergeCount
+		// The cells were merged into the cell Cell_tl, calculate VMergeCount for it
 		var Cell_tl_VMergeCount = this.GetVMergeCount(Cell_tl.GetIndex(), Cell_tl.GetRow().GetIndex());
 
 		if (!click)
@@ -11225,7 +11224,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 				Y_Over = true;
 		}
 
-		// Удаляем лишние строки
+		// Remove the extra rows
 		this.CorrectTableRows(true !== isClearMerge ? true : false);
 		for (var PageNum = 0; PageNum < this.Pages.length - 1; PageNum++)
 		{
@@ -11256,7 +11255,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 				curCells[curRow].push(this.GetRow(curRow).Get_Cell(curCell));
 			}
 		}
-		// Если количество строк уменьшилось, мы должны изменить координаты ячеек в следующих объединениях
+		// If the number of rows decreased, we must change the coordinates of cells in the following merges
 		for (var Index = 0; Index < curRows.length; Index++)
 		{
 			if (oldRows[Index].Id != curRows[Index].Id)
@@ -11321,7 +11320,7 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 		}
 	}
 
-	// если остались ячейки которые нельзя объединить, удаляем между ними и между объединенными границы
+	// if cells that cannot be merged remain, delete the borders between them and between the merged ones
 	if (CellsCantBeMerge.length >= 1)
 	{
 		var CellsToDelete  = [];
@@ -11401,8 +11400,8 @@ CTable.prototype.EraseTable = function(X1, Y1, X2, Y2, CurPageStart)
 			}
 		}
 
-		// Если объединить ячейки нельзя, стираем все границы под выделением,
-		// если у ячейки отсутсвуют все внешние границы - удаляем её
+		// If the cells cannot be merged, erase all borders under the selection,
+		// if a cell has no outer borders at all - delete it
 		for (var curCellPos = 0, nTempLen = CellsCantBeMerge.length; curCellPos < nTempLen; ++curCellPos)
 		{
 			var cur_pos = CellsCantBeMerge[curCellPos];
@@ -11443,10 +11442,10 @@ CTable.prototype.DeleteExternalBorders = function(bordersToDelete, cellPos, clic
 	var Grid_span 	 = Cell.Get_GridSpan();
 	var VMerge_Count = this.Internal_GetVertMergeCount(cellPos.Row, Grid_start, Grid_span);
 
-	// Удаление внешних границ, если это клик
+	// Deleting outer borders, if it is a click
 	if (click)
 	{
-		// Удаление горизонтальных внешних границ
+		// Deleting horizontal outer borders
 		if (bordersToDelete.isHSelect)
 		{
 			if (bordersToDelete.isTopBorder)
@@ -11460,7 +11459,7 @@ CTable.prototype.DeleteExternalBorders = function(bordersToDelete, cellPos, clic
 			}
 
 		}
-		// Удаление вертикальных внешних границ
+		// Deleting vertical outer borders
 		else if (bordersToDelete.isVSelect)
 		{
 			if (bordersToDelete.isRightBorder)
@@ -11483,7 +11482,7 @@ CTable.prototype.DeleteExternalBorders = function(bordersToDelete, cellPos, clic
 			}
 		}
 	}
-	// Удаление внешних границ, если это rect выделение
+	// Deleting outer borders, if it is a rect selection
 	else if (!click)
 	{
 		if (bordersToDelete.X_Front)
@@ -11533,7 +11532,7 @@ CTable.prototype.DeleteExternalRows = function(cellPos, click)
 
 	if (click)
 	{
-		// удаление строки
+		// deleting a row
 		if (Cell.Row.Get_CellsCount() === 1 && Cell.Row.Index === 0)
 		{
 			if (Cell.Get_Border(0).Value === 0 && Cell.Get_Border(1).Value === 0 && Cell.Get_Border(2).Value === 0)
@@ -11683,7 +11682,7 @@ CTable.prototype.DeleteExternalRows = function(cellPos, click)
  */
 CTable.prototype.FindCellsToDelete = function(cellPos)
 {
-	// Ячейка без границ может содержать вертикальное объединение, находим все ячейки в нем
+	// A cell without borders may contain a vertical merge, find all cells in it
 	var CellsToDelete = [];
 
 	var Row 		 = this.GetRow(cellPos.Row);
@@ -11692,11 +11691,11 @@ CTable.prototype.FindCellsToDelete = function(cellPos)
 	var Grid_span 	 = Cell.Get_GridSpan();
 	var VMerge_Count = this.Internal_GetVertMergeCount(cellPos.Row, Grid_start, Grid_span);
 
-	// Проверка какие ячейки стоит удалить
-	// Если ячейка находится внешне слева
+	// Check which cells should be deleted
+	// If the cell is outwardly on the left
 	if (Cell.Index === 0)
 	{
-		// Если у ячейки отсутствуют все внешние границы, то её нужно будет удалить
+		// If a cell has no outer borders at all, then it will need to be deleted
 		if (Cell.GetBorder(0).Value === 0 && this.GetCellByStartGridCol(cellPos.Row + VMerge_Count - 1, Grid_start).GetBorder(2).Value === 0 && Cell.GetBorder(3).Value === 0)
 		{
 			for (var curRow = Cell.Row.Index; curRow < Cell.Row.Index + VMerge_Count; curRow++)
@@ -11704,8 +11703,8 @@ CTable.prototype.FindCellsToDelete = function(cellPos)
 				var TempCell = this.GetCellByStartGridCol(curRow, Grid_start);
 				if (TempCell)
 				{
-					// т.к. ячейка может иметь верт. объединение необходимо это учитывать
-					// и добавить в Cells все ячейки входящие в это объединение
+					// since a cell may have a vert. merge, this must be taken into account
+					// and all cells belonging to this merge must be added to Cells
 					if (TempCell.GetVMerge() === 2)
 					{
 						CellsToDelete.push(TempCell);
@@ -11718,7 +11717,7 @@ CTable.prototype.FindCellsToDelete = function(cellPos)
 			}
 		}
 	}
-	// Если ячейка находится внешне справа
+	// If the cell is outwardly on the right
 	else if (Cell.Index === this.GetRow(Cell.Row.Index).Get_CellsCount() - 1)
 	{
 		if (Cell.GetBorder(0).Value === 0 && this.GetCellByStartGridCol(cellPos.Row + VMerge_Count - 1, Grid_start).GetBorder(2).Value === 0 && Cell.GetBorder(1).Value === 0)
@@ -11750,8 +11749,8 @@ CTable.prototype.FindCellsToDelete = function(cellPos)
  */
 CTable.prototype.CreateNewGridWithoutCells = function(CellsToDelete)
 {
-	// Генерация новой сетки
-	// учитывая ячейки, которые будем удалять
+	// Generating a new grid
+	// taking into account the cells that we are going to delete
 	if (CellsToDelete.length > 0)
 	{
 		var rowsInfo = [];
@@ -11822,8 +11821,8 @@ CTable.prototype.CreateNewGridWithoutCells = function(CellsToDelete)
 
 				var cellWidth = X_end - X_start;
 
-				//Проверяем есть ли отступ у строки перед первой ячейкой,  если да, то учитываем это в сетке
-				//GridBefore строки должен совпадать с Grid_Start ячейки(перед которой отступ), чтобы условие выполнилось ровно один раз
+				// Check whether the row has an indent before the first cell,  if so, take it into account in the grid
+				// GridBefore of the row must match Grid_Start of the cell (before which there is an indent), so that the condition is met exactly once
 				if (this.GetRow(curRow).Get_Before().GridBefore >= 1 && Grid_start === this.GetRow(curRow).Get_Before().GridBefore)
 				{
 					var cell_Indent =
@@ -11868,7 +11867,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 	Y1_origin += Y1;
 	Y2_origin += Y2;
 
-	// Приводим к координатам таблицы
+	// Convert to table coordinates
 	X1 					= X1 - this.Pages[CurPageStart].X;
 	X2 					= X2 - this.Pages[CurPageStart].X;
 
@@ -11889,14 +11888,14 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 
 		var borders = [];
 
-		// Рисуем вертикальную линию
+		// Draw a vertical line
 		if (Math.abs(Y2 - Y1) > 2 && Math.abs(X2 - X1) < 3)
 		{
-			//если поставили просто точку => выход из функции
+			// if we just placed a point => exit the function
 			if (Y1 === Y2)
 				return;
 
-			//если рисуем линию снизу вверх
+			// if drawing a line from bottom to top
 			if (Y1 > Y2)
 			{
 				var cache;
@@ -11905,16 +11904,16 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 				Y1 	  = cache;
 			}
 
-			var Rows 	  = [];        // массив номеров строк подлежащих делению (которые мы режем)
-			var CellsIndexes = [];	  // Индексы ячеек в Rows, которые были задеты линией деления
+			var Rows 	  = [];        // array of numbers of rows to be split (the ones we cut)
+			var CellsIndexes = [];	  // Indices of cells in Rows that were touched by the splitting line
 
-			// Находим строки, попавшие под линию деления
+			// Find the rows that fell under the splitting line
 			Rows = this.GetAffectedRows(X1, Y1, X2, Y2, CurPageStart, 0);
 
 			var StartRow = Rows[0];
 			var EndRow 	 = Rows[Rows.length - 1];
 
-			// Находим ячейки, попавшие под линию деления
+			// Find the cells that fell under the splitting line
 			for (var Index = 0; Index < Rows.length; Index++)
 			{
 				for (var curCell = 0; curCell < this.GetRow(Rows[Index]).Get_CellsCount(); curCell++)
@@ -11924,7 +11923,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 				}
 			}
 
-			// Если задетых ячеек нет, просто возвращаем линию с изначальными координатами
+			// If there are no touched cells, just return the line with the initial coordinates
 			if (CellsIndexes.length === 0)
 			{
 				var Line =
@@ -12017,7 +12016,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 
 			return borders;
 		}
-		// Рисуем горизонтальную линию
+		// Draw a horizontal line
 		else if (Math.abs(X2 - X1) > 2 && Math.abs(Y2 - Y1) < 3)
 		{
 			if (X1 === X2)
@@ -12031,12 +12030,12 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 				X1 = cache;
 			}
 
-			var RowNumb = []; // Строка, попавшая в вертикальное разбиение
-			var CellsIndexes = []; // Массив номеров ячеек, попавших в вертикальное разбиение
+			var RowNumb = []; // Row that fell into the vertical split
+			var CellsIndexes = []; // Array of numbers of cells that fell into the vertical split
 
 			RowNumb = this.GetAffectedRows(X1, Y1, X2, Y2, CurPageStart, 1);
 
-			// Если никакие строки не задеты, просто рисуем линию по изначальным координатам
+			// If no rows are touched, just draw the line by the initial coordinates
 			if (RowNumb.length === 0)
 			{
 				var Line =
@@ -12053,7 +12052,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 
 				return borders;
 			}
-			// Если строки были задеты, то заполняем массив ячейками, где индекс массива = индекс строки, значение равно индексу ячейки
+			// If rows were touched, then fill the array with cells, where the array index = row index, the value equals the cell index
 			else
 			{
 				for (var curCell = 0; curCell < this.GetRow(RowNumb[0]).Get_CellsCount(); curCell++)
@@ -12065,7 +12064,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 				}
 			}
 
-			// Если строки были задеты, но ячейки нет, просто рисуем линию по начальным координатам
+			// If rows were touched but cells were not, just draw the line by the initial coordinates
 			if (CellsIndexes.length === 0)
 			{
 				var Line =
@@ -12185,7 +12184,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 			var Cell_pos = this.private_GetCellByXY(X1 + this.Pages[CurPageStart].X, Y1, CurPageStart);
 
 			var Row              = this.GetRow(Cell_pos.Row);
-			var Cell         	 = Row.Get_Cell(Cell_pos.Cell);  //текущая ячейка
+			var Cell         	 = Row.Get_Cell(Cell_pos.Cell);  // current cell
 
 			var X_start      = Row.CellsInfo[Cell_pos.Cell].X_cell_start;
             var X_end        = Row.CellsInfo[Cell_pos.Cell].X_cell_end;
@@ -12209,7 +12208,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
                 }
 			}
 
-			// Если рисуемая ячейка соответствует минимальным размерам и не выходит за границы ячейки, в котором рисуем, тогда отрисовываем контуры новой ячейки
+			// If the cell being drawn meets the minimum sizes and does not go beyond the borders of the cell we are drawing in, then draw the outlines of the new cell
 			if (Cell_width >= MinW * 1.5 && X2 - X1 > MinW * 1.5 && rowHSum >= 4.63864881727431 * 1.5 && Math.abs(Y2 - Y1) >= 4.63864881727431 * 1.5 && !(X2 > X_end || Y2 < this.RowsInfo[Cell_pos.Row].Y[CurPageStart] || Y2 > this.RowsInfo[Cell_pos.Row].Y[CurPageStart] + rowHSum))
 			{
 				var tLine =
@@ -12290,21 +12289,21 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 			Y1 = cache;
 		}
 
-		var Rows 	  	    = []; // Строки попавшие под линию удаления(объединения)
+		var Rows 	  	    = []; // Rows that fell under the deletion (merge) line
 		var Borders	 	    = [];
 		this.Selection.Data = [];
 		var SizeOfIndent	= this.Pages[0].X;
 
 		SizeOfIndent += (this.Pages[CurPageStart].X - this.Pages[CurPageStart].X - (this.Pages[0].X - this.Pages[CurPageStart].X));
 
-		// Индексы строк, попавших под режущую линию
+		// Indices of rows that fell under the cutting line
 		Rows = this.GetAffectedRows(X1, Y1, X2, Y2, CurPageStart, 2);
 
-		// Далее мы определяем, какие ячейки в строках(попавших под выделение) попадают под выделение
-		// и заполняем this.Selection.Data
+		// Next we determine which cells in the rows (that fell under the selection) fall under the selection
+		// and fill this.Selection.Data
 		for (var curRow = 0; curRow < this.Get_RowsCount(); curRow++)
 		{
-			// Проверка строки на наличие в массиве Rows
+			// Check whether the row is present in the Rows array
 			if (Rows.indexOf(curRow) != -1)
 			{
 				for (var curCell = 0; curCell < this.GetRow(curRow).Get_CellsCount(); curCell++)
@@ -12422,7 +12421,7 @@ CTable.prototype.GetDrawLine = function(X1, Y1, X2, Y2, CurPageStart, CurPageEnd
 				continue;
 		}
 
-		// Удаление одинаковых линий
+		// Deleting identical lines
 		for (var Index1 = 0; Index1 <= Borders.length - 1; Index1++)
 		{
 			for (var Index2 = Index1 + 1; Index2 < Borders.length; Index2++)
@@ -12468,7 +12467,7 @@ CTable.prototype.DrawCellInCell = function(X1, Y1, X2, Y2, CurPageStart)
 	var Cell_pos = this.private_GetCellByXY(X1 + this.Pages[CurPageStart].X, Y1, CurPageStart);
 
 	var oRow  = this.GetRow(Cell_pos.Row);
-	var oCell = oRow.GetCell(Cell_pos.Cell);  //текущая ячейка
+	var oCell = oRow.GetCell(Cell_pos.Cell);  // current cell
 
 	var oCellContent = oCell.GetContent();
 	var nInnerPos    = oCellContent.Internal_GetContentPosByXY(X1 + this.Pages[CurPageStart].X, Y1, CurPageStart - oCellContent.GetRelativeStartPage());
@@ -12479,7 +12478,7 @@ CTable.prototype.DrawCellInCell = function(X1, Y1, X2, Y2, CurPageStart)
 
 		if (nInnerPos >= nInnerCount)
 		{
-			// Такого не должно происходить, последний элемент всегда должен быть параграф
+			// This should not happen, the last element must always be a paragraph
 			return;
 		}
 	}
@@ -12513,7 +12512,7 @@ CTable.prototype.DrawCellInCell = function(X1, Y1, X2, Y2, CurPageStart)
 		}
 	}
 
-	// Если выходим за пределы текущей ячейки, не создаем новую
+	// If we go beyond the current cell, we do not create a new one
 	if (X2 > X_end || X1 < X_start || Y1 < this.RowsInfo[Cell_pos.Row].Y[CurPageStart] || Y2 > this.RowsInfo[Cell_pos.Row].Y[CurPageStart] + rowHSum)
 	{
 		return;
@@ -12537,13 +12536,13 @@ CTable.prototype.DrawCellInCell = function(X1, Y1, X2, Y2, CurPageStart)
 };
 CTable.prototype.DrawBorderByClick = function(X1, Y1, CurPageStart)
 {
-	// Проверка, была ли выбрана граница (для случая, когда щелкаем по границе);
-	// Проверка, были ли выбраны начало и конец выделения
-	// *Необходимо для случаев, когда у ячейки VMerge_count > 1*
+	// Check whether a border was selected (for the case when we click on a border);
+	// Check whether the start and end of the selection were selected
+	// *Needed for cases when a cell has VMerge_count > 1*
 	var SelectedCells = this.GetCellAndBorderByClick(X1, Y1, CurPageStart, true);
 
-	var isVSelect  = SelectedCells.isVSelect;  // Была ли выбрана вертикальная граница
-	var isHSelect  = SelectedCells.isHSelect;   // Была ли выбрана горизонтальная граница
+	var isVSelect  = SelectedCells.isVSelect;  // Whether a vertical border was selected
+	var isHSelect  = SelectedCells.isHSelect;   // Whether a horizontal border was selected
 
 	var isRightBorder  = SelectedCells.isRightBorder;
 	var isLeftBorder   = SelectedCells.isLeftBorder;
@@ -12557,14 +12556,14 @@ CTable.prototype.DrawBorderByClick = function(X1, Y1, CurPageStart)
 	else
 		return true;
 
-	//отрисовка бордеров
+	// drawing borders
 	if (this.Selection.Data.length === 1)
 	{
 		var Cell_pos 	 = this.Selection.Data[0];
 		var Row 		 = this.GetRow(Cell_pos.Row);
 		var Cell 		 = Row.Get_Cell(this.Selection.Data[0].Cell);
 
-		// Отрисовка горизонтальных внешних границ
+		// Drawing horizontal outer borders
 		if (isHSelect)
 		{
 			if (isTopBorder)
@@ -12578,7 +12577,7 @@ CTable.prototype.DrawBorderByClick = function(X1, Y1, CurPageStart)
 			}
 		}
 
-		// Отрисовка вертикальных внешних границ
+		// Drawing vertical outer borders
 		else if (isVSelect)
 		{
 			if (isRightBorder)
@@ -12635,7 +12634,7 @@ CTable.prototype.DrawBorderByClick = function(X1, Y1, CurPageStart)
  */
 CTable.prototype.DeleteTablePart = function(X_Front, X_After, Y_Over, Y_Under, bCanMerge)
 {
-	// Если вся таблица внутри выделения - удаляем её
+	// If the whole table is inside the selection - delete it
 	if (X_Front && X_After && Y_Over && Y_Under)
 	{
 		for (var Index = 0, rowsCount = this.GetRowsCount(); Index < rowsCount; Index++)
@@ -12645,7 +12644,7 @@ CTable.prototype.DeleteTablePart = function(X_Front, X_After, Y_Over, Y_Under, b
 
 		return true;
 	}
-	// Если выделяем целиком колонку - удаляем её
+	// If we select a whole column - delete it
 	else if (Y_Over && Y_Under && bCanMerge)
 	{
 		let nLastRow = this.Selection.Data[this.Selection.Data.length - 1].Row;
@@ -12662,7 +12661,7 @@ CTable.prototype.DeleteTablePart = function(X_Front, X_After, Y_Over, Y_Under, b
 		}
 		return false;
 	}
-	// Если выделяем строку или несколько строк - удалям их
+	// If we select a row or several rows - delete them
 	else if (X_Front && X_After && bCanMerge)
 	{
 		var del_count   = 0;
@@ -12706,11 +12705,11 @@ CTable.prototype.DeleteBorderBetweenCells = function(Cell_pos_1, Cell_pos_2)
 	var Grid_end_2     = Grid_start_2 + Grid_span_2 - 1;
 	var VMerge_count_2 = this.Internal_GetVertMergeCount(Row_2.GetIndex(), Grid_start_2, Grid_span_2);
 
-	// Определяем взаимное расположение ячеек, удаляем нужные границы
+	// Determine the relative position of the cells, delete the needed borders
 	if (Grid_end_1 === Grid_start_2 - 1 && ((Cell_pos_2.Row >= Cell_pos_1.Row && Cell_pos_2.Row <= Cell_pos_1.Row + VMerge_count_1 -1) ||
 		Cell_pos_1.Row >= Cell_pos_2.Row && Cell_pos_1.Row <= Cell_pos_2.Row + VMerge_count_2 -1))
 	{
-		// Стираем границу
+		// Erase the border
 		Cell_1.CheckEmptyBorder(1);
 		Cell_2.CheckEmptyBorder(3);
 
@@ -12719,16 +12718,16 @@ CTable.prototype.DeleteBorderBetweenCells = function(Cell_pos_1, Cell_pos_2)
 	else if (Grid_end_2 === Grid_start_1 - 1 && ((Cell_pos_1.Row >= Cell_pos_2.Row && Cell_pos_1.Row <= Cell_pos_2.Row + VMerge_count_2 -1) ||
 		Cell_pos_2.Row >= Cell_pos_1.Row && Cell_pos_2.Row <= Cell_pos_1.Row + VMerge_count_1 -1))
 	{
-		// Стираем границу
+		// Erase the border
 		Cell_1.CheckEmptyBorder(3);
 		Cell_2.CheckEmptyBorder(1);
 
 		return true;
 	}
-	// Определяем взаимное расположение ячеек, удаляем нужные границы
+	// Determine the relative position of the cells, delete the needed borders
 	else if (Cell_pos_1.Row + VMerge_count_1 - 1 === Cell_pos_2.Row - 1)
 	{
-		// Стираем границу
+		// Erase the border
 		Cell_1.CheckEmptyBorder(2);
 		Cell_2.CheckEmptyBorder(0);
 
@@ -12736,7 +12735,7 @@ CTable.prototype.DeleteBorderBetweenCells = function(Cell_pos_1, Cell_pos_2)
 	}
 	else if (Cell_pos_2.Row + VMerge_count_2 - 1 === Cell_pos_1.Row - 1)
 	{
-		// Стираем границу
+		// Erase the border
 		Cell_1.CheckEmptyBorder(0);
 		Cell_2.CheckEmptyBorder(2);
 
@@ -12753,35 +12752,35 @@ CTable.prototype.DeleteBorderBetweenCells = function(Cell_pos_1, Cell_pos_2)
  */
 CTable.prototype.VertSplitCells = function(X, RowsIndices)
 {
-	// Была ли добавлена ячейка
+	// Whether a cell was added
 	var CellAdded = false;
 
-	//Добавляем новые ячейки в горизонтальном разбиении
+	// Add new cells in the horizontal split
 	for (var curRow = 0; curRow < this.Get_RowsCount(); curRow++)
 	{
 		for (var curCell = 0; curCell < this.GetRow(curRow).Get_CellsCount(); curCell++)
 		{
 			if ((X - this.GetRow(curRow).CellsInfo[curCell].X_cell_start > 1.5) && (this.GetRow(curRow).CellsInfo[curCell].X_cell_end - X > 1.5))
 			{
-				//проверка текущей строки на наличие в массиве Rows
+				// check whether the current row is present in the Rows array
 				if (RowsIndices.indexOf(curRow) != -1)
 				{
 					CellAdded   = true;
-					var Row 	= this.GetRow(curRow);					//строка текущей ячейки
-					var Cell    = Row.Get_Cell(curCell);  //текущая ячейка
+					var Row 	= this.GetRow(curRow);					// row of the current cell
+					var Cell    = Row.Get_Cell(curCell);  // current cell
 					var X_start = Row.CellsInfo[curCell].X_grid_start;
 					var X_end   = Row.CellsInfo[curCell].X_grid_end;
 
-					var Cell_pos = 											//позиция текущей ячейки
+					var Cell_pos = 											// position of the current cell
 					{
 						Cell: curCell,
 						Row: curRow
 					};
 
-					var Grid_start = Row.Get_CellInfo(Cell_pos.Cell).StartGridCol;//столбец, с которого начинается ячейка
-					var Grid_span  = Cell.Get_GridSpan();				//кол-во столбцов, охваченных текущей ячейкой
+					var Grid_start = Row.Get_CellInfo(Cell_pos.Cell).StartGridCol;// column at which the cell starts
+					var Grid_span  = Cell.Get_GridSpan();				// number of columns spanned by the current cell
 
-					var VMerge_count = this.Internal_GetVertMergeCount(Cell_pos.Row, Grid_start, Grid_span); //кол-во строк охваченных тек. ячейкой
+					var VMerge_count = this.Internal_GetVertMergeCount(Cell_pos.Row, Grid_start, Grid_span); // number of rows spanned by the current cell
 
 					var Cells     = [];
 					var Cells_pos = [];
@@ -12794,7 +12793,7 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 						Cells[Index] 	 = null;
 						Cells_pos[Index] = null;
 
-						// Ищем ячейку, начинающуюся с Grid_start
+						// Look for the cell that starts at Grid_start
 						var CellsCount = TempRow.Get_CellsCount();
 
 						for (var CurCell = 0; CurCell < CellsCount; CurCell++)
@@ -12809,12 +12808,12 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 						}
 					}
 
-					//сделаем разбиение по горизонтали
-					// Найдем позиции новых колонок в сетке
-					var Sum_before = this.TableSumGrid[Grid_start - 1]; //координаты конца предыдущей ячейки
-					var Sum_with   = this.TableSumGrid[Grid_start + Grid_span - 1]; //координаты конца текущей ячейки
+					// let's do the horizontal split
+					// Find the positions of the new columns in the grid
+					var Sum_before = this.TableSumGrid[Grid_start - 1]; // coordinates of the end of the previous cell
+					var Sum_with   = this.TableSumGrid[Grid_start + Grid_span - 1]; // coordinates of the end of the current cell
 
-					var Span_width = Sum_with - Sum_before; //ширина текущей ячейки
+					var Span_width = Sum_with - Sum_before; // width of the current cell
 					var Grid_width_1 = X - X_start;
 					var Grid_width_2 = X_end - X;
 
@@ -12822,9 +12821,9 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 					var CellMar = Cell.GetMargins();
 					var MinW = CellSpacing + CellMar.Right.W + CellMar.Left.W;
 
-					// В этих условиях мы проверяем допустимая ли ширина ячеек нами нарисована,
-					// если меньше допустимой, устанавливаем ширину равную минимальной допустимой
-					// если ширина делимой ячейки Span_width < Minw*2 то выдаем ошибку
+					// In these conditions we check whether the cell width we drew is allowed,
+					// if it is less than allowed, we set the width equal to the minimum allowed
+					// if the width of the cell being split Span_width < Minw*2 then we give an error
 					if (Grid_width_1 < MinW)
 					{
 						Grid_width_1 = MinW;
@@ -12852,14 +12851,14 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 						}
 					}
 
-					// Данный массив содержит информацию о том сколько новых колонок
-					// было добавлено после i-ой колонки
+					// This array contains information about how many new columns
+					// were added after the i-th column
 					var Grid_Info  = [];
 					for (var Index = 0; Index < this.TableGridCalc.length; Index++)
 						Grid_Info[Index] = 0;
 
-					// Массив содержит информацию о том сколько промежутков будет в
-					// новых ячейках
+					// The array contains information about how many gaps there will be in
+					// the new cells
 					var Grid_Info_new = [];
 					for (var Index = 0; Index < 2; Index++)
 						Grid_Info_new[Index] = 1;
@@ -12876,7 +12875,7 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 					{
 						var bNewCol = true;
 
-						// Если мы попали в уже имеющуюся границу не добавляем новую точку
+						// If we hit an already existing border, we do not add a new point
 						if (Math.abs(CurWidth - this.TableSumGrid[Grid_index]) < 0.001)
 						{
 							NewCol_Index++;
@@ -12895,7 +12894,7 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 							NewCol_Index++
 							CurWidth += Grid_width_2;
 
-							// Если мы попали в уже имеющуюся границу не добавляем новую точку
+							// If we hit an already existing border, we do not add a new point
 							if (Math.abs(CurWidth - this.TableSumGrid[Grid_index]) < 0.001)
 							{
 								NewCol_Index++;
@@ -12909,8 +12908,8 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 							Grid_Info_new[NewCol_Index] += 1;
 					}
 
-					// Добавим в данной строке (Cols - 1) ячеек, с теми же настроками,
-					// что и исходной. Значение GridSpan мы берем из массива Grid_Info_new
+					// Add (Cols - 1) cells to this row, with the same settings
+					// as the source one. We take the GridSpan value from the array Grid_Info_new
 					for (var Index2 = 0; Index2 < Rows_.length; Index2++)
 					{
 						if (null != Cells[Index2] && null != Cells_pos[Index2])
@@ -12972,10 +12971,10 @@ CTable.prototype.VertSplitCells = function(X, RowsIndices)
 CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStart)
 {
 	var CallAdded = false;
-	// Если хотим разделить ячейку с VMerge > 1 и линия находится близка к линии строки (невидимой), то делим ячейку по этой линии
+	// If we want to split a cell with VMerge > 1 and the line is close to a (invisible) row line, then we split the cell along this line
 	for (var curCell = 0; curCell < this.GetRow(RowIndex).Get_CellsCount(); curCell++)
 	{
-		if (CellsIndexes.indexOf(curCell) != -1) //проверка ячейки на наличие в массиве Cells
+		if (CellsIndexes.indexOf(curCell) != -1) // check whether the cell is present in the Cells array
 		{
 			CallAdded = true;
 			var Cell = this.GetRow(RowIndex).Get_Cell(curCell);
@@ -13002,14 +13001,14 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 			{
 				var TempRow	       = null;
 				
-				// Если попадаем в окрестность верхней границы ячейки, то добавляем границу сверху
+				// If we fall into the neighborhood of the top border of the cell, then we add a border at the top
 				if (Math.abs(this.RowsInfo[RowIndex].Y[CurPageStart] - Y) <= 1.5)
 				{
 					TempRow	     = this.GetRow(Cell_pos.Row);
 					TempCell	 = TempRow.Get_Cell(Cell_pos.Cell);
 					TempCell.SetVMerge(vmerge_Restart);
 				}
-				// Если попадаем в окрестность нижней границы, то добавляем границу снизу
+				// If we fall into the neighborhood of the bottom border, then we add a border at the bottom
 				else if (Math.abs(this.RowsInfo[RowIndex].Y[CurPageStart] + this.RowsInfo[RowIndex].H[CurPageStart]- Y) <= 1.5)
 				{
 					if (RowIndex != this.Get_RowsCount() - 1)
@@ -13023,8 +13022,8 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 			}
 			else
 			{
-				// Если попадаем в окрестность верхней границы ячейки, то добавляем границу сверху
-				// необходимо для последней строки из строк которые входят в VMerge
+				// If we fall into the neighborhood of the top border of the cell, then we add a border at the top
+				// needed for the last row of the rows that are part of the VMerge
 				if (Math.abs(this.RowsInfo[RowIndex].Y[CurPageStart] - Y) <= 1.5)
 				{
 					var TempRow 	 = this.GetRow(Cell_pos.Row);
@@ -13036,7 +13035,7 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 					else
 						continue;
 				}
-				// Если попадаем в нижнюю границу, выходим
+				// If we hit the bottom border, we exit
 				else if (Math.abs(this.RowsInfo[RowIndex].Y[CurPageStart] + this.RowsInfo[RowIndex].H[CurPageStart]  - Y) <= 1.5)
 				{
 					var TempRow		 = this.GetRow(Cell_pos.Row);
@@ -13047,7 +13046,7 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 				}
 			}
 
-			// разбиение контента по линии
+			// splitting the content along the line
 			var CellToSplit = null;
 			var Grid_start  = Cell.Row.Get_CellInfo(Cell.Index).StartGridCol;
 			if (CellVMerge === 2)
@@ -13088,7 +13087,7 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 		}
 	}
 
-	// Вертикальное разбиение (условие, что мы не попадаем в горизонтальные границы других ячеек)
+	// Vertical split (the condition is that we do not hit the horizontal borders of other cells)
 	if (Math.abs(this.RowsInfo[RowIndex].Y[CurPageStart] - Y) >= 1.5 && Math.abs(this.RowsInfo[RowIndex].Y[CurPageStart] + this.RowsInfo[RowIndex].H[CurPageStart] - Y) >= 1.5)
 	{
 		var Cell 	 = this.GetRow(RowIndex).Get_Cell(CellsIndexes[0]);
@@ -13129,7 +13128,7 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 		Cells[1]     = null;
 		Cells_pos[1] = null;
 		
-		// Копируем настройки всех ячеек исходной строки в новую строку
+		// Copy the settings of all cells of the source row into the new row
 		for (var CurCell = 0; CurCell < CellsCount; CurCell++)
 		{
 			var New_Cell = NewRow.Get_Cell(CurCell);
@@ -13154,7 +13153,7 @@ CTable.prototype.HorSplitCells = function(Y, RowIndex, CellsIndexes, CurPageStar
 					New_Cell.SetVMerge(vmerge_Restart);
 			}
 
-			// разбиение контента по линии
+			// splitting the content along the line
 			if (-1 !== CellsIndexes.indexOf(CurCell))
 			{
 				var CellToSplit  = null;
@@ -13208,14 +13207,14 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
 	var CellsCanBeMerge = [];
 	var try_again = false;
 
-	// *Находя ячейки, которые мы можем объединить, мы удаляем их из массива SelectedCells*
+	// *When finding cells that we can merge, we remove them from the SelectedCells array*
 
-	// Ищем ячейки которые можно будет объеденить
+	// Look for cells that can be merged
 	for (var curCell = 0; curCell < SelectedCells.length; curCell++)
 	{
 		this.Selection.Data = [];
 
-		// Добавляем в this.Selection.Data ячейку, с которой будем пытаться объеденить следующие
+		// Add to this.Selection.Data the cell with which we will try to merge the following ones
 		var Cell_1_pos = SelectedCells[curCell];
 		this.Selection.Data.push(Cell_1_pos);
 
@@ -13223,15 +13222,15 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
 		{
 			var Cell_2_pos = SelectedCells[curCell2];
 
-			// Исключаем случаи когда рассматриваем объединение ячейки самой с собой
+			// Exclude the cases when we consider merging a cell with itself
 			if (Cell_1_pos.Row === Cell_2_pos.Row && Cell_1_pos.Cell === Cell_2_pos.Cell)
 				continue;
 
-			// добавляем ячейку в группу ячеек
+			// add the cell to the group of cells
 			this.Selection.Data.push(Cell_2_pos);
 
-			// Проверяем, можно ли объединить получившуюся группу ячеек, если да
-			// удаляем только что добавленную ячейку из массива SelectedCells, т.к. она уже образовывает объединение
+			// Check whether the resulting group of cells can be merged, and if so
+			// remove the just added cell from the SelectedCells array, since it already forms a merge
 			var newTemp 	   = this.Internal_CheckMerge();
 			var new_bCanMerge  = newTemp.bCanMerge;
 			if (!new_bCanMerge)
@@ -13243,14 +13242,14 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
 			}
 		}
 
-		// Если объединений с ячейкой, с которой пытались получить объединение, не было получено, пытаемся со следующей
+		// If no merges were obtained with the cell we tried to merge with, try with the next one
 		if (this.Selection.Data.length <= 1)
 			continue;
 
-		// Если объединение было получено, добавляем в массив объединений
+		// If a merge was obtained, add it to the array of merges
 		CellsCanBeMerge.push(this.Selection.Data);
 
-		// Удаляем из SelectedCells ячейку, с которой пытались получить объединение, т.к. она в него
+		// Remove from SelectedCells the cell we tried to merge with, since it is in it
 		if (CellsCanBeMerge[CellsCanBeMerge.length - 1].length > 1)
 		{
 			for (var Item = 0; Item < SelectedCells.length; Item++)
@@ -13260,8 +13259,8 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
 		}
 	}
 
-	// Пробуем полученные объединения объединить между собой
-	// если выходит, перезаполняем объединения
+	// Try to merge the resulting merges with each other
+	// if it works, refill the merges
 	for (var Index = 0; Index < CellsCanBeMerge.length; Index++)
 	{
 		this.Selection.Data = [];
@@ -13313,14 +13312,14 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
 				SelectedCells.splice(curCell3, 1);
 				curCell3--;
 
-				// Т.к. мы можем объеденить ячейки, стоит попытаться снова рассмотреть ячейки, которые уже были рассмотрены
-				// но с которыми объединение нельзя было получить
+				// Since we can merge cells, it is worth trying again to consider the cells that were already considered
+				// but with which a merge could not be obtained
 				try_again = true;
 			}
 		}
 		CellsCanBeMerge[Index] = this.Selection.Data;
 
-		// Сортировка CellsCanBeMerge
+		// Sorting CellsCanBeMerge
 		CellsCanBeMerge[Index].sort(function(a, b)
 		{
 			if (a.Row > b.Row)
@@ -13340,7 +13339,7 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
 				return 0;
 		});
 
-		// Начинаем сначала
+		// Start over
 		if (try_again)
 			Index = -1;
 	}
@@ -13357,12 +13356,12 @@ CTable.prototype.FindCellsCanBeMerge = function(SelectedCells)
  */
 CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 {
-	// Проверка, была ли выбрана граница (для случая, когда щелкаем по границе);
-	// Проверка, были ли выбраны начало и конец выделения
-	// *Необходимо для случаев, когда у ячейки VMerge_count > 1*
-	var isSelected = false; // Для щелчка по границе
-	var isVSelect  = false;  // Была ли выбрана вертикальная граница
-	var isHSelect  = false;   // Была ли выбрана горизонтальная граница
+	// Check whether a border was selected (for the case when we click on a border);
+	// Check whether the start and end of the selection were selected
+	// *Needed for cases when a cell has VMerge_count > 1*
+	var isSelected = false; // For a click on a border
+	var isVSelect  = false;  // Whether a vertical border was selected
+	var isHSelect  = false;   // Whether a horizontal border was selected
 
 	var isRightBorder  = false;
 	var isLeftBorder   = false;
@@ -13382,10 +13381,10 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 		isBottomBorder : false
 	};
 
-	// Поиск границы по которой произведен щелчок
+	// Search for the border on which the click was made
 	for (var curRow = this.Pages[CurPageStart].FirstRow; curRow <= this.Pages[CurPageStart].LastRow; curRow++)
 	{
-		// Если граница уже выбрана, смысла искать больше нет
+		// If the border has already been selected, there is no point in searching further
 		if (isSelected)
 			break;
 
@@ -13399,11 +13398,11 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 			var Grid_start   = Row.Get_CellInfo(curCell).StartGridCol;
 			var Grid_span    = Cell.Get_GridSpan();
 			var VMerge_count = this.Internal_GetVertMergeCount(curRow, Grid_start, Grid_span);
-			var rowHSum      = 0; // Высота ячейки
-			var isInsideRow = false; // был ли щелчок внутри строки
+			var rowHSum      = 0; // Cell height
+			var isInsideRow = false; // whether the click was inside the row
 			var isInsideCellBorders = false;
 
-			// Считаем rowHSum с учетом VMerge_count
+			// Calculate rowHSum taking VMerge_count into account
 			if (VMerge_count >= 1)
 			{
 				for (var Index = curRow; Index < curRow + VMerge_count; Index++)
@@ -13426,13 +13425,13 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 				};
 			}
 				
-			// Попадание в правую границу ячейки
+			// Hit on the right border of the cell
 			if (Math.abs(X - this.GetRow(curRow).CellsInfo[curCell].X_cell_end) < 1.5 && isInsideRow)
 			{
-				// Была ли выбрана ячейка справа от границы
+				// Whether the cell to the right of the border was selected
 				var isSelected_second = false;
 
-				// Две позиции ячеек (слева от границы и справа от границы)
+				// Two cell positions (to the left of the border and to the right of the border)
 				var cell_pos1 =
 				{
 					Cell: curCell,
@@ -13449,7 +13448,7 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 				{
 					var Grid_start_second = Grid_start + Grid_span;
 
-					// Поиск второй ячейки
+					// Search for the second cell
 					for (var curRow2 = this.Pages[CurPageStart].FirstRow; curRow2 <= this.Pages[CurPageStart].LastRow; curRow2++)
 					{
 						var TempCell = this.GetCellByStartGridCol(curRow2, Grid_start_second);
@@ -13459,7 +13458,7 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 						var TempGridStart = Grid_start_second;
 						var TempGridSpan    = TempCell.Get_GridSpan();
 						var TempVMerge_count = this.Internal_GetVertMergeCount(curRow2, TempGridStart, TempGridSpan);
-						var TempRowHSum      = 0; // Высота строки
+						var TempRowHSum      = 0; // Row height
 
 						if (TempVMerge_count >= 1)
 						{
@@ -13487,11 +13486,11 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 					}
 				}
 
-				// Т.к. граница выбрана меняем на true
+				// Since the border is selected, change to true
 				isSelected = true;
 				isVSelect  = true;
 
-				// Добавление в "выделенные ячейки"
+				// Adding to the "selected cells"
 				if (two_cells)
 				{
 					SelectedCells.Cells.push(cell_pos1, cell_pos2);
@@ -13509,24 +13508,24 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 				SelectedCells.isLeftBorder = isLeftBorder;
 				SelectedCells.isRightBorder = isRightBorder;
 
-				// Пропускаем следующую ячейку, т.к. она уже добавлена в выделенные
+				// Skip the next cell, since it has already been added to the selected ones
 				curCell++;
 
 			}
-			// Попадание в левую внешнюю границу ячейки
+			// Hit on the left outer border of the cell
 			else if (Math.abs(X - this.GetRow(curRow).CellsInfo[curCell].X_cell_start) < 1.5 && curCell === 0 && isInsideRow)
 			{
-				// Должна быть выбрана только одна граница
+				// Only one border must be selected
 				if (isSelected === false)
 				{
-					// Позициями ячейки
+					// Cell positions
 					var cell_pos =
 					{
 						Cell: curCell,
 						Row : curRow
 					};
 
-					// Т.к. граница выбрана меняем на true
+					// Since the border is selected, change to true
 					isSelected    = true;
 					isVSelect     = true;
 					isLeftBorder  = true;
@@ -13543,7 +13542,7 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 					break;
 				}
 			}
-			// Для верхних горизонтальных границ
+			// For top horizontal borders
 			else if (Math.abs(Y - this.RowsInfo[curRow].Y[CurPageStart]) < 1.5 && isInsideCellBorders)
 			{
 				for (var Index = 0; Index < this.GetRow(curRow).Get_CellsCount(); Index++)
@@ -13575,7 +13574,7 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
 					}
 				}
 			}
-			// Для нижних горизонтальых границ
+			// For bottom horizontal borders
 			else if (Math.abs(Y - (this.RowsInfo[curRow].Y[CurPageStart] + rowHSum)) < 1.5 && isInsideCellBorders)
 			{
 				if (Cell.GetVMerge() === 2)
@@ -13647,10 +13646,10 @@ CTable.prototype.GetCellAndBorderByClick = function(X, Y, CurPageStart)
  */
 CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOfDrawing)
 {
-	// Если typeOfDrawing равен
-	// 0: Рисование вертикальных линий
-	// 1: Рисование горизонтальных линий
-	// 2: Ластик
+	// If typeOfDrawing equals
+	// 0: Drawing vertical lines
+	// 1: Drawing horizontal lines
+	// 2: Eraser
 
 	var Rows = [];
 
@@ -13658,7 +13657,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 	{
 		var CellsIndexes = [];
 
-		// Заполняем массив Rows строками, которые попали под выделение
+		// Fill the Rows array with the rows that fell under the selection
 		for (var curRow = this.Pages[CurPageStart].FirstRow; curRow <= this.Pages[CurPageStart].LastRow; curRow++)
 		{
 			if (Y1 <= this.RowsInfo[this.Pages[CurPageStart].FirstRow].Y[CurPageStart] && this.RowsInfo[curRow].Y[CurPageStart] <= Y2)
@@ -13674,7 +13673,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 		if (Rows.length === 0)
 			return Rows;
 
-		// Заполняем массив CellsIndexes индексами ячеек, которые попали под выделение в задетых строках
+		// Fill the CellsIndexes array with the indices of the cells that fell under the selection in the touched rows
 		for (var Index = 0; Index < Rows.length; Index++)
 		{
 			for (var curCell = 0; curCell < this.GetRow(Rows[Index]).Get_CellsCount(); curCell++)
@@ -13687,10 +13686,10 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 		if (CellsIndexes.length === 0)
 			return Rows;
 
-		var StartRow = Rows[0]; // строка, с которой стартует линия маркировки
-		var EndRow 	 = Rows[Rows.length - 1]; // строка на которой должна заканчиватся линия маркировки (если у ячейки будет VMerge, то поменяем)
+		var StartRow = Rows[0]; // row at which the marking line starts
+		var EndRow 	 = Rows[Rows.length - 1]; // row at which the marking line must end (if the cell has VMerge, then we will change it)
 
-		// Мы должны учитывать VMerge затронутых ячеек, поэтому реальная строка начала деления может отличаться от найденной выше
+		// We must take into account the VMerge of the touched cells, so the actual row where the split starts may differ from the one found above
 		for (var Index = 0; Index < CellsIndexes.length; Index++)
 		{
 			if (CellsIndexes[Index] !== undefined)
@@ -13723,7 +13722,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 			}
 		}
 
-		// Мы должны учитывать VMerge затронутых ячеек, поэтому реальная строка конца отрисовки может отличаться от найденной выше
+		// We must take into account the VMerge of the touched cells, so the actual row where the drawing ends may differ from the one found above
 		for (var Index = CellsIndexes.length; Index >= 0; Index--)
 		{
 			if (CellsIndexes[Index] !== undefined)
@@ -13744,7 +13743,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 			}
 		}
 
-		// Перезаполняем Rows
+		// Refill Rows
 		Rows = [];
 		for (var Index = StartRow; Index <= EndRow; Index++)
 			Rows.push(Index);
@@ -13753,7 +13752,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 	}
 	else if (typeOfDrawing === 1)
 	{
-		// Вычисление Row
+		// Calculation of Row
 		for (var curRow = 0; curRow < this.Get_RowsCount(); curRow++)
 		{
 			if (Y1 > this.RowsInfo[curRow].Y[CurPageStart] && Y1 < (this.RowsInfo[curRow].Y[CurPageStart] + this.RowsInfo[curRow].H[CurPageStart]))
@@ -13766,7 +13765,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
 	}
 	else if (typeOfDrawing === 2)
 	{
-		// Заполняем массив Rows строками, которые попали под выделение
+		// Fill the Rows array with the rows that fell under the selection
 		for (var curRow = this.Pages[CurPageStart].FirstRow; curRow <= this.Pages[CurPageStart].LastRow; curRow++)
 		{
 			if (Y1 <= this.RowsInfo[this.Pages[CurPageStart].FirstRow].Y[CurPageStart] && this.RowsInfo[curRow].Y[CurPageStart] <= Y2)
@@ -13790,7 +13789,7 @@ CTable.prototype.GetAffectedRows = function(X1, Y1, X2, Y2, CurPageStart, typeOf
  */
 CTable.prototype.GetCellsByRect = function(X1, Y1, X2, Y2, CurPageStart)
 {
-	// Если выделение справа налево
+	// If the selection goes right to left
 	if (X1 > X2)
 	{
 		var cache;
@@ -13798,7 +13797,7 @@ CTable.prototype.GetCellsByRect = function(X1, Y1, X2, Y2, CurPageStart)
 		X2    = X1;
 		X1    = cache;
 	}
-	// Если выделение снизу вверх
+	// If the selection goes bottom to top
 	if (Y1 > Y2)
 	{
 		var cache;
@@ -13813,11 +13812,11 @@ CTable.prototype.GetCellsByRect = function(X1, Y1, X2, Y2, CurPageStart)
 	if (Rows.length === 0)
 		return SelectionData;
 
-	// Далее мы определяем, какие ячейки в строках(попавших под выделение) попадают под выделение
-	// и заполняем SelectionData
+	// Next we determine which cells in the rows (that fell under the selection) fall under the selection
+	// and fill SelectionData
 	for (var curRow = 0; curRow < this.Get_RowsCount(); curRow++)
 	{
-		// Проверка строки на наличие в массиве Rows
+		// Check whether the row is present in the Rows array
 		if (Rows.indexOf(curRow) === -1)
 			continue;
 
@@ -13877,28 +13876,28 @@ CTable.prototype.GetCellsByRect = function(X1, Y1, X2, Y2, CurPageStart)
 CTable.prototype.CalculateNewRowsInfo = function(X, RowsIndices)
 {
 	var rowsInfo = [];
-	// заполняем массив rowsInfo строк с ширинами ячеек
+	// fill the rowsInfo array of rows with cell widths
 	for (var curRow = 0; curRow < this.Get_RowsCount(); curRow++)
 	{
-		var cellsInfo = []; // информация о ячейке
+		var cellsInfo = []; // information about the cell
 		for (var curCell = 0; curCell < this.GetRow(curRow).Get_CellsCount(); curCell++)
 		{
 			if ((X - this.GetRow(curRow).CellsInfo[curCell].X_cell_start > 1.5) && (this.GetRow(curRow).CellsInfo[curCell].X_cell_end - X > 1.5))
 			{
-				if (RowsIndices.indexOf(curRow) != -1) //проверка на наличие строки curRow в массиве строк которые мы выделили
+				if (RowsIndices.indexOf(curRow) != -1) // check whether the row curRow is present in the array of rows that we selected
 				{
 					var Row     	 = this.GetRow(curRow);
-					var Cell    	 = Row.Get_Cell(curCell);  //текущая ячейка
+					var Cell    	 = Row.Get_Cell(curCell);  // current cell
 					var X_start		 = Row.CellsInfo[curCell].X_cell_start;
 					var X_end   	 = Row.CellsInfo[curCell].X_cell_end;
 					var Grid_start   = Row.Get_CellInfo(curCell).StartGridCol;
 					var Grid_span    = Cell.Get_GridSpan();
 					var VMerge_count = this.Internal_GetVertMergeCount(curRow, Grid_start, Grid_span);
-					var NarrowCell   = false; // является ли делимая ячейка узкой (неделимой (равной минимальной ширине))
+					var NarrowCell   = false; // whether the cell being split is narrow (indivisible (equal to the minimum width))
 
-					//сделаем разбиение по горизонтали
-					// Найдем позиции новых колонок в сетке
-					var Span_width   = X_end - X_start; //ширина текущей ячейки
+					// let's do the horizontal split
+					// Find the positions of the new columns in the grid
+					var Span_width   = X_end - X_start; // width of the current cell
 					var Grid_width_1 = X - X_start;
 					var Grid_width_2 = X_end - X;
 
@@ -13917,9 +13916,9 @@ CTable.prototype.CalculateNewRowsInfo = function(X, RowsIndices)
 						}
 					}
 
-					// В этих условиях мы проверяем допустимая ли ширина ячеек нами нарисована,
-					// если меньше допустимой, устанавливаем ширину равную минимальной допустимой
-					// если ширина делимой ячейки Span_width < Minw*2 то выдаем ошибку
+					// In these conditions we check whether the cell width we drew is allowed,
+					// if it is less than allowed, we set the width equal to the minimum allowed
+					// if the width of the cell being split Span_width < Minw*2 then we give an error
 					if (Grid_width_1 > 0 && Grid_width_2 > 0)
 					{
 						if (Grid_width_1 < MinW)
@@ -13954,8 +13953,8 @@ CTable.prototype.CalculateNewRowsInfo = function(X, RowsIndices)
 						}
 					}
 
-					//Проверяем есть ли GridBefore у строки перед первой ячейкой, если да, то учитываем это в сетке
-					//GridBefore строки должен совпадать с Grid_Start ячейки(перед которой отступ), чтобы условие выполнилось ровно один раз
+					// Check whether the row has GridBefore before the first cell, and if so, take it into account in the grid
+					// GridBefore of the row must match Grid_Start of the cell (before which there is an indent), so that the condition is met exactly once
 					if (this.GetRow(curRow).Get_Before().GridBefore >= 1 && Grid_start === this.GetRow(curRow).Get_Before().GridBefore)
 					{
 						var cell_Indent =
@@ -14031,8 +14030,8 @@ CTable.prototype.CalculateNewRowsInfo = function(X, RowsIndices)
 					var X_end      = this.GetRow(curRow).CellsInfo[curCell].X_cell_end;
 					var cellWidth  = X_end - X_start;
 
-					//Проверяем есть ли GridBefore у строки перед первой ячейкой, если да, то учитываем это в сетке
-					//GridBefore строки должен совпадать с Grid_Start ячейки(перед которой отступ), чтобы условие выполнилось ровно один раз
+					// Check whether the row has GridBefore before the first cell, and if so, take it into account in the grid
+					// GridBefore of the row must match Grid_Start of the cell (before which there is an indent), so that the condition is met exactly once
 					if (this.GetRow(curRow).Get_Before().GridBefore >= 1 && Grid_start === this.GetRow(curRow).Get_Before().GridBefore)
 					{
 						var cell_Indent =
@@ -14061,10 +14060,10 @@ CTable.prototype.CalculateNewRowsInfo = function(X, RowsIndices)
 				var Grid_start = this.GetRow(curRow).Get_CellInfo(curCell).StartGridCol;
 
 				var Row  = this.GetRow(curRow);
-				var Cell = Row.Get_Cell(curCell);  //текущая ячейка
+				var Cell = Row.Get_Cell(curCell);  // current cell
 
-				//Проверяем есть ли отступ у строки перед первой ячейкой,  если да, то учитываем это в сетке
-				//GridBefore строки должен совпадать с Grid_Start ячейки(перед которой отступ), чтобы условие выполнилось ровно один раз
+				// Check whether the row has an indent before the first cell,  and if so, take it into account in the grid
+				// GridBefore of the row must match Grid_Start of the cell (before which there is an indent), so that the condition is met exactly once
 				if (this.GetRow(curRow).Get_Before().GridBefore >= 1 && Grid_start === this.GetRow(curRow).Get_Before().GridBefore)
 				{
 					var cell_Indent =
@@ -14091,9 +14090,9 @@ CTable.prototype.CalculateNewRowsInfo = function(X, RowsIndices)
 	return rowsInfo;
 };
 /**
- * @param NewMarkup - новая разметка таблицы
- * @param bCol      - где произошли изменения (в колонках или строках)
- * @param Index     - номер границы колонок(строк), у которой произошли изменения
+ * @param NewMarkup - new table markup
+ * @param bCol      - where the changes occurred (in columns or rows)
+ * @param Index     - index of the column (row) border at which the changes occurred
  */
 CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 {
@@ -14106,7 +14105,7 @@ CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 
 		var Dx = 0;
 
-		// границ на 1 больше, чем самих ячеек в строке
+		// there is 1 more border than there are cells in the row
 		if (Index === NewMarkup.Cols.length)
 		{
 			Col = Row.Get_CellInfo(Index - 1).StartGridCol + Row.Get_Cell(Index - 1).Get_GridSpan();
@@ -14174,7 +14173,7 @@ CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 				else
 				{
 					var GridBefore = Row.Get_Before().GridBefore;
-					// Если GridBefore = 0, тогда мы попадем в случай 0 === Col
+					// If GridBefore = 0, then we will fall into case 0 === Col
 					GridSpan       = GridBefore;
 				}
 
@@ -14275,7 +14274,7 @@ CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 		{
 			if (true === this.Is_Inline())
 			{
-				// ничего не делаем, позиция по Y в инлайновой таблице изменить нельзя таким способом
+				// do nothing, the Y position in an inline table cannot be changed this way
 			}
 			else
 			{
@@ -14290,7 +14289,7 @@ CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 		{
 			if (NewMarkup.Internal.PageNum > 0 && 0 === Index)
 			{
-				// ничего не делаем
+				// do nothing
 			}
 			else
 			{
@@ -14307,9 +14306,9 @@ CTable.prototype.Update_TableMarkupFromRuler = function(NewMarkup, bCol, Index)
 	}
 };
 /**
- * Распраделяем выделенные ячейки по ширине или высоте
+ * Distribute the selected cells by width or height
  * @param isHorizontally
- * @returns {boolean} Возвращаем false, если операция невозможна
+ * @returns {boolean} Return false if the operation is impossible
  */
 CTable.prototype.DistributeTableCells = function(isHorizontally)
 {
@@ -14319,7 +14318,7 @@ CTable.prototype.DistributeTableCells = function(isHorizontally)
 		return this.DistributeRows();
 };
 /**
- * Удаляем выделенные ячейки таблицы со сдвигом влево
+ * Delete the selected table cells with a shift left
  * @returns {boolean}
  */
 CTable.prototype.RemoveTableCells = function()
@@ -14385,7 +14384,7 @@ CTable.prototype.RemoveTableCells = function()
 	if (!oDeletedFirstCellPos)
 		oDeletedFirstCellPos = {Row : 0, Cell : 0};
 
-	// Удалим все ячейки
+	// Delete all the cells
 	for (var nCurRow = 0, nRowsCount = this.GetRowsCount(); nCurRow < nRowsCount; ++nCurRow)
 	{
 		var oRow = this.Content[nCurRow];
@@ -14396,11 +14395,11 @@ CTable.prototype.RemoveTableCells = function()
 		}
 	}
 
-	// При удалении колонки возможен случай, когда удаляется строка целиком
+	// When deleting a column, a case is possible when a whole row is deleted
 	for (var nCurRow = this.GetRowsCount() - 1; nCurRow >= 0; --nCurRow)
 	{
-		// Строка удалена целиком, если в RowsInfo нет ни одной записи
-		// о ячейках (т.е. с типом равным 0)
+		// A row is deleted entirely if RowsInfo has no entry
+		// about cells (i.e. with type equal to 0)
 		var isRemove = true;
 		for (var nIndex = 0; nIndex < arrRowsInfo[nCurRow].length; ++nIndex)
 		{
@@ -14418,22 +14417,22 @@ CTable.prototype.RemoveTableCells = function()
 		}
 	}
 
-	// При удалении последней строки, надо сообщить об этом родительскому классу
+	// When deleting the last row, the parent class must be notified about it
 	if (this.GetRowsCount() <= 0)
 		return false;
 
-	// TODO: При удалении ячеек надо запоминать информацию об вертикально
-	//       объединенных ячейках, и в новой сетке объединять ячейки только
-	//       если они были объединены изначально. Сейчас если ячейка была
-	//       объединена с какой-либо ячейкой, то она может после удаления
-	//       объединиться с совсем другой ячейкой.
+	// TODO: When deleting cells we need to remember information about vertically
+	//       merged cells, and in the new grid merge cells only
+	//       if they were merged originally. Currently, if a cell was
+	//       merged with some cell, then after deletion it may
+	//       get merged with a completely different cell.
 
 	this.private_CreateNewGrid(arrRowsInfo);
 
-	// Пробегаемся по всем ячейкам и смотрим на их вертикальное объединение, было ли оно нарушено
+	// Run through all cells and check their vertical merge, whether it was broken
 	this.private_CorrectVerticalMerge();
 
-	// Возможен случай, когда у нас остались строки, полностью состоящие из объединенных вертикально ячеек
+	// A case is possible when we are left with rows consisting entirely of vertically merged cells
 	for (var nCurRow = this.GetRowsCount() - 1; nCurRow >= 0; --nCurRow)
 	{
 		var isRemove = true;
@@ -14478,21 +14477,21 @@ CTable.prototype.RemoveTableCells = function()
 	return true;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Внутренние функции
+// Internal functions
 //----------------------------------------------------------------------------------------------------------------------
 /**
- * TODO: Удалить данную функцию
+ * TODO: Remove this function
  */
 CTable.prototype.Internal_Recalculate_1 = function()
 {
 	return editor.WordControl.m_oLogicDocument.Recalculate();
 };
 /**
- * TODO: Удалить данную функцию
- * Данная функция вызывается после изменений внутри ячейки, а это означает, что с момента
- * последнего пересчета не изменилась ни сетка, ни границы, и ни расстояние между ячейками в таблицу.
- * Следовательно, нам надо пересчитать высоту ячейки, в которой произошли изменения,  и если
- * это приведет к изменению высоты строки, то пересчитываем все строки дальше.
+ * TODO: Remove this function
+ * This function is called after changes inside a cell, which means that since the moment of
+ * the last recalculation neither the grid, nor the borders, nor the spacing between cells in the table have changed.
+ * Therefore, we need to recalculate the height of the cell in which the changes occurred,  and if
+ * this leads to a change in the row height, then we recalculate all the following rows.
  */
 CTable.prototype.Internal_RecalculateFrom = function(RowIndex, CellIndex, bChange, bForceRecalc)
 {
@@ -14500,7 +14499,7 @@ CTable.prototype.Internal_RecalculateFrom = function(RowIndex, CellIndex, bChang
 };
 CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 {
-	// Сначала определяем колонку в которую мы попали
+	// First determine the column we fell into
 	var CurGrid = 0;
 
 	var CurPage   = Math.min(this.Pages.length - 1, Math.max(0, PageIndex));
@@ -14523,7 +14522,7 @@ CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 	if (CurGrid >= ColsCount)
 		CurGrid = ColsCount - 1;
 
-	// Найдем промежуток строк по PageIndex среди которых нам надо искать
+	// Find the range of rows by PageIndex among which we need to search
 	var PNum = PageIndex;
 
 	var Row_start, Row_last;
@@ -14560,7 +14559,7 @@ CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 			var GridSpan = Cell.Get_GridSpan();
 			var Vmerge   = Cell.GetVMerge();
 
-			// Обсчет такик ячеек произошел ранее
+			// The calculation of such cells took place earlier
 			if (vmerge_Continue === Vmerge && Row_start != CurRow)
 			{
 				CurGridCol += GridSpan;
@@ -14574,10 +14573,10 @@ CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 				continue;
 			}
 
-			// Проверяем по X
+			// Check by X
 			if (CurGrid >= CurGridCol && CurGrid < CurGridCol + GridSpan)
 			{
-				// Проверяем по Y
+				// Check by Y
 				if ("undefined" != typeof(this.RowsInfo[CurRow + VMergeCount - 1].Y[PNum]) && "undefined" != typeof(this.RowsInfo[CurRow + VMergeCount - 1].H[PNum]) && (Y <= (this.RowsInfo[CurRow + VMergeCount - 1].Y[PNum] + this.RowsInfo[CurRow + VMergeCount - 1].H[PNum]) || CurRow + VMergeCount - 1 >= Row_last ))
 				{
 					if (vmerge_Continue === Vmerge && Row_start === CurRow)
@@ -14600,11 +14599,11 @@ CTable.prototype.private_GetCellByXY = function(X, Y, PageIndex)
 	return {Row : 0, Cell : 0};
 };
 /**
- * Считаем количество соединенных вертикально ячеек
+ * Count the number of vertically merged cells
  */
 CTable.prototype.Internal_GetVertMergeCount = function(StartRow, StartGridCol, GridSpan)
 {
-	// начинаем с 1, потому что предполагается, что соединение начинается с исходной ячейки
+	// start with 1, because it is assumed that the merge starts with the source cell
 	var VmergeCount = 1;
 	for (var Index = StartRow + 1; Index < this.Content.length; Index++)
 	{
@@ -14632,7 +14631,7 @@ CTable.prototype.Internal_GetVertMergeCount = function(StartRow, StartGridCol, G
 				bWasMerged = true;
 				return VmergeCount;
 			}
-			// Если данная ячейка имеет пересечение с заданным промежутком, но польностью с ним не совпадает
+			// If this cell intersects the given range, but does not fully coincide with it
 			else if (CurGridCol <= StartGridCol + GridSpan - 1 && CurGridCol + CellGridSpan - 1 >= StartGridCol)
 				break;
 
@@ -14647,11 +14646,11 @@ CTable.prototype.Internal_GetVertMergeCount = function(StartRow, StartGridCol, G
 	return VmergeCount;
 };
 /**
- * Считаем количество соединенных вертикально ячеек, но в обратную сторону (т.е. снизу вверх)
+ * Count the number of vertically merged cells, but in the reverse direction (i.e. from bottom to top)
  */
 CTable.prototype.Internal_GetVertMergeCountUp = function(StartRow, StartGridCol, GridSpan)
 {
-	// Сначала проверим VMerge заданной ячейки
+	// First check the VMerge of the given cell
 	let row = this.GetRow(StartRow);
 	if (!row)
 		return 1;
@@ -14676,7 +14675,7 @@ CTable.prototype.Internal_GetVertMergeCountUp = function(StartRow, StartGridCol,
 		curGridCol += cell.GetGridSpan();
 	}
 
-	// начинаем с 1, потому что предполагается, что соединение начинается с исходной ячейки
+	// start with 1, because it is assumed that the merge starts with the source cell
 	var VmergeCount = 1;
 	for (var Index = StartRow - 1; Index >= 0; Index--)
 	{
@@ -14705,7 +14704,7 @@ CTable.prototype.Internal_GetVertMergeCountUp = function(StartRow, StartGridCol,
 				VmergeCount++;
 				return VmergeCount;
 			}
-			// Если данная ячейка имеет пересечение с заданным промежутком, но польностью с ним не совпадает
+			// If this cell intersects the given range, but does not fully coincide with it
 			else if (CurGridCol <= StartGridCol + GridSpan - 1 && CurGridCol + CellGridSpan - 1 >= StartGridCol)
 				break;
 
@@ -14720,27 +14719,27 @@ CTable.prototype.Internal_GetVertMergeCountUp = function(StartRow, StartGridCol,
 	return VmergeCount;
 };
 /**
- * Проверяем, нужно ли удалить ненужные строки из нашей таблицы.
- * Такое может произойти после объединения ячеек или после изменения сетки
- * таблицы.
- * @returns {boolean} произошли ли изменения в таблице
+ * Check whether unneeded rows need to be removed from our table.
+ * This can happen after merging cells or after changing the table
+ * grid.
+ * @returns {boolean} whether changes occurred in the table
  */
 CTable.prototype.CorrectTableRows = function(bSaveHeight)
 {
-	// HACK: При загрузке мы запрещаем компилировать стили, но нам все-таки это здесь нужно
+	// HACK: During loading we forbid compiling styles, but we still need it here
 	var bLoad = AscCommon.g_oIdCounter.m_bLoad;
 	var bRead = AscCommon.g_oIdCounter.m_bRead;
 	AscCommon.g_oIdCounter.m_bLoad = false;
 	AscCommon.g_oIdCounter.m_bRead = false;
 	
-	// Пробегаемся по всем строкам, если в какой-то строке у всех ячеек стоит
-	// вертикальное объединение, тогда такую строку удаляем, а у предыдущей
-	// строки выставляем минимальную высоту - сумму высот этих двух строк.
-	// Кроме этого нам надо выставить минимальную высоту у строк, в которых
-	// все ячейки состоят в вертикальном объединении, а у самой строки
-	// параметр WBefore или WAfter ненулевой
+	// Run through all rows; if in some row all cells have
+	// a vertical merge, then we delete such a row, and for the previous
+	// row we set the minimum height - the sum of the heights of these two rows.
+	// In addition, we need to set the minimum height for rows in which
+	// all cells are in a vertical merge, and the row itself has
+	// a nonzero WBefore or WAfter parameter
 
-	// Сначала пробежимся по строкам и узнаем, какие строки нужно удалить
+	// First run through the rows and find out which rows need to be deleted
 	var Rows_to_Delete = [];
 	var Rows_to_CalcH  = [];
 	var Rows_to_CalcH2 = [];
@@ -14788,7 +14787,7 @@ CTable.prototype.CorrectTableRows = function(bSaveHeight)
 			Rows_to_Delete.push(CurRow);
 	}
 
-	// Сначала разберемся со строками, у которых надо проставить минимальную высоту
+	// First deal with the rows for which the minimum height needs to be set
 	for (var Index = 0; Index < Rows_to_CalcH2.length; Index++)
 	{
 		var RowIndex  = Rows_to_CalcH2[Index];
@@ -14814,7 +14813,7 @@ CTable.prototype.CorrectTableRows = function(bSaveHeight)
 			this.Content[RowIndex].Set_Height(MinHeight, linerule_AtLeast);
 	}
 	
-	// HACK: Восстанавливаем флаги и выставляем, что стиль всей таблицы нужно пересчитать
+	// HACK: Restore the flags and set that the style of the whole table needs to be recalculated
 	AscCommon.g_oIdCounter.m_bLoad = bLoad;
 	AscCommon.g_oIdCounter.m_bRead = bRead;
 	this.Recalc_CompiledPr2();
@@ -14824,7 +14823,7 @@ CTable.prototype.CorrectTableRows = function(bSaveHeight)
 
 	if (true === bSaveHeight)
 	{
-		// Сначала разберемся со строками, у которых надо проставить минимальную высоту
+		// First deal with the rows for which the minimum height needs to be set
 		for (var nIndex = 0, nCount = Rows_to_CalcH.length; nIndex < nCount; ++nIndex)
 		{
 			var nCurRow = Rows_to_CalcH[nIndex];
@@ -14847,7 +14846,7 @@ CTable.prototype.CorrectTableRows = function(bSaveHeight)
 				this.GetRow(nCurRow).SetHeight(nHeightValue, linerule_AtLeast);
 		}
 
-		// Рассчитаем высоты строк, так чтобы после удаления, общий вид таблицы не менялся
+		// Calculate the row heights so that after deletion the overall look of the table does not change
 		for (var Counter = 0; Counter < Rows_to_Delete.length;)
 		{
 			var CurRowSpan = 1;
@@ -14867,7 +14866,7 @@ CTable.prototype.CorrectTableRows = function(bSaveHeight)
 		}
 	}
 
-	// Удаляем, начиная с последней строки, чтобы не пересчитывать номера строк
+	// Delete starting from the last row so as not to recalculate the row numbers
 	for (var Index = Rows_to_Delete.length - 1; Index >= 0; Index--)
 	{
 		var Row_to_Delete = Rows_to_Delete[Index];
@@ -14983,11 +14982,11 @@ CTable.prototype.ReIndexing = function(StartIndex)
 	}
 };
 /**
- * Переделываем сетку таблицы заново, исходя из массива RowsInfo
- * В данном массиве заданы для каждой строки ширины всех ячеек (либо
- * пропусков до или после строк GridBefore/GridAfter).
- * На выходе мы отдаем новую сетку TableGrid и массив RowsInfo, в
- * котором для каждой ячейки(пропуска) указан GridSpan.
+ * Rebuild the table grid anew, based on the RowsInfo array
+ * This array specifies for each row the widths of all cells (or
+ * gaps before or after the rows GridBefore/GridAfter).
+ * As output we return the new grid TableGrid and the RowsInfo array, in
+ * which GridSpan is specified for each cell (gap).
  */
 CTable.prototype.private_CreateNewGrid = function(arrRowsInfo)
 {
@@ -15008,8 +15007,8 @@ CTable.prototype.Internal_CreateNewGrid = function(RowsInfo)
 		{
 			RowsInfo[Index][Index2].GridSpan = 1;
 
-			// Последние элемент всегда должен означать GridAfter, но с
-			// нулевыем начальным значением.
+			// The last element must always mean GridAfter, but with
+			// a zero initial value.
 			if (1 != RowsInfo[Index][RowsInfo[Index].length - 1].Type)
 			{
 				RowsInfo[Index].push({W : 0, Type : 1, GridSpan : 0});
@@ -15124,7 +15123,7 @@ CTable.prototype.Internal_CreateNewGrid = function(RowsInfo)
 	return TableGrid;
 };
 /**
- * Получаем информацию о всех строках, используемую для генерации ширин колонок
+ * Get information about all rows, used for generating column widths
  * @returns {Array}
  */
 CTable.prototype.private_GetRowsInfo = function()
@@ -15182,12 +15181,12 @@ CTable.prototype.private_GetRowsInfo = function()
 	return arrRowsInfo;
 };
 /**
- * Добавляем в массив информации о строках новую ячейку в заданной строке
+ * Add a new cell in the given row to the array of row information
  * @param arrRowsInfo
  * @param nRowIndex
  * @param nCellIndex
- * @param {number} nW - заданная ширина ячейка
- * @returns {boolean} Удалось ли добавить информацию
+ * @param {number} nW - given cell width
+ * @returns {boolean} Whether the information was successfully added
  */
 CTable.prototype.private_AddCellToRowsInfo = function(arrRowsInfo, nRowIndex, nCellIndex, nW)
 {
@@ -15242,13 +15241,13 @@ CTable.prototype.Internal_UpdateCellW = function(Col)
 	}
 };
 /**
- * Получаем какую из двух заданных конфликтующих границ использовать
+ * Get which of the two given conflicting borders to use
  * @param oBorder1 {CDocumentBorder}
  * @param oBorder2 {CDocumentBorder}
- * @param [isTableBorder1=false] {boolean} является ли граница границей всей таблицы
- * @param [isTableBorder2=false] {boolean} является ли граница границей всей таблицы
- * @param [isTopMergedCell1=true] {boolean} является ли граница границей текущей ячейки
- * @param [isTopMergedCell2=true] {boolean} является ли граница границей текущей ячейки
+ * @param [isTableBorder1=false] {boolean} whether the border is a border of the whole table
+ * @param [isTableBorder2=false] {boolean} whether the border is a border of the whole table
+ * @param [isTopMergedCell1=true] {boolean} whether the border is a border of the current cell
+ * @param [isTopMergedCell2=true] {boolean} whether the border is a border of the current cell
  * @returns {CDocumentBorder}
  */
 CTable.prototype.private_ResolveBordersConflict = function(oBorder1, oBorder2, isTableBorder1, isTableBorder2, isTopMergedCell1, isTopMergedCell2)
@@ -15259,14 +15258,14 @@ CTable.prototype.private_ResolveBordersConflict = function(oBorder1, oBorder2, i
 	if (undefined === isTableBorder2)
 		isTableBorder2 = false;
 
-	// Граница ячейки всегда побеждает границу таблицы, если первая задана
+	// A cell border always wins over a table border, if the former is set
 	if (isTableBorder1)
 		return oBorder2;
 
 	if (isTableBorder2)
 		return oBorder1;
 
-	// Всегда побеждает непустая граница
+	// A non-empty border always wins
 	if (oBorder1.IsNone())
 		return oBorder2;
 
@@ -15291,9 +15290,9 @@ CTable.prototype.private_ResolveBordersConflict = function(oBorder1, oBorder2, i
 		}
 	}
 
-	// TODO: Как только мы реализуем рисование не только простых границ,
-	//       сделать здесь обработку. W_b = Border.Size * Border_Num,
-	//       где Border_Num зависит от Border.Value
+	// TODO: As soon as we implement drawing of more than just simple borders,
+	//       add handling here. W_b = Border.Size * Border_Num,
+	//       where Border_Num depends on Border.Value
 
 	var W_b_1 = oBorder1.Size;
 	var W_b_2 = oBorder2.Size;
@@ -15326,11 +15325,11 @@ CTable.prototype.private_ResolveBordersConflict = function(oBorder1, oBorder2, i
 	else if (Brightness_3_2 < Brightness_3_1)
 		return oBorder2;
 
-	// Две границы функционально идентичны, нам все равно какую использовать
+	// The two borders are functionally identical, it does not matter to us which one we use
 	return oBorder1;
 };
 /**
- * Получаем левую верхнюю ячейку в текущем объединении
+ * Get the top-left cell in the current merge
  */
 CTable.prototype.Internal_Get_StartMergedCell = function(StartRow, StartGridCol, GridSpan)
 {
@@ -15362,7 +15361,7 @@ CTable.prototype.Internal_Get_StartMergedCell = function(StartRow, StartGridCol,
 				Result     = Cell;
 				return Result;
 			}
-			// Если данная ячейка имеет пересечение с заданным промежутком, но польностью с ним не совпадает
+			// If this cell intersects the given range, but does not fully coincide with it
 			else if (CurGridCol <= StartGridCol + GridSpan - 1 && CurGridCol + CellGridSpan - 1 >= StartGridCol)
 				break;
 
@@ -15377,7 +15376,7 @@ CTable.prototype.Internal_Get_StartMergedCell = function(StartRow, StartGridCol,
 	return Result;
 };
 /**
- * Получаем левую верхнюю ячейку в текущем объединении
+ * Get the top-left cell in the current merge
  */
 CTable.prototype.Internal_Get_EndMergedCell = function(StartRow, StartGridCol, GridSpan)
 {
@@ -15408,7 +15407,7 @@ CTable.prototype.Internal_Get_EndMergedCell = function(StartRow, StartGridCol, G
 				else
 					return Result;
 			}
-			// Если данная ячейка имеет пересечение с заданным промежутком, но польностью с ним не совпадает
+			// If this cell intersects the given range, but does not fully coincide with it
 			else if (CurGridCol <= StartGridCol + GridSpan - 1 && CurGridCol + CellGridSpan - 1 >= StartGridCol)
 				break;
 
@@ -15423,11 +15422,11 @@ CTable.prototype.Internal_Get_EndMergedCell = function(StartRow, StartGridCol, G
 	return Result;
 };
 /**
- * Получаем массив ячеек попадающих в заданное вертикальное объединение
+ * Get the array of cells falling into the given vertical merge
  */
 CTable.prototype.private_GetMergedCells = function(RowIndex, StartGridCol, GridSpan)
 {
-	// Сначала проверим данну строку
+	// First check this row
 	var Row       = this.Content[RowIndex];
 	var CellIndex = this.private_GetCellIndexByStartGridCol(RowIndex, StartGridCol);
 	if (-1 === CellIndex)
@@ -15439,7 +15438,7 @@ CTable.prototype.private_GetMergedCells = function(RowIndex, StartGridCol, GridS
 
 	var CellsArray = [Cell];
 
-	// Ищем ячейки вверх
+	// Look for cells upward
 	for (var Index = RowIndex - 1; Index >= 0; Index--)
 	{
 		var CellIndex = this.private_GetCellIndexByStartGridCol(Index, StartGridCol);
@@ -15457,7 +15456,7 @@ CTable.prototype.private_GetMergedCells = function(RowIndex, StartGridCol, GridS
 		CellsArray.splice(0, 0, Cell);
 	}
 
-	// Ищем ячейки вниз
+	// Look for cells downward
 	for (var Index = RowIndex + 1, Count = this.Content.length; Index < Count; Index++)
 	{
 		var CellIndex = this.private_GetCellIndexByStartGridCol(Index, StartGridCol);
@@ -15489,7 +15488,7 @@ CTable.prototype.private_GetCellsPosArrayByCellsArray = function(CellsArray)
 	return Result;
 };
 /**
- * Получаем левую верхнюю ячейку в текущем объединении
+ * Get the top-left cell in the current merge
  * @param {number} nCellIndex
  * @param {number} nRowIndex
  * @returns {?CTableCell}
@@ -15509,9 +15508,9 @@ CTable.prototype.GetStartMergedCell = function(nCellIndex, nRowIndex)
 	return this.Internal_Get_StartMergedCell(nRowIndex, oCellInfo.StartGridCol, oCell.GetGridSpan());
 };
 /**
- * Получаем количество ячеек (=количество строк) попавших в вертикальное объединения, начиная с заданной ячейки внизю
- * @param nCellIndex номер ячейки в строке
- * @param nRowIndex номер строки
+ * Get the number of cells (= number of rows) that fell into the vertical merge, starting from the given cell downward
+ * @param nCellIndex index of the cell in the row
+ * @param nRowIndex index of the row
  * @returns {number}
  */
 CTable.prototype.GetVMergeCount = function(nCellIndex, nRowIndex)
@@ -15531,11 +15530,11 @@ CTable.prototype.GetVMergeCount = function(nCellIndex, nRowIndex)
 	return this.Internal_GetVertMergeCount(nRowIndex, oCellInfo.StartGridCol, oCell.GetGridSpan());
 };
 /**
- * Получаем номер ячейки в заданной строке по заданной колонке
+ * Get the index of the cell in the given row by the given column
  * @param {number} nCurRow
  * @param {number} nStartGridCol
- * @param {boolean} [isAllowOverlap = false] true - ищем ячейку, в которой началась данная колонка, false - ищем ячейку, строго начавшуюся с заданной колонки
- * @returns {number} Возвращаем -1, если не найдена ячейка
+ * @param {boolean} [isAllowOverlap = false] true - look for the cell in which the given column started, false - look for the cell that strictly starts at the given column
+ * @returns {number} Return -1 if the cell is not found
  */
 CTable.prototype.private_GetCellIndexByStartGridCol = function(nCurRow, nStartGridCol, isAllowOverlap)
 {
@@ -15576,7 +15575,7 @@ CTable.prototype.private_GetCellIndexByStartGridCol = function(nCurRow, nStartGr
 	return -1;
 };
 /**
- * Получаем ячейку в заданной строке, начинающуюся в заданной колонке
+ * Get the cell in the given row that starts at the given column
  * @param {number} nCurRow
  * @param {number} nStartGridCol
  * @returns {?CTableCell}
@@ -15595,7 +15594,7 @@ CTable.prototype.GetCellByStartGridCol = function(nCurRow, nStartGridCol)
 	return oCell ? oCell : null;
 };
 /**
- * Запрашиваем пересчет сетки таблицы
+ * Request a recalculation of the table grid
  */
 CTable.prototype.private_UpdateTableGrid = function()
 {
@@ -15651,7 +15650,7 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
 		this.Markup.Margins.push({Left : nMarginLeft, Right : nMarginRight});
 	}
 
-	// Определим какие строки попадают на данную страницу
+	// Determine which rows fall onto this page
 	var Row_start = this.Pages[nCurPage].FirstRow;
 	var Row_last  = Row_start;
 
@@ -15659,9 +15658,9 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
 	{
 		Row_last = this.Pages[nCurPage + 1].FirstRow;
 
-		// Возможно, на данной странице строку, с которой началось разбиение на стрнице,
-		// не надо рисовать. (Если начальная и конечная строки совпадают, тогда это 2
-		// или более страница данной строки)
+		// It is possible that on this page the row at which the split across pages started
+		// does not need to be drawn. (If the start and end rows coincide, then this is the 2nd
+		// or later page of this row)
 		if ((Row_start !== Row_last || ( 0 === Row_start && 0 === Row_last ) ) && false === this.RowsInfo[Row_last].FirstPage)
 			Row_last--;
 	}
@@ -15684,8 +15683,8 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
 	this.DrawingDocument.Set_RulerState_Table(this.Markup, Transform);
 };
 /**
- * Проверяем попадание в границу и определяем дополнительно попадание во вспомогательные области
- * Значения для поля Border: -1 - не попали в границу
+ * Check for a hit on the border and additionally determine hits on the auxiliary areas
+ * Values for the Border field: -1 - did not hit a border
  *      0
  *    |---|
  *   3|   |1
@@ -15698,7 +15697,7 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
  */
 CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 {
-	// Сначала определим ячейку, у которой границы мы будем проверять
+	// First determine the cell whose borders we will check
 	var oCellPos = this.private_GetCellByXY(X, Y, nCurPage);
 
 	var oResult = {
@@ -15783,8 +15782,8 @@ CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 	return oResult;
 };
 /**
- * Обновляем массив выделенных ячеек
- * @param {boolean} [bForceSelectByLines=false] использовать ли обязательное выделение по строкам
+ * Update the array of selected cells
+ * @param {boolean} [bForceSelectByLines=false] whether to force selection by rows
  */
 CTable.prototype.private_UpdateSelectedCellsArray = function(bForceSelectByLines)
 {
@@ -15797,12 +15796,12 @@ CTable.prototype.private_UpdateSelectedCellsArray = function(bForceSelectByLines
 
 	if (this.Parent.IsSelectedSingleElement() && false === bForceSelectByLines)
 	{
-		// Определяем ячейки, которые попали в наш селект
-		// Алгоритм следующий:
-		//  1. Находим максимальную левую и правую границы, у начальной и конечной
-		//     ячеек селекта. Границы мы находим по сетке таблицы (TableGrid).
-		//  2. Бежим по строкам и добавляем все ячейки, которые имеют непустое пересечение
-		//     с нашим диапазоном в сетке.
+		// Determine the cells that fell into our selection
+		// The algorithm is as follows:
+		//  1. Find the maximum left and right borders of the start and end
+		//     cells of the selection. We find the borders by the table grid (TableGrid).
+		//  2. Run through the rows and add all cells that have a non-empty intersection
+		//     with our range in the grid.
 
 		var StartRow  = this.Selection.StartPos.Pos.Row;
 		var StartCell = this.Selection.StartPos.Pos.Cell;
@@ -15835,7 +15834,7 @@ CTable.prototype.private_UpdateSelectedCellsArray = function(bForceSelectByLines
 				var Cell   = Row.Get_Cell(CurCell);
 				var Vmerge = Cell.GetVMerge();
 
-				// Обсчет такик ячеек произошел ранее
+				// The calculation of such cells took place earlier
 				if (vmerge_Continue === Vmerge)
 					continue;
 
@@ -15860,10 +15859,10 @@ CTable.prototype.private_UpdateSelectedCellsArray = function(bForceSelectByLines
 			if (GridCol_end < GridCol_ce_end)
 				GridCol_end = GridCol_ce_end;
 
-			// Ориентируемся не только по логическому расположению колонок, но и по визуальному:
-			// если между колонками расстояние меньше 6 твипсов (примерно 0.1мм), тогда они визуально сольются в
-			// одну колонку, поэтому нам нужно учесть эту погрешность, при учете попадания колонки в селект.
-			// Расстояние 6 твипсов получено с учетом максимального зума в 500%
+			// We go not only by the logical arrangement of columns, but also by the visual one:
+			// if the distance between columns is less than 6 twips (about 0.1mm), then they will visually merge into
+			// one column, so we need to take this error into account when deciding whether a column falls into the selection.
+			// The distance of 6 twips was obtained taking into account the maximum zoom of 500%
 
 			var nMaxError = 0.1;
 			while (GridCol_start < this.TableSumGrid.length - 1 && GridCol_start < GridCol_end)
@@ -15938,8 +15937,8 @@ CTable.prototype.private_UpdateSelectedCellsArray = function(bForceSelectByLines
 		{
 			var oRow = this.GetRow(nCurRow);
 			
-			// Если строка, с которой мы начинаем селект целиком смержена по вертикали, то добавляем первую ячейку мержа
-			// чтобы у нас не получился пустой массив селекта
+			// If the row from which we start the selection is entirely merged vertically, then we add the first cell of the merge
+			// so that we do not end up with an empty selection array
 			if (nCurRow === nStartRow && this.private_IsVMergedRow(nCurRow))
 			{
 				let cell = this.GetStartMergedCell(0, nCurRow);
@@ -16132,7 +16131,7 @@ CTable.prototype.Internal_CheckNullBorder = function(Border)
 	return true;
 };
 /**
- * Получаем минимальную ширину таблицы
+ * Get the minimum table width
  * @returns {number}
  */
 CTable.prototype.private_GetTableMinWidth = function()
@@ -16163,7 +16162,7 @@ CTable.prototype.private_GetTableMinWidth = function()
 	return nMinWidth;
 };
 /**
- * Рассчитываем минимальные знаяения для сетки таблицы
+ * Calculate the minimum values for the table grid
  * @returns {Array}
  */
 CTable.prototype.private_GetMinGrid = function()
@@ -16238,7 +16237,7 @@ CTable.prototype.private_GetMinGrid = function()
 };
 CTable.prototype.Internal_ScaleTableWidth = function(SumGrid, TableW)
 {
-	// Массив означает, какие колонки таблицы нам надо изменить
+	// The array indicates which table columns we need to change
 	var Grids_to_scale = [];
 	for (var Index = 0; Index < SumGrid.length; Index++)
 		Grids_to_scale[Index] = true;
@@ -16255,7 +16254,7 @@ CTable.prototype.Internal_ScaleTableWidth = function(SumGrid, TableW)
 	var CurrentW = SumGrid[SumGrid.length - 1];
 	while (Grids_to_scale_count > 0 && CurrentW > 0.001)
 	{
-		// Пробуем ужать колонки таблицы
+		// Try to shrink the table columns
 		var Koef = TableW / CurrentW;
 
 		var TableGrid_cur = [];
@@ -16270,7 +16269,7 @@ CTable.prototype.Internal_ScaleTableWidth = function(SumGrid, TableW)
 
 		var bBreak = true;
 
-		// Проверяем, не стали ли некоторые колонки меньше минимально возможной ширины
+		// Check whether some columns have become smaller than the minimum possible width
 		for (var AddIndex = 0; AddIndex <= TableGrid_cur.length - 1; AddIndex++)
 		{
 			if (true === Grids_to_scale[AddIndex] && TableGrid_cur[AddIndex] - TableGrid_min[AddIndex] < 0.001)
@@ -16366,17 +16365,17 @@ CTable.prototype.private_UpdateTableRulerOnBorderMove = function(Pos)
 	if (null != this.Selection.Data2.Max)
 		Pos = Math.min(Pos, this.Selection.Data2.Max);
 
-	// Обновляем Markup по ячейке в которой мы двигаем границу. Так делаем, потому что мы можем находится изначально
-	// на другой странице данной таблице, а там Markup может быть совершенно другим. В конце движения границы
-	// произойдет обновление селекта, и Markup обновится по текущему положению курсора.
+	// Update the Markup by the cell in which we are moving the border. We do it this way because we may initially be
+	// on another page of this table, and there the Markup may be completely different. At the end of the border movement
+	// the selection will be updated, and the Markup will be updated by the current cursor position.
 	this.private_UpdateTableMarkup(this.Selection.Data2.Pos.Row, this.Selection.Data2.Pos.Cell, this.Selection.Data2.PageNum);
 	this.DrawingDocument.UpdateTableRuler(this.Selection.Data2.bCol, this.Selection.Data2.Index, Pos);
 
 	return Pos;
 };
 /**
- * Получаем массив позиций ячеек, попавших в выделение
- * @param {boolean} isAddMergedCells - добавляем ли в массив смерженные вертикально ячейки
+ * Get the array of positions of cells that fell into the selection
+ * @param {boolean} isAddMergedCells - whether to add vertically merged cells to the array
  * @returns {{Cell : number, Row : number}[]}
  */
 CTable.prototype.GetSelectionArray = function(isAddMergedCells)
@@ -16462,7 +16461,7 @@ CTable.prototype.GetSelectionArray = function(isAddMergedCells)
 	return arrSelectionArray;
 };
 /**
- * Считаем количество соединенных вертикально ячеек на заданной странице
+ * Count the number of vertically merged cells on the given page
  */
 CTable.prototype.private_GetVertMergeCountOnPage = function(CurPage, CurRow, StartGridCol, GridSpan)
 {
@@ -16478,7 +16477,7 @@ CTable.prototype.private_GetVertMergeCountOnPage = function(CurPage, CurRow, Sta
 	return VMergeCount;
 };
 /**
- * Получаем отрезок выделенных строк
+ * Get the range of selected rows
  * @returns {{Start: number, End: number}}
  */
 CTable.prototype.GetSelectedRowsRange = function()
@@ -16505,7 +16504,7 @@ CTable.prototype.GetSelectedRowsRange = function()
 	};
 };
 /**
- * Получаем количество строк в заголовке таблицы
+ * Get the number of rows in the table header
  * @returns {number}
  */
 CTable.prototype.GetRowsCountInHeader = function()
@@ -16540,7 +16539,7 @@ CTable.prototype.GetColsCount = function()
 	return this.TableGrid.length;
 };
 /**
- * Получаем строку с заданным номером
+ * Get the row with the given index
  * @param {number} nIndex
  * @returns {CTableRow}
  */
@@ -16579,7 +16578,7 @@ CTable.prototype.StartSelectionFromCurPos = function()
 		this.Selection.StartPos.Y = oRealPos.Y;
 	}
 
-	// В функции private_UpdateSelectedCellsArray выставляется тип по ячеейкам, но нам нужен внутри ячейки изначальный селект
+	// The function private_UpdateSelectedCellsArray sets the type by cells, but inside a cell we need the original selection
 	this.Selection.Type   = table_Selection_Text;
 	this.Selection.CurRow = this.CurCell.Row.Index;
 
@@ -17000,8 +16999,8 @@ CTable.prototype.IsChangedTableGrid = function()
 {
 	let oldGrid = this.Internal_Copy_Grid(this.TableGridCalc);
 	
-	// Используем предыдущие границы, т.к. нового расчета еще могло не быть, и в какой мы колонке или
-	// странице определить невозможно, значит, корректно расчитать PageFields тоже нельзя
+	// We use the previous borders, since a new calculation may not have happened yet, and which column or
+	// page we are in cannot be determined, which means PageFields cannot be calculated correctly either
 	this.private_RecalculateGrid(this.CalculatedPageFields);
 	
 	let newGrid = this.TableGridCalc;
@@ -17077,7 +17076,7 @@ CTable.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, S
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -17098,7 +17097,7 @@ CTable.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, S
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -17135,7 +17134,7 @@ CTable.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, S
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -17156,7 +17155,7 @@ CTable.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, S
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -17222,7 +17221,7 @@ CTable.prototype.SetContentPosition = function(DocPos, Depth, Flag)
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -17268,7 +17267,7 @@ CTable.prototype.SetContentPosition = function(DocPos, Depth, Flag)
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -17332,9 +17331,9 @@ CTable.prototype.private_StartTrackTable = function(CurPage)
 };
 CTable.prototype.CorrectBadTable = function()
 {
-	// TODO: Пока оставим эту заглушку на случай загрузки плохих таблиц. В будущем надо будет
-	//       сделать нормальный обсчет для случая, когда у нас есть "пустые" строки (составленные
-	//       из вертикально объединенных ячеек).
+	// TODO: For now let's leave this stub in case bad tables are loaded. In the future we will need to
+	//       implement proper calculation for the case when there are "empty" rows (made up
+	//       of vertically merged cells).
 	
 	this.CorrectVMerge();
 	this.CorrectTableRows(false);
@@ -17350,11 +17349,11 @@ CTable.prototype.CorrectEmptyTable = function()
 	this.private_AddRow(0, 1);
 };
 /**
- * Специальная функция, которая обрабатывает устаревший параметр HMerge и заменяет его на GridSpan во время открытия файла
+ * Special function that handles the obsolete HMerge parameter and replaces it with GridSpan when opening a file
  */
 CTable.prototype.CorrectHMerge = function()
 {
-	// HACK: При загрузке мы запрещаем компилировать стили, но нам все-таки это здесь нужно
+	// HACK: During loading we forbid compiling styles, but we still need it here
 	var bLoad = AscCommon.g_oIdCounter.m_bLoad;
 	var bRead = AscCommon.g_oIdCounter.m_bRead;
 	AscCommon.g_oIdCounter.m_bLoad = false;
@@ -17415,20 +17414,20 @@ CTable.prototype.CorrectHMerge = function()
 		}
 	}
 
-	// HACK: Восстанавливаем флаги и выставляем, что стиль всей таблицы нужно пересчитать
+	// HACK: Restore the flags and set that the style of the whole table needs to be recalculated
 	AscCommon.g_oIdCounter.m_bLoad = bLoad;
 	AscCommon.g_oIdCounter.m_bRead = bRead;
 	this.Recalc_CompiledPr2();
 };
 /**
- * Специальная функция, проверяющая корректность вертикального объединения всех ячеек в таблице
+ * Special function that checks the correctness of the vertical merge of all cells in the table
  */
 CTable.prototype.CorrectVMerge = function()
 {
 	if (this.GetRowsCount() <= 0)
 		return;
 
-	// HACK: При загрузке мы запрещаем компилировать стили, но нам все-таки это здесь нужно
+	// HACK: During loading we forbid compiling styles, but we still need it here
 	var bLoad = AscCommon.g_oIdCounter.m_bLoad;
 	var bRead = AscCommon.g_oIdCounter.m_bRead;
 	AscCommon.g_oIdCounter.m_bLoad = false;
@@ -17457,7 +17456,7 @@ CTable.prototype.CorrectVMerge = function()
 		}
 	}
 
-	// HACK: Восстанавливаем флаги и выставляем, что стиль всей таблицы нужно пересчитать
+	// HACK: Restore the flags and set that the style of the whole table needs to be recalculated
 	AscCommon.g_oIdCounter.m_bLoad = bLoad;
 	AscCommon.g_oIdCounter.m_bRead = bRead;
 	this.Recalc_CompiledPr2();
@@ -17519,7 +17518,7 @@ CTable.prototype.private_UpdateCellsGrid = function()
         }
     }
 
-    // Мы обнулили метрики, нужно будет их заново пересчитать
+    // We reset the metrics, they will need to be recalculated
     this.RecalcInfo.RecalcBorders();
 };
 CTable.prototype.SetTableGrid = function(arrGrid)
@@ -17557,7 +17556,7 @@ CTable.prototype.SetTableGrid = function(arrGrid)
 	this.private_UpdateTableGrid();
 };
 /**
- * Выставляем поле для рецензирования, запоминающее исходное состояние сетки таблицы
+ * Set the review field that remembers the original state of the table grid
  * @param {Array | undefined} arrTableGridChange
  */
 CTable.prototype.SetTableGridChange = function(arrTableGridChange)
@@ -17567,7 +17566,7 @@ CTable.prototype.SetTableGridChange = function(arrTableGridChange)
 	this.updateTrackRevisions();
 };
 /**
- * Получаем ширину заданного промежутка в сетке таблицы
+ * Get the width of the given range in the table grid
  * @param nStartCol
  * @param nGridSpan
  * @returns {number}
@@ -17605,13 +17604,13 @@ CTable.prototype.private_CopyTableGridCalc = function()
 };
 CTable.prototype.CorrectBadGrid = function()
 {
-	// HACK: При загрузке мы запрещаем компилировать стили, но нам все-таки это здесь нужно
+	// HACK: During loading we forbid compiling styles, but we still need it here
 	var bLoad = AscCommon.g_oIdCounter.m_bLoad;
 	var bRead = AscCommon.g_oIdCounter.m_bRead;
 	AscCommon.g_oIdCounter.m_bLoad = false;
 	AscCommon.g_oIdCounter.m_bRead = false;
 
-	// Сначала пробежимся по всем ячейкам и посмотрим, чтобы у них были корректные GridSpan (т.е. >= 1)
+	// First run through all cells and check that they have correct GridSpan (i.e. >= 1)
 	for (var Index = 0; Index < this.Content.length; Index++)
 	{
 		var Row        = this.Content[Index];
@@ -17632,7 +17631,7 @@ CTable.prototype.CorrectBadGrid = function()
 		var Row = this.Content[Index];
 		Row.SetIndex(Index);
 
-		// Смотрим на ширину пропущенных колонок сетки в начале строки
+		// Look at the width of the skipped grid columns at the start of the row
 		var BeforeInfo = Row.Get_Before();
 		var CurGridCol = BeforeInfo.GridBefore;
 
@@ -17644,7 +17643,7 @@ CTable.prototype.CorrectBadGrid = function()
 			CurGridCol += GridSpan;
 		}
 
-		// Смотрим на ширину пропущенных колонок сетки в конце строки
+		// Look at the width of the skipped grid columns at the end of the row
 		var AfterInfo = Row.Get_After();
 		CurGridCol += AfterInfo.GridAfter;
 
@@ -17667,7 +17666,7 @@ CTable.prototype.CorrectBadGrid = function()
 
 	var arrGrid = this.private_CopyTableGrid();
 
-	// MSWord плохо работает с файлами, где GridCol равен 0, поэтому такие правим
+	// MSWord handles files where GridCol equals 0 poorly, so we fix those
 	let isZeroColumns = false;
 	for (let nIndex = 0, nCount = arrGrid.length; nIndex < nCount; ++nIndex)
 	{
@@ -17692,14 +17691,14 @@ CTable.prototype.CorrectBadGrid = function()
 		this.SetTableGrid(arrGrid);
 	}
 
-	// HACK: Восстанавливаем флаги и выставляем, что стиль всей таблицы нужно пересчитать
+	// HACK: Restore the flags and set that the style of the whole table needs to be recalculated
 	AscCommon.g_oIdCounter.m_bLoad = bLoad;
 	AscCommon.g_oIdCounter.m_bRead = bRead;
 	this.Recalc_CompiledPr2();
 };
 CTable.prototype.private_CorrectVerticalMerge = function()
 {
-	// Пробегаемся по всем ячейкам и смотрим на их вертикальное объединение, было ли оно нарушено
+	// Run through all cells and check their vertical merge, whether it was broken
 	for (var nCurRow = 0, nRowsCount = this.Content.length; nCurRow < nRowsCount; ++nCurRow)
 	{
 		var oRow     = this.Content[nCurRow];
@@ -17750,7 +17749,7 @@ CTable.prototype.private_SetTableLayoutFixedAndUpdateCellsWidth = function(nExce
 	{
 		this.SetTableLayout(tbllayout_Fixed);
 
-		// Обновляем ширины ячеек
+		// Update the cell widths
 		var nColsCount = this.TableGrid.length;
 		for (var nColIndex = 0; nColIndex < nColsCount; nColIndex++)
 		{
@@ -17835,7 +17834,7 @@ CTable.prototype.GotoFootnoteRef = function(isNext, isCurrent, isStepFootnote, i
 	return false;
 };
 /**
- * Проверяем можно ли обновлять положение курсора на заданной странице
+ * Check whether the cursor position can be updated on the given page
  * @param nCurPage
  * @returns {boolean}
  */
@@ -17879,7 +17878,7 @@ CTable.prototype.CanUpdateTarget = function(nCurPage)
 	}
 };
 /**
- * Проверяем, выделение идет по  ячейкам или нет
+ * Check whether the selection goes by  cells or not
  * @returns {boolean}
  */
 CTable.prototype.IsCellSelection = function()
@@ -17893,7 +17892,7 @@ CTable.prototype.IsCellSelection = function()
 	return false;
 };
 /**
- * Проверяем, идет ли выделение по целым строкам
+ * Check whether the selection goes by whole rows
  * @return {boolean}
  * @constructor
  */
@@ -17993,14 +17992,14 @@ CTable.prototype.UpdateBookmarks = function(oManager)
 	}
 };
 /**
- * Вставляем содержимое заданной таблицы в текущую (специальная вставка)
- * @param _nRowIndex - Номер
+ * Insert the content of the given table into the current one (special paste)
+ * @param _nRowIndex - Index
  * @param _nCellIndex
  * @param oTable
  */
 CTable.prototype.InsertTableContent = function(_nCellIndex, _nRowIndex, oTable)
 {
-	// Нужно пересчитать сетку, чтобы если придется добавлять новые ячейки сетка была рассчитана
+	// The grid needs to be recalculated so that if new cells have to be added the grid is calculated
 	oTable.private_RecalculateGrid();
 	oTable.private_RecalculateGridCols();
 
@@ -18014,7 +18013,7 @@ CTable.prototype.InsertTableContent = function(_nCellIndex, _nRowIndex, oTable)
 	if (nRowIndex >= this.GetRowsCount())
 		return;
 
-	// Добавляем новые строки, если необходимо
+	// Add new rows if necessary
 	var nAddRows = oTable.GetRowsCount() + nRowIndex - this.GetRowsCount();
 	while (nAddRows > 0)
 	{
@@ -18097,7 +18096,7 @@ CTable.prototype.InsertTableContent = function(_nCellIndex, _nRowIndex, oTable)
 	this.Document_SetThisElementCurrent(false);
 };
 /**
- * Изменяем размер тширину и высоту таблицы
+ * Change the width and height of the table
  * @param nWidth
  * @param nHeight
  */
@@ -18443,7 +18442,7 @@ CTable.prototype.Resize = function(nWidth, nHeight)
 	}
 };
 /**
- * Изменяем размер тширину и высоту таблицы в документе (создается точка в истории и запускается пересчет)
+ * Change the width and height of the table in the document (a history point is created and a recalculation is started)
  * @param nWidth
  * @param nHeight
  */
@@ -18465,7 +18464,7 @@ CTable.prototype.ResizeTableInDocument = function(nWidth, nHeight)
 	this.LogicDocument.FinalizeAction();
 };
 /**
- * Получаем минимальную ширину таблицы
+ * Get the minimum table width
  * @param {number} [isReturnByColumns=false]
  * @returns {number}
  */
@@ -18549,7 +18548,7 @@ CTable.prototype.GetMinWidth = function(isReturnByColumns)
 	return nSumMin;
 };
 /**
- * Получаем минимальную высоту таблицы
+ * Get the minimum table height
  * @returns {number}
  */
 CTable.prototype.GetMinHeight = function()
@@ -18587,7 +18586,7 @@ CTable.prototype.GetMinHeight = function()
 				nMaxBottomMargin = oCellMargins.Bottom.W;
 		}
 
-		nSumMin += 4.5; // Стандартная минимальная высота строки в таблице без учета границ и отступов
+		nSumMin += 4.5; // Standard minimum row height in the table without taking borders and margins into account
 
 		if (null !== nSpacing)
 		{
@@ -18617,7 +18616,7 @@ CTable.prototype.GetMinHeight = function()
 	return nSumMin;
 };
 /**
- * Получаем минимальную высоту для заданной строки таблицы
+ * Get the minimum height for the given table row
  * @param nCurRow
  * @returns {number}
  */
@@ -18647,7 +18646,7 @@ CTable.prototype.GetMinRowHeight = function(nCurRow)
 			nMaxBottomMargin = oCellMargins.Bottom.W;
 	}
 
-	nSumMin += 4.5; // Стандартная минимальная высота строки в таблице без учета границ и отступов
+	nSumMin += 4.5; // Standard minimum row height in the table without taking borders and margins into account
 
 	nSumMin += Math.max(nMaxTopBorder, nMaxTopMargin);
 	nSumMin += nMaxBottomMargin;
@@ -18655,7 +18654,7 @@ CTable.prototype.GetMinRowHeight = function(nCurRow)
 	return nSumMin;
 };
 /**
- * Получаем суммарную высоту таблицы, с учетом ее разбиения на нескольких страницах
+ * Get the total table height, taking into account its split across several pages
  * @returns {number}
  */
 CTable.prototype.GetSummaryHeight = function()
@@ -18697,8 +18696,8 @@ CTable.prototype.GetTablesOfFigures = function(arrComplexFields)
 	}
 };
 /**
- * Делаем выделенные ячейки равными по ширине
- * @returns {boolean} Возрвщаем false, если операция невозможна
+ * Make the selected cells equal in width
+ * @returns {boolean} Return false if the operation is impossible
  */
 CTable.prototype.DistributeColumns = function()
 {
@@ -18848,7 +18847,7 @@ CTable.prototype.DistributeColumns = function()
 			var nNewW = nSum / (nEndCell - nStartCell + 1);
 			arrRowsInfo[nCurRow][nCurCell + nAdd].W = nNewW;
 
-			// TODO: Надо поправить баг в рассчете AutoFit из-за которого тут сдвиг происходит
+			// TODO: The bug in the AutoFit calculation that causes a shift here needs to be fixed
 			var oRow = this.GetRow(nCurRow);
 			if (!oRow)
 				continue;
@@ -18873,7 +18872,7 @@ CTable.prototype.DistributeColumns = function()
 	return true;
 };
 /**
- * Делаем выделенные ячейки равными по высоте
+ * Make the selected cells equal in height
  * @returns {boolean}
  */
 CTable.prototype.DistributeRows = function()
@@ -18985,7 +18984,7 @@ CTable.prototype.DistributeRows = function()
 	return true;
 };
 /**
- * Выставляем ширину текущей колонки
+ * Set the width of the current column
  * @param nWidth
  */
 CTable.prototype.SetColumnWidth = function(nWidth)
@@ -19022,7 +19021,7 @@ CTable.prototype.SetColumnWidth = function(nWidth)
 	this.private_CreateNewGrid(arrRowsInfo);
 };
 /**
- * Выставляем высоту текущей строки
+ * Set the height of the current row
  * @param nHeight
  */
 CTable.prototype.SetRowHeight = function(nHeight)
@@ -19041,7 +19040,7 @@ CTable.prototype.SetRowHeight = function(nHeight)
 	}
 };
 /**
- * Проверяем попадает ли данная строка в заголовок таблицы
+ * Check whether this row falls into the table header
  * @param nRow
  * @returns {boolean}
  */
@@ -19084,7 +19083,7 @@ CTable.prototype.GetPresentationField = function()
 	return this.CurCell.GetContent().GetPresentationField();
 };
 /**
- * Получаем колонку в виде массива ячеек
+ * Get a column as an array of cells
  * @returns {[CTableCell]}
  */
 CTable.prototype.GetColumn = function(nCurCell, nCurRow)
@@ -19200,8 +19199,8 @@ CTable.prototype.GetPrReviewColor = function()
 };
 CTable.prototype.CheckRevisionsChanges = function(oRevisionsManager)
 {
-	// TODO: Пока у нас нет отдельного типа для изменений настроек у строки
-	//       поэтому мы их передаем как у всей таблицы
+	// TODO: For now we have no separate type for changes of row settings
+	//       so we pass them as for the whole table
 	
 	var nRowsCount = this.GetRowsCount();
 	if (nRowsCount <= 0)
@@ -19355,12 +19354,12 @@ CTable.prototype.RejectPrChange = function()
 
 	if (undefined !== this.TableGridChange)
 	{
-		// Важно сначала выставить обычную сетку, т.к. там идет проверка на наличие TableGridChange
+		// It is important to set the regular grid first, since there is a check there for the presence of TableGridChange
 		this.SetTableGrid(this.TableGridChange);
 		this.SetTableGridChange(undefined);
 
-		// Может так случиться, что сетка станет некорректной для текущего состояния таблицы, поэтому нужно
-		// произвести корректировку
+		// It may happen that the grid becomes incorrect for the current state of the table, so
+		// a correction needs to be made
 		this.CorrectBadGrid();
 	}
 };
@@ -19386,7 +19385,7 @@ CTable.prototype.private_CheckCurCell = function()
 		}
 	}
 	
-	// TODO: SelectionData переделать с индексов на массив самих ячеек, и при изменениях мы будем проверять сами ячейки
+	// TODO: Rework SelectionData from indices to an array of the cells themselves, and on changes we will check the cells themselves
 	if (this.Selection.Use && this.Selection.Data && this.Selection.Data.length)
 	{
 		for (let i = this.Selection.Data.length - 1; i >= 0; --i)
@@ -19513,7 +19512,7 @@ CTable.prototype.Document_Is_SelectionLocked = function(CheckType, bCheckInner)
 		case AscCommon.changestype_Table_RemoveCells:
 		{
 			/*
-			 // Проверяем все ячейки
+			 // Check all cells
 			 if ( true === this.Selection.Use && table_Selection_Cell === this.Selection.Type )
 			 {
 			 var Count = this.Selection.Data.length;
@@ -19528,7 +19527,7 @@ CTable.prototype.Document_Is_SelectionLocked = function(CheckType, bCheckInner)
 			 this.CurCell.Content.Document_Is_SelectionLocked( CheckType );
 			 */
 
-			// Проверяем саму таблицу
+			// Check the table itself
 
 			if ( false != bCheckInner && true === this.IsInnerTable() )
 				this.CurCell.Content.Document_Is_SelectionLocked( CheckType );
@@ -19770,15 +19769,15 @@ CTable.prototype.GetSearchElementId = function(bNext, bCurrent)
 //----------------------------------------------------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------------------------------------------------
-// Класс  CTableAnchorPosition
+// Class  CTableAnchorPosition
 //----------------------------------------------------------------------------------------------------------------------
 function CTableAnchorPosition()
 {
-    // Рассчитанные координаты
+    // Calculated coordinates
     this.CalcX         = 0;
     this.CalcY         = 0;
 
-    // Данные для Flow-объектов
+    // Data for Flow objects
     this.W             = 0;
     this.H             = 0;
     this.X             = 0;
@@ -19826,11 +19825,11 @@ CTableAnchorPosition.prototype =
 
     Calculate_X : function(RelativeFrom, bAlign, Value)
     {
-        // Вычисляем координату по X
+        // Calculate the X coordinate
         switch(RelativeFrom)
         {
-            // TODO: пока нет колонок варианты Text и Margin ничем не отличаются,
-            //       когда появятся колонки доделать тут
+            // TODO: while there are no columns, the Text and Margin variants do not differ in any way,
+            //       finish this when columns appear
             case c_oAscHAnchor.Text:
             case c_oAscHAnchor.Margin:
             {
@@ -19905,7 +19904,7 @@ CTableAnchorPosition.prototype =
 
     Calculate_Y : function(RelativeFrom, bAlign, Value)
     {
-        // Вычисляем координату по Y
+        // Calculate the Y coordinate
         switch(RelativeFrom)
         {
             case c_oAscVAnchor.Margin:
@@ -19976,8 +19975,8 @@ CTableAnchorPosition.prototype =
 			{
 				if (true === bAlign)
 				{
-					// Word не дает делать прилегания в данном случае, но при этом почему-то наезжает на верхний
-					// параграф (см. баг #41115)
+					// Word does not allow alignments in this case, but for some reason it overlaps the top
+					// paragraph (see bug #41115)
 					this.CalcY = this.Y - AscCommon.TwipsToMM(2);
 				}
 				else
@@ -20011,7 +20010,7 @@ CTableAnchorPosition.prototype =
                 if ( FlowTable.Table != CurTable && ( false === AllowOverlap || false === FlowTable.Table.Get_AllowOverlap() ) && ( CurX <= FlowTable.X + FlowTable.W && CurX + W >= FlowTable.X && CurY <= FlowTable.Y + FlowTable.H && CurY + H >= FlowTable.Y ) )
                 {
                     /*
-                     // Если убирается справа, размещаем справа от картинки
+                     // If it fits on the right, place it to the right of the picture
                      if ( FlowTable.X + FlowTable.W < X_max - W - 0.001 )
                      CurX = FlowTable.X + FlowTable.W + 0.001;
                      else
@@ -20021,7 +20020,7 @@ CTableAnchorPosition.prototype =
                      }
                      */
 
-                    // TODO: Пока у нас смещение по X плохо работает(смотри CTable.Shift), поэтому смещаем таблицу сразу по Y
+                    // TODO: For now the shift by X works poorly (see CTable.Shift), so we shift the table by Y right away
                     CurY = FlowTable.Y + FlowTable.H + 0.001;
 
                     bBreak = false;
@@ -20029,9 +20028,9 @@ CTableAnchorPosition.prototype =
             }
         }
 
-        // TODO: Пока у нас смещение по X плохо работает(смотри CTable.Shift), поэтому смещаем таблицу сразу по Y
+        // TODO: For now the shift by X works poorly (see CTable.Shift), so we shift the table by Y right away
         /*
-         // Скорректируем рассчитанную позицию, так чтобы объект не выходил за заданные пределы
+         // Adjust the calculated position so that the object does not go beyond the given limits
          if ( CurX + W > X_max )
          CurX = X_max - W;
 
@@ -20039,7 +20038,7 @@ CTableAnchorPosition.prototype =
          CurX = X_min;
          */
 
-        // Скорректируем рассчитанную позицию, так чтобы объект не выходил за заданные пределы
+        // Adjust the calculated position so that the object does not go beyond the given limits
         if ( CurY + H > Y_max )
             CurY = Y_max - H;
 
@@ -20050,7 +20049,7 @@ CTableAnchorPosition.prototype =
         this.CalcX = CurX;
     },
 
-    // По значению CalcX получем Value
+    // Get Value from the CalcX value
     Calculate_X_Value : function(RelativeFrom)
     {
         var Value = 0;
@@ -20076,7 +20075,7 @@ CTableAnchorPosition.prototype =
         return Value;
     },
 
-    // По значению CalcY и заданному RelativeFrom получем Value
+    // Get Value from the CalcY value and the given RelativeFrom
     Calculate_Y_Value : function(RelativeFrom)
     {
         var Value = 0;

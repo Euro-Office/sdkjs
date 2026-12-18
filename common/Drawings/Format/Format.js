@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -1279,7 +1294,7 @@
  map_color_scheme["tx2"]     = 16;
  */
 
-//Типы изменений в классе CTheme
+// Types of changes in the CTheme class
 
 		function CreateFontRef(idx, color) {
 			var ret = new FontRef();
@@ -3140,7 +3155,7 @@
 			this.Mods.addMod(mod.createDuplicate());
 		};
 		CUniColor.prototype.check = function (theme, colorMap) {
-			if (this.color && this.color.check(theme, colorMap.color_map)/*возвращает был ли изменен RGBA*/) {
+			if (this.color && this.color.check(theme, colorMap.color_map)/*returns whether RGBA was changed*/) {
 				this.RGBA.R = this.color.RGBA.R;
 				this.RGBA.G = this.color.RGBA.G;
 				this.RGBA.B = this.color.RGBA.B;
@@ -5877,7 +5892,7 @@
 
 		function CGradFill() {
 			CBaseFill.call(this);
-			// пока просто front color
+			// for now just front color
 			this.colors = [];
 
 			this.lin = null;
@@ -7212,9 +7227,9 @@
 		}
 
 // LN --------------------------
-// размеры стрелок;
+// arrow sizes;
 		var lg = 500, mid = 300, sm = 200;
-//типы стрелок
+// arrow types
 		var ar_arrow = 0, ar_diamond = 1, ar_none = 2, ar_oval = 3, ar_stealth = 4, ar_triangle = 5;
 
 		var LineEndType = {
@@ -12379,7 +12394,7 @@
 
 		function CompareBullets(bullet1, bullet2) {
 
-			//TODO: пока будем сравнивать только bulletType, т. к. эта функция используется для мержа свойств при отдаче в интерфейс, а для интерфейса bulletTyp'a достаточно. Если понадобится нужно сделать полное сравнение.
+			// TODO: for now we will compare only bulletType, since this function is used for merging properties when passing them to the interface, and for the interface bulletTyp is enough. If needed, a full comparison should be made.
 			//
 			if (bullet1.bulletType && bullet2.bulletType
 				&& bullet1.bulletType.type === bullet2.bulletType.type) {
@@ -16788,7 +16803,7 @@
 			return ret;
 		}
 
-// эта функция ДОЛЖНА минимизироваться
+// this function MUST be minimized
 		function CreateAscStroke(ln, _canChangeArrows) {
 			if (null == ln || null == ln.Fill || ln.Fill.fill == null)
 				return new Asc.asc_CStroke();
@@ -16965,7 +16980,7 @@
 			return ret;
 		}
 
-// эта функция ДОЛЖНА минимизироваться
+// this function MUST be minimized
 		function CreateAscShapeProp(shape) {
 			if (null == shape)
 				return new asc_CShapeProperty();
@@ -17111,7 +17126,7 @@
 						ret.color = new CSchemeColor();
 					}
 
-					// тут выставляется ТОЛЬКО из меню. поэтому:
+					// here it is set ONLY from the menu. therefore:
 					var _index = parseInt(asc_color.value);
 					if (isNaN(_index))
 						break;
@@ -20655,7 +20670,7 @@
 		window['AscFormat'].LineEndSize = LineEndSize;
 		window['AscFormat'].LineJoinType = LineJoinType;
 
-//типы плейсхолдеров
+// placeholder types
 		window['AscFormat']["phType_body"] = window['AscFormat'].phType_body = 0;
 		window['AscFormat']["phType_chart"] = window['AscFormat'].phType_chart = 1;
 		window['AscFormat']["phType_clipArt"] = window['AscFormat'].phType_clipArt = 2;

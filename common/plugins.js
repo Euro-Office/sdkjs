@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 (function(window, undefined)
@@ -110,14 +125,14 @@
 
 	function CPluginsManager(api)
 	{
-		// обычные и системные храним отдельно
+		// ordinary and system ones are stored separately
 		this.plugins          = [];
 		this.systemPlugins	  = [];
 
-		// мап guid => plugin
+		// map guid => plugin
 		this.pluginsMap = {};
 
-		// дополнитеьная информация по всем запущенным плагинам.
+		// additional information about all running plugins.
 		this.runnedPluginsMap = {}; // guid => { iframeId: "", currentVariation: 0, currentInit: false, isSystem: false, startData: {}, closeAttackTimer: -1, methodReturnAsync: false }
 
 		this.path             = "../../../../sdkjs-plugins/";
@@ -128,7 +143,7 @@
 
 		this.isSupportManyPlugins = (this.api.isMobileVersion || this.api.isEmbedVersion) ? false : true;
 
-		// используется только если this.isSupportManyPlugins === false
+		// used only if this.isSupportManyPlugins === false
 		this.runAndCloseData = null;
 
 		this.queueCommands = [];
@@ -138,20 +153,20 @@
 		this.internalCommandAsync = false;
 		this._internalEvents = {};
 
-		// посылать ли сообщения о плагине в интерфейс
-		// (визуальные - да, олеобъекты, обновляемые по ресайзу - нет)
+		// whether to send messages about the plugin to the interface
+		// (visual ones - yes, ole objects updated on resize - no)
 		this.sendsToInterface = {};
 
 		this.language = "en-EN";
 
-		// флаг для зашифрованного режима докладчика
+		// flag for the encrypted presenter mode
 		this.sendEncryptionDataCounter = 0;
 		if (this.api.isCheckCryptoReporter)
 			this.checkCryptoReporter();
 
-		// сообщения, которые ДОЛЖНЫ отправиться в каждый плагин один раз
-		// например onDocumentContentReady
-		// объект - { name : data ] } - список
+		// messages that MUST be sent to each plugin once
+		// for example onDocumentContentReady
+		// object - { name : data ] } - list
 		this.mainEventTypes = {
 			"onDocumentContentReady" : true
 		};
@@ -167,7 +182,7 @@
 		// registration
 		unregisterAll : function()
 		{
-			// удаляем все, кроме запущенных
+			// delete everything except the running ones
 			for (let i = 0; i < this.plugins.length; i++)
 			{
 				if (!this.runnedPluginsMap[this.plugins[i].guid])
@@ -181,7 +196,7 @@
 
 		unregister : function(guid)
 		{
-			// нет плагина - нечего удалять
+			// no plugin - nothing to delete
 			if (!this.pluginsMap[guid])
 				return null;
 
@@ -221,12 +236,12 @@
 
 				if (this.runnedPluginsMap[guid])
 				{
-					// не меняем запущенный
+					// do not change the running one
 					continue;
 				}
 				else if (this.pluginsMap[guid])
 				{
-					// заменяем новым
+					// replace with the new one
 					for (var j = 0; j < this.plugins.length; j++)
 					{
 						if (this.plugins[j].guid === guid && this.plugins[j].getIntVersion() < newPlugin.getIntVersion())
@@ -298,7 +313,7 @@
 			{
 				let guid = plugins[i].guid;
 
-				// системные не обновляем
+				// do not update system ones
 				if (this.pluginsMap[guid])
 				{
 					continue;
@@ -330,7 +345,7 @@
 				{
 					if (oldPlugin.getIntVersion() < newPlugin.getIntVersion())
 					{
-						// нужно обновить
+						// needs to be updated
 						for (let j = 0; j < this.plugins.length; j++)
 						{
 							if (this.plugins[j].guid === newPlugin.guid)
@@ -787,7 +802,7 @@
 					this.close(guid);
 				}
 
-				// защита от плохого плагина
+				// protection against a bad plugin
 				runObject.closeAttackTimer = setTimeout(function()
 				{
 					window.g_asc_plugins.close();
@@ -987,7 +1002,7 @@
 
 			if (isRunned)
 			{
-				// запуск запущенного => закрытие (только для видимых, так как в интерфейсе "отжим" кнопки плагина - приходит run)
+				// running a running one => closing (only for visible ones, since in the interface the "unpressing" of a plugin button sends run)
 				if (isSystem || isBackground)
 				{
 					if ((plugin.variations[runObject.currentVariation].initDataType === Asc.EPluginDataType.ole) &&
@@ -1015,7 +1030,7 @@
 				if ((plugin.variations[0].initDataType === Asc.EPluginDataType.ole) &&
 					data && data.getAttribute && data.getAttribute("objectId"))
 				{
-					// не запускаем сервис, если он отключен.
+					// do not start the service if it is disabled.
 					return false;
 				}
 				this.addUsedBackgroundPlugins(guid);
@@ -1023,7 +1038,7 @@
 
 			if (!isSystem && !this.isSupportManyPlugins && !isOnlyResize)
 			{
-				// смотрим, есть ли запущенный несистемный плагин
+				// check whether there is a running non-system plugin
 				var guidOther = "";
 				for (let i in this.runnedPluginsMap)
 				{
@@ -1036,7 +1051,7 @@
 
 				if (guidOther !== "")
 				{
-					// стопим текущий, а после закрытия - стартуем новый.
+					// stop the current one, and after it closes - start the new one.
 					this.runAndCloseData = {};
 					this.runAndCloseData.guid = guid;
 					this.runAndCloseData.variation = variation;
@@ -1090,7 +1105,7 @@
 			if (!plugin || !runObject)
 				return;
 
-			// приходили главные евенты. нужно их послать
+			// the main events had arrived. they need to be sent
 			for (let mainEventType in this.mainEvents)
 			{
 				if (plugin.variations[runObject.currentVariation].eventsMap[mainEventType])
@@ -1119,7 +1134,7 @@
 			if (runObject.startData.getAttribute("resize") === true)
 				this.startLongAction();
 
-			// заглушка
+			// stub
 			if (this.api.WordControl && this.api.WordControl.m_oTimerScrollSelect !== -1)
 			{
 				clearInterval(this.api.WordControl.m_oTimerScrollSelect);
@@ -1141,7 +1156,7 @@
 				ifr.id             = runObject.frameId;
 				let _add           = plugin.baseUrl === "" ? this.path : plugin.baseUrl;
 				ifr.src            = _add + plugin.variations[runObject.currentVariation].url + urlParams;
-				ifr.style.position = (AscCommon.AscBrowser.isIE || AscCommon.AscBrowser.isMozilla) ? 'fixed' : "absolute";
+				ifr.style.position = AscCommon.AscBrowser.isMozilla ? 'fixed' : "absolute";
 				ifr.style.top      = '-100px';
 				ifr.style.left     = '0px';
 				ifr.style.width    = '10000px';
@@ -1180,24 +1195,6 @@
 			if (this.api.aiPluginSettings && eventMap["onAIPluginSettings"])
 			{
 				runObject.startData.setAttribute("aiPluginSettings", this.api.aiPluginSettings);
-			}
-
-			if (AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isIeEdge)
-			{
-				let ie_frame_id = runObject.frameId;
-				let ie_frame_message = {
-					data : JSON.stringify({"type" : "initialize", "guid" : guid})
-				};
-
-				document.getElementById(runObject.frameId).addEventListener("load", function(){
-					setTimeout(function(){
-
-						var channel = new MessageChannel();
-						channel["port1"]["onmessage"] = onMessage;
-
-						onMessage(ie_frame_message, channel);
-					}, 500);
-				});
 			}
 		},
 
@@ -1286,7 +1283,7 @@
 					}
 					case Asc.EPluginDataType.ole:
 					{
-						// теперь выше задается
+						// now it is set above
 						break;
 					}
 					case Asc.EPluginDataType.desktop:
@@ -1474,7 +1471,7 @@
 		{
 			if (0 === this.queueCommands.length)
 			{
-				// значит был вызван плагинный метод не в плагине
+				// this means a plugin method was called not in a plugin
 				return;
 			}
 
@@ -1872,10 +1869,6 @@
 	if (window.addEventListener)
 	{
 		window.addEventListener("message", onMessage, false);
-	}
-	else if (window.attachEvent)
-	{
-		window.attachEvent("onmessage", onMessage);
 	}
 
 	window["Asc"]                      = window["Asc"] ? window["Asc"] : {};

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -157,8 +172,8 @@ function (window, undefined) {
 
 		/** @type RegExp */
 		this.rangeChars = ["=", "-", "+", "*", "/", "(", "{", "<", ">", "^", "!", "&", ":", " ", "."];
-		this.reNotFormula = new XRegExp("[^\\p{L}\\\\_\\#\\]\\[\\p{N}\\.\"\@]", "i");
-		this.reFormula = new XRegExp("^([\\p{L}\\\\_\\]\\[][\\p{L}\\\\_\\#\\]\\[\\p{N}\\.@]*)", "i");
+		this.reNotFormula = new RegExp("[^" + AscCommon.str_letters + AscCommon.str_numbers + "\\\\_#\\]\\[.\"@]", "i");
+		this.reFormula = new RegExp("^([" + AscCommon.str_letters + "\\\\_\\]\\[][" + AscCommon.str_letters + AscCommon.str_numbers + "\\\\_#\\]\\[.@]*)", "i");
 
 		this.defaults = {
 			padding: padding,
@@ -397,6 +412,7 @@ function (window, undefined) {
 			}
 
 			t.isOpened = false;
+			AscCommon.StartIntervalDrawText(false);
 
 			t._formula = null;
 			t._parseResult = null;
@@ -457,6 +473,8 @@ function (window, undefined) {
 		}
 
 		this.isOpened = false;
+		// Stop the draw timer on every close (Esc too), not only after a save.
+		AscCommon.StartIntervalDrawText(false);
 
 		this._formula = null;
 		this._parseResult = null;
@@ -509,12 +527,7 @@ function (window, undefined) {
 			begin = Math.min(t.selectionBegin, t.selectionEnd);
 			end = Math.max(t.selectionBegin, t.selectionEnd);
 
-			// save info to undo/redo
-			if (end - begin < 2) {
-				t.undoList.push({fn: t._addChars, args: [t.textRender.getChars(begin, 1), begin]});
-			} else {
-				t.undoList.push({fn: t._addFragments, args: [t._getFragments(begin, end - begin), begin]});
-			}
+			let savedFragments = t._getFragments(begin, end - begin);
 
 			t._extractFragments(begin, end - begin);
 
@@ -538,7 +551,7 @@ function (window, undefined) {
 				t._drawSelection();
 
 				// save info to undo/redo
-				t.undoList.push({fn: t._removeChars, args: [begin, end - begin]});
+				t.undoList.push({fn: t._replaceFragments, args: [savedFragments, begin, end - begin]});
 				t.redoList = [];
 			}
 
@@ -601,6 +614,13 @@ function (window, undefined) {
 			this._drawSelection();
 		}
 		this.endAction();
+	};
+
+	CellEditor.prototype._replaceFragments = function (fragments, pos, length) {
+		this.noUpdateMode = true;
+		this._removeChars(pos, length);
+		this.noUpdateMode = false;
+		this._addFragments(fragments, pos);
 	};
 
 	CellEditor.prototype.empty = function (options) {
@@ -1446,6 +1466,9 @@ function (window, undefined) {
 
 			this._updateTextAlign();
 			tm = this.textRender.measureString(fragments, this.textFlags, this._getContentWidth());
+			if (this.textFlags.textAlign === null) {
+				this.textFlags.textAlign = this.textRender.getEffectiveAlign();
+			}
 
 			if (!this.textFlags.wrapText && !this.textFlags.wrapOnlyCE) {
 				while (tm.width > this._getContentWidth()) {
@@ -1457,7 +1480,8 @@ function (window, undefined) {
 					doAdjust = true;
 				}
 			}
-			while (tm.height > this._getContentHeight() && this._expandHeight()) {
+			let tmHeight = asc_round(tm.height * this.getZoom());
+			while (tmHeight > this._getContentHeight() && this._expandHeight()) {
 			}
 			if (bottom !== this.bottom) {
 				if (bottom > this.bottom) {
@@ -1667,21 +1691,18 @@ function (window, undefined) {
 			line = this.textRender.getLineInfo(begInfo.lineIndex);
 			topLine = this.textRender.calcLineOffset(begInfo.lineIndex);
 			endInfo = this.textRender.calcCharOffset(Math.max(begPos, endPos));
-			h = asc_round(line.th * zoom);
-			y = topLine - top;
-			if (begInfo.lineIndex === endInfo.lineIndex) {
-				drawRect(begInfo.left, y, endInfo.left - begInfo.left, h);
-			} else {
-				drawRect(begInfo.left, y, line.tw - begInfo.left + line.startX, h);
-				for (i = begInfo.lineIndex + 1, y += h; i < endInfo.lineIndex; ++i, y += h) {
-					line = this.textRender.getLineInfo(i);
-					h = asc_round(line.th * zoom);
-					drawRect(line.startX, y, line.tw, h);
-				}
-				line = this.textRender.getLineInfo(endInfo.lineIndex);
-				topLine = this.textRender.calcLineOffset(endInfo.lineIndex);
-				if (line) {
-					drawRect(line.startX, topLine - top, endInfo.left - line.startX, asc_round(line.th * zoom));
+
+			let selBeg = Math.min(begPos, endPos);
+			let selEnd = Math.max(begPos, endPos);
+			for (i = begInfo.lineIndex; i <= endInfo.lineIndex; ++i) {
+				line = this.textRender.getLineInfo(i);
+				if (!line) continue;
+				topLine = this.textRender.calcLineOffset(i);
+				h = asc_round(line.th * zoom);
+				y = topLine - top;
+				let rects = this._collectSelectionRects(i, selBeg, selEnd);
+				for (let r = 0; r < rects.length; ++r) {
+					drawRect(rects[r].x, y, rects[r].w, h);
 				}
 			}
 		}
@@ -1693,6 +1714,39 @@ function (window, undefined) {
 		externalSelectionController && externalSelectionController.sendExternalChangeSelection();
 
 		return selection;
+	};
+
+	CellEditor.prototype._collectSelectionRects = function (lineIndex, selBeg, selEnd) {
+		let rects = [];
+		let currentX = null;
+		let currentW = 0;
+
+		this.textRender._forEachVisualChar(lineIndex, function (charIndex, visualX, width, direction) {
+			if (charIndex >= selBeg && charIndex < selEnd) {
+				if (currentX === null) {
+					currentX = visualX;
+					currentW = width;
+				} else if (Math.abs(visualX - (currentX + currentW)) < 0.5) {
+					currentW += width;
+				} else {
+					rects.push({x: currentX, w: currentW});
+					currentX = visualX;
+					currentW = width;
+				}
+			} else {
+				if (currentX !== null) {
+					rects.push({x: currentX, w: currentW});
+					currentX = null;
+					currentW = 0;
+				}
+			}
+		});
+
+		if (currentX !== null) {
+			rects.push({x: currentX, w: currentW});
+		}
+
+		return rects;
 	};
 
 	CellEditor.prototype.calculateOffset = function (pos) {
@@ -1758,8 +1812,10 @@ function (window, undefined) {
 		let cur = this.textRender.calcCharOffset(this.cursorPos, lineIndex);
 		let charsCount = this.textRender.getCharsCount();
 		let textAlign = this.textFlags && this.textFlags.textAlign;
+		let isRtl = this.textRender.isRtlLine();
+		let useContentPos = AscCommon.align_Right === textAlign && this.cursorPos === charsCount && !isRtl;
 		let curLeft = asc_round(
-			((AscCommon.align_Right !== textAlign || this.cursorPos !== charsCount) && cur !== null &&
+			(!useContentPos && cur !== null &&
 			cur.left !== null ? cur.left : this._getContentPosition()) * this.kx);
 		let curTop = asc_round(((cur !== null ? cur.top : 0) + y) * this.ky);
 		let curHeight = asc_round((cur !== null ? cur.height : this._getContentHeight()) * this.ky);
@@ -1860,6 +1916,10 @@ function (window, undefined) {
 		this.newTextFormat = null;
 		var t = this;
 		this.sAutoComplete = null;
+
+		if (kind !== kPosition) {
+			this.textRender.cursorAtTrailingEdge = undefined;
+		}
 
 		let getLineIndex = function (_curPos) {
 			if (!t.textRender || !t.textRender.lines) {
@@ -2551,6 +2611,10 @@ function (window, undefined) {
 				}
 			}
 			list2.push({fn: t._changeFragments, args: [_redoFragments]});
+		} else if (action.fn === t._replaceFragments) {
+			pos = action.args[1];
+			len = action.args[2];
+			list2.push({fn: t._replaceFragments, args: [t._getFragments(pos, len), pos, len]});
 		} else {
 			return;
 		}
@@ -2572,7 +2636,6 @@ function (window, undefined) {
 			var applyByArray = t.textFlags && t.textFlags.ctrlKey;
 			if (!applyByArray && success) {
 				nRetValue = t.handlers.trigger("applyCloseEvent", event);
-				AscCommon.StartIntervalDrawText(false);
 			}
 		};
 		this.close(true, callback);
@@ -2876,7 +2939,10 @@ function (window, undefined) {
 						oEvent.IsShift() ? oThis._selectChars(kBeginOfLine) : oThis._moveCursor(kBeginOfLine);
 					} else {
 						const bWord = bIsMacOs ? oEvent.IsAlt() : oEvent.CtrlKey;
-						const nKind = bWord ? kPrevWord : kPrevChar;
+						const isRtl = oThis.textRender.isRtlLine();
+						const nKind = isRtl
+							? (bWord ? kNextWord : kNextChar)
+							: (bWord ? kPrevWord : kPrevChar);
 						oEvent.IsShift() ? oThis._selectChars(nKind) : oThis._moveCursor(nKind);
 					}
 
@@ -2916,7 +2982,10 @@ function (window, undefined) {
 						oEvent.IsShift() ? oThis._selectChars(kEndOfLine) : oThis._moveCursor(kEndOfLine);
 					} else {
 						const bWord = bIsMacOs ? oEvent.IsAlt() : oEvent.CtrlKey;
-						const nKind = bWord ? kNextWord : kNextChar;
+						const isRtl = oThis.textRender.isRtlLine();
+						const nKind = isRtl
+							? (bWord ? kPrevWord : kPrevChar)
+							: (bWord ? kNextWord : kNextChar);
 						oEvent.IsShift() ? oThis._selectChars(nKind) : oThis._moveCursor(nKind);
 					}
 					break;
@@ -3103,7 +3172,8 @@ function (window, undefined) {
 		this.input.isFocused = false;
 
 		if (0 === button) {
-			if (1 === this.clickCounter.getClickCount() % 2) {
+			let clickCount = this.clickCounter.getClickCount() % 3;
+			if (clickCount === 1) {
 				this.isSelectMode = c_oAscCellEditorSelectState.char;
 				if (!event.shiftKey) {
 					this._updateCursor();
@@ -3114,7 +3184,7 @@ function (window, undefined) {
 				} else {
 					this._changeSelection(coord);
 				}
-			} else {
+			} else if (clickCount === 2) {
 				// Dbl click
 				this.isSelectMode = c_oAscCellEditorSelectState.word;
 
@@ -3130,13 +3200,19 @@ function (window, undefined) {
 					}
 				}
 
-				// End of the word
-				endWord = endWord === undefined ? this.textRender.getNextWord(this.cursorPos) : endWord;
-				// The beginning of the word (we look for the end, because we could get into a space)
-				startWord = startWord === undefined ? this.textRender.getPrevWord(endWord) : startWord;
+				if (endWord === undefined) {
+					let nextWordStart = this.textRender.getNextWord(this.cursorPos);
+					startWord = this.textRender.getPrevWord(nextWordStart);
+					endWord = this.textRender.getEndOfWord(startWord);
+				}
 
+				this.textRender.cursorAtTrailingEdge = false;
 				this._moveCursor(kPosition, startWord);
+				this.textRender.cursorAtTrailingEdge = true;
 				this._selectChars(kPosition, endWord);
+			} else {
+				this.isSelectMode = c_oAscCellEditorSelectState.char;
+				this.selectAll();
 			}
 		} else if (2 === button) {
 			this.handlers.trigger('onContextMenu', event);

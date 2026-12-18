@@ -5,8 +5,9 @@
 
 "use strict";
 
-// asc_nativePrint with json params (x2t conversions to PDF): the page options it hands to printing.
-// Page layout is stubbed out, so these tests need no fonts.
+// asc_nativePrint with json params (x2t conversions to PDF): the page options it hands to printing, and the
+// pages it lays out. Text measuring (and page layout where only the page options count) is stubbed out, so
+// these tests need no fonts.
 $(function () {
 
 	Asc.spreadsheet_api.prototype._init = function () {
@@ -126,5 +127,536 @@ $(function () {
 
 		printed = printedPageSetup({"spreadsheetLayout": {"fitToWidth": 0, "fitToHeight": 0, "scale": 100}, "adjustOptions": {"printType": 1}});
 		assert.strictEqual(printed.asc_getFitToWidth(), 0, "scale in the json params: not fitted");
+	});
+
+	QUnit.module("Print pages of a sheet with automatic row heights");
+
+	QUnit.test("Rows with an automatic height are measured before the pages are laid out", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = api.wb.getWorksheet(0);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldFitToPage = !!(ws.sheetPr && ws.sheetPr.FitToPage), oldScale = pageSetup.scale;
+		// 1100 rows of wrapped text, more than one 1000-row measuring step. This view cannot measure text, so
+		// measuring is replaced: a row is 20 px high until its text is measured and 60 px after, the way a row
+		// with wrapped text and an automatic height grows once its text is measured. Columns are 64 px wide, and
+		// the zoom is 1 (this view has no drawing context to ask).
+		let rowCount = 1100, unmeasuredHeight = 20, measuredHeight = 60;
+		let measured = [], readBeforeMeasured = 0;
+		let heightOf = function (row) {
+			return row < rowCount && measured[row] ? measuredHeight : unmeasuredHeight;
+		};
+		let stubs = {
+			_prepareCellTextMetricsCache: function (range) {
+				for (let r = range.r1; r <= Math.min(range.r2, rowCount - 1); ++r) {
+					measured[r] = true;
+				}
+			},
+			_getRowHeight: heightOf,
+			_getHeightForPrint: function (row) {
+				if (row < rowCount && !measured[row]) {
+					++readBeforeMeasured;
+				}
+				return heightOf(row);
+			},
+			_getColumnWidth: function () {
+				return 64;
+			},
+			_getWidthForPrint: function () {
+				return 64;
+			},
+			getZoom: function () {
+				return 1;
+			}
+		};
+		try {
+			ws.setFitToPage(false);
+			pageSetup.scale = 100;
+			let text = "a text that is longer than the column and wraps to several lines";
+			for (let r = 0; r < rowCount; ++r) {
+				ws.getRange3(r, 0, r, 0).setValue(text + " " + r);
+			}
+			ws.getRange3(0, 0, rowCount - 1, 0).setWrap(true);
+			for (let name in stubs) {
+				wsView[name] = stubs[name];
+			}
+
+			let arrPages = [];
+			wsView.calcPagesPrint(ws.PagePrintOptions, false, 0, arrPages);
+
+			assert.strictEqual(readBeforeMeasured, 0, "no row height is read before the row is measured");
+			assert.ok(arrPages.length > 1, "the rows need several pages");
+			assert.strictEqual(arrPages.length && arrPages[0].pageRange.r1, 0, "the first page starts with the first row");
+			assert.strictEqual(arrPages.length && arrPages[arrPages.length - 1].pageRange.r2, rowCount - 1,
+				"the last page ends with the last row");
+			// Drawing the pages measures every row, so each page must have room for the measured heights.
+			let overfull = [];
+			arrPages.forEach(function (page, i) {
+				let height = 0;
+				for (let r = page.pageRange.r1; r <= page.pageRange.r2; ++r) {
+					height += (r < rowCount ? measuredHeight : unmeasuredHeight) * page.scale;
+				}
+				if (height > page.pageClipRectHeight) {
+					overfull.push(i);
+				}
+			});
+			assert.deepEqual(overfull, [], "the measured rows of every page fit on the page");
+		} finally {
+			for (let name in stubs) {
+				delete wsView[name];
+			}
+			ws.getRange3(0, 0, rowCount - 1, 0).cleanAll();
+			ws.setFitToPage(oldFitToPage);
+			pageSetup.scale = oldScale;
+		}
+	});
+
+	QUnit.module("Print page order");
+
+	// Lays out the pages of the first sheet through calcPagesPrint, with every column 64 px and every row 20 px
+	// wide; values in cells, given as [row, col], set the printed range. Returns the pages as "c1:r1".
+	function printPageStarts(cells, pageOptions, adjustPrint, skipEmptyPages) {
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = api.wb.getWorksheet(0);
+		let stubs = {
+			_getRowHeight: function () {
+				return 20;
+			},
+			_getHeightForPrint: function () {
+				return 20;
+			},
+			_getColumnWidth: function () {
+				return 64;
+			},
+			_getWidthForPrint: function () {
+				return 64;
+			},
+			// this view cannot measure text: the values are short
+			_prepareCellTextMetricsCache: function () {
+			},
+			_addCellTextToCache: function () {
+				return null;
+			},
+			getZoom: function () {
+				return 1;
+			}
+		};
+		try {
+			for (let name in stubs) {
+				wsView[name] = stubs[name];
+			}
+			cells.forEach(function (cell) {
+				ws.getRange3(cell[0], cell[1], cell[0], cell[1]).setValue("x");
+			});
+			let arrPages = [];
+			wsView.calcPagesPrint(pageOptions, false, 0, arrPages, null, adjustPrint, null, skipEmptyPages);
+			return arrPages.map(function (page) {
+				return page.pageRange.c1 + ":" + page.pageRange.r1;
+			});
+		} finally {
+			for (let name in stubs) {
+				delete wsView[name];
+			}
+			cells.forEach(function (cell) {
+				ws.getRange3(cell[0], cell[1], cell[0], cell[1]).cleanAll();
+			});
+		}
+	}
+
+	// New page options as the print dialog can send them: no fit to page, scale 100, the default page order
+	function newPageOptions() {
+		let pageOptions = new Asc.asc_CPageOptions();
+		pageOptions.asc_getPageSetup().asc_setFitToWidth(0);
+		pageOptions.asc_getPageSetup().asc_setFitToHeight(0);
+		pageOptions.asc_getPageSetup().asc_setScale(100);
+		return pageOptions;
+	}
+
+	QUnit.test("Pages print down, then across unless the sheet asks for across, then down", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldPageOrder = pageSetup.pageOrder;
+		let oldFitToPage = !!(ws.sheetPr && ws.sheetPr.FitToPage), oldScale = pageSetup.scale;
+		// A1:AN200: 40 columns and 200 rows, several pages across and several down
+		let cells = [[0, 0], [199, 39]];
+		// The pages in one order, all pages of the first columns first (down) or of the first rows (across).
+		// The page size of new page options differs from the sheet's, so the starts come from the pages.
+		let ordered = function (pages, down) {
+			let starts = function (part) {
+				return pages.map(function (page) {
+					return Number(page.split(":")[part]);
+				}).filter(function (value, index, all) {
+					return all.indexOf(value) === index;
+				}).sort(function (x, y) {
+					return x - y;
+				});
+			};
+			let cols = starts(0), rows = starts(1), result = [];
+			if (cols.length < 2 || rows.length < 2 || cols.length * rows.length !== pages.length) {
+				return ["not a grid of pages: " + pages.join(" ")];
+			}
+			(down ? cols : rows).forEach(function (outer) {
+				(down ? rows : cols).forEach(function (inner) {
+					result.push(down ? outer + ":" + inner : inner + ":" + outer);
+				});
+			});
+			return result;
+		};
+		let check = function (pages, down, message) {
+			assert.deepEqual(pages, ordered(pages, down), message);
+		};
+		try {
+			ws.setFitToPage(false);
+			pageSetup.scale = 100;
+
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.downThenOver;
+			check(printPageStarts(cells, newPageOptions()), true,
+				"down, then over (Excel's default): all pages of the first columns first");
+			check(printPageStarts(cells, ws.PagePrintOptions), true, "the same with the sheet's page options");
+
+			// The print dialog can pass new page options with the default order: the sheet's own order counts
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.overThenDown;
+			check(printPageStarts(cells, newPageOptions()), false,
+				"over, then down set on the sheet, new page options: all pages of the first rows first");
+			check(printPageStarts(cells, ws.PagePrintOptions), false, "the same with the sheet's page options");
+		} finally {
+			pageSetup.pageOrder = oldPageOrder;
+			ws.setFitToPage(oldFitToPage);
+			pageSetup.scale = oldScale;
+		}
+	});
+
+	QUnit.test("Only the first page with empty pages left out is the first page of the print", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let pageSetup = ws.PagePrintOptions.pageSetup;
+		let oldPageOrder = pageSetup.pageOrder;
+		let oldFitToPage = !!(ws.sheetPr && ws.sheetPr.FitToPage), oldScale = pageSetup.scale;
+		// Values in Z1 (third page across, first down) and A151 (first page across, fourth down) only
+		let cells = [[0, 25], [150, 0]];
+		let skipEmptyPages = function () {
+			return {firstEmptyPage: null, skippedCount: 0, limitReached: false};
+		};
+		let firstPageOnly = function () {
+			let adjustPrint = new Asc.asc_CAdjustPrint();
+			adjustPrint.isOnlyFirstPage = true;
+			return adjustPrint;
+		};
+		try {
+			ws.setFitToPage(false);
+			pageSetup.scale = 100;
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.downThenOver;
+			let all = printPageStarts(cells, ws.PagePrintOptions, new Asc.asc_CAdjustPrint(), skipEmptyPages());
+			assert.deepEqual(all, ["0:144", "20:0"], "down, then over: the pages with values");
+			assert.deepEqual(printPageStarts(cells, ws.PagePrintOptions, firstPageOnly(), skipEmptyPages()), [all[0]],
+				"only the first page: the first of them");
+
+			pageSetup.pageOrder = AscCommonExcel.ST_PageOrder.overThenDown;
+			assert.deepEqual(printPageStarts(cells, ws.PagePrintOptions, firstPageOnly(), skipEmptyPages()), ["20:0"],
+				"over, then down: the first page across");
+		} finally {
+			pageSetup.pageOrder = oldPageOrder;
+			ws.setFitToPage(oldFitToPage);
+			pageSetup.scale = oldScale;
+		}
+	});
+
+	QUnit.module("Print pages of a workbook from an ODS file");
+
+	QUnit.test("Empty pages are left out only for a workbook from an ODS file", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = api.wb.getWorksheet(0);
+		let oldSourceFileType = api.wbModel.sourceFileType;
+		// Five pages of 50 rows in columns 50-55, away from what the other tests use
+		let c1 = 50, c2 = 55, r1 = 1000, rows = 50, count = 5;
+		let firstRow = function (index) {
+			return r1 + index * rows;
+		};
+		let pages = function () {
+			let arrPages = [];
+			for (let i = 0; i < count; ++i) {
+				let page = new AscCommonExcel.CPagePrint();
+				page.pageRange = new Asc.Range(c1, firstRow(i), c2, firstRow(i) + rows - 1);
+				arrPages.push(page);
+			}
+			return arrPages;
+		};
+		let index = function (page) {
+			return (page.pageRange.r1 - r1) / rows;
+		};
+		let lastState = null;
+		// The pages the print path keeps, the way _calcPagesPrint adds them one by one
+		let printedPages = function () {
+			let arrPages = [];
+			lastState = api.wb.getSkipEmptyPrintPages();
+			pages().forEach(function (page) {
+				wsView._addPrintPage(arrPages, page, lastState);
+			});
+			return arrPages.map(index);
+		};
+		let cell = function (row, col) {
+			return ws.getRange3(row, col, row, col);
+		};
+		let comment = null, sparklineGroup = null;
+		try {
+			cell(firstRow(4) + 49, c2).setFillColor(new AscCommonExcel.RgbColor(0xFF0000));
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+			assert.deepEqual(printedPages(), [], "ODS, no content at all: no page is added");
+			assert.strictEqual(index(lastState.firstEmptyPage), 0, "ODS, no content at all: the first page is kept for a job without pages");
+			assert.strictEqual(lastState.skippedCount, 5, "ODS, no content at all: five pages left out");
+			assert.strictEqual(lastState.limitReached, false, "ODS, no content at all: below the page limit");
+
+			let maxPrintPages = AscCommonExcel.c_kMaxPrintPages;
+			try {
+				AscCommonExcel.c_kMaxPrintPages = 3;
+				printedPages();
+				assert.strictEqual(lastState.limitReached, true, "ODS: left out pages stop at the page limit");
+			} finally {
+				AscCommonExcel.c_kMaxPrintPages = maxPrintPages;
+			}
+
+			cell(firstRow(0), c1).setValue("first");
+			cell(firstRow(4) + 49, c2).setValue("last");
+
+			api.wbModel.sourceFileType = null;
+			assert.deepEqual(printedPages(), [0, 1, 2, 3, 4], "unknown source: every page is printed");
+			assert.strictEqual(lastState, null, "unknown source: the print path does not leave out pages");
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.XLSX;
+			assert.deepEqual(printedPages(), [0, 1, 2, 3, 4], "XLSX: every page is printed");
+
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+			assert.deepEqual(printedPages(), [0, 4], "ODS: only the pages with values");
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.FODS;
+			assert.deepEqual(printedPages(), [0, 4], "flat ODS: only the pages with values");
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.OTS;
+			assert.deepEqual(printedPages(), [0, 4], "ODS template: only the pages with values");
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+
+			let diagonal = new AscCommonExcel.Border();
+			diagonal.initDefault();
+			diagonal.d.setStyle(Asc.c_oAscBorderStyles.Thin);
+			diagonal.dd = true;
+			cell(firstRow(1) + 5, c1 + 1).setBorderSrc(diagonal);
+			assert.deepEqual(printedPages(), [0, 4], "ODS: a diagonal line alone does not count, as in LibreOffice");
+
+			let border = new AscCommonExcel.Border();
+			border.initDefault();
+			border.b.setStyle(Asc.c_oAscBorderStyles.Thin);
+			cell(firstRow(1) + 10, c1 + 2).setBorderSrc(border);
+			assert.deepEqual(printedPages(), [0, 1, 4], "ODS: a page with a border is printed");
+
+			cell(firstRow(2) + 20, c1 + 3).setValue("=\"\"");
+			assert.deepEqual(printedPages(), [0, 1, 2, 4], "ODS: a page with a formula is printed, also with an empty result");
+
+			cell(firstRow(3) + 30, c1 + 4).setFillColor(new AscCommonExcel.RgbColor(0x00FF00));
+			assert.deepEqual(printedPages(), [0, 1, 2, 4], "ODS: a page with a fill only is not printed");
+
+			sparklineGroup = {arrSparklines: [{sqRef: new Asc.Range(c2, firstRow(3) + 40, c2, firstRow(3) + 40)}]};
+			ws.aSparklineGroups.push(sparklineGroup);
+			assert.deepEqual(printedPages(), [0, 1, 2, 3, 4], "ODS: a page with a sparkline is printed");
+			ws.aSparklineGroups.splice(ws.aSparklineGroups.indexOf(sparklineGroup), 1);
+			sparklineGroup = null;
+			assert.deepEqual(printedPages(), [0, 1, 2, 4], "ODS: without the sparkline the page is left out again");
+
+			comment = new Asc.asc_CCommentData();
+			comment.nRow = firstRow(3) + 5;
+			comment.nCol = c1;
+			ws.aComments.push(comment);
+			assert.deepEqual(printedPages(), [0, 1, 2, 3, 4], "ODS: a page with a comment is printed");
+		} finally {
+			if (sparklineGroup) {
+				ws.aSparklineGroups.splice(ws.aSparklineGroups.indexOf(sparklineGroup), 1);
+			}
+			if (comment) {
+				ws.aComments.splice(ws.aComments.indexOf(comment), 1);
+			}
+			api.wbModel.sourceFileType = oldSourceFileType;
+			ws.getRange3(r1, c1, firstRow(count) - 1, c2).cleanAll();
+		}
+	});
+
+	QUnit.test("Text running in from the left keeps a page and is measured once per layout pass", function (assert) {
+		let ws = api.wbModel.getWorksheet(0);
+		let wsView = api.wb.getWorksheet(0);
+		let oldSourceFileType = api.wbModel.sourceFileType;
+		let addCellTextToCache = wsView._addCellTextToCache;
+		let getRowHeight = wsView._getRowHeight;
+		// One band of 50 rows, the text cell in column 70, pages to its right. The test view cannot measure
+		// text (no drawing context), so the measurement is replaced: the text runs 10 columns to the right.
+		let col = 70, r1 = 2000, r2 = 2049, row = 2010;
+		let page = function (c1, c2) {
+			let printPage = new AscCommonExcel.CPagePrint();
+			printPage.pageRange = new Asc.Range(c1, r1, c2, r2);
+			return printPage;
+		};
+		let measured = 0;
+		try {
+			api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+			ws.getRange3(row, col, row, col).setValue("text that runs to the right");
+			wsView._getRowHeight = function () {
+				return 15;
+			};
+			wsView._addCellTextToCache = function (c, r) {
+				if (c === col && r === row) {
+					++measured;
+				}
+				return {flags: {isMerged: function () {
+					return false;
+				}, wrapText: false}, sideR: 10};
+			};
+			let arrPages = [];
+			let state = api.wb.getSkipEmptyPrintPages();
+			[page(71, 73), page(74, 76), page(81, 83), page(1000, 1002)].forEach(function (printPage) {
+				wsView._addPrintPage(arrPages, printPage, state);
+			});
+			assert.deepEqual(arrPages.map(function (printPage) {
+				return printPage.pageRange.c1;
+			}), [71, 74], "ODS: the pages the text runs into are printed, the pages after its end are not");
+			assert.strictEqual(measured, 1, "the text is measured once for all pages to its right");
+			assert.strictEqual(wsView._isPrintPageEmpty(new Asc.Range(74, r1, 76, r2)), false, "without a print state the check still works");
+		} finally {
+			wsView._addCellTextToCache = addCellTextToCache;
+			wsView._getRowHeight = getRowHeight;
+			api.wbModel.sourceFileType = oldSourceFileType;
+			ws.getRange3(r1, col, r2, col).cleanAll();
+		}
+	});
+
+	QUnit.module("Print a chart sheet");
+
+	// A chart sheet as x2t opens it: no cells, one chart in an absolute anchor. Runs test(ws, wsView, drawing)
+	// on it and removes it after.
+	function withChartSheet(test) {
+		let ws = api.wbModel.createWorksheet(undefined, "Chart sheet");
+		let index = ws.getIndex();
+		let wsView = api.wb.getWorksheet(index);
+		let drawing = new AscFormat.DrawingObjects().createDrawingObject(AscCommon.c_oAscCellAnchorType.cellanchorAbsolute);
+		drawing.graphicObject = new AscFormat.CChartSpace();
+		ws.Drawings.push(drawing);
+		// Setting the sheet's own print scale needs an editor view, which this page has not.
+		wsView.recalcPrintScale = function () {
+		};
+		ws.setFitToPage(false);
+		try {
+			test(ws, wsView, drawing);
+		} finally {
+			api.wbModel.removeWorksheet(index);
+			api.wb.wsViews.splice(index, 1);
+		}
+	}
+
+	QUnit.test("A chart sheet is recognised", function (assert) {
+		withChartSheet(function (ws, wsView, drawing) {
+			let oldSourceFileType = api.wbModel.sourceFileType;
+			try {
+				assert.ok(ws.isChartSheet(), "a sheet with just a chart in an absolute anchor is a chart sheet");
+
+				ws.getRange3(0, 0, 0, 0).setValue("1");
+				assert.notOk(ws.isChartSheet(), "a sheet with a cell and a chart: a worksheet");
+				ws.getRange3(0, 0, 0, 0).setValue("");
+				assert.ok(ws.getColDataLength() > 0, "the cleared cell is still stored");
+				assert.ok(ws.isChartSheet(), "the cell cleared again: a chart sheet");
+
+				drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorTwoCell;
+				assert.notOk(ws.isChartSheet(), "a chart anchored to cells: a worksheet");
+				drawing.Type = AscCommon.c_oAscCellAnchorType.cellanchorAbsolute;
+
+				api.wbModel.sourceFileType = Asc.c_oAscFileType.ODS;
+				assert.notOk(ws.isChartSheet(), "from ODS, a chart anchored to the page: a worksheet");
+			} finally {
+				api.wbModel.sourceFileType = oldSourceFileType;
+			}
+		});
+	});
+
+	QUnit.test("A chart sheet is fitted to one page unless it has a fit or scale", function (assert) {
+		withChartSheet(function (ws, wsView) {
+			let pageSetup = ws.PagePrintOptions.pageSetup;
+			// The pages each fit asks for, in place of measuring the chart
+			let fits = [];
+			wsView.calcPrintScale = function (width, height) {
+				fits.push([width, height]);
+				return 50;
+			};
+			let print = function () {
+				fits = [];
+				wsView.calcPagesPrint(ws.PagePrintOptions, false, ws.getIndex(), []);
+				return fits;
+			};
+			assert.deepEqual(print(), [[1, 1]], "no fit or scale: fitted to one page wide and one page high");
+
+			pageSetup.scale = 50;
+			assert.deepEqual(print(), [], "its own scale is kept");
+			pageSetup.scale = 100;
+
+			ws.setFitToPage(true);
+			pageSetup.fitToWidth = 2;
+			pageSetup.fitToHeight = 0;
+			assert.deepEqual(print(), [[2, 0]], "its own fit is kept");
+		});
+	});
+
+	QUnit.test("A chart wider and higher than the page is laid out on one page", function (assert) {
+		withChartSheet(function (ws, wsView) {
+			// The chart covers 30 columns of 64 px and 60 rows of 20 px, about two pages wide and high at 100%.
+			// Cells are not measured: this view has no fonts.
+			let stubs = {
+				_getColumnWidth: function () {
+					return 64;
+				},
+				_getWidthForPrint: function () {
+					return 64;
+				},
+				_getRowHeight: function () {
+					return 20;
+				},
+				_getHeightForPrint: function () {
+					return 20;
+				},
+				_prepareCellTextMetricsCache: function () {
+				},
+				getZoom: function () {
+					return 1;
+				}
+			};
+			for (let name in stubs) {
+				wsView[name] = stubs[name];
+			}
+			wsView.objectRender = {
+				getMaxColRow: function () {
+					return {col: 29, row: 59};
+				}
+			};
+			let pages = function () {
+				let arrPages = [];
+				wsView.calcPagesPrint(ws.PagePrintOptions, false, ws.getIndex(), arrPages);
+				return arrPages;
+			};
+
+			let arrPages = pages();
+			assert.strictEqual(arrPages.length, 1, "one page");
+			assert.ok(arrPages[0].scale < 1, "the chart is scaled down to the page");
+			assert.ok(arrPages[0].fitChartSheet, "the page is marked as a fitted chart sheet");
+			assert.strictEqual(arrPages[0].clone().fitChartSheet, true, "a copy of the page keeps the mark");
+
+			ws.changeRowColBreaks(null, 30, null, false, false);
+			ws.changeRowColBreaks(null, 15, null, true, false);
+			assert.strictEqual(pages().length, 1, "page breaks don't split a fitted chart sheet");
+			ws.changeRowColBreaks(30, null, null, false, false);
+			ws.changeRowColBreaks(15, null, null, true, false);
+
+			ws.PagePrintOptions.pageSetup.scale = 100;
+			ws.getRange3(0, 0, 0, 0).setValue("1");
+			assert.ok(pages().length > 1, "the same sheet with a cell, a worksheet: several pages at 100%");
+		});
+	});
+
+	QUnit.test("The header and footer of a fitted chart sheet keep their size", function (assert) {
+		withChartSheet(function (ws, wsView) {
+			let headerFooter = ws.headerFooter;
+			let page = new AscCommonExcel.CPagePrint();
+			page.scale = 0.5;
+			assert.strictEqual(wsView._getHeaderFooterPrintScale(page, headerFooter), 0.5, "a worksheet page: the page scale");
+			page.fitChartSheet = true;
+			assert.strictEqual(wsView._getHeaderFooterPrintScale(page, headerFooter), 1, "a fitted chart sheet page: 100%");
+		});
 	});
 });

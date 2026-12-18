@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -446,7 +461,7 @@ function (window, undefined) {
 	};
 
 	/**
-	 * Класс asc_CAscEditorPermissions для прав редакторов
+	 * Class asc_CAscEditorPermissions for editor permissions
 	 * -----------------------------------------------------------------------------
 	 *
 	 * @constructor
@@ -2040,7 +2055,7 @@ function (window, undefined) {
 
 
 	/**
-	 * Класс CColor для работы с цветами
+	 * Class CColor for working with colors
 	 * -----------------------------------------------------------------------------
 	 *
 	 * @constructor
@@ -2705,7 +2720,7 @@ function (window, undefined) {
 		if (obj) {
 			this.Value = (undefined != obj.Value) ? obj.Value : null;
 
-			// TODO: В UI пока поддерживается ровно два типа заливки Nil, Clear
+			// TODO: the UI currently supports exactly two fill types, Nil and Clear
 			if (null !== this.Value && this.Value !== Asc.c_oAscShd.Nil) this.Value = Asc.c_oAscShd.Clear;
 
 			if (obj.GetSimpleColor) {
@@ -2729,7 +2744,7 @@ function (window, undefined) {
 		}
 		else {
 
-			// TODO: Пока мы не работает отдельно с Color и Fill, поэтому пишем и тот и другой
+			// TODO: For now we do not work with Color and Fill separately, so we write both
 			this.Value = Asc.c_oAscShdNil;
 			this.Color = CreateAscColorCustom(255, 255, 255);
 			this.Fill = CreateAscColorCustom(255, 255, 255);
@@ -2906,16 +2921,16 @@ function (window, undefined) {
 	function asc_CParagraphSpacing(obj) {
 
 		if (obj) {
-			this.Line = (undefined != obj.Line) ? obj.Line : null; // Расстояние между строками внутри абзаца
-			this.LineRule = (undefined != obj.LineRule) ? obj.LineRule : null; // Тип расстрояния между строками
-			this.Before = (undefined != obj.Before) ? obj.Before : null; // Дополнительное расстояние до абзаца
-			this.After = (undefined != obj.After) ? obj.After : null; // Дополнительное расстояние после абзаца
+			this.Line = (undefined != obj.Line) ? obj.Line : null; // Distance between lines inside a paragraph
+			this.LineRule = (undefined != obj.LineRule) ? obj.LineRule : null; // Type of the distance between lines
+			this.Before = (undefined != obj.Before) ? obj.Before : null; // Additional spacing before the paragraph
+			this.After = (undefined != obj.After) ? obj.After : null; // Additional spacing after the paragraph
 		}
 		else {
-			this.Line = undefined; // Расстояние между строками внутри абзаца
-			this.LineRule = undefined; // Тип расстрояния между строками
-			this.Before = undefined; // Дополнительное расстояние до абзаца
-			this.After = undefined; // Дополнительное расстояние после абзаца
+			this.Line = undefined; // Distance between lines inside a paragraph
+			this.LineRule = undefined; // Type of the distance between lines
+			this.Before = undefined; // Additional spacing before the paragraph
+			this.After = undefined; // Additional spacing after the paragraph
 		}
 	}
 
@@ -2947,14 +2962,14 @@ function (window, undefined) {
 	/** @constructor */
 	function asc_CParagraphInd(obj) {
 		if (obj) {
-			this.Left = (undefined != obj.Left) ? obj.Left : null; // Левый отступ
-			this.Right = (undefined != obj.Right) ? obj.Right : null; // Правый отступ
-			this.FirstLine = (undefined != obj.FirstLine) ? obj.FirstLine : null; // Первая строка
+			this.Left = (undefined != obj.Left) ? obj.Left : null; // Left indent
+			this.Right = (undefined != obj.Right) ? obj.Right : null; // Right indent
+			this.FirstLine = (undefined != obj.FirstLine) ? obj.FirstLine : null; // First line
 		}
 		else {
-			this.Left = undefined; // Левый отступ
-			this.Right = undefined; // Правый отступ
-			this.FirstLine = undefined; // Первая строка
+			this.Left = undefined; // Left indent
+			this.Right = undefined; // Right indent
+			this.FirstLine = undefined; // First line
 		}
 	}
 
@@ -3026,22 +3041,22 @@ function (window, undefined) {
 			this.CanEditInlineCC = undefined !== obj.CanEditInlineCC ? obj.CanEditInlineCC : true;
 		}
 		else {
-			//ContextualSpacing : false,            // Удалять ли интервал между параграфами одинакового стиля
+			// ContextualSpacing : false,            // Whether to remove the spacing between paragraphs of the same style
 			//
 			//    Ind :
 			//    {
-			//        Left      : 0,                    // Левый отступ
-			//        Right     : 0,                    // Правый отступ
-			//        FirstLine : 0                     // Первая строка
+			//        Left      : 0,                    // Left indent
+			//        Right     : 0,                    // Right indent
+			//        FirstLine : 0                     // First line
 			//    },
 			//
-			//    Jc : align_Left,                      // Прилегание параграфа
+			//    Jc : align_Left,                      // Paragraph alignment
 			//
-			//    KeepLines : false,                    // переносить параграф на новую страницу,
-			//                                          // если на текущей он целиком не убирается
-			//    KeepNext  : false,                    // переносить параграф вместе со следующим параграфом
+			//    KeepLines : false,                    // move the paragraph to a new page,
+			//                                          if it does not fit entirely on the current one
+			//    KeepNext  : false,                    // move the paragraph together with the next paragraph
 			//
-			//    PageBreakBefore : false,              // начинать параграф с новой страницы
+			//    PageBreakBefore : false,              // start the paragraph on a new page
 
 			this.Bidi = undefined;
 			this.ContextualSpacing = undefined;
@@ -5345,10 +5360,10 @@ function (window, undefined) {
 		this.WrappingStyle = v;
 	};
 
-	// Возвращается объект класса Asc.asc_CPaddings
+	// An object of class Asc.asc_CPaddings is returned
 	asc_CImgProperty.prototype.asc_getPaddings = function () {
 		return this.Paddings;
-	}; // Аргумент объект класса Asc.asc_CPaddings
+	}; // Argument is an object of class Asc.asc_CPaddings
 	asc_CImgProperty.prototype.asc_putPaddings = function (v) {
 		this.Paddings = v;
 	};
@@ -5357,10 +5372,10 @@ function (window, undefined) {
 	};
 	asc_CImgProperty.prototype.asc_putAllowOverlap = function (v) {
 		this.AllowOverlap = v;
-	}; // Возвращается объект класса CPosition
+	}; // An object of class CPosition is returned
 	asc_CImgProperty.prototype.asc_getPosition = function () {
 		return this.Position;
-	}; // Аргумент объект класса CPosition
+	}; // Argument is an object of class CPosition
 	asc_CImgProperty.prototype.asc_putPosition = function (v) {
 		this.Position = v;
 	};
@@ -5960,11 +5975,11 @@ function (window, undefined) {
 		return this.prstDash;
 	};
 
-	// цвет. может быть трех типов:
-	// c_oAscColor.COLOR_TYPE_SRGB		: value - не учитывается
-	// c_oAscColor.COLOR_TYPE_PRST		: value - имя стандартного цвета (map_prst_color)
-	// c_oAscColor.COLOR_TYPE_SCHEME	: value - тип цвета в схеме
-	// c_oAscColor.COLOR_TYPE_SYS		: конвертируется в srgb
+	// color. can be of three types:
+	// c_oAscColor.COLOR_TYPE_SRGB		: value - is ignored
+	// c_oAscColor.COLOR_TYPE_PRST		: value - name of a standard color (map_prst_color)
+	// c_oAscColor.COLOR_TYPE_SCHEME	: value - color type in the scheme
+	// c_oAscColor.COLOR_TYPE_SYS		: converted to srgb
 	function CAscColorScheme() {
 		this.colors = [];
 		this.name = "";
@@ -6034,7 +6049,7 @@ function (window, undefined) {
 
 
 	//-----------------------------------------------------------------
-	// События движения мыши
+	// Mouse move events
 	//-----------------------------------------------------------------
 	function CMouseMoveData(obj) {
 		if (obj) {
@@ -6122,7 +6137,7 @@ function (window, undefined) {
 
 
 	/**
-	 * Класс для работы с интерфейсом для гиперссылок
+	 * Class for working with the hyperlink interface
 	 * @param obj
 	 * @constructor
 	 */
@@ -6941,7 +6956,7 @@ function (window, undefined) {
 
 				let bRemoveDocument = false;
 				if (oApi.WordControl && !oApi.WordControl.m_oLogicDocument) {
-					// TODO: Зачем это здесь вообще?
+					// TODO: Why is this here at all?
 					bRemoveDocument = true;
 					oApi.WordControl.m_oLogicDocument = new AscWord.CDocument(null, false);
 					oApi.WordControl.m_oDrawingDocument.m_oLogicDocument = oApi.WordControl.m_oLogicDocument;
@@ -7268,12 +7283,12 @@ function (window, undefined) {
 
 	// ----------------------------- plugins ------------------------------- //
 	let PluginType = {
-		System: 0,      // Системный, неотключаемый плагин.
-		Background: 1,  // Фоновый плагин. Тоже самое, что и системный, но отключаемый.
-		Window: 2,      // Окно
-		Panel: 3,       // Панель
-		Invisible : 4,  // Невидимый
-		PanelRight: 5   // Панель справа
+		System: 0,      // System plugin, cannot be disabled.
+		Background: 1,  // Background plugin. The same as a system one, but can be disabled.
+		Window: 2,      // Window
+		Panel: 3,       // Panel
+		Invisible : 4,  // Invisible
+		PanelRight: 5   // Right panel
 	};
 
 	PluginType["System"] = PluginType.System;
@@ -7308,7 +7323,7 @@ function (window, undefined) {
 		this.url = "";
 		this.help = "";
 		this.baseUrl = "";
-		this.index = 0;     // сверху не выставляем. оттуда в каком порядке пришли - в таком порядке и работают
+		this.index = 0;     // we do not set the top. they work in the order in which they came from there
 
 		this.descriptionLocale = undefined;
 		this.icons = ["1x", "2x"];
@@ -7318,8 +7333,8 @@ function (window, undefined) {
 
 		this.type = PluginType.Background;
 
-		this.isCustomWindow = false;	// используется только если this.type === PluginType.Window
-		this.isModal = true;     // используется только если this.type === PluginType.Window
+		this.isCustomWindow = false;	// used only if this.type === PluginType.Window
+		this.isModal = true;     // used only if this.type === PluginType.Window
 
 		this.isCanDocked = false;
 
@@ -7588,7 +7603,7 @@ function (window, undefined) {
 		this.loader = (_object["loader"] != null) ? _object["loader"] : this.loader;
 
 		if (true) {
-			// удалим этот if, как передем на просто прокидку объекта в интерфейсе
+			// we will remove this if once we switch to simply passing the object through in the interface
 			if (_object["groupName"] || _object["groupRank"]) this.group = {};
 
 			if (_object["groupName"]) this.group.name = _object["groupName"];
@@ -7940,12 +7955,12 @@ function (window, undefined) {
 	{
 		this.WrappingStyle = v;
 	};
-	// Возвращается объект класса Asc.asc_CPaddings
+	// An object of class Asc.asc_CPaddings is returned
 	CAscChartProp.prototype.get_Paddings      = function()
 	{
 		return this.Paddings;
 	};
-	// Аргумент объект класса Asc.asc_CPaddings
+	// Argument is an object of class Asc.asc_CPaddings
 	CAscChartProp.prototype.put_Paddings      = function(v)
 	{
 		this.Paddings = v;
@@ -7958,12 +7973,12 @@ function (window, undefined) {
 	{
 		this.AllowOverlap = v;
 	};
-	// Возвращается объект класса CPosition
+	// An object of class CPosition is returned
 	CAscChartProp.prototype.get_Position      = function()
 	{
 		return this.Position;
 	};
-	// Аргумент объект класса CPosition
+	// Argument is an object of class CPosition
 	CAscChartProp.prototype.put_Position      = function(v)
 	{
 		this.Position = v;

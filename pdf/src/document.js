@@ -1,29 +1,46 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// TODO: Временно
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
+// TODO: Temporary
 var CPresentation = CPresentation || function(){};
 
 (function(){
@@ -62,7 +79,7 @@ var CPresentation = CPresentation || function(){};
         this.ids = [];
         this.document = oDoc;
         this.isInProgress = false;
-        this.sourceField = null; // поле вызвавшее calculate
+        this.sourceField = null; // the field that called calculate
     };
 
     CCalculateInfo.prototype.constructor = CCalculateInfo;
@@ -104,16 +121,18 @@ var CPresentation = CPresentation || function(){};
     CCalculateInfo.prototype.GetSourceField = function() {
         return this.sourceField;
     };
+    CCalculateInfo.prototype.SetCurrentField = function(oField) {
+        this.currentField = oField;
+    };
+    CCalculateInfo.prototype.GetCurrentField = function() {
+        return this.currentField;
+    };
 	
 	/**
 	 * Main class for working with PDF structure
 	 * @constructor
 	 */
     function CPDFDoc(viewer) {
-        this.widgets    = []; // непосредственно сами поля, которые отрисовываем (дочерние без потомков)
-        this.annots     = [];
-        this.drawings   = []; // из презентаций (чарты, шейпы, картинки)
-
         this.maxApIdx               = -1;
         this.CollaborativeEditing   = AscCommon.CollaborativeEditing;
         this.CollaborativeEditing.SetLogicDocument(this);
@@ -141,11 +160,11 @@ var CPresentation = CPresentation || function(){};
 
         this.pagesTransform = [];
 
-        this._fieldsChildsMap = {}; // map при открытии форм
+        this._fieldsChildsMap = {}; // map when opening forms
         this.api = this.GetDocumentApi();
 		
 
-        this.CurPosition = {X: 0, Y: 0}; // для graphic frame
+        this.CurPosition = {X: 0, Y: 0}; // for graphic frame
 
         // internal
         this.activeForm         = null;
@@ -177,16 +196,17 @@ var CPresentation = CPresentation || function(){};
         this.Api        = Asc.editor;
 
         this.annotsHidden = false;
+        this.showResolvedComments = true; // the "show resolved comments" setting, see SetShowResolvedComments
         
         this.mergedPagesData = [];
         this.appliedRedactsData = [];
 
 		this.fontLoader             = AscCommon.g_font_loader;
-		this.defaultFontsLoaded     = -1; // -1 не загружены и не грузим, 0 - грузим, 1 - загружены
+		this.defaultFontsLoaded     = -1; // -1 not loaded and not being loaded, 0 - being loaded, 1 - loaded
         this.loadedFonts            = [];
         this.Action                 = {};
 		
-		this.needRecalcShape = {}; // шейпы, которые нужно пересчитать из-за конвертации PdfText->RunText
+		this.needRecalcShape = {}; // shapes that need to be recalculated because of the PdfText->RunText conversion
         
         this.checkDefaultFonts();
     }
@@ -196,7 +216,8 @@ var CPresentation = CPresentation || function(){};
     };
     CPDFDoc.prototype.GetFile = function() {
         return this.Viewer.file;
-    };    Object.defineProperties(CPDFDoc.prototype, {
+    };
+    Object.defineProperties(CPDFDoc.prototype, {
 		widgets: {
 			get: function () {
                 let aWidgets = [];
@@ -327,10 +348,10 @@ var CPresentation = CPresentation || function(){};
                     break;
                 }
                 case 90: {
-                    // Новый отступ слева после поворота
+                    // New left offset after rotation
                     let newXInd = xInd + (nPageW - nPageH >> 1);
-                    tx = -yInd * nScale - (0.5 / this.Viewer.zoom); // магическое число
-                    ty = (nPageH + newXInd) * nScale - (0.5 / this.Viewer.zoom); // магическое число
+                    tx = -yInd * nScale - (0.5 / this.Viewer.zoom); // magic number
+                    ty = (nPageH + newXInd) * nScale - (0.5 / this.Viewer.zoom); // magic number
                     sx = 0;
                     sy = 0;
                     shx = 1 * nScale;
@@ -338,7 +359,7 @@ var CPresentation = CPresentation || function(){};
                     break;
                 }
                 case 180: {
-                    tx = (xInd + nPageW) * nScale - (1.5 / this.Viewer.zoom); // магическое число
+                    tx = (xInd + nPageW) * nScale - (1.5 / this.Viewer.zoom); // magic number
                     ty = (yInd + nPageH) * nScale;
                     sx = -nScale;
                     sy = -nScale;
@@ -347,10 +368,10 @@ var CPresentation = CPresentation || function(){};
                     break;
                 }
                 case 270: {
-                    // Новый отступ слева после поворота
+                    // New left offset after rotation
                     let newXInd = xInd + (nPageW - nPageH >> 1);
                     tx = (nPageW + yInd) * nScale;
-                    ty = -newXInd * nScale + (1.5 / this.Viewer.zoom); // магическое число;
+                    ty = -newXInd * nScale + (1.5 / this.Viewer.zoom); // magic number;
                     sx = 0;
                     sy = 0;
                     shx = -1 * nScale;
@@ -406,10 +427,10 @@ var CPresentation = CPresentation || function(){};
                 break;
             }
             case 90: {
-                // Новый отступ слева после поворота
+                // New left offset after rotation
                 let newXInd = xInd + (nPageW - nPageH >> 1);
-                tx = -yInd * nScale - (0.5 / this.Viewer.zoom); // магическое число
-                ty = (nPageH + newXInd) * nScale - (0.5 / this.Viewer.zoom); // магическое число
+                tx = -yInd * nScale - (0.5 / this.Viewer.zoom); // magic number
+                ty = (nPageH + newXInd) * nScale - (0.5 / this.Viewer.zoom); // magic number
                 sx = 0;
                 sy = 0;
                 shx = 1 * nScale;
@@ -417,7 +438,7 @@ var CPresentation = CPresentation || function(){};
                 break;
             }
             case 180: {
-                tx = (xInd + nPageW) * nScale - (1.5 / this.Viewer.zoom); // магическое число
+                tx = (xInd + nPageW) * nScale - (1.5 / this.Viewer.zoom); // magic number
                 ty = (yInd + nPageH) * nScale;
                 sx = -nScale;
                 sy = -nScale;
@@ -426,10 +447,10 @@ var CPresentation = CPresentation || function(){};
                 break;
             }
             case 270: {
-                // Новый отступ слева после поворота
+                // New left offset after rotation
                 let newXInd = xInd + (nPageW - nPageH >> 1);
                 tx = (nPageW + yInd) * nScale;
-                ty = -newXInd * nScale + (1.5 / this.Viewer.zoom); // магическое число;
+                ty = -newXInd * nScale + (1.5 / this.Viewer.zoom); // magic number;
                 sx = 0;
                 sy = 0;
                 shx = -1 * nScale;
@@ -451,7 +472,7 @@ var CPresentation = CPresentation || function(){};
         }
     };
 
-    /////////// методы для открытия //////////////
+    /////////// methods for opening //////////////
     CPDFDoc.prototype.private_AddFieldToChildsMap = function(oField, nParentIdx) {
         if (this._fieldsChildsMap[nParentIdx] == null)
             this._fieldsChildsMap[nParentIdx] = [];
@@ -463,7 +484,7 @@ var CPresentation = CPresentation || function(){};
     };
     CPDFDoc.prototype.OnEndFormsActions = function() {
         let oViewer = editor.getDocumentRenderer();
-        if (oViewer.needRedraw == true) { // отключали отрисовку на скроле из ActionToGo, поэтому рисуем тут
+        if (oViewer.needRedraw == true) { // drawing on scroll was disabled from ActionToGo, so we draw here
             oViewer.paint();
             oViewer.needRedraw = false;
         }
@@ -718,7 +739,7 @@ var CPresentation = CPresentation || function(){};
         let bInberitValue = false;
         let value;
 
-        let aRadios = []; // обновляем состояние радиокнопок в конце
+        let aRadios = []; // update the state of the radio buttons at the end
 
         for (let i = 0; i < this.widgets.length; i++) {
             let oField = this.widgets[i];
@@ -1225,7 +1246,7 @@ var CPresentation = CPresentation || function(){};
         if (nCurMatchIdx == -1) {
             nCurMatchIdx = 0;
 
-            // находим индекс найденного элемента на текущей странице
+            // find the index of the found element on the current page
             nCurMatchIdx += this.SearchEngine.PagesMatches.slice(0, nCurPage).reduce(function(accum, pageMatches) {
                 return accum + pageMatches.length;
             }, 0);
@@ -1391,7 +1412,7 @@ var CPresentation = CPresentation || function(){};
         this.NavigateToField(oNextForm);
                 
         let oOnFocus = oNextForm.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (oOnFocus && oOnFocus.Actions.length > 0) {
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this);
             oActionsQueue.AddActions(oOnFocus.Actions);
@@ -1474,7 +1495,7 @@ var CPresentation = CPresentation || function(){};
         this.NavigateToField(oNextForm);
         
         let oOnFocus = oNextForm.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (oOnFocus && oOnFocus.Actions.length > 0) {
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this);
             oActionsQueue.AddActions(oOnFocus.Actions);
@@ -1503,7 +1524,7 @@ var CPresentation = CPresentation || function(){};
             return;
         }
 
-        // выставляем смещения
+        // set the offsets
         let yOffset;
         let xOffset;
 
@@ -1584,7 +1605,7 @@ var CPresentation = CPresentation || function(){};
             oForm.onMouseUp();
         }
         else {
-            oForm.UpdateScroll && oForm.UpdateScroll(false); // убираем скролл
+            oForm.UpdateScroll && oForm.UpdateScroll(false); // remove the scroll
 
             if (oForm.IsNeedCommit()) {
                 this.CommitField(oForm);
@@ -1595,7 +1616,7 @@ var CPresentation = CPresentation || function(){};
                 oViewer.onUpdateOverlay();
             }
 
-            oDrDoc.TargetEnd(); // убираем курсор
+            oDrDoc.TargetEnd(); // remove the cursor
             oForm.AddToRedraw();
         }
     };
@@ -1637,7 +1658,7 @@ var CPresentation = CPresentation || function(){};
             oMouseDownDrawing = null;
         }
 
-        // координаты клика на странице в MM
+        // coordinates of the click on the page in MM
         var pageObject = oViewer.getPageByCoords2(x, y);
         if (!pageObject)
             return false;
@@ -1662,7 +1683,7 @@ var CPresentation = CPresentation || function(){};
                 return;
             }
         }
-        // если ластик
+        // if eraser
         else if (IsOnEraser) {
             if (oMouseDownAnnot && oMouseDownAnnot.IsInk()) {
                 this.EraseInk(oMouseDownAnnot);
@@ -1670,7 +1691,7 @@ var CPresentation = CPresentation || function(){};
 
             return;
         }
-        // если добавление шейпа
+        // if adding a shape
         else if (IsOnAddAddShape) {
             if (!oController.isPolylineAddition()) {
                 oController.startAddShape(this.Api.addShapePreset);
@@ -1679,13 +1700,13 @@ var CPresentation = CPresentation || function(){};
             oController.OnMouseDown(e, X, Y, nPage);
             return;
         }
-        // если рисование
+        // if drawing
         else if (IsOnDrawer == true) {
             oController.OnMouseDown(e, X, Y, nPage);
             return;
         }
-        // если хайлайт (аннотация) текста на странице (селектим текст на странице, если не попали в фигуру в режиме view).
-        // если попали в фигуру, то селектим в ней (т.к. это типо текст на странице)
+        // if highlight (annotation) of text on the page (select text on the page if no shape was hit in view mode).
+        // if a shape was hit, then select in it (since it is kind of text on the page)
         else if (IsPageHighlight) {
             if (null == oMouseDownDrawing) {
                 oViewer.onMouseDownEpsilon(e);
@@ -1698,14 +1719,14 @@ var CPresentation = CPresentation || function(){};
             return drawing.IsEditFieldShape() && drawing.GetEditField() == oFloatObject;
         }));
 
-        // докидываем в селект
+        // add to the selection
         if (e.CtrlKey && (oCurObject && oFloatObject) && (oCurObject != oFloatObject) && isSameType && !isFloatSelected) {
             oController.selection.groupSelection = null;
             oController.selectObject(oFloatObject.IsForm() ? oFloatObject.GetEditShape() : oFloatObject, oFloatObject.GetPage());
             return;
         }
 
-        // оставляем текущий объет к селекте, если кликнули по нему же
+        // keep the current object in the selection if it was clicked again
         let isObjectSelected = (oCurObject && ([oMouseDownField, oMouseDownAnnot, oMouseDownDrawing, oMouseDownLink].includes(oCurObject)) || isFloatSelected);
         if (null == oCurObject || !isObjectSelected)
             this.SetMouseDownObject(oMouseDownField || oMouseDownAnnot || oMouseDownDrawing || oMouseDownLink);
@@ -1716,7 +1737,7 @@ var CPresentation = CPresentation || function(){};
         let oMouseDownObject = this.GetMouseDownObject();
         if (oMouseDownObject) {
 
-            // если форма, то проверяем шрифт перед кликом в неё
+            // if it is a form, then check the font before clicking into it
             if (oMouseDownObject.IsForm() && false == [AscPDF.FIELD_TYPES.signature, AscPDF.FIELD_TYPES.checkbox , AscPDF.FIELD_TYPES.radiobutton].includes(oMouseDownObject.GetType())) {
                 let _t = this;
                 if (!this.checkFieldFont(oMouseDownObject, function() {
@@ -1732,7 +1753,7 @@ var CPresentation = CPresentation || function(){};
                 }
             }
 
-            // всегда даём кликнуть по лкм, пкм даем кликнуть один раз, при первом попадании в объект
+            // always allow a click with the left mouse button, allow the right button to click once, on the first hit on the object
             if (AscCommon.getMouseButton(e || {}) != 2 || (AscCommon.getMouseButton(e || {}) == 2 && oCurObject != oMouseDownObject)) {
                 oMouseDownObject.onMouseDown(x, y, e, nPage);
 
@@ -1742,10 +1763,6 @@ var CPresentation = CPresentation || function(){};
                     oViewer.onMouseDownEpsilon(e);
                     return;
 				}
-            }
-            
-            if ((oMouseDownObject.IsDrawing() || (oMouseDownObject.IsAnnot() && oMouseDownObject.IsFreeText())) && false == oMouseDownObject.IsInTextBox()) {
-                oDrDoc.TargetEnd();
             }
         }
 
@@ -1759,7 +1776,7 @@ var CPresentation = CPresentation || function(){};
             oViewer.onMouseDownEpsilon(e);
         }
         
-        // если в селекте нет drawing по которой кликнули, то сбрасываем селект
+        // if the selection has no drawing that was clicked, then reset the selection
         if (oMouseDownObject == null || (this.IsEditFieldsMode() == false && (false == oController.selectedObjects.includes(oMouseDownObject)) && oController.selection.groupSelection != oMouseDownObject)) {
             oController.resetSelection();
             oController.resetTrackState();
@@ -1797,6 +1814,8 @@ var CPresentation = CPresentation || function(){};
             oActiveObj.OnBlur();
         }
         else if (oActiveObj.IsForm()) {
+			Asc.editor.End_CompositeInput();
+			
             if (this.IsEditFieldsMode() && false == oActiveObj.IsInForm()) {
                 this.activeForm = null;
                 oActiveObj.asc_curImageState = undefined;
@@ -1805,9 +1824,9 @@ var CPresentation = CPresentation || function(){};
 
             oContent = oActiveObj.GetDocContent();
 
-            oActiveObj.UpdateScroll && oActiveObj.UpdateScroll(false); // убираем скрол
+            oActiveObj.UpdateScroll && oActiveObj.UpdateScroll(false); // remove the scroll
             
-            // если чекбокс то выходим сразу
+            // if it is a checkbox, then exit immediately
             if ([AscPDF.FIELD_TYPES.checkbox, AscPDF.FIELD_TYPES.radiobutton, AscPDF.FIELD_TYPES.button].includes(oActiveObj.GetType())) {
                 oActiveObj.SetPressed(false);
                 oActiveObj.SetHovered(false);
@@ -1899,7 +1918,7 @@ var CPresentation = CPresentation || function(){};
             this.activeDrawing          = oObject;
             this.mouseDownLinkObject    = null;
         }
-        // значит Link object
+        // means Link object
         else {
             this.mouseDownField         = null;
             this.mouseDownAnnot         = null;
@@ -1983,7 +2002,7 @@ var CPresentation = CPresentation || function(){};
         }), oIdMap);
 
         if (this.DocContent) {
-            //TODO: перенести копирование в CSelectedContent;
+            // TODO: move copying to CSelectedContent;
             oCopy.DocContent = new AscCommonWord.CSelectedContent();
             let aElements = this.DocContent.Elements;
             for (let i = 0; i < aElements.length; ++i) {
@@ -2366,7 +2385,7 @@ var CPresentation = CPresentation || function(){};
 
                                         bOldShowParaMarks = this.Api.ShowParaMarks;
                                         this.Api.ShowParaMarks = false;
-                                        oDocContentForDraw.Draw(oDocContentForDraw.GetAbsolutePage(), oGraphics);
+                                        oDocContentForDraw.Draw(0, oGraphics);
                                         this.Api.ShowParaMarks = bOldShowParaMarks;
                                     }
                                     sImageUrl = oCanvas.toDataURL("image/png");
@@ -2455,7 +2474,7 @@ var CPresentation = CPresentation || function(){};
             oMouseMoveDrawing = null;
         }
 
-        // координаты клика на странице в MM
+        // coordinates of the click on the page in MM
         let pageObjectMM = oViewer.getPageByCoords2(x, y);
         if (!pageObjectMM)
             return false;
@@ -2469,10 +2488,10 @@ var CPresentation = CPresentation || function(){};
         this.CollaborativeEditing.Check_ForeignCursorsLabels(X, Y, pageObjectMM.index);
         this.CollaborativeEditing.Check_ForeignSelectedObjectsLabels(pageObjectOrig.x, pageObjectOrig.y, pageObjectMM.index);
 
-        // при зажатой мышке
+        // with the mouse button held down
         if (oViewer.isMouseDown)
         {
-            // под ластиком стираем только ink аннотации
+            // under the eraser we erase only ink annotations
             if (IsOnEraser) {
                 if (oMouseMoveAnnot && oMouseMoveAnnot.IsInk()) {
                     this.EraseInk(oMouseMoveAnnot);
@@ -2480,22 +2499,22 @@ var CPresentation = CPresentation || function(){};
 
                 return;
             }
-            // рисуем ink линию или добавляем фигугу
+            // draw an ink line or add a shape
             else if (IsOnDrawer || IsOnAddAddShape) {
                 oController.OnMouseMove(e, X, Y, pageObjectMM.index);
             }
-            // обработка mouseMove в полях
+            // handling mouseMove in fields
             else if (this.activeForm) {
                 if (this.IsEditFieldsMode()) {
                     oController.OnMouseMove(e, X, Y, pageObjectMM.index);
                     return;
                 }
 
-                // селект текста внутри формы с редаткриуемым текстом
+                // text selection inside a form with editable text
                 if ([AscPDF.FIELD_TYPES.text, AscPDF.FIELD_TYPES.combobox].includes(this.activeForm.GetType())) {
                     oController.OnMouseMove(e, X, Y, pageObjectMM.index);
                 }
-                // отрисовка нажатого/отжатого состояния кнопок/чекбоксов при входе выходе мыши в форму
+                // drawing the pressed/released state of buttons/checkboxes when the mouse enters/leaves a form
                 else if ([AscPDF.FIELD_TYPES.button, AscPDF.FIELD_TYPES.checkbox, AscPDF.FIELD_TYPES.radiobutton].includes(this.activeForm.GetType())) {
                     if (oMouseMoveField != this.activeForm && this.activeForm.IsHovered()) {
                         this.activeForm.SetHovered(false);
@@ -2508,7 +2527,7 @@ var CPresentation = CPresentation || function(){};
                 }
             }
             else if (this.mouseDownAnnot) {
-                // freetext это кастомный шейп со своими обработками взаимодействий, поэтому нужно вызывать свой preMove (не типичный шейп)
+                // freetext is a custom shape with its own interaction handling, so its own preMove must be called (not a typical shape)
                 if (this.mouseDownAnnot.IsFreeText()) {
                     if (this.mouseDownAnnot.IsInTextBox()) {
                         this.mouseDownAnnot.selectionSetEnd(e, pageObjectMM.x, pageObjectMM.y);
@@ -2524,7 +2543,7 @@ var CPresentation = CPresentation || function(){};
             }
             else if (this.activeDrawing) {
                 oController.OnMouseMove(e, X, Y, pageObjectMM.index);
-                // если тянем за бордер, то не обновляем оверлей, т.к. рисуется внутри oController.OnMouseMove(e, X, Y, pageObjectMM.index);
+                // if dragging by the border, then do not update the overlay, since drawing happens inside oController.OnMouseMove(e, X, Y, pageObjectMM.index);
                 if (this.activeDrawing.IsGraphicFrame() && this.activeDrawing.graphicObject.Selection.Type2 === table_Selection_Border) {
                     return;
                 }
@@ -2539,7 +2558,7 @@ var CPresentation = CPresentation || function(){};
                 return;
             }
 
-            // рисование и ластик работает только при зажатой мышке
+            // drawing and eraser work only with the mouse button held down
             if (IsOnDrawer || IsOnEraser || IsOnAddAddShape || IsPageHighlight)
                 return;
             
@@ -2556,7 +2575,7 @@ var CPresentation = CPresentation || function(){};
                 }
             }
 
-            // действия mouseEnter и mouseExit у полей
+            // mouseEnter and mouseExit actions of fields
             if (oMouseMoveField != this.mouseMoveField && true !== this.IsEditFieldsMode()) {
                 if (this.mouseMoveField) {
                     if (!this.mouseMoveField.IsUseInDocument()) {
@@ -2609,7 +2628,7 @@ var CPresentation = CPresentation || function(){};
         
         let isHitted = oMouseMoveLink || oMouseMoveField || oMouseMoveAnnot || oMouseMoveDrawing;
 
-        // координаты клика на странице в MM
+        // coordinates of the click on the page in MM
         let pageObject = oViewer.getPageByCoords2(x, y);
         if (!pageObject)
             return false;
@@ -2626,7 +2645,7 @@ var CPresentation = CPresentation || function(){};
         let oCursorInfo     = oController.getGraphicInfoUnderCursor(pageObject.index, X, Y);
         let oCurObject      = this.GetActiveObject();
 
-        // уже обновлён в oController
+        // already updated in oController
         if (oCurObject && oCurObject.GetId) {
             if (oCurObject.IsAnnot() && oCurObject.IsFreeText()) {
                 let isUnderCursor = oCurObject.spTree.find(function(sp) {
@@ -2652,7 +2671,7 @@ var CPresentation = CPresentation || function(){};
             }
         }
 
-        // курсор залочен для этих действий
+        // the cursor is locked for these actions
         if (IsOnDrawer || IsOnEraser || IsOnAddAddShape)
             return true;
 
@@ -2673,7 +2692,7 @@ var CPresentation = CPresentation || function(){};
                         cursorType = "text";
                         
                         if (oMouseMoveField.IsDateFormat() && oMouseMoveField.IsInForm()) {
-                            // попадание в mark поля с датой
+                            // hit on the mark of a date field
                             if (pageObject.x >= oMouseMoveField._markRect.x1 && pageObject.x <= oMouseMoveField._markRect.x2 && pageObject.y >= oMouseMoveField._markRect.y1 && pageObject.y <= oMouseMoveField._markRect.y2) {
                                 cursorType = "pointer";
                             }
@@ -2686,7 +2705,7 @@ var CPresentation = CPresentation || function(){};
                         let aOptions = oMouseMoveField.GetOptions();
                         let hasOptions = aOptions && aOptions.length != 0;
 
-                        // попадание в mark выбора элементов списка
+                        // hit on the mark of list item selection
                         if (pageObject.x >= oMouseMoveField._markRect.x1 && pageObject.x <= oMouseMoveField._markRect.x2 && pageObject.y >= oMouseMoveField._markRect.y1 && pageObject.y <= oMouseMoveField._markRect.y2 && hasOptions) {
                             cursorType = "pointer";
                         }
@@ -2716,7 +2735,7 @@ var CPresentation = CPresentation || function(){};
             cursorType = "pointer";
         }
 
-        // если не обновлен по drawing объектам и не задан по объектам из pdf то выставляем дефолтный
+        // if not updated by drawing objects and not set by objects from the pdf, then set the default one
         if (cursorType == undefined) {
             if (isCursorUpdated == false || !isHitted) {
                 if (!oViewer.MouseHandObject) {
@@ -2762,7 +2781,7 @@ var CPresentation = CPresentation || function(){};
             oMouseUpDrawing = null;
         }
 
-        // координаты клика на странице в MM
+        // coordinates of the click on the page in MM
         var pageObject = oViewer.getPageByCoords2(x, y);
         if (!pageObject)
             return false;
@@ -2770,11 +2789,11 @@ var CPresentation = CPresentation || function(){};
         let X = pageObject.x;
         let Y = pageObject.y;
 
-        // ластик работает на mousedown
+        // the eraser works on mousedown
         if (IsOnEraser) {
             return;
         }
-        // если рисование или добавление шейпа то просто заканчиваем его
+        // if drawing or adding a shape, then just finish it
         else if (IsOnDrawer || IsOnAddAddShape) {
             oController.OnMouseUp(e, X, Y, pageObject.index);
             return;
@@ -2810,7 +2829,7 @@ var CPresentation = CPresentation || function(){};
         
         this.UpdateInterface();
         this.UpdateSelectionTrackPos();
-        this.AnnotSelectTrackHandler.Update(true);
+        this.UpdateAnnotTrackPos(true);
         oViewer.onUpdateOverlay();
         oViewer.file.onUpdateSelection();
     };
@@ -2878,7 +2897,7 @@ var CPresentation = CPresentation || function(){};
 
                 if (oSourceObj.IsForm()) {
                     if (AscCommon.History == this.History && false == this.IsEditFieldsMode()) {
-                        oDrDoc.TargetEnd(); // убираем курсор
+                        oDrDoc.TargetEnd(); // remove the cursor
                         
                         if (this.activeForm) {
                             this.activeForm.UpdateScroll && this.activeForm.UpdateScroll(false);
@@ -2930,7 +2949,7 @@ var CPresentation = CPresentation || function(){};
 
                 if (oSourceObj.IsForm()) {
                     if (AscCommon.History == this.History && false == this.IsEditFieldsMode()) {
-                        oDrDoc.TargetEnd(); // убираем курсор
+                        oDrDoc.TargetEnd(); // remove the cursor
                             
                         if (this.activeForm) {
                             this.activeForm.UpdateScroll && this.activeForm.UpdateScroll(false);
@@ -2955,14 +2974,14 @@ var CPresentation = CPresentation || function(){};
     };
     
     /**
-	 * Получает активный объект
+	 * Gets the active object
 	 */
     CPDFDoc.prototype.GetActiveObject = function() {
         return this.activeForm || this.mouseDownAnnot || this.activeDrawing;
     };
     /**
-	 * Разница от предыдущего метода в том, что для полей будет полочено поле, в которое был клик, а не активное
-     * так как после клика в поле, оно может перестать быть активный после выполнения каких либо actions
+	 * The difference from the previous method is that for fields it returns the field that was clicked, not the active one
+     * since after clicking in a field, it may stop being active after some actions are executed
 	 */
     CPDFDoc.prototype.GetMouseDownObject = function() {
         return this.mouseDownField || this.mouseDownAnnot || this.activeDrawing;
@@ -3027,12 +3046,22 @@ var CPresentation = CPresentation || function(){};
     };
 
     CPDFDoc.prototype.DoCalculateFields = function(oSourceField) {
-        // при изменении любого поля (с коммитом) вызывается calculate у всех
+        // when any field is changed (with commit), calculate is called for all of them
         let oThis = this;
+		let oCalcInfo = this.GetCalculateInfo();
 
-        this.calculateInfo.SetIsInProgress(true);
-        this.calculateInfo.SetSourceField(oSourceField);
-        this.calculateInfo.ids.forEach(function(id) {
+        // A field write made while a sandboxed form-script result is applied
+        // reaches here through the field setters, after the calculation that
+        // started the script has finished. The bridge decides whether it starts
+        // another one (formScriptBridge.js requestCalculate).
+        if (this.sandboxApplying && AscPDF.FormScriptBridge) {
+            AscPDF.FormScriptBridge.requestCalculate(this, oSourceField);
+            return;
+        }
+
+        oCalcInfo.SetIsInProgress(true);
+        oCalcInfo.SetSourceField(oSourceField);
+        oCalcInfo.ids.forEach(function(id) {
             let oField = oThis.GetFieldByApIdx(id);
             if (!oField)
                 return;
@@ -3045,6 +3074,8 @@ var CPresentation = CPresentation || function(){};
             let oActionRunScript = oCalcTrigget ? oCalcTrigget.GetActions()[0] : null;
 
             if (oActionRunScript) {
+				oCalcInfo.SetCurrentField(oField);
+
                 oActionRunScript.RunScript();
                 if (oField.IsNeedCommit()) {
                     oField.SetNeedRecalc(true);
@@ -3052,8 +3083,10 @@ var CPresentation = CPresentation || function(){};
                 }
             }
         });
-        this.calculateInfo.SetIsInProgress(false);
-        this.calculateInfo.SetSourceField(null);
+		
+        oCalcInfo.SetIsInProgress(false);
+        oCalcInfo.SetSourceField(null);
+		oCalcInfo.SetCurrentField(null);
     };
     CPDFDoc.prototype.IsCalcFieldsLocked = function() {
         let oThis = this;
@@ -3206,7 +3239,7 @@ var CPresentation = CPresentation || function(){};
 
         oFile.removeSelection();
         
-        // убираем информацию о странице
+        // remove the page information
         let aPages = oFile.removePage(nPos);
 		oViewer.drawingPages.splice(nPos, 1);
         let aPagesInfo = oViewer.pagesInfo.pages.splice(nPos, 1);
@@ -3312,7 +3345,7 @@ var CPresentation = CPresentation || function(){};
 
         oPageInfo.SetRotate(nAngle);
 
-        // sticky note всегда неповернуты
+        // sticky notes are always unrotated
         oViewer.pagesInfo.pages[nPage].annots.forEach(function(annot) {
             if (annot.IsComment()) {
                 annot.AddToRedraw();
@@ -3677,7 +3710,7 @@ var CPresentation = CPresentation || function(){};
         }
 
         function onLoadImages() {
-            // выставляем только ImageData. Форму пересчитаем и добавим картинку после того, как форма изменится, чтобы не грузить шрифты
+            // set only ImageData. We will recalculate the form and add the image after the form changes, so as not to load fonts
             for (let nBtn = 0; nBtn < oIconsInfo["MK"].length; nBtn++) {
                 let oBtnField = oDoc.GetFieldByApIdx(oIconsInfo["MK"][nBtn]["i"]);
 				if (!oBtnField) {
@@ -3885,7 +3918,7 @@ var CPresentation = CPresentation || function(){};
                         return a - b;
                     });
 
-                    // Проверка кандидатов (top-left)
+                    // Checking candidates (top-left)
                     for (let yi = 0; yi < yList.length; yi++) {
                         let y = yList[yi];
                         for (let xi = 0; xi < xList.length; xi++) {
@@ -3939,7 +3972,7 @@ var CPresentation = CPresentation || function(){};
         return this.GetDrawingDocument().GetMMPerDot(pix);
     };
     /**
-	 * Обновляет позицию всплывающего окна комментария
+	 * Updates the position of the comment popup window
 	 * @memberof CPDFDoc
 	 * @typeofeditors ["PDF"]
 	 */
@@ -3997,9 +4030,9 @@ var CPresentation = CPresentation || function(){};
     CPDFDoc.prototype.UpdateMathTrackPos = function() {
         this.MathTrackHandler.OnChangePosition();
     };
-    CPDFDoc.prototype.UpdateAnnotTrackPos = function() {
-        this.AnnotTextPrTrackHandler.OnChangePosition();
-        this.AnnotSelectTrackHandler.OnChangePosition();
+    CPDFDoc.prototype.UpdateAnnotTrackPos = function(bCheckMouseUpPos) {
+        this.AnnotTextPrTrackHandler.OnChangePosition(bCheckMouseUpPos);
+        this.AnnotSelectTrackHandler.OnChangePosition(bCheckMouseUpPos);
     };
     CPDFDoc.prototype.UpdateSelectionTrackPos = function() {
         this.TextSelectTrackHandler.OnChangePosition();
@@ -4068,9 +4101,9 @@ var CPresentation = CPresentation || function(){};
 		return result;
 	};
     /**
-     * Начинаем новое действие, связанное с изменением документа
-     * @param {number} nDescription - тип изменения, ex.: AscDFH.historydescription_Pdf_FieldCommit
-     * @param {object} [oSelectionState=null] - начальное состояние селекта, до начала действия
+     * Start a new action related to changing the document
+     * @param {number} nDescription - type of change, ex.: AscDFH.historydescription_Pdf_FieldCommit
+     * @param {object} [oSelectionState=null] - initial selection state, before the action started
      */
     CPDFDoc.prototype.StartAction = function(nDescription, oSelectionState) {
         if (this.IsNeedSkipHistory() || this.Viewer.IsOpenFormsInProgress || this.Viewer.IsOpenAnnotsInProgress || AscCommon.History.UndoRedoInProgress)
@@ -4187,9 +4220,9 @@ var CPresentation = CPresentation || function(){};
         return actionCompleted;
     };
     /**
-     * Начинаем составную проверку на залоченность объектов
-     * @param [isIgnoreCanEditFlag=false] игнорируем ли запрет на редактирование
-     * @returns {boolean} началась ли проверка залоченности
+     * Start a composite check of object locks
+     * @param [isIgnoreCanEditFlag=false] whether to ignore the prohibition on editing
+     * @returns {boolean} whether the lock check has started
      */
     CPDFDoc.prototype.StartSelectionLockCheck = function(isIgnoreCanEditFlag) {
         if (true === this.CollaborativeEditing.Get_GlobalLock())
@@ -4200,7 +4233,7 @@ var CPresentation = CPresentation || function(){};
         return true;
     };
     /**
-     * Сообщаем, что нужно отменить начатое действие
+     * Report that the started action needs to be cancelled
      */
     CPDFDoc.prototype.CancelAction = function() {
         if (!this.IsActionStarted())
@@ -4209,8 +4242,8 @@ var CPresentation = CPresentation || function(){};
         this.Action.CancelAction = true;
     };
     /**
-     * Сообщаем, что перед окончанием действия нужно проверить, что все выполненные изменения были разрешены
-     * Используется, когда мы не может проверить лок объектов до самого действия
+     * Report that before the end of the action it is necessary to check that all the performed changes were allowed
+     * Used when we cannot check the object locks before the action itself
      */
     CPDFDoc.prototype.CheckActionLock = function() {
         if (!this.IsActionStarted())
@@ -4219,9 +4252,9 @@ var CPresentation = CPresentation || function(){};
         this.Action.CheckLock = true;
     };
     /**
-     * Заканчиваем процесс составной проверки залоченности объектов
-     * @param [isDontLockInFastMode=false] {boolean} нужно ли лочить в быстром режиме совместного редактирования
-     * @returns {boolean} залочен ли редактор на выполнение данного составного действия
+     * End the composite check of object locks
+     * @param [isDontLockInFastMode=false] {boolean} whether to lock in the fast co-editing mode
+     * @returns {boolean} whether the editor is locked for performing this composite action
      */
     CPDFDoc.prototype.EndSelectionLockCheck = function(isDontLockInFastMode) {
         let isLocked = this.CollaborativeEditing.OnEnd_CheckLock(isDontLockInFastMode);
@@ -4242,9 +4275,9 @@ var CPresentation = CPresentation || function(){};
         if (this.EndSelectionLockCheck())
             this.Action.CancelAction = true;
     
-        // TODO: Если сервер нам запрещает делать действие, то мы делаем Undo из совместки. Но там делается отмена
-        //       только для одной точки, а в действии их может быть несколько. Надо доработать этот момент (но в текущий
-        //       момент данная проверка не вызывается для случаев, где в действии более одной точки)
+        // TODO: If the server forbids us from performing an action, we do Undo from co-editing. But the undo there is done
+        //       for only one point, while an action may have several of them. This needs to be improved (but at the moment
+        //       this check is not called for cases where the action has more than one point)
     };
     CPDFDoc.prototype.ResetLastAction = function() {
         this.Action.Start              = false;
@@ -4526,7 +4559,7 @@ var CPresentation = CPresentation || function(){};
             return;
         }
         
-        // выставляем смещения
+        // set the offsets
         let yOffset;
         let xOffset;
 
@@ -4556,11 +4589,132 @@ var CPresentation = CPresentation || function(){};
 			let oViewer = this.Viewer;
 
 			oViewer.paint(function() {
-				oViewer.disabledPaintOnScroll = true; // вырубаем отрисовку на скроле
+				oViewer.disabledPaintOnScroll = true; // turn off drawing on scroll
 				oViewer.scrollToXY(oViewer.scrollY + oPos.y, oViewer.scrollX + oPos.x);
 				oViewer.disabledPaintOnScroll = false;
 			});
         }
+    };
+    /**
+	 * The annotations shown in the comments panel that the user can see, page by page and from top to bottom
+	 * (then from left to right on the same line). Replies are not included, they belong to their annotation.
+	 * Resolved comments are left out while the "show resolved comments" setting is off, as in the text editor.
+	 * @memberof CPDFDoc
+	 * @typeofeditors ["PDF"]
+	 * @returns {AscPDF.CAnnotationBase[]}
+	 */
+    CPDFDoc.prototype.GetCommentsInOrder = function() {
+        if (this.IsAnnotsHidden())
+            return [];
+
+        let isShowResolved = this.IsShowResolvedComments();
+        let aComments = [];
+        this.annots.forEach(function(oAnnot) {
+            if (oAnnot.IsHidden())
+                return;
+
+            let oData = oAnnot.GetAscCommentData();
+            if (!oData || false === AscCommon.UserInfoParser.canViewComment(oData.asc_getUserName()))
+                return;
+            if (!isShowResolved && oData.asc_getSolved())
+                return;
+
+            let oPos = getCommentPosition(oAnnot);
+            oPos.annot = oAnnot;
+            aComments.push(oPos);
+        });
+
+        // first top to bottom, then put the comments of one line together: a comment starts a new line if it is
+        // more than COMMENT_LINE_TOLERANCE below the first comment of the current line
+        aComments.sort(function(oItem1, oItem2) {
+            return (oItem1.page - oItem2.page) || (oItem1.y - oItem2.y) || (oItem1.x - oItem2.x);
+        });
+        let nLine = -1, nLineY = 0, nLinePage = -1;
+        aComments.forEach(function(oItem) {
+            if (oItem.page !== nLinePage || oItem.y - nLineY > COMMENT_LINE_TOLERANCE) {
+                ++nLine;
+                nLineY    = oItem.y;
+                nLinePage = oItem.page;
+            }
+            oItem.line = nLine;
+        });
+        aComments.sort(function(oItem1, oItem2) {
+            return (oItem1.line - oItem2.line) || (oItem1.x - oItem2.x) || (oItem1.y - oItem2.y);
+        });
+        return aComments.map(function(oItem) {
+            return oItem.annot;
+        });
+    };
+    // Notes placed by hand on one line of text are rarely at exactly the same height. Comments less than half a
+    // line of 12 pt text apart (in points, as the annotation rectangles) count as the same line, left to right.
+    const COMMENT_LINE_TOLERANCE = 6;
+    function getCommentPosition(oAnnot) {
+        let aRect = oAnnot.GetRect();
+        return {page: oAnnot.GetPage(), y: aRect[1], x: aRect[0]};
+    }
+    function compareCommentPositions(oItem1, oItem2) {
+        let nDiffY = oItem1.y - oItem2.y;
+        if (Math.abs(nDiffY) <= COMMENT_LINE_TOLERANCE)
+            nDiffY = 0;
+        return (oItem1.page - oItem2.page) || nDiffY || (oItem1.x - oItem2.x);
+    }
+    /**
+	 * Returns the comment after (or before) the selected annotation, or after (or before) the current page if no
+	 * annotation is selected, and wraps round at the end of the document.
+	 * @memberof CPDFDoc
+	 * @typeofeditors ["PDF"]
+     * @param {boolean} isNext
+	 * @returns {?string} the id of the annotation, or null if comments are hidden or there is no comment to go to
+	 */
+    CPDFDoc.prototype.GetNextCommentId = function(isNext) {
+        let aComments = this.GetCommentsInOrder();
+        let nCount = aComments.length;
+        if (!nCount)
+            return null;
+
+        let nFound = -1;
+        let oSelected = this.mouseDownAnnot;
+        let nSelected = oSelected ? aComments.indexOf(oSelected) : -1;
+        if (-1 !== nSelected) {
+            // a selected comment works like the cursor in the text editor: go on from it
+            nFound = (nSelected + (isNext ? 1 : nCount - 1)) % nCount;
+        }
+        else {
+            // another annotation is selected: the comments after (or before) its place;
+            // nothing selected: the first comment from the top of the current page on, or the last one before it
+            let oFrom = oSelected && oSelected.IsUseInDocument()
+                ? getCommentPosition(oSelected)
+                : {page: this.GetCurPage(), y: -Infinity, x: -Infinity};
+            for (let nIndex = 0; nIndex < nCount; ++nIndex) {
+                let nCompare = compareCommentPositions(getCommentPosition(aComments[nIndex]), oFrom);
+                if (isNext && nCompare > 0) {
+                    nFound = nIndex;
+                    break;
+                }
+                if (!isNext && nCompare < 0)
+                    nFound = nIndex;
+            }
+        }
+
+        if (-1 === nFound)
+            nFound = isNext ? 0 : nCount - 1;
+
+        return aComments[nFound].GetId();
+    };
+    /**
+	 * Goes to the next (or previous) comment, selects it and scrolls to it if it is not visible
+	 * @memberof CPDFDoc
+	 * @typeofeditors ["PDF"]
+     * @param {boolean} isNext
+	 * @returns {?string} the id of the annotation, or null if comments are hidden or there is no comment to go to
+	 */
+    CPDFDoc.prototype.GotoComment = function(isNext) {
+        let sId = this.GetNextCommentId(isNext);
+        if (!sId)
+            return null;
+
+        this.GoToAnnot(sId);
+        return sId;
     };
     CPDFDoc.prototype.HideComments = function() {
         editor.sync_HideComment();
@@ -4806,6 +4960,19 @@ var CPresentation = CPresentation || function(){};
     CPDFDoc.prototype.IsAnnotsHidden = function() {
         return this.annotsHidden;
     };
+    /**
+	 * Remembers the "show resolved comments" setting (asc_showComments passes it), as CDocument.ShowComments does
+	 * in the text editor. Going to the next or previous comment skips resolved comments while it is off.
+	 * @memberof CPDFDoc
+	 * @typeofeditors ["PDF"]
+	 * @param {boolean} isShow
+	 */
+    CPDFDoc.prototype.SetShowResolvedComments = function(isShow) {
+        this.showResolvedComments = false !== isShow;
+    };
+    CPDFDoc.prototype.IsShowResolvedComments = function() {
+        return this.showResolvedComments;
+    };
     
     /**
 	 * Returns array with widgets fields by specified name.
@@ -5005,7 +5172,7 @@ var CPresentation = CPresentation || function(){};
     };
 
     //-----------------------------------------------------------------------------------
-    // Функции для работы с гиперссылками
+    // Functions for working with hyperlinks
     //-----------------------------------------------------------------------------------
     CPDFDoc.prototype.AddHyperlink = function (HyperProps, arrAnnotsIds) {
         if (arrAnnotsIds) {
@@ -6213,9 +6380,23 @@ var CPresentation = CPresentation || function(){};
             }
         }
 
-        const fEndCallback = function() {
-			AscCommon.History.Add(new CChangesEmbedFontsMap(_this, sOldEmbedFontsMap, JSON.stringify(Asc.editor.embeddedFontsMap)));
+        const aFonts = [];
+        for (let sFont in oFontMap) {
+            if (oFontMap.hasOwnProperty(sFont)) {
+                aFonts.push(new AscFonts.CFont(sFont));
+            }
+        }
 
+		AscCommon.History.Add(new CChangesEmbedFontsMap(_this, sOldEmbedFontsMap, JSON.stringify(Asc.editor.embeddedFontsMap)));
+
+		for (let idx = 0; idx < aPageDrawings.length; idx++) {
+			const drawing = aPageDrawings[idx];
+			drawing.SetFromScan(true);
+			this.AddDrawing(drawing, nPage, idx);
+			drawing.SetNeedRecalc(true);
+		}
+
+        const fEndCallback = function() {
             _this.FinalizeAction();
             _this.Viewer.file.removeSelection();
             _this.Viewer.paint(function() {
@@ -6223,13 +6404,9 @@ var CPresentation = CPresentation || function(){};
             });
             Asc.editor.canSave = true;
         };
-
-        const aFonts = [];
-        for (let sFont in oFontMap) {
-            if (oFontMap.hasOwnProperty(sFont)) {
-                aFonts.push(new AscFonts.CFont(sFont));
-            }
-        }
+        const fLoadAndFinish = function() {
+            Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+        };
 
         if (allImages.length > 0) {
             AscCommon.sendImgUrls(Asc.editor, allImages, function(data) {
@@ -6247,20 +6424,12 @@ var CPresentation = CPresentation || function(){};
                     _file.nativeFile["changeImageUrl"](allImages[nIdx], AscCommon.g_oDocumentUrls.imagePath2Local(data[nIdx].path));
                 }
 
-                Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+                fLoadAndFinish();
             });
         }
         else {
-
-            Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+            fLoadAndFinish();
         }
-
-		for (let idx = 0; idx < aPageDrawings.length; idx++) {
-			const drawing = aPageDrawings[idx];
-			drawing.SetFromScan(true);
-			this.AddDrawing(drawing, nPage, idx);
-			drawing.SetNeedRecalc(true);
-		}
 
         return true;
     };
@@ -6317,7 +6486,7 @@ var CPresentation = CPresentation || function(){};
                     oXfrm.setOffX(oPos.x);
                     oXfrm.setOffY(oPos.y);
     
-                    // чуть-чуть смещаем при вставке, чтобы было видно вставленную фигуру
+                    // shift slightly on paste so that the pasted shape is visible
                     let nShift = oController.getDrawingsPasteShift([drawing]);
     
                     if (nShift > 0) {
@@ -6897,7 +7066,7 @@ var CPresentation = CPresentation || function(){};
                 oFreeText.SetSubject('Text box');
                 break;
             }
-            // прописываем RD и Callout
+            // set RD and Callout
             case AscPDF.FREE_TEXT_INTENT_TYPE.freeTextCallout: {
                 oFreeText.SetIntent(AscPDF.FREE_TEXT_INTENT_TYPE.freeTextCallout);
                 oFreeText.SetLineEnd(AscPDF.LINE_END_TYPE.openArrow);
@@ -7024,7 +7193,8 @@ var CPresentation = CPresentation || function(){};
                 break;
         }
 
-        let nLineW = oStampRender.m_oPen.Size * g_dKoef_mm_to_pt;
+        // an image stamp has no drawn frame, so no line width
+        let nLineW = oStampRender ? oStampRender.m_oPen.Size * g_dKoef_mm_to_pt : 0;
         
         let oProps = {
             rect:           [X1, Y1, X2, Y2],
@@ -7045,8 +7215,9 @@ var CPresentation = CPresentation || function(){};
         
         if (oStampRender) {
             oStamp.SetRenderStructure(oStampRender.m_aStack[0]);
-            oStamp.SetInRect([X1, Y2, X1, Y1, X2, Y1, X2, Y2]);
         }
+        // the image of an image stamp is placed in this rectangle too
+        oStamp.SetInRect([X1, Y2, X1, Y1, X2, Y1, X2, Y2]);
 
         if (sType == AscPDF.STAMP_TYPES.Image) {
             if (oImage) {
@@ -7313,7 +7484,7 @@ var CPresentation = CPresentation || function(){};
     };
 
     //-----------------------------------------------------------------------------------
-    // Функции для работы с таблицами
+    // Functions for working with tables
     //-----------------------------------------------------------------------------------
 
     CPDFDoc.prototype.GetTableForPreview = function () {
@@ -7382,6 +7553,7 @@ var CPresentation = CPresentation || function(){};
             result = Function.apply(oTable, args);
             if (oTable.Content.length === 0) {
                 this.RemoveDrawing(oTable.Parent.GetId());
+				oController.resetSelection();
                 return result;
             }
         }
@@ -7837,10 +8009,10 @@ var CPresentation = CPresentation || function(){};
     CPDFDoc.prototype.RecalculateByChanges = function(arrChanges, nStartIndex, nEndIndex) {
         this.SetNeedUpdateSearch(true);
 
-        // Обновляем позицию курсора
+        // Update the cursor position
         this.NeedUpdateTarget = true;
 
-        // Увеличиваем номер пересчета
+        // Increase the recalculation number
         this.RecalcId++;
 
         this.History.Get_RecalcData(null, arrChanges, nStartIndex, nEndIndex);
@@ -7876,7 +8048,7 @@ var CPresentation = CPresentation || function(){};
 
         let HaveChanges = this.History.Have_Changes(true);
         if (true !== HaveChanges && (true === this.CollaborativeEditing.Have_OtherChanges() || 0 !== this.CollaborativeEditing.getOwnLocksLength())) {
-            // Принимаем чужие изменения. Своих нет, но функцию отсылки надо вызвать, чтобы снять локи.
+            // Accept other users' changes. We have none of our own, but the send function must be called to release the locks.
             this.CollaborativeEditing.Apply_Changes();
             this.CollaborativeEditing.Send_Changes();
         }
@@ -7934,7 +8106,7 @@ var CPresentation = CPresentation || function(){};
     
         let sUserName = this.Api.CoAuthoringApi.getParticipantName(UserId);
     
-        // "" - это означает, что курсор нужно удалить
+        // "" - means that the cursor must be removed
         if (!CursorInfo || "" === CursorInfo || !AscCommon.UserInfoParser.isUserVisible(sUserName))
         {
             this.Remove_ForeignCursor(UserId);
@@ -8045,10 +8217,10 @@ var CPresentation = CPresentation || function(){};
                     let centerY = indTop + Y + H / 2;
                 
                     let corners = [
-                        { x: -W / 2, y: -H / 2 }, // верхний левый
-                        { x: W / 2, y: -H / 2 },  // верхний правый
-                        { x: W / 2, y: H / 2 },   // нижний правый
-                        { x: -W / 2, y: H / 2 },  // нижний левый
+                        { x: -W / 2, y: -H / 2 }, // top left
+                        { x: W / 2, y: -H / 2 },  // top right
+                        { x: W / 2, y: H / 2 },   // bottom right
+                        { x: -W / 2, y: H / 2 },  // bottom left
                     ];
                 
                     let rotatedCorners = corners.map(function (pt) {
@@ -8738,7 +8910,7 @@ var CPresentation = CPresentation || function(){};
         }
     };
     /**
-     * Обновляем отслеживаемые позиции
+     * Update the tracked positions
      * @param arrPositions
      */
     CPDFDoc.prototype.RefreshDocumentPositions = function (arrPositions) {
@@ -8787,7 +8959,11 @@ var CPresentation = CPresentation || function(){};
 		if (textController.IsNeedRecalc())
 			return;
 		
-		textController.GetDocContent().RecalculateCurPos();
+		let docContent = textController.GetDocContent();
+		if (!docContent)
+			return;
+
+		docContent.RecalculateCurPos();
 		this.NeedUpdateTarget = false;
 	};
 	CPDFDoc.prototype.SetTextSelectionType = function(type){};
@@ -8882,7 +9058,7 @@ var CPresentation = CPresentation || function(){};
         return this.clrSchemeMap;
     };
     /**
-     * Запрашиваем настройку автозамены двух дефисов на тире
+     * Request the setting for autocorrecting two hyphens to a dash
      * @returns {boolean}
      */
     CPDFDoc.prototype.IsAutoCorrectHyphensWithDash = function()
@@ -9013,7 +9189,7 @@ var CPresentation = CPresentation || function(){};
         switch (nRotAngle) {
             case 0:
                 nPosX = nPageW * ((oViewRect.x + oViewRect.r) / 2) - nExtX / 2;
-                // Располагаем поле выше центра по вертикали: берем половину расстояния от верхней границы до центра
+                // Place the field above the vertical center: take half the distance from the top border to the center
                 nPosY = nPageH * (oViewRect.y + (oViewRect.b - oViewRect.y) / 4) - nExtY / 2;
                 break;
             case 90:
@@ -9063,7 +9239,7 @@ var CPresentation = CPresentation || function(){};
         if (!oField)
             return true;
         
-        // при клике по кнопке внешний вид остается прежним, поэтому грузить шрифт не надо
+        // when the button is clicked, the appearance stays the same, so there is no need to load the font
         if (oField.GetType() == AscPDF.FIELD_TYPES.button && oField.IsNeedDrawFromStream())
             return true;
 
@@ -9175,7 +9351,7 @@ var CPresentation = CPresentation || function(){};
 		else if (activeAnnot && ((activeAnnot.IsFreeText() && activeAnnot.IsInTextBox()) || (activeAnnot.IsLine() && activeAnnot.IsDoCaption()))) {
 			return activeAnnot;
 		}
-		else if (activeDrawing && activeDrawing.GetDocContent()) {
+		else if (activeDrawing && (activeDrawing.GetDocContent() || oController.getTargetTextObject())) {
 			return activeDrawing;
 		}
 		
@@ -9745,7 +9921,7 @@ var CPresentation = CPresentation || function(){};
                 oForm.SetTextFontActual(AscPDF.DEFAULT_FIELD_FONT);
             }
 
-            // внутренний ключ для пересылки обратно (зачем? - попросили)
+            // internal key for sending back (why? - it was requested)
             oForm.SetFontKey(oFontInfo["key"]);
 
             if (oFontInfo["size"] != null)
@@ -9758,6 +9934,12 @@ var CPresentation = CPresentation || function(){};
                 });
             }
         }
+
+		// on copy page with field with format value
+		if (oMeta && oMeta["formatValue"]) {
+			oForm.SetFormatValue(oMeta["formatValue"], true);
+		}
+
         AscPDF.FillActionsFromJSON(oForm, formJson['AA']);
 
         return oForm;
@@ -10168,6 +10350,11 @@ var CPresentation = CPresentation || function(){};
 	function CPDFCompositeInput(textController, pdfDocument) {
 		this.textController = textController;
 		this.runInput       = new AscWord.RunCompositeInput(false);
+		
+		if (textController.IsDrawing() && textController.IsGraphicFrame() && textController.graphicObject.Selection.Use) {
+			textController.graphicObject.Remove(1, true, undefined, true);
+		}
+
 		this.contentState   = textController.GetDocContent().GetSelectionState();
 		this.pdfDocument    = pdfDocument;
 		this.startPoint     = -1;
@@ -10310,7 +10497,7 @@ var CPresentation = CPresentation || function(){};
 	 * @typeofeditors ["PDF"]
 	 */
     function GetPageCoordsByGlobalCoords(x, y, nPage, isNotMM) {
-        // конвертация из глобальных x, y к mm кординатам самой страницы
+        // conversion from global x, y to mm coordinates of the page itself
         let oViewer = editor.getDocumentRenderer();
         var pageObject = oViewer.getPageByCoords(x, y);
 
@@ -10367,8 +10554,8 @@ var CPresentation = CPresentation || function(){};
         let oViewer     = Asc.editor.getDocumentRenderer();
         let oFile       = oViewer.file;
         let oDoc        = oViewer.getPDFDoc();
-        let oCurPageTr  = oDoc.pagesTransform[curPage].normal.CreateDublicate(); // с помощью этой получаем глобальные координаты
-        let oNeedPageTr = oDoc.pagesTransform[needPage].normal.CreateDublicate(); // с помощью этой получаем координаты на странице
+        let oCurPageTr  = oDoc.pagesTransform[curPage].normal.CreateDublicate(); // this one gives us global coordinates
+        let oNeedPageTr = oDoc.pagesTransform[needPage].normal.CreateDublicate(); // this one gives us coordinates on the page
         
         let inchCur     = (25.4 / oFile.pages[curPage].Dpi);
         let inchNeed    = (25.4 / oFile.pages[needPage].Dpi);

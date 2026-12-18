@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -508,6 +523,10 @@
 		/** @type {CT_PivotField} */
 		this.pivotField = pivotField;
 	}
+	ApiPivotField.prototype._getAxis = function () {
+		return this.pivotField ? this.pivotField.axis
+			: (this.table.pivot.dataOnRows ? Asc.c_oAscAxis.AxisRow : Asc.c_oAscAxis.AxisCol);
+	};
 
 	/**
 	 * Class representing a pivot table data field.
@@ -772,6 +791,7 @@
 	 * @memberof Api
 	 * @typeofeditors ["CSE"]
 	 * @param {string} sName - The name of a new worksheet.
+	 * @returns {ApiWorksheet}
 	 * @see office-js-api/Examples/{Editor}/Api/Methods/AddSheet.js
 	 */
 	Api.AddSheet = function (sName) {
@@ -779,6 +799,7 @@
 			throwException(new Error('Worksheet with such a name already exists.'));
 		else
 			Asc.editor.asc_addWorksheet(sName);
+		return this.GetActiveSheet();
 	};
 
 	/**
@@ -806,10 +827,12 @@
 	 * @memberof Api
 	 * @typeofeditors ["CSE"]
 	 * @param {number} LCID - The locale specified.
+	 * @returns {boolean} - returns true if the locale was set successfully.
 	 * @see office-js-api/Examples/{Editor}/Api/Methods/SetLocale.js
 	 */
 	Api.SetLocale = function (LCID) {
 		Asc.editor.asc_setLocale(LCID, null, null);
+		return true;
 	};
 
 	/**
@@ -906,10 +929,11 @@
 	 * Creates a new history point.
 	 * @memberof Api
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the history point was created successfully.
 	 * @see office-js-api/Examples/{Editor}/Api/Methods/CreateNewHistoryPoint.js
 	 */
 	Api.CreateNewHistoryPoint = function () {
-		History.Create_NewPoint();
+		return History.Create_NewPoint() !== false;
 	};
 
 	/**
@@ -1033,13 +1057,35 @@
     };
 
 	/**
+	 * Returns an array of all ApiName objects defined in the workbook, across all scopes (workbook-level and sheet-level).
+	 * @memberof Api
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiName[]} - Returns an empty array if no defined names are found.
+	 * @see office-js-api/Examples/{Editor}/Api/Methods/GetDefNames.js
+	 */
+	Api.GetDefNames = function () {
+		var wbModel = Asc.editor && Asc.editor.wbModel;
+		if (!wbModel) {
+			return [];
+		}
+		var rawNames = wbModel.getAllDefinedNames(true);
+		var result = [];
+		for (var i = 0; i < rawNames.length; i++) {
+			result.push(new ApiName(rawNames[i]));
+		}
+		return result;
+	};
+
+	/**
 	 * Saves changes to the specified document.
 	 * @memberof Api
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/Api/Methods/Save.js
 	 */
 	Api.Save = function () {
 		this.SaveAfterMacros = true;
+		return true;
 	};
 
 	/**
@@ -2848,7 +2894,7 @@
 	 */
 	
 	/**
-	 * Сalculates or predicts a future value based on existing (historical) values by using the AAA version of the Exponential Smoothing (ETS) algorithm.
+	 * Calculates or predicts a future value based on existing (historical) values by using the AAA version of the Exponential Smoothing (ETS) algorithm.
 	 * @memberof ApiWorksheetFunction
 	 * @typeofeditors ["CSE"]
 	 * @param {ApiRange | ApiName | number} arg1 - A date for which a new value will be predicted. Must be after the last date in the timeline.
@@ -7519,7 +7565,7 @@
 
 		var oRange = oSheet.GetRangeByNumber(rowIndex, 0);
 
-		// определяем количество строк с данными
+		// determine the number of rows with data
 		while (oRange.GetValue() !== "") {
 			rowsCount++;
 			rowIndex++;
@@ -7527,7 +7573,7 @@
 		}
 
 		oRange = oSheet.GetRangeByNumber(1, colIndex);
-		// определяем количество столбцов с данными
+		// determine the number of columns with data
 		while (oRange.GetValue() !== "") {
 			colsCount++;
 			colIndex++;
@@ -7834,7 +7880,7 @@
 			comment.asc_putText(sText);
 			let author = ((typeof (sAuthor) === 'string' && sAuthor.trim() !== '') ? sAuthor : Asc['editor'].User.asc_getUserName());
 			comment.asc_putUserName(author);
-			// todo проверить как в документа добавлются (надо ли выставлять этот параметр)
+			// todo check how it is added in the document (whether this parameter needs to be set)
 			// comment.asc_putUserId(Asc['editor'].User.asc_getId());
 			comment.asc_putDocumentFlag(true);
 			Asc.editor.asc_addComment(comment);
@@ -7870,7 +7916,7 @@
 	Api.GetComments = function () {
 		var comments = [];
 		for (var i = 0; i < Asc.editor.wbModel.aComments.length; i++) {
-			comments.push(new ApiComment(Asc.editor.wbModel.aComments[i], this.wb));
+			comments.push(new ApiComment(Asc.editor.wbModel.aComments[i], Asc['editor'].wb));
 		}
 		return comments;
 	};
@@ -8309,10 +8355,12 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isVisible - Specifies if the sheet is visible or not.
+	 * @returns {boolean} - returns true if the visibility state was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetVisible.js
 	 */
 	ApiWorksheet.prototype.SetVisible = function (isVisible) {
 		this.worksheet.setHidden(!isVisible);
+		return true;
 	};
 	Object.defineProperty(ApiWorksheet.prototype, "Visible", {
 		get: function () {
@@ -8327,10 +8375,11 @@
 	 * Makes the current sheet active.
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the sheet was made active successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetActive.js
 	 */
 	ApiWorksheet.prototype.SetActive = function () {
-		this.worksheet.workbook.setActive(this.worksheet.index);
+		return this.worksheet.workbook.setActive(this.worksheet.index);
 	};
 	Object.defineProperty(ApiWorksheet.prototype, "Active", {
 		set: function () {
@@ -8649,10 +8698,57 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {string} sRange - The range of cells from the current sheet which will be formatted as a table.
+	 * @returns {boolean} - returns true if the range was formatted as a table successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/FormatAsTable.js
 	 */
 	ApiWorksheet.prototype.FormatAsTable = function (sRange) {
+		if (this.worksheet && this.worksheet.getSheetProtection()) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
 		this.worksheet.autoFilters.addAutoFilter('TableStyleLight9', AscCommonExcel.g_oRangeCache.getAscRange(sRange));
+		return true;
+	};
+
+	/**
+	 * Returns an array of ApiListObject objects representing the formatted tables on the worksheet.
+	 * @memberof ApiWorksheet
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiListObject[]}
+	 */
+	ApiWorksheet.prototype.GetListObjects = function () {
+		var parts = this.worksheet.TableParts;
+		var res = [];
+		if (!parts) {
+			return res;
+		}
+		for (var i = 0; i < parts.length; i++) {
+			res.push(new ApiListObject(parts[i], this));
+		}
+		return res;
+	};
+
+	/**
+	 * Adds a formatted table to the worksheet and returns the ApiListObject object.
+	 * @memberof ApiWorksheet
+	 * @typeofeditors ["CSE"]
+	 * @param {XlListObjectSourceType} [sSourceType="xlSrcRange"] - The source type for the table. Currently only <b>"xlSrcRange"</b> is supported.
+	 * @param {string} [sSource] - The range to which the table will be applied, e.g. <b>"A1:D10"</b>. Required when <em>sSourceType</em> is <b>"xlSrcRange"</b>.
+	 * @param {boolean} [bLinkSource=false] - Not supported. Specifies whether the external data source should be linked to the ListObject. Only applicable when <em>sSourceType</em> is <b>"xlSrcExternal"</b>.
+	 * @param {XlYesNoGuess} [sHasHeaders="xlGuess"] - Specifies whether the source range has column labels.
+	 * <b>"xlYes"</b> — the first row contains headers; <b>"xlNo"</b> — a header row will be added automatically; <b>"xlGuess"</b> — the application determines the location of the header.
+	 * @param {string} [sDestination] - Not supported. The destination cell for the top-left corner of the table. Only applicable when <em>sSourceType</em> is <b>"xlSrcExternal"</b>.
+	 * @param {string} [sTableStyleName="TableStyleLight9"] - The table style name.
+	 * @returns {ApiListObject | null}
+	 */
+	ApiWorksheet.prototype.AddListObject = function (sSourceType, sSource, bLinkSource, sHasHeaders, sDestination, sTableStyleName) {
+		var styleName = sTableStyleName || "TableStyleLight9";
+		var ascRange = AscCommonExcel.g_oRangeCache.getAscRange(sSource);
+		var hasHeaders = (sHasHeaders === "xlYes") ? true : (sHasHeaders === "xlNo") ? false : undefined;
+		this.worksheet.autoFilters.addAutoFilter(styleName, ascRange, hasHeaders);
+		var parts = this.worksheet.TableParts;
+		var newPart = parts && parts[parts.length - 1];
+		return newPart ? new ApiListObject(newPart, this) : null;
 	};
 
 	/**
@@ -8664,14 +8760,38 @@
 	 * @param {number} nColumn - The number of the column to set the width to.
 	 * @param {number} nWidth - The width of the column divided by 7 pixels.
 	 * @param {boolean} [bWithotPaddings=false] - Specifies whether nWidth will be set without standard paddings.
+	 * @returns {boolean} - returns true if the column width was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetColumnWidth.js
 	 */
 	ApiWorksheet.prototype.SetColumnWidth = function (nColumn, nWidth, bWithotPaddings) {
+		if (this.worksheet && this.worksheet.getSheetProtection(Asc.c_oAscSheetProtectType.formatColumns)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
+		let nStart, nEnd;
+		if (typeof nColumn === 'string') {
+			if (AscCommon.isNumber(nColumn)) {
+				nStart = nEnd = parseFloat(nColumn);
+			} else if (/^\$?\d+:\$?\d+$/.test(nColumn)) {
+				return false;
+			} else {
+				let sRange = nColumn.indexOf(':') === -1 ? nColumn + ':' + nColumn : nColumn;
+				let oAscRange = AscCommonExcel.g_oRangeCache.getAscRange(sRange);
+				if (!oAscRange) {
+					return false;
+				}
+				nStart = oAscRange.c1;
+				nEnd = oAscRange.c2;
+			}
+		} else {
+			nStart = nEnd = nColumn;
+		}
 		if (bWithotPaddings) {
 			let wb = this.worksheet.workbook;
 			nWidth = (nWidth * wb.maxDigitWidth - wb.paddingPlusBorder) / wb.maxDigitWidth;
 		}
-		this.worksheet.setColWidth(nWidth, nColumn, nColumn);
+		this.worksheet.setColWidth(nWidth, nStart, nEnd);
+		return true;
 	};
 
 	/**
@@ -8681,10 +8801,16 @@
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nRow - The number of the row to set the height to.
 	 * @param {number} nHeight - The height of the row measured in points.
+	 * @returns {boolean} - returns true if the row height was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetRowHeight.js
 	 */
 	ApiWorksheet.prototype.SetRowHeight = function (nRow, nHeight) {
+		if (this.worksheet && this.worksheet.getSheetProtection(Asc.c_oAscSheetProtectType.formatRows)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
 		this.worksheet.setRowHeight(nHeight, nRow, nRow, true);
+		return true;
 	};
 
 	/**
@@ -8692,10 +8818,12 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isDisplayed - Specifies whether the current sheet gridlines must be displayed or not. The default value is <b>true</b>.
+	 * @returns {boolean} - returns true if the display of gridlines was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetDisplayGridlines.js
 	 */
 	ApiWorksheet.prototype.SetDisplayGridlines = function (isDisplayed) {
 		this.worksheet.setDisplayGridlines(!!isDisplayed);
+		return true;
 	};
 
 	/**
@@ -8703,10 +8831,12 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isDisplayed - Specifies whether the current sheet row/column headers must be displayed or not. The default value is <b>true</b>.
+	 * @returns {boolean} - returns true if the display of headings was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetDisplayHeadings.js
 	 */
 	ApiWorksheet.prototype.SetDisplayHeadings = function (isDisplayed) {
 		this.worksheet.setDisplayHeadings(!!isDisplayed);
+		return true;
 	};
 
 	/**
@@ -8714,11 +8844,13 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nPoints - The left margin size measured in points.
+	 * @returns {boolean} - returns true if the left margin was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetLeftMargin.js
 	 */
 	ApiWorksheet.prototype.SetLeftMargin = function (nPoints) {
 		nPoints = (typeof nPoints !== 'number') ? 0 : nPoints;
 		this.worksheet.PagePrintOptions.pageMargins.asc_setLeft(nPoints);
+		return true;
 	};
 	/**
 	 * Returns the left margin of the sheet.
@@ -8744,11 +8876,13 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nPoints - The right margin size measured in points.
+	 * @returns {boolean} - returns true if the right margin was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetRightMargin.js
 	 */
 	ApiWorksheet.prototype.SetRightMargin = function (nPoints) {
 		nPoints = (typeof nPoints !== 'number') ? 0 : nPoints;
 		this.worksheet.PagePrintOptions.pageMargins.asc_setRight(nPoints);
+		return true;
 	};
 	/**
 	 * Returns the right margin of the sheet.
@@ -8774,11 +8908,13 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nPoints - The top margin size measured in points.
+	 * @returns {boolean} - returns true if the top margin was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetTopMargin.js
 	 */
 	ApiWorksheet.prototype.SetTopMargin = function (nPoints) {
 		nPoints = (typeof nPoints !== 'number') ? 0 : nPoints;
 		this.worksheet.PagePrintOptions.pageMargins.asc_setTop(nPoints);
+		return true;
 	};
 	/**
 	 * Returns the top margin of the sheet.
@@ -8804,11 +8940,13 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nPoints - The bottom margin size measured in points.
+	 * @returns {boolean} - returns true if the bottom margin was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetBottomMargin.js
 	 */
 	ApiWorksheet.prototype.SetBottomMargin = function (nPoints) {
 		nPoints = (typeof nPoints !== 'number') ? 0 : nPoints;
 		this.worksheet.PagePrintOptions.pageMargins.asc_setBottom(nPoints);
+		return true;
 	};
 	/**
 	 * Returns the bottom margin of the sheet.
@@ -8834,10 +8972,12 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {PageOrientation} sPageOrientation - The page orientation type.
+	 * @returns {boolean} - returns true if the page orientation was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetPageOrientation.js
 	 */
 	ApiWorksheet.prototype.SetPageOrientation = function (sPageOrientation) {
 		this.worksheet.PagePrintOptions.pageSetup.asc_setOrientation('xlLandscape' === sPageOrientation ? 1 : 0);
+		return true;
 	};
 
 	/**
@@ -8878,10 +9018,12 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} bPrint - Specifies whether the current sheet row/column headers must be printed or not.
+	 * @returns {boolean} - returns true if the print headings option was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetPrintHeadings.js
 	 */
 	ApiWorksheet.prototype.SetPrintHeadings = function (bPrint) {
 		this.worksheet.PagePrintOptions.asc_setHeadings(!!bPrint);
+		return true;
 	};
 
 	Object.defineProperty(ApiWorksheet.prototype, "PrintHeadings", {
@@ -8909,10 +9051,12 @@
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} bPrint - Defines if cell gridlines are printed on this page or not.
+	 * @returns {boolean} - returns true if the print gridlines option was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetPrintGridlines.js
 	 */
 	ApiWorksheet.prototype.SetPrintGridlines = function (bPrint) {
 		this.worksheet.PagePrintOptions.asc_setGridLines(!!bPrint);
+		return true;
 	};
 
 	Object.defineProperty(ApiWorksheet.prototype, "PrintGridlines", {
@@ -8928,15 +9072,12 @@
 	 * Returns an array of ApiName objects.
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
-	 * @returns {ApiName[]}
+	 * @returns {ApiName[]} - Returns an empty array if no defined names are found.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/GetDefNames.js
 	 */
 	ApiWorksheet.prototype.GetDefNames = function () {
 		var res = this.worksheet.workbook.getDefinedNamesWS(this.worksheet.getId());
 		var name = [];
-		if (!res.length) {
-			return [new ApiName(undefined)]
-		}
 		for (var i = 0; i < res.length; i++) {
 			name.push(new ApiName(res[i]));
 		}
@@ -9005,10 +9146,11 @@
 	 * Deletes the current worksheet.
 	 * @memberof ApiWorksheet
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the sheet was deleted successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/Delete.js
 	 */
 	ApiWorksheet.prototype.Delete = function () {
-		this.worksheet.workbook.oApi.asc_deleteWorksheet([this.worksheet.getIndex()]);
+		return this.worksheet.workbook.oApi.asc_deleteWorksheet([this.worksheet.getIndex()]);
 	};
 
 	/**
@@ -9020,6 +9162,7 @@
 	 * @param {string} [subAddress] - The link subaddress to insert internal sheet hyperlinks.
 	 * @param {string} [sScreenTip] - The screen tip text.
 	 * @param {string} [sTextToDisplay] - The link text that will be displayed on the sheet.
+	 * @returns {boolean} - returns true if the hyperlink was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/SetHyperlink.js
 	 */
 	ApiWorksheet.prototype.SetHyperlink = function (sRange, sAddress, subAddress, sScreenTip, sTextToDisplay) {
@@ -9074,6 +9217,7 @@
 			}
 			this.worksheet.workbook.oApi.wb.insertHyperlink(Hyperlink, this.GetIndex());
 		}
+		return true;
 	};
 
 	/**
@@ -9246,6 +9390,7 @@
 	 * @param {string} sImageUrl - The image source where the image to be inserted should be taken from (currently only internet URL or Base64 encoded images are supported).
 	 * @param {EMU} nWidth - The image width in English measure units.
 	 * @param {EMU} nHeight - The image height in English measure units.
+	 * @returns {boolean} - returns true if the image was replaced successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiWorksheet/Methods/ReplaceCurrentImage.js
 	 */
 	ApiWorksheet.prototype.ReplaceCurrentImage = function (sImageUrl, nWidth, nHeight) {
@@ -9253,12 +9398,13 @@
 		if (oWorksheet && oWorksheet.objectRender && oWorksheet.objectRender.controller) {
 			if (oWorksheet.model && oWorksheet.model.getSheetProtection(Asc.c_oAscSheetProtectType.objects)) {
 				throwException(new Error('Cannot modify protected sheet'));
-				return null;
+				return false;
 			}
 			let oController = oWorksheet.objectRender.controller;
 			let dK = 1 / 36000 / AscCommon.g_dKoef_pix_to_mm;
 			oController.putImageToSelection(sImageUrl, nWidth * dK, nHeight * dK);
 		}
+		return true;
 	};
 
 	/**
@@ -9480,6 +9626,15 @@
 			return this.GetFreezePanes();
 		}
 	});
+
+	ApiWorksheet.prototype.FreezeActiveRange = function () {
+		var api = this.worksheet.workbook.oApi;
+		var wsView = api.wb.getWorksheetById(this.worksheet.getId());
+		if (api.canEdit() && wsView) {
+			var activeCell = wsView.model.selectionRange.activeCell;
+			wsView.freezePane(null, activeCell.col, activeCell.row);
+		}
+	};
 
 	/**
 	 * Creates a protected range of the specified type from the selected data range of the current sheet.
@@ -9719,6 +9874,7 @@
 	 * Clears the current range.
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the range was cleared successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/Clear.js
 	 */
 	ApiRange.prototype.Clear = function () {
@@ -9726,12 +9882,17 @@
 			bbox = range.bbox,
 			ws = range.worksheet,
 			wsView = Asc['editor'].wb.getWorksheet(ws.getIndex());
+		if (ws.getSheetProtection(Asc.c_oAscSheetProtectType.formatCells) || (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox]))) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
 		range.cleanAll();
 		ws.deletePivotTables(bbox);
 		ws.removeSparklines(bbox);
 		ws.clearDataValidation([bbox], true);
 		ws.clearConditionalFormattingRulesByRanges([bbox]);
 		wsView.cellCommentator.deleteCommentsRange(bbox, null);
+		return true;
 	};
 
     /**
@@ -9745,6 +9906,10 @@
         const range = this.range;
         const bbox = range.bbox;
         const ws = range.worksheet;
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
 		range.cleanFormat();
         ws.clearConditionalFormattingRulesByRanges([bbox]);
     };
@@ -9760,6 +9925,10 @@
 		const range = this.range;
 		const bbox = range.bbox;
 		const ws = range.worksheet;
+		if (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox])) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
         this.range.cleanAll();
 		ws.deletePivotTables(bbox);
     };
@@ -9772,6 +9941,10 @@
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/ClearHyperlinks.js
      */
     ApiRange.prototype.ClearHyperlinks = function () {
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.insertHyperlinks)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
         this.range.cleanHyperlinks();
     };
 
@@ -10022,10 +10195,12 @@
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nRow - The row number.
 	 * @param {number} nCol - The column number.
+	 * @returns {boolean} - returns true if the offset was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetOffset.js
 	 */
 	ApiRange.prototype.SetOffset = function (nRow, nCol) {
 		this.range.setOffset({row: nRow, col: nCol});
+		return true;
 	};
 
 	/**
@@ -10041,7 +10216,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/GetAddress.js
 	 */
 	ApiRange.prototype.GetAddress = function (RowAbs, ColAbs, RefStyle, External, RelativeTo) {
-		// todo поправить, чтобы возвращал адреса всех areas внутри range
+		// todo fix so that it returns the addresses of all areas inside the range
 		var range = this.range.bbox;
 		var isOneCell = this.range.isOneCell();
 		var isOneCol = (this.range.bbox.c1 === this.range.bbox.c2 && this.range.bbox.r1 === 0 && this.range.bbox.r2 === AscCommon.gc_nMaxRow0);
@@ -10079,7 +10254,8 @@
 			col2 = isOneCell ? "" : ((ColAbs ? ":$" : ":") + AscCommon.g_oCellAddressUtils.colnumToColstr(col2));
 			value = isOneCol ? col1 + col2 : isOneRow ? row1 + ":" + row2 : col1 + row1 + col2 + row2;
 		}
-		return (External) ? '[' + ws.workbook.oApi.DocInfo.Title + ']' + AscCommon.parserHelp.get3DRef(ws.sName, value) : value;
+		var title = ws.workbook.oApi && ws.workbook.oApi.DocInfo && ws.workbook.oApi.DocInfo.Title || "";
+		return (External) ? '[' + title + ']' + AscCommon.parserHelp.get3DRef(ws.sName, value) : value;
 	};
 	Object.defineProperty(ApiRange.prototype, "Address", {
 		get: function () {
@@ -10126,7 +10302,7 @@
 	 * Returns a value of the specified range.
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
-	 * @returns {string | string[][]}
+	 * @returns {string | number | boolean | Array<Array<string | number | boolean>>}
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/GetValue.js
 	 */
 	ApiRange.prototype.GetValue = function () {
@@ -10135,14 +10311,14 @@
 		var nRow = bbox.r2 - bbox.r1 + 1;
 		var res;
 		if (this.range.isOneCell()) {
-			res = this.range.getValue();
+			res = this.range.getTypedValue();
 		} else {
 			res = [];
 			for (var i = 0; i < nRow; i++) {
 				var arr = [];
 				for (var k = 0; k < nCol; k++) {
 					var cell = this.range.worksheet.getRange3((bbox.r1 + i), (bbox.c1 + k), (bbox.r1 + i), (bbox.c1 + k));
-					arr.push(cell.getValue());
+					arr.push(cell.getTypedValue());
 				}
 				res.push(arr);
 			}
@@ -10240,9 +10416,21 @@
 	 */
 	ApiRange.prototype.GetFormula = function () {
 		if (this.range.isFormula())
-			return "= " + this.range.getFormula();
+			return "=" + this.range.getFormula();
 		else
 			return this.GetValue2();
+	};
+
+	/**
+	 * Sets a formula or value to the current cell or cell range.
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 * @param {string | number | boolean | Array<string | number | boolean> | Array<Array<string | number | boolean>>} data - The formula or value for the cell or cell range.
+	 * @returns {boolean} - returns false if such a range does not exist.
+	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetFormula.js
+	 */
+	ApiRange.prototype.SetFormula = function (data) {
+		return this.SetValue(data);
 	};
 
 	Object.defineProperty(ApiRange.prototype, "Formula", {
@@ -10250,7 +10438,7 @@
 			return this.GetFormula();
 		},
 		set: function (value) {
-			this.SetValue(value);
+			this.SetFormula(value);
 		}
 	});
 
@@ -10333,13 +10521,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {ApiColor} oColor - The color object which specifies the color to be set to the text in the cell / cell range.
+	 * @returns {boolean} - returns true if the font color was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetFontColor.js
 	 */
 	ApiRange.prototype.SetFontColor = function (oColor) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setFontcolor(oColor.color);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "FontColor", {
 		set: function (oColor) {
@@ -10374,6 +10564,7 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isHidden - Specifies if the values in the current range are hidden or not.
+	 * @returns {boolean} - returns true if the hidden property was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetHidden.js
 	 */
 	ApiRange.prototype.SetHidden = function (isHidden) {
@@ -10389,6 +10580,7 @@
 				worksheet.setRowHidden(isHidden, bbox.r1, bbox.r2);
 				break;
 		}
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "Hidden", {
 		get: function () {
@@ -10422,6 +10614,10 @@
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetColumnWidth.js
 	 */
 	ApiRange.prototype.SetColumnWidth = function (nWidth) {
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatColumns)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
 		this.range.worksheet.setColWidth(nWidth, this.range.bbox.c1, this.range.bbox.c2);
 	};
 	Object.defineProperty(ApiRange.prototype, "ColumnWidth", {
@@ -10439,7 +10635,7 @@
 			var sum = 0;
 			var width;
 			for (var i = 0; i <= max; i++) {
-				width = ws.getColWidth(i);
+				width = ws.getColWidth(this.range.bbox.c1 + i);
 				width = (width < 0) ? AscCommonExcel.oDefaultMetrics.ColWidthChars : width;
 				sum += ws.modelColWidthToColWidth(width);
 			}
@@ -10463,10 +10659,16 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {pt} nHeight - The row height in the current range measured in points.
+	 * @returns {boolean} - returns true if the row height was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetRowHeight.js
 	 */
 	ApiRange.prototype.SetRowHeight = function (nHeight) {
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatRows)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
 		this.range.worksheet.setRowHeight(nHeight, this.range.bbox.r1, this.range.bbox.r2, true);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "RowHeight", {
 		get: function () {
@@ -10481,7 +10683,7 @@
 			var max = this.range.bbox.r2 - this.range.bbox.r1;
 			var sum = 0;
 			for (var i = 0; i <= max; i++) {
-				sum += this.range.worksheet.getRowHeight(i);
+				sum += this.range.worksheet.getRowHeight(this.range.bbox.r1 + i);
 			}
 			return sum;
 		}
@@ -10492,10 +10694,16 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {number} nSize - The font size value measured in points.
+	 * @returns {boolean} - returns true if the font size was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetFontSize.js
 	 */
 	ApiRange.prototype.SetFontSize = function (nSize) {
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
 		this.range.setFontsize(nSize);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "FontSize", {
 		set: function (nSize) {
@@ -10508,10 +10716,16 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {string} sName - The font family name used for the current cell range.
+	 * @returns {boolean} - returns true if the font name was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetFontName.js
 	 */
 	ApiRange.prototype.SetFontName = function (sName) {
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
 		this.range.setFontname(sName);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "FontName", {
 		set: function (sName) {
@@ -10614,6 +10828,10 @@
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetReadingOrder.js
 	 */
 	ApiRange.prototype.SetReadingOrder = function (direction) {
+		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
 		const map = {
 			"context": Asc.c_oReadingOrderTypes.Context, // 0
 			"ltr": Asc.c_oReadingOrderTypes.LTR, // 1
@@ -10632,13 +10850,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isBold - Specifies that the contents of the current cell / cell range are displayed bold.
+	 * @returns {boolean} - returns true if the bold property was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetBold.js
 	 */
 	ApiRange.prototype.SetBold = function (isBold) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setBold(!!isBold);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "Bold", {
 		set: function (isBold) {
@@ -10651,13 +10871,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isItalic - Specifies that the contents of the current cell / cell range are displayed italicized.
+	 * @returns {boolean} - returns true if the italic property was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetItalic.js
 	 */
 	ApiRange.prototype.SetItalic = function (isItalic) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setItalic(!!isItalic);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "Italic", {
 		set: function (isItalic) {
@@ -10676,11 +10898,12 @@
 	 * <b>"singleAccounting"</b> - for a single line underlining the cell contents but not protruding beyond the cell borders;
 	 * <b>"double"</b> - for a double line underlining the cell contents;
 	 * <b>"doubleAccounting"</b> - for a double line underlining the cell contents but not protruding beyond the cell borders.
+	 * @returns {boolean} - returns true if the underline property was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetUnderline.js
 	 */
 	ApiRange.prototype.SetUnderline = function (undelineType) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		var val;
 		switch (undelineType) {
@@ -10702,6 +10925,7 @@
 				break;
 		}
 		this.range.setUnderline(val);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "Underline", {
 		set: function (undelineType) {
@@ -10714,13 +10938,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isStrikeout - Specifies if the contents of the current cell / cell range are displayed struck through.
+	 * @returns {boolean} - returns true if the strikeout property was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetStrikeout.js
 	 */
 	ApiRange.prototype.SetStrikeout = function (isStrikeout) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setStrikeout(!!isStrikeout);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "Strikeout", {
 		set: function (isStrikeout) {
@@ -10733,13 +10959,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isWrap - Specifies if the words in the cell will be wrapped to fit the cell size.
+	 * @returns {boolean} - returns true if the wrap property was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetWrap.js
 	 */
 	ApiRange.prototype.SetWrap = function (isWrap) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setWrap(!!isWrap);
+		return true;
 	};
 
 	/**
@@ -10767,13 +10995,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {ApiColor} oColor - The color object which specifies the color to be set to the background in the cell / cell range.
+	 * @returns {boolean} - returns true if the fill color was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetFillColor.js
 	 */
 	ApiRange.prototype.SetFillColor = function (oColor) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setFillColor('No Fill' === oColor ? null : oColor.color);
+		return true;
 	};
 	/**
 	 * Returns the background color for the current cell range. Returns 'No Fill' when the color of the background in the cell / cell range is null.
@@ -10823,13 +11053,15 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {string} sFormat - Specifies the mask applied to the number in the cell.
+	 * @returns {boolean} - returns true if the number format was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetNumberFormat.js
 	 */
 	ApiRange.prototype.SetNumberFormat = function (sFormat) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.setNumFormat(sFormat);
+		return true;
 	};
 	Object.defineProperty(ApiRange.prototype, "NumberFormat", {
 		get: function () {
@@ -10847,43 +11079,58 @@
 	 * @param {BordersIndex} bordersIndex - Specifies the cell border position.
 	 * @param {LineStyle} lineStyle - Specifies the line style used to form the cell border.
 	 * @param {ApiColor} oColor - The color object which specifies the color to be set to the cell border.
+	 * @returns {boolean} - returns true if the borders were set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/SetBorders.js
 	 */
 	ApiRange.prototype.SetBorders = function (bordersIndex, lineStyle, oColor) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		var borders = new AscCommonExcel.Border();
 		borders.initDefault();
+		if (typeof bordersIndex === 'string') {
+			bordersIndex = bordersIndex.toLowerCase();
+		}
+		lineStyle = private_GetLineStyleName(lineStyle);
 		switch (bordersIndex) {
-			case 'DiagonalDown':
+			case 'diagonaldown':
 				borders.dd = true;
 				borders.d = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'DiagonalUp':
+			case 'diagonalup':
 				borders.du = true;
 				borders.d = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'Bottom':
+			case 'bottom':
 				borders.b = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'Left':
+			case 'left':
 				borders.l = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'Right':
+			case 'right':
 				borders.r = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'Top':
+			case 'top':
 				borders.t = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'InsideHorizontal':
+			case 'insidehorizontal':
 				borders.ih = private_MakeBorder(lineStyle, oColor);
 				break;
-			case 'InsideVertical':
+			case 'insidevertical':
 				borders.iv = private_MakeBorder(lineStyle, oColor);
+				break;
+			case 'all':
+				var border = private_MakeBorder(lineStyle, oColor);
+				borders.b = border;
+				borders.l = border;
+				borders.r = border;
+				borders.t = border;
+				borders.ih = border;
+				borders.iv = border;
 				break;
 		}
 		this.range.setBorder(borders);
+		return true;
 	};
 
 	/**
@@ -10892,11 +11139,12 @@
 	 * @typeofeditors ["CSE"]
 	 * @param {boolean} isAcross - When set to <b>true</b>, the cells within the selected range will be merged along the rows,
 	 * but remain split in the columns. When set to <b>false</b>, the whole selected range of cells will be merged into a single cell.
+	 * @returns {boolean} - returns true if the range was merged successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/Merge.js
 	 */
 	ApiRange.prototype.Merge = function (isAcross) {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		if (isAcross) {
 			var ws = this.range.worksheet;
@@ -10907,19 +11155,22 @@
 		} else {
 			this.range.merge(null);
 		}
+		return true;
 	};
 
 	/**
 	 * Splits the selected merged cell range into the single cells.
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the range was unmerged successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/UnMerge.js
 	 */
 	ApiRange.prototype.UnMerge = function () {
 		if (!this._checkProtection(Asc.c_oAscSheetProtectType.formatCells)) {
-			return null;
+			return false;
 		}
 		this.range.unmerge();
+		return true;
 	};
 
 	/**
@@ -10946,6 +11197,7 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {Function} fCallback - A function which will be executed for each cell.
+	 * @returns {boolean} - returns true if the callback was executed, false if the callback is not a function.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/ForEach.js
 	 */
 	ApiRange.prototype.ForEach = function (fCallback) {
@@ -10954,7 +11206,9 @@
 			this.range._foreach(function (cell) {
 				fCallback(new ApiRange(ws.getCell3(cell.nRow, cell.nCol)));
 			});
+			return true;
 		}
+		return false;
 	};
 
 	/**
@@ -10975,7 +11229,7 @@
 			comment.asc_putText(sText);
 			let author = ((typeof (sAuthor) === 'string' && sAuthor.trim() !== '') ? sAuthor : Asc['editor'].User.asc_getUserName());
 			comment.asc_putUserName(author);
-			// todo проверить как в документа добавлются (надо ли выставлять этот параметр)
+			// todo check how it is added in the document (whether this parameter needs to be set)
 			// comment.asc_putUserId(Asc['editor'].User.asc_getId());
 			comment.asc_putCol(this.range.bbox.c1);
 			comment.asc_putRow(this.range.bbox.r1);
@@ -11052,6 +11306,7 @@
 	 * Selects the current range.
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the range was selected successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/Select.js
 	 */
 	ApiRange.prototype.Select = function () {
@@ -11065,8 +11320,21 @@
 						newSelection.ranges.push(el.bbox);
 				})
 			}
-			newSelection.Select();
+			var wsView = this.range.worksheet.workbook.oApi && this.range.worksheet.workbook.oApi.wb &&
+				this.range.worksheet.workbook.oApi.wb.getWorksheet(this.range.worksheet.getIndex());
+			if (wsView) {
+				wsView.cleanSelection();
+				newSelection.Select(true);
+				wsView.updateSelection();
+				if (wsView.drawingCtx) {
+					wsView._scrollToRange(bbox);
+				}
+			} else {
+				newSelection.Select();
+			}
+			return true;
 		}
+		return false;
 	};
 
 	/**
@@ -11112,8 +11380,8 @@
 		get: function () {
 			return this.GetOrientation();
 		},
-		set: function () {
-			return this.SetOrientation();
+		set: function (angle) {
+			this.SetOrientation(angle);
 		}
 	});
 
@@ -11259,6 +11527,11 @@
 			let cols = bbox.c2 - bbox.c1 + 1;
 			shift = (rows <= cols) ? "up" : "left";
 		}
+		const deleteProtectType = shift === "up" ? Asc.c_oAscSheetProtectType.deleteRows : Asc.c_oAscSheetProtectType.deleteColumns;
+		if (!this._checkProtection(deleteProtectType)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
 		if (shift === "up") {
 			val = Asc.c_oAscDeleteOptions.DeleteCellsAndShiftTop;
 			lockRange = ws.getRange3(bbox.r1, bbox.c1, bbox.r2, AscCommon.gc_nMaxCol0);
@@ -11286,10 +11559,33 @@
 			var cols = bbox.c2 - bbox.c1 + 1;
 			shift = (rows <= cols) ? "down" : "right";
 		}
+		const insertProtectType = shift === "down" ? Asc.c_oAscSheetProtectType.insertRows : Asc.c_oAscSheetProtectType.insertColumns;
+		if (!this._checkProtection(insertProtectType)) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return null;
+		}
 		if (shift == "down")
 			this.range.addCellsShiftBottom();
 		else
 			this.range.addCellsShiftRight()
+	};
+
+	/**
+	 * @undocumented
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 */
+	ApiRange.prototype.InsertRows = function () {
+		return this.Insert("down");
+	};
+
+	/**
+	 * @undocumented
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 */
+	ApiRange.prototype.InsertColumns = function () {
+		return this.Insert("right");
 	};
 
 	/**
@@ -11647,19 +11943,28 @@
 			options.asc_setIsWholeCell(LookAt === 'xlWhole');
 			options.asc_setScanOnOnlySheet(Asc.c_oAscSearchBy.Range);
 			options.asc_setSpecificRange(this["Address"]);
-			options.asc_setScanByRows(SearchOrder === 'xlByRows');
+
+            // by default excel uses rows search
+            if (SearchOrder == null) {
+                options.asc_setScanByRows(true);
+            } else {
+                options.asc_setScanByRows(SearchOrder === 'xlByRows');
+            }
+
 			options.asc_setLookIn((LookIn === 'xlValues' ? 2 : 1));
 			options.asc_setNotSearchEmptyCells(!(What === "" && !options.isWholeCell));
 			let start = (After instanceof ApiRange && After.range.isOneCell() && this.range.containsRange(After.range))
 				? {row: After.range.bbox.r1, col: After.range.bbox.c1}
 				: {row: this.range.bbox.r1, col: this.range.bbox.c1};
 
-			start.row += (options.scanByRows ? (options.scanForward ? 1 : -1) : 0);
-			start.col += (!options.scanByRows ? (options.scanForward ? 1 : -1) : 0);
+			start.row += (!options.scanByRows ? (options.scanForward ? 1 : -1) : 0);
+			start.col += (options.scanByRows ? (options.scanForward ? 1 : -1) : 0);
 			options.asc_setActiveCell(start);
+			options.asc_setWsIndex(this.range.worksheet.index);
 			let engine = this.range.worksheet.workbook.oApi.wb.Search(options);
 			let id = this.range.worksheet.workbook.oApi.wb.GetSearchElementId(options.scanForward);
 			if (id != null) {
+                engine.SetCurrent(id);
 				let elem = engine.Elements[id];
 				res = new ApiRange(this.range.worksheet.getRange3(elem.row, elem.col, elem.row, elem.col));
 			}
@@ -11688,8 +11993,8 @@
 			this._searchOptions.asc_setScanForward(true);
 			if (After instanceof ApiRange && After.range.isOneCell() && this.range.containsRange(After.range)) {
 				activeCell = {row: After.range.bbox.r1, col: After.range.bbox.c1};
-				activeCell.row += (this._searchOptions.scanByRows ? 1 : 0);
-				activeCell.col += (!this._searchOptions.scanByRows ? 1 : 0);
+				activeCell.row += (!this._searchOptions.scanByRows ? 1 : 0);
+				activeCell.col += (this._searchOptions.scanByRows ? 1 : 0);
 			} else {
 				activeCell = {row: this.range.bbox.r1, col: this.range.bbox.c1};
 			}
@@ -11702,6 +12007,7 @@
 			engine = this.range.worksheet.workbook.oApi.wb.Search(this._searchOptions);
 			let id = this.range.worksheet.workbook.oApi.wb.GetSearchElementId(true);
 			if (id != null) {
+                engine.SetCurrent(id);
 				let elem = engine.Elements[id];
 				res = new ApiRange(this.range.worksheet.getRange3(elem.row, elem.col, elem.row, elem.col));
 			}
@@ -11729,8 +12035,8 @@
 			this._searchOptions.asc_setScanForward(false);
 			if (Before instanceof ApiRange && Before.range.isOneCell() && this.range.containsRange(Before.range)) {
 				activeCell = {row: Before.range.bbox.r1, col: Before.range.bbox.c1};
-				activeCell.row += (this._searchOptions.scanByRows ? -1 : 0);
-				activeCell.col += (!this._searchOptions.scanByRows ? -1 : 0);
+				activeCell.row += (!this._searchOptions.scanByRows ? -1 : 0);
+				activeCell.col += (this._searchOptions.scanByRows ? -1 : 0);
 			} else {
 				activeCell = {row: this.range.bbox.r1, col: this.range.bbox.c1};
 			}
@@ -11743,6 +12049,7 @@
 			engine = this.range.worksheet.workbook.oApi.wb.Search(this._searchOptions);
 			let id = this.range.worksheet.workbook.oApi.wb.GetSearchElementId(false);
 			if (id != null) {
+				engine.SetCurrent(id);
 				let elem = engine.Elements[id];
 				res = new ApiRange(this.range.worksheet.getRange3(elem.row, elem.col, elem.row, elem.col));
 			}
@@ -11758,7 +12065,7 @@
 	 * @memberof ApiRange
 	 * @typeofeditors ["CSE"]
 	 * @param {ReplaceData} oReplaceData - The data used to make search and replace.
-	 * @returns {ApiRange | null} - Returns null if the current range does not contain such text.
+	 * @returns {boolean} - Returns true if at least one match was found and replacement was initiated, false otherwise.
 	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/Replace.js
 	 */
 	ApiRange.prototype.Replace = function (oReplaceData) {
@@ -11774,7 +12081,7 @@
 				MatchCase = oReplaceData['MatchCase'];
 				ReplaceAll = oReplaceData['ReplaceAll'];
 			} else {
-				return null;
+				return false;
 			}
 		} else {
 			What = arguments[0];
@@ -11795,6 +12102,7 @@
 			options.asc_setIsWholeCell(LookAt === 'xlWhole');
 			options.asc_setScanOnOnlySheet(Asc.c_oAscSearchBy.Range);
 			options.asc_setSpecificRange(this["Address"]);
+			options.asc_setWsIndex(this.range.worksheet.index);
 			options.asc_setScanByRows(SearchOrder === 'xlByRows');
 			options.asc_setLookIn(Asc.c_oAscFindLookIn.Formulas);
 			if (typeof ReplaceAll !== 'boolean')
@@ -11805,16 +12113,22 @@
 			let engine = this.range.worksheet.workbook.oApi.wb.Search(options);
 			engine.Reset();
 			engine = this.range.worksheet.workbook.oApi.wb.Search(options);
-			let id = this.range.worksheet.workbook.oApi.wb.GetSearchElementId(SearchDirection != 'xlPrevious');
-			options.asc_setIsForMacros(true);
-			if (id != null) {
+			// True if matches found; replaceCellText is async so write completion cannot be confirmed.
+			let hasMatches = engine.GetCount() > 0;
+			if (hasMatches) {
+				let id = this.range.worksheet.workbook.oApi.wb.GetSearchElementId(SearchDirection != 'xlPrevious');
+				options.asc_setIsForMacros(true);
 				if (ReplaceAll)
 					engine.SetCurrent(id);
 				else
 					this.range.worksheet.workbook.oApi.wb.SelectSearchElement(id);
 
 				this.range.worksheet.workbook.oApi.wb.replaceCellText(options);
+				// The replace has collected its cells and goes on in a timer: free the search engine for later searches
+				engine.replaceEnd();
+				engine.Clear();
 			}
+			return hasMatches;
 		} else {
 			throwException(new Error('Invalid type of parametr "What" or "Replacement".'));
 		}
@@ -12298,13 +12612,24 @@
 		}
 
 		let ws = this.range.worksheet;
-		let selectionRange = ws.selectionRange.getLast();
-		let api = ws.workbook.oApi;
 
+		// Detect if the range belongs to a formatted table (ListObject).
+		// tablePart is used throughout to pick the right filter object vs ws.AutoFilter.
+		let tablePart = null;
+		if (ws.TableParts && ws.TableParts.length) {
+			for (let _i = 0; _i < ws.TableParts.length; _i++) {
+				if (ws.TableParts[_i].Ref.containsRange(this.range.bbox)) {
+					tablePart = ws.TableParts[_i];
+					break;
+				}
+			}
+		}
 
 		let _range;
 		if (ws.AutoFilter) {
 			_range = ws.AutoFilter.Ref;
+		} else if (tablePart) {
+			_range = tablePart.Ref;
 		} else {
 			let filterProps = ws.autoFilters.getAddFormatTableOptions(this.range.bbox);
 			_range = filterProps && filterProps.range && AscCommonExcel.g_oRangeCache.getAscRange(filterProps.range);
@@ -12332,32 +12657,37 @@
 			}
 		}
 
-		//firstly add filter or remove filter
-		if (Field == null && ws.AutoFilter) {
-			ws.autoFilters.deleteAutoFilter(ws.AutoFilter.Ref);
-			//api.asc_changeAutoFilter(null, Asc.c_oAscChangeFilterOptions.filter, false);
-			return;
-		} else if (!ws.AutoFilter) {
-			ws.autoFilters.addAutoFilter(null, this.range.bbox);
-			//api.asc_addAutoFilter(null, null, this.range.bbox);
+		// Add/remove AutoFilter
+		if (Field == null) {
+			if (tablePart || ws.AutoFilter) {
+				// deleteAutoFilter routes correctly for both table and standalone ranges
+				ws.autoFilters.deleteAutoFilter(this.range.bbox);
+				return;
+			}
 		}
 
-		if (Field == null) {
-			return;
+		if (!ws.AutoFilter && !tablePart) {
+			// Standalone range without an AutoFilter: create one.
+			// For a table, tablePart.AutoFilter is intrinsic — no add needed.
+			ws.autoFilters.addAutoFilter(null, this.range.bbox);
 		}
 
 		if (Criteria1 == null) {
-			//clean current filter
-			ws.autoFilters.clearFilterColumn(Asc.Range(_range.c1 + Field, _range.r1, _range.c1 + Field, _range.r1).getName());
-			//api.asc_clearFilterColumn(Asc.range(_range.c1 + Field, _range.r1, _range.c1 + Field, _range.r1).getName());
+			// Clear the filter on this specific column only
+			let _clearCellId = Asc.Range(_range.c1 + Field - 1, _range.r1, _range.c1 + Field - 1, _range.r1).getName();
+			ws.autoFilters.clearFilterColumn(_clearCellId, tablePart ? tablePart.DisplayName : null);
 			return;
 		}
 
 		let cellId = Asc.Range(_range.c1 + Field - 1, _range.r1, _range.c1 + Field - 1, _range.r1).getName();
 
+		// _filterRef is either the tablePart or ws.AutoFilter — passed to getOpenAndClosedValues
+		// which handles both via filter.isAutoFilter()
+		let _filterRef = tablePart || ws.AutoFilter;
+
 		let createSimpleFilter = function () {
 			if (Criteria1 && Array.isArray(Criteria1)) {
-				let autoFiltersOptionsElements = ws.autoFilters.getOpenAndClosedValues(ws.AutoFilter, Field - 1);
+				let autoFiltersOptionsElements = ws.autoFilters.getOpenAndClosedValues(_filterRef, Field - 1);
 
 				let criteriaMap = {};
 				for (let i in Criteria1) {
@@ -12436,7 +12766,7 @@
 		};
 
 		//apply filtering
-		let isAutoFilter = this.range.worksheet && this.range.worksheet.AutoFilter && this.range.worksheet.AutoFilter.Ref.intersection(this.range.bbox);
+		let isAutoFilter = (ws.AutoFilter && ws.AutoFilter.Ref.intersection(this.range.bbox)) || tablePart !== null;
 		let autoFilterOptions;
 		if (isAutoFilter) {
 			switch (Operator) {
@@ -12837,6 +13167,140 @@
 		}
 	});
 
+
+	/**
+	 * Copies the contents and formatting of the top row of the range into the remaining rows.
+	 * If the range has only one row, the method succeeds but makes no changes.
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns false if the operation was blocked by sheet protection or an incompatible merged cell structure.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/FillDown.js
+	 */
+	ApiRange.prototype.FillDown = function () {
+		let bbox = this.range.bbox;
+		if (bbox.r1 === bbox.r2) {
+			return true;
+		}
+		let ws = this.range.worksheet;
+		if (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox])) {
+			return false;
+		}
+		let nIndex = bbox.r2 - bbox.r1;
+		let sourceRange = ws.getRange3(bbox.r1, bbox.c1, bbox.r1, bbox.c2);
+		let oCanPromote = sourceRange.canPromote(true, true, nIndex);
+		if (!oCanPromote) {
+			return false;
+		}
+		let oldFillType = ws.getActiveFillType();
+		ws.setActiveFillType(Asc.c_oAscFillType.fillDown);
+		AscCommonExcel.executeInR1C1Mode(false, function () {
+			sourceRange.promote(true, true, nIndex, oCanPromote);
+		});
+		ws.setActiveFillType(oldFillType);
+		return true;
+	};
+
+	/**
+	 * Copies the contents and formatting of the bottom row of the range into the remaining rows.
+	 * If the range has only one row, the method succeeds but makes no changes.
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns false if the operation was blocked by sheet protection or an incompatible merged cell structure.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/FillUp.js
+	 */
+	ApiRange.prototype.FillUp = function () {
+		let bbox = this.range.bbox;
+		if (bbox.r1 === bbox.r2) {
+			return true;
+		}
+		let ws = this.range.worksheet;
+		if (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox])) {
+			return false;
+		}
+		let nIndex = -(bbox.r2 - bbox.r1);
+		let sourceRange = ws.getRange3(bbox.r2, bbox.c1, bbox.r2, bbox.c2);
+		let oCanPromote = sourceRange.canPromote(true, true, nIndex);
+		if (!oCanPromote) {
+			return false;
+		}
+		let oldFillType = ws.getActiveFillType();
+		ws.setActiveFillType(Asc.c_oAscFillType.fillUp);
+		AscCommonExcel.executeInR1C1Mode(false, function () {
+			sourceRange.promote(true, true, nIndex, oCanPromote);
+		});
+		ws.setActiveFillType(oldFillType);
+		return true;
+	};
+
+	/**
+	 * Copies the contents and formatting of the leftmost column of the range into the remaining columns.
+	 * If the range has only one column, the method succeeds but makes no changes.
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns false if the operation was blocked by sheet protection or an incompatible merged cell structure.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/FillRight.js
+	 */
+	ApiRange.prototype.FillRight = function () {
+		let bbox = this.range.bbox;
+		if (bbox.c1 === bbox.c2) {
+			return true;
+		}
+		let ws = this.range.worksheet;
+		if (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox])) {
+			return false;
+		}
+		let nIndex = bbox.c2 - bbox.c1;
+		let sourceRange = ws.getRange3(bbox.r1, bbox.c1, bbox.r2, bbox.c1);
+		let oCanPromote = sourceRange.canPromote(true, false, nIndex);
+		if (!oCanPromote) {
+			return false;
+		}
+		let oldFillType = ws.getActiveFillType();
+		ws.setActiveFillType(Asc.c_oAscFillType.fillRight);
+		AscCommonExcel.executeInR1C1Mode(false, function () {
+			sourceRange.promote(true, false, nIndex, oCanPromote);
+		});
+		ws.setActiveFillType(oldFillType);
+		return true;
+	};
+
+	/**
+	 * Copies the contents and formatting of the rightmost column of the range into the remaining columns.
+	 * If the range has only one column, the method succeeds but makes no changes.
+	 * @memberof ApiRange
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns false if the operation was blocked by sheet protection or an incompatible merged cell structure.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiRange/Methods/FillLeft.js
+	 */
+	ApiRange.prototype.FillLeft = function () {
+		let bbox = this.range.bbox;
+		if (bbox.c1 === bbox.c2) {
+			return true;
+		}
+		let ws = this.range.worksheet;
+		if (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox])) {
+			return false;
+		}
+		let nIndex = -(bbox.c2 - bbox.c1);
+		let sourceRange = ws.getRange3(bbox.r1, bbox.c2, bbox.r2, bbox.c2);
+		let oCanPromote = sourceRange.canPromote(true, false, nIndex);
+		if (!oCanPromote) {
+			return false;
+		}
+		let oldFillType = ws.getActiveFillType();
+		ws.setActiveFillType(Asc.c_oAscFillType.fillLeft);
+		AscCommonExcel.executeInR1C1Mode(false, function () {
+			sourceRange.promote(true, false, nIndex, oCanPromote);
+		});
+		ws.setActiveFillType(oldFillType);
+		return true;
+	};
+
+
 	//------------------------------------------------------------------------------------------------------------------
 	//
 	// ApiDrawing
@@ -13234,6 +13698,34 @@
 			return false;
 
 		this.Drawing.spPr.setLn(oStroke.Ln);
+		return true;
+	};
+
+	/**
+	 * Deletes the specified drawing object.
+	 *
+	 * @memberof ApiDrawing
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns false if the drawing object can not be deleted.
+	 *
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiDrawing/Methods/Delete.js
+	 */
+	ApiDrawing.prototype.Delete = function () {
+		if (!this.Drawing) {
+			return false;
+		}
+
+		const controller = this.Drawing.getDrawingObjectsController();
+		if (controller) {
+			if (controller.selection.groupSelection === this.Drawing) {
+				controller.resetInternalSelection();
+			}
+			this.Drawing.deselect(controller);
+		}
+
+		this.Drawing.setBDeleted(true);
+		this.Drawing.deleteDrawingBase();
 		return true;
 	};
 
@@ -13799,10 +14291,12 @@
 	 * Deletes the DefName object.
 	 * @memberof ApiName
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the name was deleted successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiName/Methods/Delete.js
 	 */
 	ApiName.prototype.Delete = function () {
 		this.DefName.wb.delDefinesNames(this.DefName.getAscCDefName(false));
+		return true;
 	};
 
 	/**
@@ -13811,10 +14305,12 @@
 	 * @typeofeditors ["CSE"]
 	 * @param {string} sRef    - The range reference which must contain the sheet name, followed by sign ! and a range of cells.
 	 * Example: "Sheet1!$A$1:$B$2".
+	 * @returns {boolean} - returns true if the reference was set successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiName/Methods/SetRefersTo.js
 	 */
 	ApiName.prototype.SetRefersTo = function (sRef) {
 		this.DefName.setRef(sRef);
+		return true;
 	};
 
 	/**
@@ -14217,7 +14713,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiComment/Methods/RemoveReplies.js
 	 */
 	ApiComment.prototype.RemoveReplies = function (nPos, nCount, bRemoveAll) {
-		if (typeof (nPos) !== "number" || nPos < 0 || nPos > this.GetRepliesCount())
+		if (typeof (nPos) !== "number" || nPos < 0 || nPos >= this.GetRepliesCount())
 			nPos = 0;
 
 		if (typeof (nCount) !== "number" || nCount < 0)
@@ -14239,10 +14735,12 @@
 	 * Deletes the ApiComment object.
 	 * @memberof ApiComment
 	 * @typeofeditors ["CSE"]
+	 * @returns {boolean} - returns true if the comment was deleted successfully.
 	 * @see office-js-api/Examples/{Editor}/ApiComment/Methods/Delete.js
 	 */
 	ApiComment.prototype.Delete = function () {
 		this.WB.Api.asc_removeComment(this.Comment.asc_getId());
+		return true;
 	};
 
 	ApiComment.prototype.private_OnChange = function () {
@@ -15802,10 +16300,15 @@
 	ApiFreezePanes.prototype.FreezeColumns = function (count) {
 		let api = this.ws.workbook.oApi;
 		if (count == undefined) count = 0;
+		let wsView = api.wb.getWorksheetById(this.ws.getId());
 		if (typeof count === 'number' && count > 0 && count <= AscCommon.gc_nMaxCol0) {
-			api.asc_freezePane(null, count, 0);
-		} else if (!!api.wb.getWorksheet().topLeftFrozenCell && count === 0) {
-			api.asc_freezePane(undefined);
+			if (api.canEdit() && wsView) {
+				wsView.freezePane(null, count, 0);
+			}
+		} else if (wsView && wsView.topLeftFrozenCell && count === 0) {
+			if (api.canEdit()) {
+				wsView.freezePane(undefined);
+			}
 		} else {
 			throwException(new Error('Invalid parametr "count".'));
 		}
@@ -15822,10 +16325,15 @@
 	ApiFreezePanes.prototype.FreezeRows = function (count) {
 		let api = this.ws.workbook.oApi;
 		if (count == undefined) count = 0;
+		let wsView = api.wb.getWorksheetById(this.ws.getId());
 		if (typeof count === 'number' && count > 0 && count <= AscCommon.gc_nMaxRow0) {
-			api.asc_freezePane(null, 0, count);
-		} else if (!!api.wb.getWorksheet().topLeftFrozenCell && count === 0) {
-			api.asc_freezePane(undefined);
+			if (api.canEdit && wsView) {
+				wsView.freezePane(null, 0, count);
+			}
+		} else if (wsView && wsView.topLeftFrozenCell && count === 0) {
+			if (api.canEdit()) {
+				wsView.freezePane(undefined);
+			}
 		} else {
 			throwException(new Error('Invalid parametr "count".'));
 		}
@@ -15842,7 +16350,8 @@
 	ApiFreezePanes.prototype.GetLocation = function () {
 		let result = null;
 		let api = this.ws.workbook.oApi;
-		let cell = api.wb.getWorksheet().topLeftFrozenCell;
+		let wsView = api.wb.getWorksheetById(this.ws.getId());
+		let cell = wsView && wsView.topLeftFrozenCell;
 		if (cell) {
 			let c = cell.getCol0();
 			let r = cell.getRow0();
@@ -16608,8 +17117,9 @@
 	ApiPivotTable.prototype.GetColumnFields = function (field) {
 		const pivotFields = this.pivot.asc_getPivotFields();
 		const colFields = this.pivot.asc_getColumnFields();
+		if (!colFields) return [];
 		const t = this;
-		return colFields.map(function(colField, i) {
+		return colFields.map(function(colField) {
 			const index = colField.asc_getIndex();
 			return new ApiPivotField(t, index, pivotFields[index]);
 		});
@@ -16632,6 +17142,7 @@
 	 */
 	ApiPivotTable.prototype.GetDataFields = function (field) {
 		const dataFields = this.pivot.asc_getDataFields();
+		if (!dataFields) return field != null ? null : [];
 		if (field != null) {
 			let dataIndex = -1;
 			if (typeof field === 'number') {
@@ -16723,6 +17234,7 @@
 	ApiPivotTable.prototype.GetPageFields = function (field) {
 		const pivotFields = this.pivot.asc_getPivotFields();
 		const pageFields = this.pivot.asc_getPageFields();
+		if (!pageFields) return [];
 		const t = this;
 		return pageFields.map(function(pageField, i) {
 			const index = pageField.asc_getIndex();
@@ -16747,8 +17259,9 @@
 	ApiPivotTable.prototype.GetRowFields = function (field) {
 		const pivotFields = this.pivot.asc_getPivotFields();
 		const rowFields = this.pivot.asc_getRowFields();
+		if (!rowFields) return [];
 		const t = this;
-		return rowFields.map(function(rowField, i) {
+		return rowFields.map(function(rowField) {
 			const index = rowField.asc_getIndex();
 			return new ApiPivotField(t, index, pivotFields[index]);
 		});
@@ -17525,12 +18038,16 @@
 	ApiPivotDataField.prototype.Move = function (type, index) {
 		function getIndexTo(type, indexFrom, fields) {
 			switch (type) {
+				case "xlUp":
 				case "Up":
 					return (indexFrom > 0) ? indexFrom - 1 : indexFrom;
+				case "xlDown":
 				case "Down":
 					return (indexFrom < fields.length - 1) ? indexFrom + 1 : fields.length - 1;
+				case "xlBegin":
 				case "Begin":
 					return 0;
+				case "xlEnd":
 				case "End":
 					return fields.length - 1;
 				default:
@@ -17538,15 +18055,19 @@
 			}
 		}
 		switch (type) {
+			case "xlRowField":
 			case "Rows":
 				this.table.pivot.asc_moveToRowField(this.table.api, this.index, this.dataIndex, index);
 				break;
+			case "xlColumnField":
 			case "Columns":
 				this.table.pivot.asc_moveToColField(this.table.api, this.index, this.dataIndex, index);
 				break;
+			case "xlPageField":
 			case "Filters":
 				this.table.pivot.asc_moveToPageField(this.table.api, this.index, this.dataIndex, index);
 				break;
+			case "xlDataField":
 			case "Values":
 				this.SetPosition(index);
 				break;
@@ -17582,36 +18103,47 @@
 	ApiPivotDataField.prototype.SetFunction = function (func) {
 		const field = new Asc.CT_DataField();
 		switch (func) {
+			case "xlAverage":
 			case "Average":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Average);
 				break;
+			case "xlCount":
 			case "Count":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Count);
 				break;
+			case "xlCountNumbers":
 			case "CountNumbers":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.CountNums);
 				break;
+			case "xlMax":
 			case "Max":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Max);
 				break;
+			case "xlMin":
 			case "Min":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Min);
 				break;
+			case "xlProduct":
 			case "Product":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Product);
 				break;
+			case "xlStdDev":
 			case "StdDev":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.StdDev);
 				break;
+			case "xlStdDevP":
 			case "StdDevP":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.StdDevp);
 				break;
+			case "xlSum":
 			case "Sum":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Sum);
 				break;
+			case "xlVar":
 			case "Var":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Var);
 				break;
+			case "xlVarP":
 			case "VarP":
 				field.asc_setSubtotal(Asc.c_oAscDataConsolidateFunction.Varp);
 				break;
@@ -17947,6 +18479,9 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetPivotItems.js
 	 */
 	ApiPivotField.prototype.GetPivotItems = function (index) {
+		if (this.index === AscCommonExcel.st_VALUES) {
+			return [];
+		}
 		const pivotFields = this.table.pivot.asc_getPivotFields();
 		const pivotField = pivotFields[this.index];
 		if (index != null) {
@@ -17984,12 +18519,16 @@
 	ApiPivotField.prototype.Move = function (type, index) {
 		function getIndexTo(type, indexFrom, fields) {
 			switch (type) {
+				case "xlUp":
 				case "Up":
 					return (indexFrom > 0) ? indexFrom - 1 : indexFrom;
+				case "xlDown":
 				case "Down":
 					return (indexFrom < fields.length - 1) ? indexFrom + 1 : fields.length - 1;
+				case "xlBegin":
 				case "Begin":
 					return 0;
+				case "xlEnd":
 				case "End":
 					return fields.length - 1;
 				default:
@@ -18000,35 +18539,43 @@
 			index = 0;
 		}
 		switch (type) {
-			case "Rows":
-				if (this.pivotField.axis !== Asc.c_oAscAxis.AxisRow) {
+			case "xlRowField":
+			case "Rows": {
+				if (this._getAxis() !== Asc.c_oAscAxis.AxisRow) {
 					this.table.pivot.asc_moveToRowField(this.table.api, this.index, undefined, index - 1);
 				} else {
-					this.SetPosition(index)
+					this.SetPosition(index);
 				}
 				break;
-			case "Columns":
-				if (this.pivotField.axis !== Asc.c_oAscAxis.AxisCol) {
+			}
+			case "xlColumnField":
+			case "Columns": {
+				if (this._getAxis() !== Asc.c_oAscAxis.AxisCol) {
 					this.table.pivot.asc_moveToColField(this.table.api, this.index, undefined, index - 1);
 				} else {
-					this.SetPosition(index)
+					this.SetPosition(index);
 				}
 				break;
-			case "Filters":
-				if (this.pivotField.axis !== Asc.c_oAscAxis.AxisPage) {
+			}
+			case "xlPageField":
+			case "Filters": {
+				if (this._getAxis() !== Asc.c_oAscAxis.AxisPage) {
 					this.table.pivot.asc_moveToPageField(this.table.api, this.index, undefined, index - 1);
 				} else {
-					this.SetPosition(index)
+					this.SetPosition(index);
 				}
 				break;
+			}
+			case "xlDataField":
 			case "Values":
 				this.table.pivot.asc_moveToDataField(this.table.api, this.index, undefined, index - 1);
 				break;
+			case "xlHidden":
 			case "Hidden":
 				this.Remove();
 				break;
-			default:
-				const fields = this.table.pivot.getAxisFields(this.pivotField.axis);
+			default: {
+				const fields = this.table.pivot.getAxisFields(this._getAxis());
 				if (fields) {
 					let indexFrom = null;
 					for (let i = 0; i < fields.length; i += 1) {
@@ -18047,6 +18594,7 @@
 					private_MakeError("Field is hidden.");
 				}
 				break;
+			}
 		}
 	};
 	/**
@@ -18072,7 +18620,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetPosition.js
 	 */
 	ApiPivotField.prototype.GetPosition = function () {
-		const fields = this.table.pivot.getAxisFields(this.pivotField.axis);
+		const fields = this.table.pivot.getAxisFields(this._getAxis());
 		if (fields) {
 			for (let i = 0; i < fields.length; i += 1) {
 				if (fields[i].asc_getIndex() === this.index) {
@@ -18097,14 +18645,15 @@
 	 */
 	ApiPivotField.prototype.SetPosition = function (position) {
 		if (typeof position == "number") {
-			if (this.pivotField.axis === null) {
+			const axis = this._getAxis();
+			if (axis === null) {
 				private_MakeError('The field is hidden.\n' +
 					'If you need to set the position of the data field then use ApiPivotDataField.SetPosition.\n' +
 					'See ApiPivotTable.GetDataFields or ApiPivotTable.GetPivotFields with dataField identifier to get ' +
 					'ApiPivotDataField object');
 				return;
 			}
-			if (!this.table.pivot.moveFieldInAxis(this.table.api, this.index, this.pivotField.axis, position - 1)) {
+			if (!this.table.pivot.moveFieldInAxis(this.table.api, this.index, axis, position - 1)) {
 				private_MakeError('Invalid position (out of range or the same).')
 			}
 		} else {
@@ -18131,6 +18680,9 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetOrientation.js
 	 */
 	ApiPivotField.prototype.GetOrientation = function () {
+		if (!this.pivotField) {
+			return this.table.pivot.dataOnRows ? "Rows" : "Columns";
+		}
 		if (this.pivotField.axis === Asc.c_oAscAxis.AxisRow) {
 			return "Rows";
 		} else if (this.pivotField.axis === Asc.c_oAscAxis.AxisCol) {
@@ -18156,29 +18708,32 @@
 	ApiPivotField.prototype.SetOrientation = function (type) {
 		switch (type) {
 			case "xlRowField":
-			case "Rows":
-				if (this.pivotField.axis !== Asc.c_oAscAxis.AxisRow) {
+			case "Rows": {
+				if (this._getAxis() !== Asc.c_oAscAxis.AxisRow) {
 					this.table.pivot.asc_moveToRowField(this.table.api, this.index);
 				} else {
-					private_MakeError('The field already has that orientation.')
+					private_MakeError('The field already has that orientation.');
 				}
 				break;
+			}
 			case "xlColumnField":
-			case "Columns":
-				if (this.pivotField.axis !== Asc.c_oAscAxis.AxisCol) {
+			case "Columns": {
+				if (this._getAxis() !== Asc.c_oAscAxis.AxisCol) {
 					this.table.pivot.asc_moveToColField(this.table.api, this.index);
 				} else {
-					private_MakeError('The field already has that orientation.')
+					private_MakeError('The field already has that orientation.');
 				}
 				break;
+			}
 			case "xlPageField":
-			case "Filters":
-				if (this.pivotField.axis !== Asc.c_oAscAxis.AxisPage) {
+			case "Filters": {
+				if (this._getAxis() !== Asc.c_oAscAxis.AxisPage) {
 					this.table.pivot.asc_moveToPageField(this.table.api, this.index);
 				} else {
-					private_MakeError('The field already has that orientation.')
+					private_MakeError('The field already has that orientation.');
 				}
 				break;
+			}
 			case "xlDataField":
 			case "Values":
 				this.table.pivot.asc_moveToDataField(this.table.api, this.index);
@@ -18274,6 +18829,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetName.js
 	 */
 	ApiPivotField.prototype.GetName = function () {
+		if (!this.pivotField) return AscCommonExcel.DATA_CAPTION;
 		return this.pivotField.asc_getName() || this.GetSourceName();
 	};
 
@@ -18286,6 +18842,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetName.js
 	 */
 	ApiPivotField.prototype.SetName = function (name) {
+		if (!this.pivotField) return;
 		if (typeof name === 'string' && name.length > 0) {
 			const field = new Asc.CT_PivotField();
 			field.asc_setName(name);
@@ -18386,6 +18943,7 @@
 	 */
 	ApiPivotField.prototype.GetLayoutCompactRow = function () {
 		const pivField = this.table.pivot.asc_getPivotFields()[this.index];
+		if (!pivField) return null;
 		return (pivField.asc_getOutline() && pivField.asc_getCompact());
 	};
 
@@ -18398,9 +18956,10 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetLayoutCompactRow.js
 	 */
 	ApiPivotField.prototype.SetLayoutCompactRow = function (compact) {
+		const pivField = this.table.pivot.asc_getPivotFields()[this.index];
+		if (!pivField) return;
 		if (typeof compact == "boolean") {
 			const field = new Asc.CT_PivotField();
-			const pivField = this.table.pivot.asc_getPivotFields()[this.index];
 			field.asc_setCompact( (pivField.asc_getOutline() && compact) );
 			pivField.asc_set(this.table.api, this.table.pivot, this.index, field);
 		} else {
@@ -18431,6 +18990,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetLayoutForm.js
 	 */
 	ApiPivotField.prototype.GetLayoutForm = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.asc_getOutline() ? "Outline" : "Tabular";
 	};
 
@@ -18443,6 +19003,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetLayoutForm.js
 	 */
 	ApiPivotField.prototype.SetLayoutForm = function (type) {
+		if (!this.pivotField) return;
 		if (type === "Tabular" || type === "Outline") {
 			const newField = new Asc.CT_PivotField();
 			newField.asc_setOutline(type === "Outline");
@@ -18470,6 +19031,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetLayoutPageBreak.js
 	 */
 	ApiPivotField.prototype.GetLayoutPageBreak = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.insertPageBreak;
 	};
 
@@ -18482,6 +19044,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetLayoutPageBreak.js
 	 */
 	ApiPivotField.prototype.SetLayoutPageBreak = function (insert) {
+		if (!this.pivotField) return;
 		if ( typeof insert == "boolean") {
 			this.pivotField.insertPageBreak = insert;
 		} else {
@@ -18507,6 +19070,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetShowingInAxis.js
 	 */
 	ApiPivotField.prototype.GetShowingInAxis = function () {
+		if (!this.pivotField) return true;
 		return this.pivotField.showingInAxis();
 	};
 
@@ -18525,6 +19089,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetRepeatLabels.js
 	 */
 	ApiPivotField.prototype.GetRepeatLabels = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.asc_getFillDownLabelsDefault();
 	};
 
@@ -18537,6 +19102,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetRepeatLabels.js
 	 */
 	ApiPivotField.prototype.SetRepeatLabels = function (repeat) {
+		if (!this.pivotField) return;
 		if (typeof repeat == "boolean") {
 			const field = new Asc.CT_PivotField();
 			field.asc_setFillDownLabelsDefault(repeat);
@@ -18564,6 +19130,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetLayoutBlankLine.js
 	 */
 	ApiPivotField.prototype.GetLayoutBlankLine = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.asc_getInsertBlankRow();
 	};
 
@@ -18576,6 +19143,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetLayoutBlankLine.js
 	 */
 	ApiPivotField.prototype.SetLayoutBlankLine = function (insert) {
+		if (!this.pivotField) return;
 		if (typeof insert == "boolean") {
 			const field = new Asc.CT_PivotField();
 			field.asc_setInsertBlankRow(insert);
@@ -18603,6 +19171,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetShowAllItems.js
 	 */
 	ApiPivotField.prototype.GetShowAllItems = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.asc_getShowAll();
 	};
 
@@ -18615,6 +19184,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetShowAllItems.js
 	 */
 	ApiPivotField.prototype.SetShowAllItems = function (show) {
+		if (!this.pivotField) return;
 		if (typeof show == "boolean") {
 			const field = new Asc.CT_PivotField();
 			field.asc_setShowAll(show);
@@ -18642,6 +19212,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetLayoutSubtotals.js
 	 */
 	ApiPivotField.prototype.GetLayoutSubtotals = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.asc_getDefaultSubtotal();
 	};
 
@@ -18654,6 +19225,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetLayoutSubtotals.js
 	 */
 	ApiPivotField.prototype.SetLayoutSubtotals = function (show) {
+		if (!this.pivotField) return;
 		if (typeof show == "boolean") {
 			const field = new Asc.CT_PivotField();
 			field.asc_setDefaultSubtotal(show);
@@ -18686,6 +19258,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetLayoutSubtotalLocation.js
 	 */
 	ApiPivotField.prototype.GetLayoutSubtotalLocation = function () {
+		if (!this.pivotField) return null;
 		return ( this.pivotField.asc_getSubtotalTop() ? "Top" : "Bottom" );
 	};
 
@@ -18698,6 +19271,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetLayoutSubtotalLocation.js
 	 */
 	ApiPivotField.prototype.SetLayoutSubtotalLocation = function (type) {
+		if (!this.pivotField) return;
 		if (typeof type == "string" && ( type == "Top" || type == "Bottom")) {
 			const field = new Asc.CT_PivotField();
 			field.asc_setSubtotalTop( (type == "Top") );
@@ -18725,6 +19299,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetSubtotalName.js
 	 */
 	ApiPivotField.prototype.GetSubtotalName = function () {
+		if (!this.pivotField) return null;
 		return (this.pivotField.subtotalCaption);
 	};
 
@@ -18737,6 +19312,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetSubtotalName.js
 	 */
 	ApiPivotField.prototype.SetSubtotalName = function (caption) {
+		if (!this.pivotField) return;
 		if ( typeof caption == "string") {
 			const field = new Asc.CT_PivotField();
 			field.subtotalCaption = caption.trim();
@@ -18780,6 +19356,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetSubtotals.js
 	 */
 	ApiPivotField.prototype.GetSubtotals = function () {
+		if (!this.pivotField) return null;
 		const res = {
 			'Sum': false,
 			'Count': false,
@@ -18845,6 +19422,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetSubtotals.js
 	 */
 	ApiPivotField.prototype.SetSubtotals = function (subtotals) {
+			if (!this.pivotField) return;
 			if (typeof subtotals == "object") {
 				const field = new Asc.CT_PivotField();
 				const arr = [];
@@ -18910,6 +19488,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetDragToColumn.js
 	 */
 	ApiPivotField.prototype.GetDragToColumn = function () {
+		if (!this.pivotField) return true;
 		return this.pivotField.dragToCol;
 	};
 
@@ -18922,6 +19501,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetDragToColumn.js
 	 */
 	ApiPivotField.prototype.SetDragToColumn = function (flag) {
+		if (!this.pivotField) return;
 		if (typeof flag == "boolean") {
 			this.pivotField.dragToCol = flag;
 		} else {
@@ -18947,6 +19527,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetDragToRow.js
 	 */
 	ApiPivotField.prototype.GetDragToRow = function () {
+		if (!this.pivotField) return true;
 		return this.pivotField.dragToRow;
 	};
 
@@ -18959,6 +19540,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetDragToRow.js
 	 */
 	ApiPivotField.prototype.SetDragToRow = function (flag) {
+		if (!this.pivotField) return;
 		if (typeof flag == "boolean") {
 			this.pivotField.dragToRow = flag;
 		} else {
@@ -18984,6 +19566,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetDragToData.js
 	 */
 	ApiPivotField.prototype.GetDragToData = function () {
+		if (!this.pivotField) return null;
 		return this.pivotField.dragToData;
 	};
 
@@ -18996,6 +19579,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetDragToData.js
 	 */
 	ApiPivotField.prototype.SetDragToData = function (flag) {
+		if (!this.pivotField) return;
 		if (typeof flag == "boolean") {
 			this.pivotField.dragToData = flag;
 		} else {
@@ -19021,6 +19605,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetDragToPage.js
 	 */
 	ApiPivotField.prototype.GetDragToPage = function () {
+		if (!this.pivotField) return false;
 		return this.pivotField.dragToPage;
 	};
 
@@ -19033,6 +19618,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/SetDragToPage.js
 	 */
 	ApiPivotField.prototype.SetDragToPage = function (flag) {
+		if (!this.pivotField) return;
 		if (typeof flag == "boolean") {
 			this.pivotField.dragToPage = flag;
 		} else {
@@ -19058,6 +19644,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiPivotField/Methods/GetCurrentPage.js
 	 */
 	ApiPivotField.prototype.GetCurrentPage = function () {
+		if (!this.pivotField) return null;
 		const pageFields = this.table.pivot.asc_getPageFields();
 		const t = this;
 		const pageIndex = pageFields.findIndex(function(pageField) {
@@ -20031,7 +20618,7 @@
 		worksheet.dataValidations.deleteMassValidations(this.validations, worksheet, rangeBbox, true);
 		
 
-		// Очищаем ссылку на validation
+		// Clear the reference to the validation
 		this.validations = [];
 		return this;
 	};
@@ -20416,7 +21003,7 @@
 		return this.range;
 	};
 
-	// Property implementations с использованием новых методов
+	// Property implementations using new methods
 	Object.defineProperty(ApiValidation.prototype, "Type", {
 		get: function() {
 			return this.GetType();
@@ -20534,8 +21121,8 @@
 	/**
 	 * The conditional formatting type.
 	 * @typedef {("xlCellValue" | "xlExpression" | "xlTop10" | "xlAboveAverageCondition" |
-	 * "xlUniqueValues" | "xlTextString" | "xlBlanksCondition" | "xlTimePeriod" | "xlErrorsCondition" |
-	 * "xlNoErrorsCondition" | "xlColorScale" | "xlDatabar" | "xlIconSets")} XlFormatConditionType
+	 * "xlUniqueValues" | "xlTextString" | "xlBlanksCondition" | "xlNoBlanksCondition" | "xlTimePeriod" | "xlErrorsCondition" |
+	 * "xlNoErrorsCondition" | "xlColorScale" | "xlDataBar" | "xlIconSet")} XlFormatConditionType
 	 */
 
 	/**
@@ -20600,6 +21187,9 @@
 			case "xlBlanksCondition":
 				nType = Asc.ECfType.containsBlanks;
 				break;
+			case "xlNoBlanksCondition":
+				nType = Asc.ECfType.notContainsBlanks;
+				break;
 			case "xlTimePeriod":
 				nType = Asc.ECfType.timePeriod;
 				break;
@@ -20612,9 +21202,11 @@
 			case "xlColorScale":
 				nType = Asc.ECfType.colorScale;
 				break;
+			case "xlDataBar":
 			case "xlDatabar":
 				nType = Asc.ECfType.dataBar;
 				break;
+			case "xlIconSet":
 			case "xlIconSets":
 				nType = Asc.ECfType.iconSet;
 				break;
@@ -20649,6 +21241,9 @@
 			case Asc.ECfType.containsBlanks:
 				sType = "xlBlanksCondition";
 				break;
+			case Asc.ECfType.notContainsBlanks:
+				sType = "xlNoBlanksCondition";
+				break;
 			case Asc.ECfType.timePeriod:
 				sType = "xlTimePeriod";
 				break;
@@ -20662,10 +21257,10 @@
 				sType = "xlColorScale";
 				break;
 			case Asc.ECfType.dataBar:
-				sType = "xlDatabar";
+				sType = "xlDataBar";
 				break;
 			case Asc.ECfType.iconSet:
-				sType = "xlIconSets";
+				sType = "xlIconSet";
 				break;
 		}
 		return sType;
@@ -20953,14 +21548,15 @@
 				props.asc_setAboveAverage(true);
 				props.asc_setEqualAverage(false);
 				props.asc_setStdDev(0);
-				// Operator может переопределить настройки
+				// Operator can override the settings
 				if (Operator !== undefined) {
-					// Здесь можно добавить логику для различных типов above/below average
+					// Logic for various above/below average types can be added here
 				}
 				break;
 
 			case Asc.ECfType.duplicateValues:
 			case Asc.ECfType.containsBlanks:
+			case Asc.ECfType.notContainsBlanks:
 
 				if (Operator !== undefined) {
 					let specificType = FromXlFormatConditionOperatorTo(Operator);
@@ -21034,7 +21630,7 @@
 		}
 
 		if (internalType === Asc.ECfType.containsText || internalType === Asc.ECfType.containsBlanks ||
-			internalType === Asc.ECfType.duplicateValues || internalType === Asc.ECfType.timePeriod ||
+			internalType === Asc.ECfType.notContainsBlanks || internalType === Asc.ECfType.duplicateValues || internalType === Asc.ECfType.timePeriod ||
 			internalType === Asc.ECfType.aboveAverage || internalType === Asc.ECfType.top10 ||
 			internalType === Asc.ECfType.cellIs || internalType === Asc.ECfType.expression) {
 			props.dxf = new window['AscCommonExcel'].CellXfs();
@@ -22739,7 +23335,7 @@
 			return null;
 		}
 
-		// DateOperator применяется только для условий типа xlTimePeriod
+		// DateOperator is applied only for conditions of type xlTimePeriod
 		if (this.rule.type !== Asc.ECfType.timePeriod) {
 			return null;
 		}
@@ -22760,7 +23356,7 @@
 			return;
 		}
 
-		// DateOperator применяется только для условий типа xlTimePeriod
+		// DateOperator is applied only for conditions of type xlTimePeriod
 		if (this.rule.type !== Asc.ECfType.timePeriod) {
 			return;
 		}
@@ -22825,34 +23421,47 @@
 				newRule.dxf.border.initDefault();
 			}
 
+			if (typeof bordersIndex === 'string') {
+				bordersIndex = bordersIndex.toLowerCase();
+			}
 			var borders = newRule.dxf.border;
 			switch (bordersIndex) {
-				case 'DiagonalDown':
+				case 'diagonaldown':
 					borders.dd = true;
 					borders.d = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'DiagonalUp':
+				case 'diagonalup':
 					borders.du = true;
 					borders.d = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'Bottom':
+				case 'bottom':
 					borders.b = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'Left':
+				case 'left':
 					borders.l = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'Right':
+				case 'right':
 					borders.r = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'Top':
+				case 'top':
 					borders.t = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'InsideHorizontal':
+				case 'insidehorizontal':
 					borders.ih = private_MakeBorder(lineStyle, oColor);
 					break;
-				case 'InsideVertical':
+				case 'insidevertical':
 					borders.iv = private_MakeBorder(lineStyle, oColor);
 					break;
+				case 'all': {
+					var border = private_MakeBorder(lineStyle, oColor);
+					borders.b = border;
+					borders.l = border;
+					borders.r = border;
+					borders.t = border;
+					borders.ih = border;
+					borders.iv = border;
+					break;
+				}
 			}
 		}, true);
 	};
@@ -22980,7 +23589,7 @@
 	// 		return 0; // xlAllValues
 	// 	}
 	//
-	// 	// Возвращаем значение области расчета для сводных таблиц
+	// 	// Return the calculation area value for pivot tables
 	// 	return this.rule.pivot.calcFor || 0;
 	// };
 
@@ -24780,7 +25389,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiDatabar/Methods/GetType.js
 	 */
 	ApiDatabar.prototype.GetType = function() {
-		return "xlDatabar";
+		return "xlDataBar";
 	};
 
 	Object.defineProperty(ApiDatabar.prototype, "Type", {
@@ -25584,7 +26193,7 @@
 	 * @see office-js-api/Examples/{Editor}/ApiIconSetCondition/Methods/GetType.js
 	 */
 	ApiIconSetCondition.prototype.GetType = function() {
-		return "xlIconSets";
+		return "xlIconSet";
 	};
 
 	Object.defineProperty(ApiIconSetCondition.prototype, "Type", {
@@ -26520,7 +27129,7 @@
 			return;
 		}
 
-		// Создаем или обновляем iconSet
+		// Create or update the iconSet
 		if (!this.iconSet) {
 			this.iconSet = new window['AscCommonExcel'].CConditionalFormatIconSet();
 		}
@@ -26528,12 +27137,12 @@
 		this.iconSet.asc_setIconSet(iconData.iconSetType);
 		this.iconSet.asc_setIndex(iconData.iconIndex);
 
-		// Обновляем правило через parent
+		// Update the rule via parent
 		let t = this;
 		this.parent.private_changeStyle(function (newRule) {
 			let iconSetElement = newRule.aRuleElements && newRule.aRuleElements[0];
 			if (iconSetElement && iconSetElement.aIconSets) {
-				// Убеждаемся что массив достаточно большой
+				// Make sure the array is large enough
 				while (iconSetElement.aIconSets.length <= t.index) {
 					iconSetElement.aIconSets.push(new window['AscCommonExcel'].CConditionalFormatIconSet());
 				}
@@ -27359,9 +27968,17 @@
      * @property {ApiWorksheet} Parent - Returns the ApiWorksheet object that contains the AutoFilter.
      * @property {ApiRange | null} Range - Returns the ApiRange object that represents the AutoFilter range; null if no AutoFilter is defined.
      */
-    function ApiAutoFilter(ws) {
+    function ApiAutoFilter(ws, listObject) {
         this.ws = ws;
+        this.listObject = listObject || null;
     }
+
+    ApiAutoFilter.prototype._getAutoFilter = function () {
+        if (this.listObject) {
+            return this.listObject.tablePart.AutoFilter || null;
+        }
+        return this.ws && this.ws.worksheet && this.ws.worksheet.AutoFilter || null;
+    };
 
     /**
      * Reapplies the AutoFilter to the worksheet using the existing filter criteria.
@@ -27378,9 +27995,13 @@
      */
     ApiAutoFilter.prototype.ApplyFilter = function () {
         if (this.GetFilterMode()) {
-            const Id = this.ws.worksheet.Id;
-            if (Id) {
-                this.ws.worksheet.workbook.oApi.asc_reapplyAutoFilter(null, Id);
+            if (this.listObject) {
+                this.ws.worksheet.autoFilters.reapplyAutoFilter(this.listObject.tablePart.DisplayName);
+            } else {
+                const Id = this.ws.worksheet.Id;
+                if (Id) {
+                    this.ws.worksheet.workbook.oApi.asc_reapplyAutoFilter(null, Id);
+                }
             }
         }
     };
@@ -27400,13 +28021,13 @@
      */
     ApiAutoFilter.prototype.ShowAllData = function () {
         if (this.GetFilterMode()) {
-            // const localWs = this.ws.worksheet;
-            // var bbox = localWs.AutoFilter.Ref;
-            // localWs.autoFilters.deleteAutoFilter(bbox);
-            // localWs.autoFilters.addAutoFilter(null, bbox);
-            const Id = this.ws.worksheet.Id;
-            if (Id) {
-                this.ws.worksheet.workbook.oApi.asc_clearFilter(Id);
+            if (this.listObject) {
+                this.ws.worksheet.autoFilters.isApplyAutoFilterInCell(this.listObject.tablePart.Ref, true);
+            } else {
+                const Id = this.ws.worksheet.Id;
+                if (Id) {
+                    this.ws.worksheet.workbook.oApi.asc_clearFilter(Id);
+                }
             }
         }
     };
@@ -27419,14 +28040,8 @@
      * @see office-js-api/Examples/{Editor}/ApiAutoFilter/Methods/GetFilters.js
      */
     ApiAutoFilter.prototype.GetFilters = function () {
-        const cols =
-            this.ws &&
-            this.ws.worksheet &&
-            this.ws.worksheet.AutoFilter &&
-            this.ws.worksheet.AutoFilter.FilterColumns
-                ? this.ws.worksheet.AutoFilter.FilterColumns
-                : [];
-
+        var af = this._getAutoFilter();
+        var cols = af && af.FilterColumns ? af.FilterColumns : [];
         return createAutoFilterArray(this, cols);
     };
 
@@ -27444,7 +28059,7 @@
      * @see office-js-api/Examples/{Editor}/ApiAutoFilter/Methods/GetFilterMode.js
      */
     ApiAutoFilter.prototype.GetFilterMode = function () {
-        return !!(this.ws && this.ws.worksheet && this.ws.worksheet.AutoFilter);
+        return !!this._getAutoFilter();
     };
 
     Object.defineProperty(ApiAutoFilter.prototype, "FilterMode", {
@@ -27461,7 +28076,7 @@
      * @see office-js-api/Examples/{Editor}/ApiAutoFilter/Methods/GetParent.js
      */
     ApiAutoFilter.prototype.GetParent = function () {
-        return this.ws;
+        return this.listObject || this.ws;
     };
 
     Object.defineProperty(ApiAutoFilter.prototype, "Parent", {
@@ -27478,17 +28093,11 @@
      * @see office-js-api/Examples/{Editor}/ApiAutoFilter/Methods/GetRange.js
      */
     ApiAutoFilter.prototype.GetRange = function () {
-        if (
-            !this.ws ||
-            !this.ws.worksheet ||
-            !this.ws.worksheet.AutoFilter ||
-            !this.ws.worksheet.AutoFilter.Ref
-        ) {
+        var af = this._getAutoFilter();
+        if (!af || !af.Ref) {
             return null;
         }
-
-        var bbox = this.ws.worksheet.AutoFilter.Ref;
-        return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.ws.worksheet, bbox));
+        return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.ws.worksheet, af.Ref));
     };
 
     Object.defineProperty(ApiAutoFilter.prototype, "Range", {
@@ -27723,6 +28332,2093 @@
         }
     });
 
+	/**
+	 * Specifies the data source for the ListObject.
+	 * Only <b>"xlSrcRange"</b> is currently supported.
+	 * @typedef {("xlSrcRange" | "xlSrcExternal" | "xlSrcQuery" | "xlSrcModel")} XlListObjectSourceType
+	 */
+
+	/**
+	 * Specifies whether the first row of the source range contains column headers.
+	 * @typedef {("xlYes" | "xlNo" | "xlGuess")} XlYesNoGuess
+	 */
+
+	/**
+	 * Specifies the totals row calculation type for a list column.
+	 * @typedef {("xlTotalsCalculationNone" | "xlTotalsCalculationSum" | "xlTotalsCalculationAverage" | "xlTotalsCalculationCount" | "xlTotalsCalculationCountNums" | "xlTotalsCalculationMax" | "xlTotalsCalculationMin" | "xlTotalsCalculationStdDev" | "xlTotalsCalculationVar" | "xlTotalsCalculationCustom")} XlTotalsCalculation
+	 */
+
+	/**
+	 * Specifies what value is used as the sort criteria for the sort field.
+	 * @typedef {("xlSortOnValues" | "xlSortOnCellColor" | "xlSortOnFontColor" | "xlSortOnIcon")} XlSortOn
+	 */
+
+	/**
+	 * Specifies how to sort text in the sort field.
+	 * @typedef {("xlSortNormal" | "xlSortTextAsNumbers")} XlSortDataOption
+	 */
+
+	/**
+	 * Specifies the sort method for Chinese text.
+	 * @typedef {("xlPinYin" | "xlStroke")} XlSortMethod
+	 */
+
+	/**
+	 * Specifies the sort orientation: sort by rows (top to bottom) or by columns (left to right).
+	 * @typedef {("xlTopToBottom" | "xlLeftToRight")} XlSortOrientation
+	 */
+
+	/**
+	 * Class representing a formatted table.
+	 * @constructor
+	 * @property {boolean} Active - Indicates whether the active cell is within the table range.
+	 * @property {string} AlternativeText - Returns or sets the alternative text for the table.
+	 * @property {string} Comment - Returns or sets the comment for the table.
+	 * @property {string} Name - Returns or sets the internal name of the table.
+	 * @property {ApiWorksheet} Parent - Returns the worksheet that contains the table.
+	 * @property {string} DisplayName - Returns or sets the display name of the table.
+	 * @property {ApiRange} Range - Returns the range occupied by the table.
+	 * @property {ApiRange | null} HeaderRowRange - Returns the range of the header row; null if no header row.
+	 * @property {boolean} ShowAutoFilter - Returns or sets whether the AutoFilter arrows are shown.
+	 * @property {boolean} ShowAutoFilterDropDown - Returns or sets whether the AutoFilter drop-down is visible.
+	 * @property {boolean} ShowHeaders - Returns or sets whether the header row is shown.
+	 * @property {ApiAutoFilter | null} AutoFilter - Returns the AutoFilter object for the table, or null.
+	 * @property {ApiRange | null} DataBodyRange - Returns the range of the data rows; null if no data rows.
+	 * @property {boolean} ShowTableStyleColumnStripes - Returns or sets whether column stripes are applied.
+	 * @property {boolean} ShowTableStyleFirstColumn - Returns or sets whether the first column style is applied.
+	 * @property {boolean} ShowTableStyleLastColumn - Returns or sets whether the last column style is applied.
+	 * @property {boolean} ShowTableStyleRowStripes - Returns or sets whether row stripes are applied.
+	 * @property {boolean} ShowTotals - Returns or sets whether the totals row is displayed.
+	 * @property {XlListObjectSourceType} SourceType - Returns the data source type of the table.
+	 * @property {string} TableStyle - Returns or sets the name of the table style.
+	 * @property {ApiRange | null} TotalsRowRange - Returns the range of the totals row; null if not shown.
+	 * @property {string} Summary - Returns or sets the description of the table.
+	 * @property {ApiSort} Sort - Returns the Sort object associated with the table.
+	 */
+	function ApiListObject(tablePart, ws) {
+		this.tablePart = tablePart;
+		this.ws = ws;
+	}
+
+	/**
+	 * Returns a Boolean value that indicates whether the ListObject is active,
+	 * i.e., whether the active cell is within the range of the ListObject.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetActive.js
+	 */
+	ApiListObject.prototype.GetActive = function () {
+		var ref = this.tablePart.Ref;
+		if (!ref) {
+			return false;
+		}
+		var activeCell = this.ws.worksheet.selectionRange.activeCell;
+		return activeCell.row >= ref.r1 && activeCell.row <= ref.r2 &&
+			activeCell.col >= ref.c1 && activeCell.col <= ref.c2;
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Active", {
+		get: function () {
+			return this.GetActive();
+		}
+	});
+
+	/**
+	 * Returns the alternative text for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetAlternativeText.js
+	 */
+	ApiListObject.prototype.GetAlternativeText = function () {
+		return this.tablePart.altText || "";
+	};
+
+	/**
+	 * Sets the alternative text for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sAltText - The alternative text string.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetAlternativeText.js
+	 */
+	ApiListObject.prototype.SetAlternativeText = function (sAltText) {
+		this.tablePart.changeAltText(sAltText);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "AlternativeText", {
+		get: function () {
+			return this.GetAlternativeText();
+		},
+		set: function (sAltText) {
+			this.SetAlternativeText(sAltText);
+		}
+	});
+
+	/**
+	 * Returns the comment (summary alternative text) for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetComment.js
+	 */
+	ApiListObject.prototype.GetComment = function () {
+		return this.tablePart.altTextSummary || "";
+	};
+
+	/**
+	 * Sets the comment (summary alternative text) for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sComment - The comment string.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetComment.js
+	 */
+	ApiListObject.prototype.SetComment = function (sComment) {
+		this.tablePart.changeAltTextSummary(sComment);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Comment", {
+		get: function () {
+			return this.GetComment();
+		},
+		set: function (sComment) {
+			this.SetComment(sComment);
+		}
+	});
+
+	/**
+	 * Returns the display name of the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetName.js
+	 */
+	ApiListObject.prototype.GetName = function () {
+		return this.tablePart.DisplayName;
+	};
+
+	/**
+	 * Sets the name of the table. Equivalent to SetDisplayName.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sName
+	 * @returns {boolean} - Returns false if the name is invalid or already used by another table.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetName.js
+	 */
+	ApiListObject.prototype.SetName = function (sName) {
+		return this.ws.worksheet.autoFilters.changeDisplayNameTable(this.tablePart.DisplayName, sName);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Name", {
+		get: function () {
+			return this.GetName();
+		},
+		set: function (sName) {
+			this.SetName(sName);
+		}
+	});
+
+	/**
+	 * Returns the ApiWorksheet object that is the parent of the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiWorksheet}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetParent.js
+	 */
+	ApiListObject.prototype.GetParent = function () {
+		return this.ws;
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Parent", {
+		get: function () {
+			return this.GetParent();
+		}
+	});
+
+	/**
+	 * Returns the display name of the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetDisplayName.js
+	 */
+	ApiListObject.prototype.GetDisplayName = function () {
+		return this.tablePart.DisplayName;
+	};
+
+	/**
+	 * Sets the display name of the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sDisplayName - The new display name for the table.
+	 * @returns {boolean} - Returns false if the name is invalid or already used by another table.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetDisplayName.js
+	 */
+	ApiListObject.prototype.SetDisplayName = function (sDisplayName) {
+		return this.ws.worksheet.autoFilters.changeDisplayNameTable(this.tablePart.DisplayName, sDisplayName);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "DisplayName", {
+		get: function () {
+			return this.GetDisplayName();
+		},
+		set: function (sDisplayName) {
+			this.SetDisplayName(sDisplayName);
+		}
+	});
+
+	/**
+	 * Returns the ApiRange object that represents the range of the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetRange.js
+	 */
+	ApiListObject.prototype.GetRange = function () {
+		var bbox = this.tablePart.Ref;
+		if (!bbox) { return null; }
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Range", {
+		get: function () {
+			return this.GetRange();
+		}
+	});
+
+	/**
+	 * Returns the range of the header row of the table.
+	 * Returns null if the table has no header row.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetHeaderRowRange.js
+	 */
+	ApiListObject.prototype.GetHeaderRowRange = function () {
+		var ref = this.tablePart.Ref;
+		if (!ref || !this.tablePart.isHeaderRow()) {
+			return null;
+		}
+		var bbox = new Asc.Range(ref.c1, ref.r1, ref.c2, ref.r1);
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "HeaderRowRange", {
+		get: function () {
+			return this.GetHeaderRowRange();
+		}
+	});
+
+	/**
+	 * Returns whether the AutoFilter dropdown buttons are displayed on the header row of the table.
+	 * Returns true by default for a new table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowAutoFilter.js
+	 */
+	ApiListObject.prototype.GetShowAutoFilter = function () {
+		return !!this.tablePart.AutoFilter;
+	};
+
+	/**
+	 * Sets whether the AutoFilter is present on the table.
+	 * Setting to false removes the AutoFilter entirely; setting to true creates it if not present.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowAutoFilter.js
+	 */
+	ApiListObject.prototype.SetShowAutoFilter = function (bShow) {
+		if (bShow) {
+			if (!this.tablePart.AutoFilter) {
+				this.tablePart.addAutoFilter();
+			}
+		} else {
+			this.tablePart.AutoFilter = null;
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowAutoFilter", {
+		get: function () {
+			return this.GetShowAutoFilter();
+		},
+		set: function (bShow) {
+			this.SetShowAutoFilter(bShow);
+		}
+	});
+
+	/**
+	 * Returns whether the AutoFilter dropdown arrows are displayed on the header row of the table.
+	 * Returns true by default for a new table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowAutoFilterDropDown.js
+	 */
+	ApiListObject.prototype.GetShowAutoFilterDropDown = function () {
+		if (!this.tablePart.AutoFilter) {
+			return false;
+		}
+		return this.tablePart.isShowButton() !== false;
+	};
+
+	/**
+	 * Sets whether the AutoFilter dropdown arrows are displayed on the header row of the table.
+	 * Does not remove the AutoFilter itself, only hides or shows the dropdown buttons.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow - Pass true to show the dropdown arrows, false to hide them.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowAutoFilterDropDown.js
+	 */
+	ApiListObject.prototype.SetShowAutoFilterDropDown = function (bShow) {
+		this.tablePart.showButton(bShow);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowAutoFilterDropDown", {
+		get: function () {
+			return this.GetShowAutoFilterDropDown();
+		},
+		set: function (bShow) {
+			this.SetShowAutoFilterDropDown(bShow);
+		}
+	});
+
+	/**
+	 * Returns whether the header row is displayed for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowHeaders.js
+	 */
+	ApiListObject.prototype.GetShowHeaders = function () {
+		return this.tablePart.isHeaderRow();
+	};
+
+	/**
+	 * Sets whether the header row is displayed for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowHeaders.js
+	 */
+	ApiListObject.prototype.SetShowHeaders = function (bShow) {
+		if (this.GetShowHeaders() !== bShow) {
+			this.ws.worksheet.autoFilters.changeFormatTableInfo(
+				this.tablePart.DisplayName,
+				Asc.c_oAscChangeTableStyleInfo.rowHeader,
+				bShow
+			);
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowHeaders", {
+		get: function () {
+			return this.GetShowHeaders();
+		},
+		set: function (bShow) {
+			this.SetShowHeaders(bShow);
+		}
+	});
+
+	/**
+	 * Returns the ApiAutoFilter object representing the autofilter applied to the table.
+	 * Returns null if the table has no autofilter.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiAutoFilter | null}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetAutoFilter.js
+	 */
+	ApiListObject.prototype.GetAutoFilter = function () {
+		if (!this.tablePart.AutoFilter) {
+			return null;
+		}
+		return new ApiAutoFilter(this.ws, this);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "AutoFilter", {
+		get: function () {
+			return this.GetAutoFilter();
+		}
+	});
+
+	/**
+	 * Returns the range of the data rows in the table, excluding the header row and totals row.
+	 * Returns null if the table has no data rows.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetDataBodyRange.js
+	 */
+	ApiListObject.prototype.GetDataBodyRange = function () {
+		var ref = this.tablePart.Ref;
+		if (!ref) {
+			return null;
+		}
+		var r1 = ref.r1 + (this.tablePart.isHeaderRow() ? 1 : 0);
+		var r2 = ref.r2 - (this.tablePart.TotalsRowCount || 0);
+		if (r1 > r2) {
+			return null;
+		}
+		var bbox = new Asc.Range(ref.c1, r1, ref.c2, r2);
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "DataBodyRange", {
+		get: function () {
+			return this.GetDataBodyRange();
+		}
+	});
+
+	/**
+	 * Returns whether banded column formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowTableStyleColumnStripes.js
+	 */
+	ApiListObject.prototype.GetShowTableStyleColumnStripes = function () {
+		return !!this.tablePart.TableStyleInfo.ShowColumnStripes;
+	};
+
+	/**
+	 * Sets whether banded column formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowTableStyleColumnStripes.js
+	 */
+	ApiListObject.prototype.SetShowTableStyleColumnStripes = function (bShow) {
+		if (this.GetShowTableStyleColumnStripes() !== bShow) {
+			this.ws.worksheet.autoFilters.changeFormatTableInfo(
+				this.tablePart.DisplayName,
+				Asc.c_oAscChangeTableStyleInfo.columnBanded,
+				bShow
+			);
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowTableStyleColumnStripes", {
+		get: function () {
+			return this.GetShowTableStyleColumnStripes();
+		},
+		set: function (bShow) {
+			this.SetShowTableStyleColumnStripes(bShow);
+		}
+	});
+
+	/**
+	 * Returns whether the first column formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowTableStyleFirstColumn.js
+	 */
+	ApiListObject.prototype.GetShowTableStyleFirstColumn = function () {
+		return !!this.tablePart.TableStyleInfo.ShowFirstColumn;
+	};
+
+	/**
+	 * Sets whether the first column formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowTableStyleFirstColumn.js
+	 */
+	ApiListObject.prototype.SetShowTableStyleFirstColumn = function (bShow) {
+		if (this.GetShowTableStyleFirstColumn() !== bShow) {
+			this.ws.worksheet.autoFilters.changeFormatTableInfo(
+				this.tablePart.DisplayName,
+				Asc.c_oAscChangeTableStyleInfo.columnFirst,
+				bShow
+			);
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowTableStyleFirstColumn", {
+		get: function () {
+			return this.GetShowTableStyleFirstColumn();
+		},
+		set: function (bShow) {
+			this.SetShowTableStyleFirstColumn(bShow);
+		}
+	});
+
+	/**
+	 * Returns whether the last column formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowTableStyleLastColumn.js
+	 */
+	ApiListObject.prototype.GetShowTableStyleLastColumn = function () {
+		return !!this.tablePart.TableStyleInfo.ShowLastColumn;
+	};
+
+	/**
+	 * Sets whether the last column formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowTableStyleLastColumn.js
+	 */
+	ApiListObject.prototype.SetShowTableStyleLastColumn = function (bShow) {
+		if (this.GetShowTableStyleLastColumn() !== bShow) {
+			this.ws.worksheet.autoFilters.changeFormatTableInfo(
+				this.tablePart.DisplayName,
+				Asc.c_oAscChangeTableStyleInfo.columnLast,
+				bShow
+			);
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowTableStyleLastColumn", {
+		get: function () {
+			return this.GetShowTableStyleLastColumn();
+		},
+		set: function (bShow) {
+			this.SetShowTableStyleLastColumn(bShow);
+		}
+	});
+
+	/**
+	 * Returns whether banded row formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowTableStyleRowStripes.js
+	 */
+	ApiListObject.prototype.GetShowTableStyleRowStripes = function () {
+		return !!this.tablePart.TableStyleInfo.ShowRowStripes;
+	};
+
+	/**
+	 * Sets whether banded row formatting is applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowTableStyleRowStripes.js
+	 */
+	ApiListObject.prototype.SetShowTableStyleRowStripes = function (bShow) {
+		if (this.GetShowTableStyleRowStripes() !== bShow) {
+			this.ws.worksheet.autoFilters.changeFormatTableInfo(
+				this.tablePart.DisplayName,
+				Asc.c_oAscChangeTableStyleInfo.rowBanded,
+				bShow
+			);
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowTableStyleRowStripes", {
+		get: function () {
+			return this.GetShowTableStyleRowStripes();
+		},
+		set: function (bShow) {
+			this.SetShowTableStyleRowStripes(bShow);
+		}
+	});
+
+	/**
+	 * Returns whether the totals row is displayed for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetShowTotals.js
+	 */
+	ApiListObject.prototype.GetShowTotals = function () {
+		return !!this.tablePart.TotalsRowCount;
+	};
+
+	/**
+	 * Sets whether the totals row is displayed for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bShow
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetShowTotals.js
+	 */
+	ApiListObject.prototype.SetShowTotals = function (bShow) {
+		if (this.GetShowTotals() !== bShow) {
+			this.ws.worksheet.autoFilters.changeFormatTableInfo(
+				this.tablePart.DisplayName,
+				Asc.c_oAscChangeTableStyleInfo.rowTotal,
+				bShow
+			);
+		}
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "ShowTotals", {
+		get: function () {
+			return this.GetShowTotals();
+		},
+		set: function (bShow) {
+			this.SetShowTotals(bShow);
+		}
+	});
+
+	/**
+	 * Deletes the ListObject object together with its cells: contents, formatting, sparklines,
+	 * data validation and conditional formatting in the table range are cleared.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean | undefined} - Returns true if the table was deleted, false if the sheet is protected, undefined if the table has no range.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/Delete.js
+	 */
+	ApiListObject.prototype.Delete = function () {
+		var ref = this.tablePart.Ref;
+		if (!ref) {
+			return;
+		}
+
+		let bbox = ref,
+			ws = this.ws.worksheet;
+		if (ws.getSheetProtection(Asc.c_oAscSheetProtectType.formatCells) || (ws.getSheetProtection() && ws.isIntersectLockedRanges([bbox]))) {
+			throwException(new Error('Cannot modify protected sheet'));
+			return false;
+		}
+		ws.autoFilters.isEmptyAutoFilters(ref);
+		let range = ws.getRange3(ref.r1, ref.c1, ref.r2, ref.c2);
+		range.cleanAll();
+		ws.removeSparklines(bbox);
+		ws.clearDataValidation([bbox], true);
+		ws.clearConditionalFormattingRulesByRanges([bbox]);
+		return true;
+	};
+
+	/**
+	 * Removes the list functionality from the ListObject and converts it to a regular data range.
+	 * Cell data, formatting, and formulas remain on the sheet. Like the Convert to Range command,
+	 * it also shows the rows that were hidden by the table filter.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {undefined}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/Unlist.js
+	 */
+	ApiListObject.prototype.Unlist = function () {
+		var ref = this.tablePart.Ref;
+		if (!ref) {
+			return;
+		}
+		this.ws.worksheet.autoFilters.convertTableToRange(this.tablePart.DisplayName);
+	};
+
+	/**
+	 * Resizes the ListObject to a new range. Cells are not inserted or moved.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {ApiRange | string} Range - The new range for the table as an ApiRange object or address string, e.g. <b>"A1:D10"</b>.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/Resize.js
+	 */
+	ApiListObject.prototype.Resize = function (Range) {
+		var ascRange;
+		if (Range instanceof ApiRange) {
+			ascRange = Range.range.bbox;
+		} else {
+			ascRange = AscCommonExcel.g_oRangeCache.getAscRange(Range);
+		}
+		if (!ascRange) {
+			return;
+		}
+		this.ws.worksheet.autoFilters.changeTableRange(this.tablePart.DisplayName, ascRange);
+	};
+
+	/**
+	 * Returns the source type of the table. Always returns "xlSrcRange" for range-based tables.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetSourceType.js
+	 */
+	ApiListObject.prototype.GetSourceType = function () {
+		return "xlSrcRange";
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "SourceType", {
+		get: function () {
+			return this.GetSourceType();
+		}
+	});
+
+	/**
+	 * Returns the name of the table style applied to the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetTableStyle.js
+	 */
+	ApiListObject.prototype.GetTableStyle = function () {
+		return this.tablePart.TableStyleInfo && this.tablePart.TableStyleInfo.Name || "";
+	};
+
+	/**
+	 * Sets the table style by name.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sStyleName
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetTableStyle.js
+	 */
+	ApiListObject.prototype.SetTableStyle = function (sStyleName) {
+		this.ws.worksheet.autoFilters.changeTableStyleInfo(sStyleName, this.tablePart.Ref);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "TableStyle", {
+		get: function () {
+			return this.GetTableStyle();
+		},
+		set: function (sStyleName) {
+			this.SetTableStyle(sStyleName);
+		}
+	});
+
+	/**
+	 * Returns the range of the totals row of the table.
+	 * Returns null if the table has no totals row.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetTotalsRowRange.js
+	 */
+	ApiListObject.prototype.GetTotalsRowRange = function () {
+		var ref = this.tablePart.Ref;
+		if (!ref || !this.tablePart.TotalsRowCount) {
+			return null;
+		}
+		var bbox = new Asc.Range(ref.c1, ref.r2, ref.c2, ref.r2);
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "TotalsRowRange", {
+		get: function () {
+			return this.GetTotalsRowRange();
+		}
+	});
+
+	/**
+	 * Returns the summary description (alternative text summary) for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetSummary.js
+	 */
+	ApiListObject.prototype.GetSummary = function () {
+		return this.GetComment();
+	};
+
+	/**
+	 * Sets the summary description (alternative text summary) for the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sSummary
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/SetSummary.js
+	 */
+	ApiListObject.prototype.SetSummary = function (sSummary) {
+		this.SetComment(sSummary);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Summary", {
+		get: function () {
+			return this.GetSummary();
+		},
+		set: function (sSummary) {
+			this.SetSummary(sSummary);
+		}
+	});
+
+	/**
+	 * Returns an array of all columns in the table.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiListColumn[]}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetListColumns.js
+	 */
+	ApiListObject.prototype.GetListColumns = function () {
+		var columns = this.tablePart.TableColumns;
+		var result = [];
+		if (!columns) {
+			return result;
+		}
+		for (var i = 0; i < columns.length; i++) {
+			result.push(new ApiListColumn(columns[i], this));
+		}
+		return result;
+	};
+
+	/**
+	 * Adds a new column to the table at the specified 1-based position.
+	 * If no position is provided, the column is appended at the end.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {number} [nPosition] - The 1-based position at which to insert the new column.
+	 * @returns {ApiListColumn | null} - Returns null without changing the sheet if the position is less than 1.
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/AddListColumn.js
+	 */
+	ApiListObject.prototype.AddListColumn = function (nPosition) {
+		var tablePart = this.tablePart;
+		var ws = this.ws.worksheet;
+		var ref = tablePart.Ref;
+		if (!ref) {
+			return null;
+		}
+		var hasPosition = nPosition !== undefined && nPosition !== null;
+		if (hasPosition && !(nPosition >= 1)) {
+			return null;
+		}
+		var count = tablePart.TableColumns ? tablePart.TableColumns.length : 0;
+		var range, displayName, bFirstColumn = false;
+		if (!hasPosition || nPosition > count) {
+			range = ws.getRange3(ref.r1, ref.c2 + 1, ref.r2, ref.c2 + 1);
+			displayName = tablePart.DisplayName;
+			nPosition = count + 1;
+		} else if (nPosition === 1) {
+			range = ws.getRange3(ref.r1, ref.c1, ref.r2, ref.c1);
+			displayName = undefined;
+			bFirstColumn = true;
+		} else {
+			var colIndex = ref.c1 + (nPosition - 1);
+			range = ws.getRange3(ref.r1, colIndex, ref.r2, colIndex);
+			displayName = undefined;
+		}
+		range.addCellsShiftRight(displayName);
+		if (bFirstColumn) {
+			var redrawArr = ws.autoFilters.insertFirstTableColumn(tablePart.DisplayName, range.bbox);
+			ws.autoFilters.redrawStylesTables(redrawArr);
+		}
+		var columns = tablePart.TableColumns;
+		if (!columns || !columns[nPosition - 1]) {
+			return null;
+		}
+		var newColumn = columns[nPosition - 1];
+		if (tablePart.isHeaderRow()) {
+			var headerBBox = newColumn.getRange(tablePart, true, false);
+			if (headerBBox) {
+				ws.getRange3(headerBBox.r1, headerBBox.c1, headerBBox.r1, headerBBox.c1).setValue(newColumn.getTableColumnName());
+			}
+		}
+		return new ApiListColumn(newColumn, this);
+	};
+
+	// -------------------------------------------------------------------------
+	// ApiListColumn
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Class representing a single column in a list object (table).
+	 * @constructor
+	 * @property {ApiRange | null} DataBodyRange - Returns the data body range of the column, excluding header and totals rows.
+	 * @property {number} Index - Returns the 1-based index of the column within the table.
+	 * @property {string} Name - Returns or sets the name of the column.
+	 * @property {ApiListObject} Parent - Returns the parent list object.
+	 * @property {ApiRange | null} Range - Returns the full range of the column, including header and totals rows.
+	 * @property {XlTotalsCalculation} TotalsCalculation - Returns or sets the totals row calculation type.
+	 * @property {ApiRange | null} Total - Returns the totals row cell range for the column.
+	 */
+	function ApiListColumn(tableColumn, listObject) {
+		this.tableColumn = tableColumn;
+		this.listObject  = listObject;
+	}
+
+	/**
+	 * Returns the range of the data body of the column, excluding the header and totals rows.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetDataBodyRange.js
+	 */
+	ApiListColumn.prototype.GetDataBodyRange = function () {
+		var tablePart = this.listObject.tablePart;
+		var bbox = this.tableColumn.getRange(tablePart, false, false);
+		if (!bbox) {
+			return null;
+		}
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.listObject.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "DataBodyRange", {
+		get: function () {
+			return this.GetDataBodyRange();
+		}
+	});
+
+	/**
+	 * Returns the 1-based index of the column within the table.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {number}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetIndex.js
+	 */
+	ApiListColumn.prototype.GetIndex = function () {
+		var columns = this.listObject.tablePart.TableColumns;
+		if (!columns) {
+			return -1;
+		}
+		for (var i = 0; i < columns.length; i++) {
+			if (columns[i] === this.tableColumn) {
+				return i + 1;
+			}
+		}
+		return -1;
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "Index", {
+		get: function () {
+			return this.GetIndex();
+		}
+	});
+
+	/**
+	 * Returns the name of the table column.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetName.js
+	 */
+	ApiListColumn.prototype.GetName = function () {
+		return this.tableColumn.getTableColumnName() || "";
+	};
+
+	/**
+	 * Sets the name of the table column by writing it into the header cell.
+	 * Has no effect if the table has no header row.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @param {string} sName - The new column name.
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/SetName.js
+	 */
+	ApiListColumn.prototype.SetName = function (sName) {
+		let tablePart = this.listObject.tablePart;
+		if (!tablePart.isHeaderRow()) {
+			return;
+		}
+		let bbox = this.tableColumn.getRange(tablePart, true, false);
+		if (!bbox) {
+			return;
+		}
+		let ws = this.listObject.ws.worksheet;
+		let _range = ws.getRange3(bbox.r1, bbox.c1, bbox.r1, bbox.c1)
+		_range.setValue(sName);
+
+		ws.checkChangeTablesContent(_range.bbox);
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "Name", {
+		get: function () {
+			return this.GetName();
+		},
+		set: function (sName) {
+			this.SetName(sName);
+		}
+	});
+
+	/**
+	 * Returns the parent list object.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiListObject}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetParent.js
+	 */
+	ApiListColumn.prototype.GetParent = function () {
+		return this.listObject;
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "Parent", {
+		get: function () {
+			return this.GetParent();
+		}
+	});
+
+	/**
+	 * Returns the range of the entire column, including the header and totals rows.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetRange.js
+	 */
+	ApiListColumn.prototype.GetRange = function () {
+		var tablePart = this.listObject.tablePart;
+		var bbox = this.tableColumn.getRange(tablePart, true, true);
+		if (!bbox) {
+			return null;
+		}
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.listObject.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "Range", {
+		get: function () {
+			return this.GetRange();
+		}
+	});
+
+	/**
+	 * Returns the totals calculation type for the column.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {XlTotalsCalculation}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetTotalsCalculation.js
+	 */
+	ApiListColumn.prototype.GetTotalsCalculation = function () {
+		var fn = this.tableColumn.getTotalsRowFunction();
+		switch (fn) {
+			case Asc.ETotalsRowFunction.totalrowfunctionAverage:
+				return "xlTotalsCalculationAverage";
+			case Asc.ETotalsRowFunction.totalrowfunctionCount:
+				return "xlTotalsCalculationCount";
+			case Asc.ETotalsRowFunction.totalrowfunctionCountNums:
+				return "xlTotalsCalculationCountNums";
+			case Asc.ETotalsRowFunction.totalrowfunctionCustom:
+				return "xlTotalsCalculationCustom";
+			case Asc.ETotalsRowFunction.totalrowfunctionMax:
+				return "xlTotalsCalculationMax";
+			case Asc.ETotalsRowFunction.totalrowfunctionMin:
+				return "xlTotalsCalculationMin";
+			case Asc.ETotalsRowFunction.totalrowfunctionStdDev:
+				return "xlTotalsCalculationStdDev";
+			case Asc.ETotalsRowFunction.totalrowfunctionSum:
+				return "xlTotalsCalculationSum";
+			case Asc.ETotalsRowFunction.totalrowfunctionVar:
+				return "xlTotalsCalculationVar";
+			default:
+				return "xlTotalsCalculationNone";
+		}
+	};
+
+	/**
+	 * Sets the totals calculation type for the column.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @param {XlTotalsCalculation} sType - The totals calculation type.
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/SetTotalsCalculation.js
+	 */
+	ApiListColumn.prototype.SetTotalsCalculation = function (sType) {
+		var fn;
+		switch (sType) {
+			case "xlTotalsCalculationAverage":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionAverage;
+				break;
+			case "xlTotalsCalculationCount":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionCount;
+				break;
+			case "xlTotalsCalculationCountNums":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionCountNums;
+				break;
+			case "xlTotalsCalculationCustom":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionCustom;
+				break;
+			case "xlTotalsCalculationMax":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionMax;
+				break;
+			case "xlTotalsCalculationMin":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionMin;
+				break;
+			case "xlTotalsCalculationNone":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionNone;
+				break;
+			case "xlTotalsCalculationStdDev":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionStdDev;
+				break;
+			case "xlTotalsCalculationSum":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionSum;
+				break;
+			case "xlTotalsCalculationVar":
+				fn = Asc.ETotalsRowFunction.totalrowfunctionVar;
+				break;
+			default:
+				return;
+		}
+		this.tableColumn.setTotalsRowFunction(fn);
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "TotalsCalculation", {
+		get: function () {
+			return this.GetTotalsCalculation();
+		},
+		set: function (sType) {
+			this.SetTotalsCalculation(sType);
+		}
+	});
+
+	/**
+	 * Returns the range of the totals row cell for the column.
+	 * Returns null if the table has no totals row.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/GetTotal.js
+	 */
+	ApiListColumn.prototype.GetTotal = function () {
+		var tablePart = this.listObject.tablePart;
+		if (!tablePart.isTotalsRow()) {
+			return null;
+		}
+		var ref = tablePart.Ref;
+		var col = null;
+		var columns = tablePart.TableColumns;
+		for (var i = 0; i < columns.length; i++) {
+			if (columns[i] === this.tableColumn) {
+				col = ref.c1 + i;
+				break;
+			}
+		}
+		if (col === null) {
+			return null;
+		}
+		var bbox = new Asc.Range(col, ref.r2, col, ref.r2);
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.listObject.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListColumn.prototype, "Total", {
+		get: function () {
+			return this.GetTotal();
+		}
+	});
+
+	/**
+	 * Deletes the column from the table.
+	 * @memberof ApiListColumn
+	 * @typeofeditors ["CSE"]
+	 * @see office-js-api/Examples/Cell/ApiListColumn/Methods/Delete.js
+	 */
+	ApiListColumn.prototype.Delete = function () {
+		var tablePart = this.listObject.tablePart;
+		var ws = this.listObject.ws.worksheet;
+		var bbox = this.tableColumn.getRange(tablePart, true, true);
+		if (!bbox) {
+			return;
+		}
+		var range = ws.getRange3(bbox.r1, bbox.c1, bbox.r2, bbox.c2);
+		range.deleteCellsShiftLeft();
+	};
+
+	// -------------------------------------------------------------------------
+	// ApiListRow
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Returns an array of all data rows in the table, excluding the header and totals rows.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiListRow[]}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetListRows.js
+	 */
+	ApiListObject.prototype.GetListRows = function () {
+		var tablePart = this.tablePart;
+		var ref = tablePart.Ref;
+		var result = [];
+		if (!ref) {
+			return result;
+		}
+		var startRow = ref.r1 + (tablePart.isHeaderRow() ? 1 : 0);
+		var endRow   = ref.r2 - (tablePart.isTotalsRow() ? 1 : 0);
+		var count    = endRow - startRow + 1;
+		for (var i = 1; i <= count; i++) {
+			result.push(new ApiListRow(i, this));
+		}
+		return result;
+	};
+
+	/**
+	 * Adds a new data row to the table at the specified 1-based position.
+	 * If no position is provided, the row is appended at the end.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @param {number} [nPosition] - The 1-based position within the data body at which to insert the row. If omitted, the row is appended at the end.
+	 * @param {boolean} [bAlwaysInsert=true] - Specifies whether cells outside the table are shifted when a row is added.
+	 * @returns {ApiListRow | null}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/AddListRow.js
+	 */
+	ApiListObject.prototype.AddListRow = function (nPosition, bAlwaysInsert) {
+		var tablePart = this.tablePart;
+		var ws = this.ws.worksheet;
+		var ref = tablePart.Ref;
+		if (!ref) {
+			return null;
+		}
+		var startRow = ref.r1 + (tablePart.isHeaderRow() ? 1 : 0);
+		var endRow   = ref.r2 - (tablePart.isTotalsRow() ? 1 : 0);
+		var count    = endRow - startRow + 1;
+
+		if (nPosition === undefined || nPosition === null || nPosition > count) {
+			nPosition = count + 1;
+		}
+
+		if (bAlwaysInsert === false) {
+			if (ws.autoFilters._isEmptyCellsUnderRange(ref)) {
+				var rowIndex = startRow + (nPosition - 1);
+				var oldRefR2 = ref.r2;
+				var activeRange = ws.getRange3(oldRefR2 + 1, ref.c1, oldRefR2 + 1, ref.c2);
+				var redrawTablesArr = ws.autoFilters.insertLastTableRow(tablePart.DisplayName, activeRange.bbox);
+				ws.autoFilters.redrawStylesTables(redrawTablesArr);
+				if (rowIndex <= oldRefR2) {
+					ws._moveRange(
+						ws.getRange3(rowIndex, ref.c1, oldRefR2, ref.c2).bbox,
+						new Asc.Range(ref.c1, rowIndex + 1, ref.c2, oldRefR2 + 1),
+						null, null, false
+					);
+				}
+				return new ApiListRow(nPosition, this);
+			}
+		}
+
+		var range, displayName;
+		var hasTotals = tablePart.isTotalsRow();
+		if (nPosition > count) {
+			var insertRow = hasTotals ? ref.r2 : ref.r2 + 1;
+			range       = ws.getRange3(insertRow, ref.c1, insertRow, ref.c2);
+			displayName = hasTotals ? undefined : tablePart.DisplayName;
+		} else {
+			var insertRowIdx = startRow + (nPosition - 1);
+			range            = ws.getRange3(insertRowIdx, ref.c1, insertRowIdx, ref.c2);
+			displayName      = undefined;
+		}
+		range.addCellsShiftBottom(displayName);
+		return new ApiListRow(nPosition, this);
+	};
+
+	/**
+	 * Class representing a single data row in a list object (table).
+	 * @constructor
+	 * @property {number} Index - Returns the 1-based index of the row within the data body.
+	 * @property {ApiListObject} Parent - Returns the parent list object.
+	 * @property {ApiRange | null} Range - Returns the range of the entire row spanning all columns.
+	 */
+	function ApiListRow(nIndex, listObject) {
+		this.index      = nIndex;
+		this.listObject = listObject;
+	}
+
+	/**
+	 * Returns the 1-based index of the row within the data body of the table.
+	 * @memberof ApiListRow
+	 * @typeofeditors ["CSE"]
+	 * @returns {number}
+	 * @see office-js-api/Examples/Cell/ApiListRow/Methods/GetIndex.js
+	 */
+	ApiListRow.prototype.GetIndex = function () {
+		return this.index;
+	};
+
+	Object.defineProperty(ApiListRow.prototype, "Index", {
+		get: function () {
+			return this.GetIndex();
+		}
+	});
+
+	/**
+	 * Returns the parent list object.
+	 * @memberof ApiListRow
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiListObject}
+	 * @see office-js-api/Examples/Cell/ApiListRow/Methods/GetParent.js
+	 */
+	ApiListRow.prototype.GetParent = function () {
+		return this.listObject;
+	};
+
+	Object.defineProperty(ApiListRow.prototype, "Parent", {
+		get: function () {
+			return this.GetParent();
+		}
+	});
+
+	/**
+	 * Returns the range of the entire row, spanning all columns of the table.
+	 * @memberof ApiListRow
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiListRow/Methods/GetRange.js
+	 */
+	ApiListRow.prototype.GetRange = function () {
+		var tablePart = this.listObject.tablePart;
+		var ref = tablePart.Ref;
+		if (!ref) {
+			return null;
+		}
+		var startRow = ref.r1 + (tablePart.isHeaderRow() ? 1 : 0);
+		var absRow   = startRow + (this.index - 1);
+		var bbox = new Asc.Range(ref.c1, absRow, ref.c2, absRow);
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this.listObject.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiListRow.prototype, "Range", {
+		get: function () {
+			return this.GetRange();
+		}
+	});
+
+	/**
+	 * Deletes the row from the table.
+	 * @memberof ApiListRow
+	 * @typeofeditors ["CSE"]
+	 * @see office-js-api/Examples/Cell/ApiListRow/Methods/Delete.js
+	 */
+	ApiListRow.prototype.Delete = function () {
+		var tablePart = this.listObject.tablePart;
+		var ref = tablePart.Ref;
+		if (!ref) {
+			return;
+		}
+		var startRow = ref.r1 + (tablePart.isHeaderRow() ? 1 : 0);
+		var absRow   = startRow + (this.index - 1);
+		var ws = this.listObject.ws.worksheet;
+		var range = ws.getRange3(absRow, ref.c1, absRow, ref.c2);
+		range.deleteCellsShiftUp();
+	};
+
+	// -------------------------------------------------------------------------
+	// ApiSort
+	// -------------------------------------------------------------------------
+
+	function _sortByToStr(sortBy) {
+		switch (sortBy) {
+			case Asc.ESortBy.sortbyCellColor:
+				return "xlSortOnCellColor";
+			case Asc.ESortBy.sortbyFontColor:
+				return "xlSortOnFontColor";
+			case Asc.ESortBy.sortbyIcon:
+				return "xlSortOnIcon";
+			default:
+				return "xlSortOnValues";
+		}
+	}
+
+	function _sortByFromStr(sortOn) {
+		switch (sortOn) {
+			case "xlSortOnCellColor":
+				return Asc.c_oAscSortOptions.ByColorFill;
+			case "xlSortOnFontColor":
+				return Asc.c_oAscSortOptions.ByColorFont;
+			case "xlSortOnIcon":
+				return Asc.c_oAscSortOptions.ByIcon;
+			default:
+				return Asc.c_oAscSortOptions.ByValue;
+		}
+	}
+
+	function _sortMethodToStr(sortMethod) {
+		switch (sortMethod) {
+			case AscCommonExcel.ESortMethod.sortmethodStroke:
+				return "xlStroke";
+			default:
+				return "xlPinYin";
+		}
+	}
+
+	/**
+	 * Class representing the sort state of a list object (table).
+	 * @constructor
+	 * @property {ApiSortFields} SortFields - Returns the collection of sort fields.
+	 * @property {boolean} MatchCase - Returns or sets whether the sort is case-sensitive.
+	 * @property {string} Header - Returns the header setting (always "xlYes" for a ListObject).
+	 * @property {XlSortOrientation} Orientation - Returns or sets the sort orientation.
+	 * @property {XlSortMethod} SortMethod - Returns or sets the sort method for Chinese text.
+	 * @property {ApiListObject} Parent - Returns the parent list object.
+	 * @property {ApiRange | null} Rng - Returns the data body range that the sort applies to.
+	 */
+	function ApiSort(listObject) {
+		this.listObject   = listObject;
+		this._fields      = [];
+		this._matchCase   = false;
+		this._orientation = "xlTopToBottom";
+		this._sortMethod  = "xlPinYin";
+		var ss = listObject.tablePart.SortState;
+		if (ss) {
+			this._matchCase   = !!ss.CaseSensitive;
+			this._orientation = ss.ColumnSort ? "xlLeftToRight" : "xlTopToBottom";
+			this._sortMethod  = _sortMethodToStr(ss.SortMethod);
+			if (ss.SortConditions) {
+				for (var i = 0; i < ss.SortConditions.length; i++) {
+					var sc = ss.SortConditions[i];
+					this._fields.push({
+						absColIndex:  sc.Ref.c1,
+						sortOn:       _sortByToStr(sc.ConditionSortBy),
+						descending:   !!sc.ConditionDescending,
+						customOrder:  null,
+						dataOption:   "xlSortNormal",
+						subField:     null,
+						sortOnValue:  null
+					});
+				}
+			}
+		}
+	}
+
+	/**
+	 * Returns the sort fields collection.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiSortFields}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetSortFields.js
+	 */
+	ApiSort.prototype.GetSortFields = function () {
+		return new ApiSortFields(this);
+	};
+
+	Object.defineProperty(ApiSort.prototype, "SortFields", {
+		get: function () {
+			return this.GetSortFields();
+		}
+	});
+
+	/**
+	 * Returns whether the sort is case-sensitive.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetMatchCase.js
+	 */
+	ApiSort.prototype.GetMatchCase = function () {
+		return this._matchCase;
+	};
+
+	/**
+	 * Sets whether the sort is case-sensitive.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @param {boolean} bMatchCase
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/SetMatchCase.js
+	 */
+	ApiSort.prototype.SetMatchCase = function (bMatchCase) {
+		this._matchCase = !!bMatchCase;
+	};
+
+	Object.defineProperty(ApiSort.prototype, "MatchCase", {
+		get: function () {
+			return this.GetMatchCase();
+		},
+		set: function (val) {
+			this.SetMatchCase(val);
+		}
+	});
+
+	/**
+	 * Returns the header setting. Always "xlYes" for a ListObject.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {string}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetHeader.js
+	 */
+	ApiSort.prototype.GetHeader = function () {
+		return "xlYes";
+	};
+
+	Object.defineProperty(ApiSort.prototype, "Header", {
+		get: function () {
+			return this.GetHeader();
+		}
+	});
+
+	/**
+	 * Returns the sort orientation: "xlTopToBottom" or "xlLeftToRight".
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {XlSortOrientation}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetOrientation.js
+	 */
+	ApiSort.prototype.GetOrientation = function () {
+		return this._orientation;
+	};
+
+	/**
+	 * Sets the sort orientation.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @param {XlSortOrientation} sOrientation
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/SetOrientation.js
+	 */
+	ApiSort.prototype.SetOrientation = function (sOrientation) {
+		this._orientation = sOrientation === "xlLeftToRight" ? "xlLeftToRight" : "xlTopToBottom";
+	};
+
+	Object.defineProperty(ApiSort.prototype, "Orientation", {
+		get: function () {
+			return this.GetOrientation();
+		},
+		set: function (val) {
+			this.SetOrientation(val);
+		}
+	});
+
+	/**
+	 * Returns the sort method: "xlPinYin" or "xlStroke".
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {XlSortMethod}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetSortMethod.js
+	 */
+	ApiSort.prototype.GetSortMethod = function () {
+		return this._sortMethod;
+	};
+
+	/**
+	 * Sets the sort method.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @param {XlSortMethod} sSortMethod
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/SetSortMethod.js
+	 */
+	ApiSort.prototype.SetSortMethod = function (sSortMethod) {
+		this._sortMethod = sSortMethod === "xlStroke" ? "xlStroke" : "xlPinYin";
+	};
+
+	Object.defineProperty(ApiSort.prototype, "SortMethod", {
+		get: function () {
+			return this.GetSortMethod();
+		},
+		set: function (val) {
+			this.SetSortMethod(val);
+		}
+	});
+
+	/**
+	 * Returns the parent list object.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiListObject}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetParent.js
+	 */
+	ApiSort.prototype.GetParent = function () {
+		return this.listObject;
+	};
+
+	Object.defineProperty(ApiSort.prototype, "Parent", {
+		get: function () {
+			return this.GetParent();
+		}
+	});
+
+	/**
+	 * Returns the data body range that the sort applies to.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/GetRng.js
+	 */
+	ApiSort.prototype.GetRng = function () {
+		return this.listObject.GetDataBodyRange();
+	};
+
+	Object.defineProperty(ApiSort.prototype, "Rng", {
+		get: function () {
+			return this.GetRng();
+		}
+	});
+
+	// /**
+	//  * No-op for a ListObject — the sort range is always the data body range.
+	//  * @memberof ApiSort
+	//  * @typeofeditors ["CSE"]
+	//  * @see office-js-api/Examples/Cell/ApiSort/Methods/SetRange.js
+	//  */
+	// ApiSort.prototype.SetRange = function () {
+	// };
+
+	/**
+	 * Applies the current sort settings to the table.
+	 * @memberof ApiSort
+	 * @typeofeditors ["CSE"]
+	 * @see office-js-api/Examples/Cell/ApiSort/Methods/Apply.js
+	 */
+	ApiSort.prototype.Apply = function () {
+		if (!this._fields.length) {
+			return;
+		}
+		var tablePart = this.listObject.tablePart;
+		var ws        = this.listObject.ws.worksheet;
+		var ref       = tablePart.Ref;
+		if (!ref) {
+			return;
+		}
+		var columnSort = this._orientation !== "xlLeftToRight";
+		var startRow   = ref.r1 + (tablePart.isHeaderRow() ? 1 : 0);
+		var endRow     = ref.r2 - (tablePart.isTotalsRow() ? 1 : 0);
+		var props      = new Asc.CSortProperties(ws);
+		props.columnSort    = columnSort;
+		props.caseSensitive = this._matchCase;
+		props.hasHeaders    = false;
+		props.levels        = [];
+		for (var i = 0; i < this._fields.length; i++) {
+			var field = this._fields[i];
+			var level = new Asc.CSortPropertiesLevel();
+			if (columnSort) {
+				level.index = field.absColIndex - ref.c1;
+			} else {
+				level.index = field.absColIndex - ref.r1;
+			}
+			level.descending = field.descending
+				? Asc.c_oAscSortOptions.Descending
+				: Asc.c_oAscSortOptions.Ascending;
+			level.sortBy = _sortByFromStr(field.sortOn);
+			if ((field.sortOn === "xlSortOnCellColor" || field.sortOn === "xlSortOnFontColor") &&
+					field.sortOnValue instanceof ApiColor) {
+				var _c = field.sortOnValue.color;
+				level.color = new Asc.asc_CColor(_c.getR(), _c.getG(), _c.getB());
+			}
+			props.levels.push(level);
+		}
+		var range = new Asc.Range(ref.c1, startRow, ref.c2, endRow);
+		ws.setCustomSort(props, tablePart, null, null, range);
+	};
+
+	// -------------------------------------------------------------------------
+	// ApiSortFields
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Class representing the collection of sort fields for a Sort object.
+	 * @constructor
+	 * @property {ApiSort} Parent - Returns the parent Sort object.
+	 * @property {number} Count - Returns the number of sort fields in the collection.
+	 */
+	function ApiSortFields(apiSort) {
+		this._sort = apiSort;
+	}
+
+	/**
+	 * Returns the parent Sort object.
+	 * @memberof ApiSortFields
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiSort}
+	 * @see office-js-api/Examples/Cell/ApiSortFields/Methods/GetParent.js
+	 */
+	ApiSortFields.prototype.GetParent = function () {
+		return this._sort;
+	};
+
+	Object.defineProperty(ApiSortFields.prototype, "Parent", {
+		get: function () {
+			return this.GetParent();
+		}
+	});
+
+	/**
+	 * Returns the number of sort fields.
+	 * @memberof ApiSortFields
+	 * @typeofeditors ["CSE"]
+	 * @returns {number}
+	 * @see office-js-api/Examples/Cell/ApiSortFields/Methods/GetCount.js
+	 */
+	ApiSortFields.prototype.GetCount = function () {
+		return this._sort._fields.length;
+	};
+
+	Object.defineProperty(ApiSortFields.prototype, "Count", {
+		get: function () {
+			return this.GetCount();
+		}
+	});
+
+	/**
+	 * Returns the sort field at the given 1-based index.
+	 * @memberof ApiSortFields
+	 * @typeofeditors ["CSE"]
+	 * @param {number} nIndex - 1-based index.
+	 * @returns {ApiSortField | null}
+	 * @see office-js-api/Examples/Cell/ApiSortFields/Methods/Item.js
+	 */
+	ApiSortFields.prototype.Item = function (nIndex) {
+		var fieldObj = this._sort._fields[nIndex - 1];
+		if (!fieldObj) {
+			return null;
+		}
+		return new ApiSortField(fieldObj, this._sort);
+	};
+
+	/**
+	 * Adds a sort field to the collection.
+	 * @memberof ApiSortFields
+	 * @typeofeditors ["CSE"]
+	 * @param {ApiRange} Key - A range within the table that defines the sort column.
+	 * @param {XlSortOn} [SortOn="xlSortOnValues"] - The value used as the sort criteria.
+	 * @param {SortOrder} [Order="xlAscending"] - The sort order.
+	 * @param {number | string} [CustomOrder=0] - Reserved. Custom order sorting is not yet supported by the engine.
+	 * @param {XlSortDataOption} [DataOption="xlSortNormal"] - The data sort option.
+	 * @returns {ApiSortField | null}
+	 * @see office-js-api/Examples/Cell/ApiSortFields/Methods/Add.js
+	 */
+	ApiSortFields.prototype.Add = function (Key, SortOn, Order, CustomOrder, DataOption) {
+		if (!(Key instanceof ApiRange)) {
+			return null;
+		}
+		var fieldObj = {
+			absColIndex:  Key.range.bbox.c1,
+			sortOn:       SortOn       || "xlSortOnValues",
+			descending:   Order === "xlDescending",
+			customOrder:  CustomOrder  || null,
+			dataOption:   DataOption   || "xlSortNormal",
+			subField:     null,
+			sortOnValue:  null
+		};
+		this._sort._fields.push(fieldObj);
+		this._sort.Apply();
+		return new ApiSortField(fieldObj, this._sort);
+	};
+
+	/**
+	 * Adds a sort field with subfield support for linked data types (Stocks, Geography).
+	 * @memberof ApiSortFields
+	 * @typeofeditors ["CSE"]
+	 * @param {ApiRange} Key - A range within the table that defines the sort column.
+	 * @param {XlSortOn} [SortOn="xlSortOnValues"] - The value used as the sort criteria.
+	 * @param {SortOrder} [Order="xlAscending"] - The sort order.
+	 * @param {number | string} [CustomOrder=0] - Reserved. Custom order sorting is not yet supported by the engine.
+	 * @param {XlSortDataOption} [DataOption="xlSortNormal"] - The data sort option.
+	 * @param {string} [SubField] - Subfield name for linked data types (e.g. "Population", "Volume").
+	 * @returns {ApiSortField | null}
+	 * @see office-js-api/Examples/Cell/ApiSortFields/Methods/Add2.js
+	 */
+	ApiSortFields.prototype.Add2 = function (Key, SortOn, Order, CustomOrder, DataOption, SubField) {
+		if (!(Key instanceof ApiRange)) {
+			return null;
+		}
+		var fieldObj = {
+			absColIndex:  Key.range.bbox.c1,
+			sortOn:       SortOn       || "xlSortOnValues",
+			descending:   Order === "xlDescending",
+			customOrder:  CustomOrder  || null,
+			dataOption:   DataOption   || "xlSortNormal",
+			subField:     SubField     || null,
+			sortOnValue:  null
+		};
+		this._sort._fields.push(fieldObj);
+		this._sort.Apply();
+		return new ApiSortField(fieldObj, this._sort);
+	};
+
+	/**
+	 * Removes all sort fields from the collection.
+	 * @memberof ApiSortFields
+	 * @typeofeditors ["CSE"]
+	 * @see office-js-api/Examples/Cell/ApiSortFields/Methods/Clear.js
+	 */
+	ApiSortFields.prototype.Clear = function () {
+		this._sort._fields = [];
+		this._sort.Apply();
+	};
+
+	// -------------------------------------------------------------------------
+	// ApiSortField
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Class representing a single sort field within a SortFields collection.
+	 * @constructor
+	 * @property {ApiSortFields} Parent - Returns the parent SortFields collection.
+	 * @property {ApiRange | null} Key - Returns or sets the sort key range (the full table column).
+	 * @property {XlSortOn} SortOn - Returns or sets what value is used as the sort criteria.
+	 * @property {SortOrder} Order - Returns or sets the sort order.
+	 * @property {number} Priority - Returns or sets the 1-based sort priority.
+	 */
+	function ApiSortField(fieldObj, apiSort) {
+		this._fieldObj = fieldObj;
+		this._sort     = apiSort;
+	}
+
+	/**
+	 * Returns the parent SortFields collection.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiSortFields}
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetParent.js
+	 */
+	ApiSortField.prototype.GetParent = function () {
+		return new ApiSortFields(this._sort);
+	};
+
+	Object.defineProperty(ApiSortField.prototype, "Parent", {
+		get: function () {
+			return this.GetParent();
+		}
+	});
+
+	/**
+	 * Returns the sort key range (the full table column).
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiRange | null}
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetKey.js
+	 */
+	ApiSortField.prototype.GetKey = function () {
+		var tablePart = this._sort.listObject.tablePart;
+		var ref       = tablePart.Ref;
+		if (!ref) {
+			return null;
+		}
+		var c    = this._fieldObj.absColIndex;
+		var bbox = new Asc.Range(c, ref.r1, c, ref.r2);
+		return new ApiRange(AscCommonExcel.Range.prototype.createFromBBox(this._sort.listObject.ws.worksheet, bbox));
+	};
+
+	Object.defineProperty(ApiSortField.prototype, "Key", {
+		get: function () {
+			return this.GetKey();
+		},
+		set: function (rng) {
+			this.ModifyKey(rng);
+		}
+	});
+
+	/**
+	 * Returns the sort-on type: "xlSortOnValues", "xlSortOnCellColor", "xlSortOnFontColor", "xlSortOnIcon".
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @returns {XlSortOn}
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetSortOn.js
+	 */
+	ApiSortField.prototype.GetSortOn = function () {
+		return this._fieldObj.sortOn;
+	};
+
+	/**
+	 * Sets the sort-on type.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @param {XlSortOn} sSortOn - The value used as the sort criteria.
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetSortOn.js
+	 */
+	ApiSortField.prototype.SetSortOn = function (sSortOn) {
+		this._fieldObj.sortOn = sSortOn || "xlSortOnValues";
+	};
+
+	Object.defineProperty(ApiSortField.prototype, "SortOn", {
+		get: function () {
+			return this.GetSortOn();
+		},
+		set: function (val) {
+			this.SetSortOn(val);
+		}
+	});
+
+	/**
+	 * Returns the sort order: "xlAscending" or "xlDescending".
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @returns {SortOrder}
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetOrder.js
+	 */
+	ApiSortField.prototype.GetOrder = function () {
+		return this._fieldObj.descending ? "xlDescending" : "xlAscending";
+	};
+
+	/**
+	 * Sets the sort order.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @param {SortOrder} sOrder - The sort order.
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetOrder.js
+	 */
+	ApiSortField.prototype.SetOrder = function (sOrder) {
+		this._fieldObj.descending = sOrder === "xlDescending";
+	};
+
+	Object.defineProperty(ApiSortField.prototype, "Order", {
+		get: function () {
+			return this.GetOrder();
+		},
+		set: function (val) {
+			this.SetOrder(val);
+		}
+	});
+
+	/**
+	 * Returns the 1-based priority of this sort field within the collection.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @returns {number}
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetPriority.js
+	 */
+	ApiSortField.prototype.GetPriority = function () {
+		return this._sort._fields.indexOf(this._fieldObj) + 1;
+	};
+
+	/**
+	 * Sets the 1-based priority of this sort field, repositioning it within the collection.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @param {number} nPriority
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetPriority.js
+	 */
+	ApiSortField.prototype.SetPriority = function (nPriority) {
+		var fields = this._sort._fields;
+		var idx    = fields.indexOf(this._fieldObj);
+		if (idx === -1) {
+			return;
+		}
+		var newIdx = Math.max(0, Math.min(nPriority - 1, fields.length - 1));
+		if (idx === newIdx) {
+			return;
+		}
+		fields.splice(idx, 1);
+		fields.splice(newIdx, 0, this._fieldObj);
+	};
+
+	Object.defineProperty(ApiSortField.prototype, "Priority", {
+		get: function () {
+			return this.GetPriority();
+		},
+		set: function (val) {
+			this.SetPriority(val);
+		}
+	});
+
+	//need support in sdk
+	// /**
+	//  * Returns the custom sort order for this field.
+	//  * Returns 0 if no custom order is set (matches MS Excel VBA behavior).
+	//  * @memberof ApiSortField
+	//  * @typeofeditors ["CSE"]
+	//  * @returns {number | string}
+	//  * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetCustomOrder.js
+	//  * @remarks Custom order sorting is not yet supported by the engine. The value is stored
+	//  * and returned correctly but has no effect when {@link ApiSort#Apply} is called.
+	//  */
+	// ApiSortField.prototype.GetCustomOrder = function () {
+	// 	return this._fieldObj.customOrder !== null ? this._fieldObj.customOrder : 0;
+	// };
+	//
+	// /**
+	//  * Sets a custom sort order for this field.
+	//  * Pass 0 or null to clear the custom order.
+	//  * @memberof ApiSortField
+	//  * @typeofeditors ["CSE"]
+	//  * @param {number | string} customOrder - 0 to reset, or a custom order string/index.
+	//  * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetCustomOrder.js
+	//  * @remarks Custom order sorting is not yet supported by the engine. The value is stored
+	//  * and returned correctly but has no effect when {@link ApiSort#Apply} is called.
+	//  */
+	// ApiSortField.prototype.SetCustomOrder = function (customOrder) {
+	// 	this._fieldObj.customOrder = (customOrder === 0 || customOrder === null) ? null : customOrder;
+	// };
+	//
+	// Object.defineProperty(ApiSortField.prototype, "CustomOrder", {
+	// 	get: function () {
+	// 		return this.GetCustomOrder();
+	// 	},
+	// 	set: function (val) {
+	// 		this.SetCustomOrder(val);
+	// 	}
+	// });
+
+	//need support in sdk
+	// /**
+	//  * Returns the data option: "xlSortNormal" or "xlSortTextAsNumbers".
+	//  * @memberof ApiSortField
+	//  * @typeofeditors ["CSE"]
+	//  * @returns {XlSortDataOption}
+	//  * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetDataOption.js
+	//  */
+	// ApiSortField.prototype.GetDataOption = function () {
+	// 	return this._fieldObj.dataOption || "xlSortNormal";
+	// };
+	//
+	// /**
+	//  * Sets the data option.
+	//  * @memberof ApiSortField
+	//  * @typeofeditors ["CSE"]
+	//  * @param {XlSortDataOption} sDataOption - The data sort option.
+	//  * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetDataOption.js
+	//  */
+	// ApiSortField.prototype.SetDataOption = function (sDataOption) {
+	// 	this._fieldObj.dataOption = sDataOption === "xlSortTextAsNumbers" ? "xlSortTextAsNumbers" : "xlSortNormal";
+	// };
+	//
+	// Object.defineProperty(ApiSortField.prototype, "DataOption", {
+	// 	get: function () {
+	// 		return this.GetDataOption();
+	// 	},
+	// 	set: function (val) {
+	// 		this.SetDataOption(val);
+	// 	}
+	// });
+
+	/**
+	 * Returns the value (color or null) by which this sort field is sorted.
+	 * For color-based sorts returns the fill/font color; otherwise returns null.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiColor | null}
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/GetSortOnValue.js
+	 */
+	ApiSortField.prototype.GetSortOnValue = function () {
+		return this._fieldObj.sortOnValue || null;
+	};
+
+	Object.defineProperty(ApiSortField.prototype, "SortOnValue", {
+		get: function () {
+			return this.GetSortOnValue();
+		}
+	});
+
+	// /**
+	//  * Sets an icon for icon-based sorting.
+	//  * @memberof ApiSortField
+	//  * @typeofeditors ["CSE"]
+	//  * @param {XlIcon} Icon - The icon constant to sort by.
+	//  * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetIcon.js
+	//  */
+	// ApiSortField.prototype.SetIcon = function (Icon) {
+	// 	this._fieldObj.sortOn      = "xlSortOnIcon";
+	// 	this._fieldObj.sortOnValue = Icon;
+	// };
+
+	/**
+	 * Sets the color for color-based sorting.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @param {ApiColor} oColor - The color to sort by.
+	 * @param {XlSortOn} [sSortOn="xlSortOnCellColor"] - "xlSortOnCellColor" or "xlSortOnFontColor".
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/SetSortOnColor.js
+	 */
+	ApiSortField.prototype.SetSortOnColor = function (oColor, sSortOn) {
+		if (!(oColor instanceof ApiColor)) {
+			return;
+		}
+		var sortOn = sSortOn === "xlSortOnFontColor" ? "xlSortOnFontColor" : "xlSortOnCellColor";
+		this._fieldObj.sortOn      = sortOn;
+		this._fieldObj.sortOnValue = oColor;
+	};
+
+	/**
+	 * Changes the sort key column.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @param {ApiRange} rng - New sort key range.
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/ModifyKey.js
+	 */
+	ApiSortField.prototype.ModifyKey = function (rng) {
+		if (!(rng instanceof ApiRange)) {
+			return;
+		}
+		this._fieldObj.absColIndex = rng.range.bbox.c1;
+	};
+
+	/**
+	 * Removes this sort field from the collection.
+	 * @memberof ApiSortField
+	 * @typeofeditors ["CSE"]
+	 * @see office-js-api/Examples/Cell/ApiSortField/Methods/Delete.js
+	 */
+	ApiSortField.prototype.Delete = function () {
+		var idx = this._sort._fields.indexOf(this._fieldObj);
+		if (idx !== -1) {
+			this._sort._fields.splice(idx, 1);
+		}
+	};
+
+	/**
+	 * Returns the Sort object for this list object.
+	 * @memberof ApiListObject
+	 * @typeofeditors ["CSE"]
+	 * @returns {ApiSort}
+	 * @see office-js-api/Examples/Cell/ApiListObject/Methods/GetSort.js
+	 */
+	ApiListObject.prototype.GetSort = function () {
+		return new ApiSort(this);
+	};
+
+	Object.defineProperty(ApiListObject.prototype, "Sort", {
+		get: function () {
+			return this.GetSort();
+		}
+	});
+
 	Api["Format"]                = Api.Format;
 	Api["AddSheet"]              = Api.AddSheet;
 	Api["GetSheets"]             = Api.GetSheets;
@@ -27740,6 +30436,7 @@
 	Api["GetSelection"]          = Api.GetSelection;
 	Api["AddDefName"]            = Api.AddDefName;
 	Api["GetDefName"]            = Api.GetDefName;
+	Api["GetDefNames"]           = Api.GetDefNames;
 	Api["Save"]                  = Api.Save;
 	Api["GetMailMergeData"]      = Api.GetMailMergeData;
 	
@@ -27792,6 +30489,7 @@
 	ApiWorksheet.prototype["GetCells"] = ApiWorksheet.prototype.GetCells;
     ApiWorksheet.prototype["GetAutoFilter"] = ApiWorksheet.prototype.GetAutoFilter;
 	ApiWorksheet.prototype["GetCols"] = ApiWorksheet.prototype.GetCols;
+	ApiWorksheet.prototype["GetColumns"] = ApiWorksheet.prototype.GetCols;
 	ApiWorksheet.prototype["GetRows"] = ApiWorksheet.prototype.GetRows;
 	ApiWorksheet.prototype["GetUsedRange"] = ApiWorksheet.prototype.GetUsedRange;
 	ApiWorksheet.prototype["GetName"] = ApiWorksheet.prototype.GetName;
@@ -27839,6 +30537,7 @@
 	ApiWorksheet.prototype["GetSelectedDrawings"] = ApiWorksheet.prototype.GetSelectedDrawings;
 	ApiWorksheet.prototype["Move"] = ApiWorksheet.prototype.Move;
 	ApiWorksheet.prototype["GetFreezePanes"] = ApiWorksheet.prototype.GetFreezePanes;
+	ApiWorksheet.prototype["FreezeActiveRange"] = ApiWorksheet.prototype.FreezeActiveRange;
 	ApiWorksheet.prototype["AddProtectedRange"] = ApiWorksheet.prototype.AddProtectedRange;
 	ApiWorksheet.prototype["GetProtectedRange"] = ApiWorksheet.prototype.GetProtectedRange;
 	ApiWorksheet.prototype["GetAllProtectedRanges"] = ApiWorksheet.prototype.GetAllProtectedRanges;
@@ -27847,6 +30546,8 @@
 	ApiWorksheet.prototype["GetAllPivotTables"] = ApiWorksheet.prototype.GetAllPivotTables;
 	ApiWorksheet.prototype["RefreshAllPivots"] = ApiWorksheet.prototype.RefreshAllPivots;
 	ApiWorksheet.prototype["GetCustomXmlParts"] = ApiWorksheet.prototype.GetCustomXmlParts;
+	ApiWorksheet.prototype["GetListObjects"]  = ApiWorksheet.prototype.GetListObjects;
+	ApiWorksheet.prototype["AddListObject"]   = ApiWorksheet.prototype.AddListObject;
 
     ApiAutoFilter.prototype["ShowAllData"] = ApiAutoFilter.prototype.ShowAllData;
     ApiAutoFilter.prototype["ApplyFilter"] = ApiAutoFilter.prototype.ApplyFilter;
@@ -27861,6 +30562,105 @@
     ApiFilter.prototype["GetOn"] = ApiFilter.prototype.GetOn;
     ApiFilter.prototype["GetParent"] = ApiFilter.prototype.GetParent;
 
+	ApiListObject.prototype["GetActive"]          = ApiListObject.prototype.GetActive;
+	ApiListObject.prototype["GetAlternativeText"] = ApiListObject.prototype.GetAlternativeText;
+	ApiListObject.prototype["SetAlternativeText"] = ApiListObject.prototype.SetAlternativeText;
+	ApiListObject.prototype["GetComment"]         = ApiListObject.prototype.GetComment;
+	ApiListObject.prototype["SetComment"]         = ApiListObject.prototype.SetComment;
+	ApiListObject.prototype["GetShowAutoFilter"]          = ApiListObject.prototype.GetShowAutoFilter;
+	ApiListObject.prototype["SetShowAutoFilter"]          = ApiListObject.prototype.SetShowAutoFilter;
+	ApiListObject.prototype["GetShowAutoFilterDropDown"]  = ApiListObject.prototype.GetShowAutoFilterDropDown;
+	ApiListObject.prototype["SetShowAutoFilterDropDown"]  = ApiListObject.prototype.SetShowAutoFilterDropDown;
+	ApiListObject.prototype["GetAutoFilter"]                     = ApiListObject.prototype.GetAutoFilter;
+	ApiListObject.prototype["GetShowHeaders"]                    = ApiListObject.prototype.GetShowHeaders;
+	ApiListObject.prototype["SetShowHeaders"]                    = ApiListObject.prototype.SetShowHeaders;
+	ApiListObject.prototype["GetShowTableStyleColumnStripes"]    = ApiListObject.prototype.GetShowTableStyleColumnStripes;
+	ApiListObject.prototype["SetShowTableStyleColumnStripes"]    = ApiListObject.prototype.SetShowTableStyleColumnStripes;
+	ApiListObject.prototype["GetShowTableStyleFirstColumn"]      = ApiListObject.prototype.GetShowTableStyleFirstColumn;
+	ApiListObject.prototype["SetShowTableStyleFirstColumn"]      = ApiListObject.prototype.SetShowTableStyleFirstColumn;
+	ApiListObject.prototype["GetShowTableStyleLastColumn"]       = ApiListObject.prototype.GetShowTableStyleLastColumn;
+	ApiListObject.prototype["SetShowTableStyleLastColumn"]       = ApiListObject.prototype.SetShowTableStyleLastColumn;
+	ApiListObject.prototype["GetShowTableStyleRowStripes"]       = ApiListObject.prototype.GetShowTableStyleRowStripes;
+	ApiListObject.prototype["SetShowTableStyleRowStripes"]       = ApiListObject.prototype.SetShowTableStyleRowStripes;
+	ApiListObject.prototype["GetShowTotals"]                     = ApiListObject.prototype.GetShowTotals;
+	ApiListObject.prototype["SetShowTotals"]                     = ApiListObject.prototype.SetShowTotals;
+	ApiListObject.prototype["GetHeaderRowRange"]   = ApiListObject.prototype.GetHeaderRowRange;
+	ApiListObject.prototype["GetDataBodyRange"]   = ApiListObject.prototype.GetDataBodyRange;
+	ApiListObject.prototype["GetDisplayName"]      = ApiListObject.prototype.GetDisplayName;
+	ApiListObject.prototype["SetDisplayName"]      = ApiListObject.prototype.SetDisplayName;
+	ApiListObject.prototype["GetParent"]            = ApiListObject.prototype.GetParent;
+	ApiListObject.prototype["GetName"]             = ApiListObject.prototype.GetName;
+	ApiListObject.prototype["SetName"]             = ApiListObject.prototype.SetName;
+	ApiListObject.prototype["GetRange"]           = ApiListObject.prototype.GetRange;
+	ApiListObject.prototype["GetSourceType"]      = ApiListObject.prototype.GetSourceType;
+	ApiListObject.prototype["GetTableStyle"]      = ApiListObject.prototype.GetTableStyle;
+	ApiListObject.prototype["SetTableStyle"]      = ApiListObject.prototype.SetTableStyle;
+	ApiListObject.prototype["GetTotalsRowRange"]  = ApiListObject.prototype.GetTotalsRowRange;
+	ApiListObject.prototype["GetSummary"]         = ApiListObject.prototype.GetSummary;
+	ApiListObject.prototype["SetSummary"]         = ApiListObject.prototype.SetSummary;
+	ApiListObject.prototype["Delete"]             = ApiListObject.prototype.Delete;
+	ApiListObject.prototype["Unlist"]          = ApiListObject.prototype.Unlist;
+	ApiListObject.prototype["Resize"]          = ApiListObject.prototype.Resize;
+	ApiListObject.prototype["GetListColumns"]  = ApiListObject.prototype.GetListColumns;
+	ApiListObject.prototype["AddListColumn"]   = ApiListObject.prototype.AddListColumn;
+	ApiListObject.prototype["GetListRows"]     = ApiListObject.prototype.GetListRows;
+	ApiListObject.prototype["AddListRow"]      = ApiListObject.prototype.AddListRow;
+	ApiListObject.prototype["GetSort"] = ApiListObject.prototype.GetSort;
+
+	ApiListRow.prototype["GetIndex"]  = ApiListRow.prototype.GetIndex;
+	ApiListRow.prototype["GetParent"] = ApiListRow.prototype.GetParent;
+	ApiListRow.prototype["GetRange"]  = ApiListRow.prototype.GetRange;
+	ApiListRow.prototype["Delete"]    = ApiListRow.prototype.Delete;
+
+	ApiListColumn.prototype["GetDataBodyRange"]     = ApiListColumn.prototype.GetDataBodyRange;
+	ApiListColumn.prototype["GetIndex"]             = ApiListColumn.prototype.GetIndex;
+	ApiListColumn.prototype["GetName"]              = ApiListColumn.prototype.GetName;
+	ApiListColumn.prototype["SetName"]              = ApiListColumn.prototype.SetName;
+	ApiListColumn.prototype["GetParent"]            = ApiListColumn.prototype.GetParent;
+	ApiListColumn.prototype["GetRange"]             = ApiListColumn.prototype.GetRange;
+	ApiListColumn.prototype["GetTotalsCalculation"] = ApiListColumn.prototype.GetTotalsCalculation;
+	ApiListColumn.prototype["SetTotalsCalculation"] = ApiListColumn.prototype.SetTotalsCalculation;
+	ApiListColumn.prototype["GetTotal"]             = ApiListColumn.prototype.GetTotal;
+	ApiListColumn.prototype["Delete"]               = ApiListColumn.prototype.Delete;
+
+	ApiSort.prototype["GetParent"]      = ApiSort.prototype.GetParent;
+	ApiSort.prototype["GetSortFields"]  = ApiSort.prototype.GetSortFields;
+	ApiSort.prototype["GetMatchCase"]   = ApiSort.prototype.GetMatchCase;
+	ApiSort.prototype["SetMatchCase"]   = ApiSort.prototype.SetMatchCase;
+	ApiSort.prototype["GetHeader"]      = ApiSort.prototype.GetHeader;
+	ApiSort.prototype["GetOrientation"] = ApiSort.prototype.GetOrientation;
+	ApiSort.prototype["SetOrientation"] = ApiSort.prototype.SetOrientation;
+	ApiSort.prototype["GetSortMethod"]  = ApiSort.prototype.GetSortMethod;
+	ApiSort.prototype["SetSortMethod"]  = ApiSort.prototype.SetSortMethod;
+	ApiSort.prototype["GetRng"]         = ApiSort.prototype.GetRng;
+	//ApiSort.prototype["SetRange"]       = ApiSort.prototype.SetRange;
+	ApiSort.prototype["Apply"]          = ApiSort.prototype.Apply;
+
+	ApiSortFields.prototype["GetParent"] = ApiSortFields.prototype.GetParent;
+	ApiSortFields.prototype["GetCount"] = ApiSortFields.prototype.GetCount;
+	ApiSortFields.prototype["Item"]     = ApiSortFields.prototype.Item;
+	ApiSortFields.prototype["Add"]      = ApiSortFields.prototype.Add;
+	ApiSortFields.prototype["Add2"]     = ApiSortFields.prototype.Add2;
+	ApiSortFields.prototype["Clear"]    = ApiSortFields.prototype.Clear;
+
+	ApiSortField.prototype["GetParent"]       = ApiSortField.prototype.GetParent;
+	ApiSortField.prototype["GetKey"]          = ApiSortField.prototype.GetKey;
+	ApiSortField.prototype["GetSortOn"]       = ApiSortField.prototype.GetSortOn;
+	ApiSortField.prototype["SetSortOn"]       = ApiSortField.prototype.SetSortOn;
+	ApiSortField.prototype["GetOrder"]        = ApiSortField.prototype.GetOrder;
+	ApiSortField.prototype["SetOrder"]        = ApiSortField.prototype.SetOrder;
+	ApiSortField.prototype["GetPriority"]     = ApiSortField.prototype.GetPriority;
+	ApiSortField.prototype["SetPriority"]     = ApiSortField.prototype.SetPriority;
+	// ApiSortField.prototype["GetCustomOrder"]  = ApiSortField.prototype.GetCustomOrder;
+	// ApiSortField.prototype["SetCustomOrder"]  = ApiSortField.prototype.SetCustomOrder;
+	// ApiSortField.prototype["GetDataOption"]   = ApiSortField.prototype.GetDataOption;
+	// ApiSortField.prototype["SetDataOption"]   = ApiSortField.prototype.SetDataOption;
+	ApiSortField.prototype["GetSortOnValue"]  = ApiSortField.prototype.GetSortOnValue;
+	//ApiSortField.prototype["SetIcon"]         = ApiSortField.prototype.SetIcon;
+	ApiSortField.prototype["SetSortOnColor"]  = ApiSortField.prototype.SetSortOnColor;
+	ApiSortField.prototype["ModifyKey"]       = ApiSortField.prototype.ModifyKey;
+	ApiSortField.prototype["Delete"]          = ApiSortField.prototype.Delete;
+
 	ApiRange.prototype["GetClassType"] = ApiRange.prototype.GetClassType;
 	ApiRange.prototype["GetRow"] = ApiRange.prototype.GetRow;
 	ApiRange.prototype["GetCol"] = ApiRange.prototype.GetCol;
@@ -27873,6 +30673,7 @@
     ApiRange.prototype["ClearHyperlinks"] = ApiRange.prototype.ClearHyperlinks;
 	ApiRange.prototype["GetRows"] = ApiRange.prototype.GetRows;
 	ApiRange.prototype["GetCols"] = ApiRange.prototype.GetCols;
+	ApiRange.prototype["GetColumns"] = ApiRange.prototype.GetCols;
 	ApiRange.prototype["End"] = ApiRange.prototype.End;
 	ApiRange.prototype["GetCells"] = ApiRange.prototype.GetCells;
 	ApiRange.prototype["SetOffset"] = ApiRange.prototype.SetOffset;
@@ -27881,6 +30682,8 @@
 	ApiRange.prototype["GetValue"] = ApiRange.prototype.GetValue;
 	ApiRange.prototype["SetValue"] = ApiRange.prototype.SetValue;
 	ApiRange.prototype["GetFormula"] = ApiRange.prototype.GetFormula;
+	ApiRange.prototype["SetFormula"] = ApiRange.prototype.SetFormula;
+	ApiRange.prototype["SetFormulaString"] = ApiRange.prototype.SetFormula;
 	ApiRange.prototype["GetValue2"] = ApiRange.prototype.GetValue2;
 	ApiRange.prototype["GetText"] = ApiRange.prototype.GetText;
 	ApiRange.prototype["SetFontColor"] = ApiRange.prototype.SetFontColor;
@@ -27892,6 +30695,7 @@
 	ApiRange.prototype["SetRowHeight"] = ApiRange.prototype.SetRowHeight;
 	ApiRange.prototype["SetFontSize"] = ApiRange.prototype.SetFontSize;
 	ApiRange.prototype["SetFontName"] = ApiRange.prototype.SetFontName;
+	ApiRange.prototype["SetFontFamily"] = ApiRange.prototype.SetFontName;
 	ApiRange.prototype["SetAlignVertical"] = ApiRange.prototype.SetAlignVertical;
 	ApiRange.prototype["SetAlignHorizontal"] = ApiRange.prototype.SetAlignHorizontal;
 	ApiRange.prototype["SetReadingOrder"] = ApiRange.prototype.SetReadingOrder;
@@ -27903,6 +30707,7 @@
 	ApiRange.prototype["SetWrapText"] = ApiRange.prototype.SetWrap;
 	ApiRange.prototype["GetWrapText"] = ApiRange.prototype.GetWrapText;
 	ApiRange.prototype["SetFillColor"] = ApiRange.prototype.SetFillColor;
+	ApiRange.prototype["SetBgColor"] = ApiRange.prototype.SetFillColor;
 	ApiRange.prototype["GetFillColor"] = ApiRange.prototype.GetFillColor;
 	ApiRange.prototype["GetNumberFormat"] = ApiRange.prototype.GetNumberFormat;
 	ApiRange.prototype["SetNumberFormat"] = ApiRange.prototype.SetNumberFormat;
@@ -27918,8 +30723,12 @@
 	ApiRange.prototype["SetOrientation"] = ApiRange.prototype.SetOrientation;
 	ApiRange.prototype["GetOrientation"] = ApiRange.prototype.GetOrientation;
 	ApiRange.prototype["SetSort"] = ApiRange.prototype.SetSort;
+	ApiRange.prototype["Sort"] = ApiRange.prototype.SetSort;
 	ApiRange.prototype["Delete"] = ApiRange.prototype.Delete;
 	ApiRange.prototype["Insert"] = ApiRange.prototype.Insert;
+	ApiRange.prototype["InsertRows"] = ApiRange.prototype.InsertRows;
+	ApiRange.prototype["InsertColumns"] = ApiRange.prototype.InsertColumns;
+	ApiRange.prototype["InsertCols"] = ApiRange.prototype.InsertColumns;
 	ApiRange.prototype["AutoFit"] = ApiRange.prototype.AutoFit;
 	ApiRange.prototype["GetAreas"] = ApiRange.prototype.GetAreas;
 	ApiRange.prototype["Copy"] = ApiRange.prototype.Copy;
@@ -27933,6 +30742,7 @@
 	ApiRange.prototype["PasteSpecial"] = ApiRange.prototype.PasteSpecial;
 	ApiRange.prototype["GetPivotTable"] = ApiRange.prototype.GetPivotTable;
 	ApiRange.prototype["SetAutoFilter"] = ApiRange.prototype.SetAutoFilter;
+	ApiRange.prototype["AutoFilter"] = ApiRange.prototype.SetAutoFilter;
 	ApiRange.prototype["SetFormulaArray"] = ApiRange.prototype.SetFormulaArray;
 	ApiRange.prototype["GetFormulaArray"] = ApiRange.prototype.GetFormulaArray;
 	ApiRange.prototype["Offset"] = ApiRange.prototype.Offset;
@@ -27943,6 +30753,10 @@
 	ApiRange.prototype["GetValidation"] = ApiRange.prototype.GetValidation;
 	ApiRange.prototype["GetCurrentRegion"] = ApiRange.prototype.GetCurrentRegion;
 	ApiRange.prototype["GetFormatConditions"] = ApiRange.prototype.GetFormatConditions;
+	ApiRange.prototype["FillDown"] = ApiRange.prototype.FillDown;
+	ApiRange.prototype["FillUp"] = ApiRange.prototype.FillUp;
+	ApiRange.prototype["FillRight"] = ApiRange.prototype.FillRight;
+	ApiRange.prototype["FillLeft"] = ApiRange.prototype.FillLeft;
 
 
 
@@ -27966,6 +30780,7 @@
 	ApiDrawing.prototype["Fill"]                       =  ApiDrawing.prototype.Fill;
 	ApiDrawing.prototype["SetOutLine"]                 =  ApiDrawing.prototype.SetOutLine;
 	ApiDrawing.prototype["Unselect"]                   =  ApiDrawing.prototype.Unselect;
+	ApiDrawing.prototype["Delete"]                     =  ApiDrawing.prototype.Delete;
 
 	ApiImage.prototype["GetClassType"]                 =  ApiImage.prototype.GetClassType;
 
@@ -28997,6 +31812,16 @@
 		oDrawing.setDrawingBaseExt(nExtX / 36000.0, nExtY / 36000.0);
 	}
 
+	function private_GetLineStyleName(lineStyle) {
+		if (typeof lineStyle !== 'string') {
+			return lineStyle;
+		}
+		let lower = lineStyle.toLowerCase();
+		return Object.keys(Asc.c_oAscBorderStyles).find(function (name) {
+			return name.toLowerCase() === lower;
+		}) || lineStyle;
+	}
+
 	function private_MakeBorder(lineStyle, color) {
 		var border = new AscCommonExcel.BorderProp();
 		switch (lineStyle) {
@@ -29235,8 +32060,20 @@
 	window['AscBuilder'] = window['AscBuilder'] || {};
 	
 	window['AscBuilder']["Cell"] = window['AscBuilder'].Cell = window['AscBuilder'].Cell || {};
-	AscBuilder.Cell["Api"] = AscBuilder.Cell.Api = Api;
-	
+	AscBuilder.Cell["Api"]            = AscBuilder.Cell.Api            = Api;
+	AscBuilder.Cell["ApiColor"]       = AscBuilder.Cell.ApiColor       = ApiColor;
+	AscBuilder.Cell["ApiDrawing"]     = AscBuilder.Cell.ApiDrawing     = ApiDrawing;
+	AscBuilder.Cell["ApiWorksheet"]   = AscBuilder.Cell.ApiWorksheet   = ApiWorksheet;
+	AscBuilder.Cell["ApiRange"]       = AscBuilder.Cell.ApiRange       = ApiRange;
+	AscBuilder.Cell["ApiName"]        = AscBuilder.Cell.ApiName        = ApiName;
+	AscBuilder.Cell["ApiAutoFilter"]  = AscBuilder.Cell.ApiAutoFilter  = ApiAutoFilter;
+	AscBuilder.Cell["ApiPivotTable"]             = AscBuilder.Cell.ApiPivotTable             = ApiPivotTable;
+	AscBuilder.Cell["ApiPivotField"]             = AscBuilder.Cell.ApiPivotField             = ApiPivotField;
+	AscBuilder.Cell["ApiPivotDataField"]         = AscBuilder.Cell.ApiPivotDataField         = ApiPivotDataField;
+	AscBuilder.Cell["ApiPivotItem"]              = AscBuilder.Cell.ApiPivotItem              = ApiPivotItem;
+	AscBuilder.Cell["ApiPivotFilters"]           = AscBuilder.Cell.ApiPivotFilters           = ApiPivotFilters;
+	AscBuilder.Cell["ApiWorkbook"]               = AscBuilder.Cell.ApiWorkbook               = ApiWorkbook;
+
 	AscBuilder.Cell.init = function()
 	{
 		AscBuilder.ApiDrawing   = ApiDrawing;

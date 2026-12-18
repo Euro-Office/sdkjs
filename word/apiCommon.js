@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -29,7 +44,7 @@
 {
 // ---------------------------------------------------------------
 // CBackground
-// Value : тип заливки(прозрачная или нет),
+// Value : fill type (transparent or not),
 // Color : { r : 0, g : 0, b : 0 }
 	function CBackground(obj)
 	{
@@ -39,7 +54,7 @@
 
 			if (obj.GetSimpleColor)
 			{
-				// TODO: Поддерживаем пока только Asc.c_oAscShd.Clear и Asc.c_oAscShd.Nil
+				// TODO: For now only Asc.c_oAscShd.Clear and Asc.c_oAscShd.Nil are supported
 				if (undefined !== obj.Value && Asc.c_oAscShd.Nil !== this.Value)
 					this.Value = Asc.c_oAscShd.Clear;
 
@@ -223,10 +238,10 @@
 
 	/*
 	 {
-	 TableWidth   : null - галочка убрана, либо заданное значение в мм
-	 TableSpacing : null - галочка убрана, либо заданное значение в мм
+	 TableWidth   : null - the checkbox is cleared, or the specified value in mm
+	 TableSpacing : null - the checkbox is cleared, or the specified value in mm
 
-	 TableDefaultMargins :  // маргины для всей таблицы(значение по умолчанию)
+	 TableDefaultMargins :  // margins for the whole table (default value)
 	 {
 	 Left   : 1.9,
 	 Right  : 1.9,
@@ -236,17 +251,17 @@
 
 	 CellMargins :
 	 {
-	 Left   : 1.9, (null - неопределенное значение)
-	 Right  : 1.9, (null - неопределенное значение)
-	 Top    : 0,   (null - неопределенное значение)
-	 Bottom : 0,   (null - неопределенное значение)
-	 Flag   : 0 - У всех выделенных ячеек значение берется из TableDefaultMargins
-	 1 - У выделенных ячеек есть ячейки с дефолтовыми значениями, и есть со своими собственными
-	 2 - У всех ячеек свои собственные значения
+	 Left   : 1.9, (null - undefined value)
+	 Right  : 1.9, (null - undefined value)
+	 Top    : 0,   (null - undefined value)
+	 Bottom : 0,   (null - undefined value)
+	 Flag   : 0 - All selected cells take the value from TableDefaultMargins
+	 1 - The selected cells include cells with default values and cells with their own
+	 2 - All cells have their own values
 	 }
 
-	 TableAlignment : 0, 1, 2 (слева, по центру, справа)
-	 TableIndent : значение в мм,
+	 TableAlignment : 0, 1, 2 (left, center, right)
+	 TableIndent : value in mm,
 	 TableWrappingStyle : 0, 1 (inline, flow)
 	 TablePaddings:
 	 {
@@ -256,7 +271,7 @@
 	 Bottom : 0
 	 }
 
-	 TableBorders : // границы таблицы
+	 TableBorders : // table borders
 	 {
 	 Bottom :
 	 {
@@ -307,7 +322,7 @@
 	 }
 	 }
 
-	 CellBorders : // границы выделенных ячеек
+	 CellBorders : // borders of the selected cells
 	 {
 	 ForSelectedCells : true,
 
@@ -343,8 +358,8 @@
 	 Space :
 	 },
 
-	 InsideH : // данного элемента может не быть, если у выделенных ячеек
-	 // нет горизонтальных внутренних границ
+	 InsideH : // this element may be absent if the selected cells
+	 // have no horizontal inner borders
 	 {
 	 Color : { r : 0, g : 0, b : 0 },
 	 Value : border_Single,
@@ -352,8 +367,8 @@
 	 Space :
 	 },
 
-	 InsideV : // данного элемента может не быть, если у выделенных ячеек
-	 // нет вертикальных внутренних границ
+	 InsideV : // this element may be absent if the selected cells
+	 // have no vertical inner borders
 	 {
 	 Color : { r : 0, g : 0, b : 0 },
 	 Value : border_Single,
@@ -364,12 +379,12 @@
 
 	 TableBackground :
 	 {
-	 Value : тип заливки(прозрачная или нет),
+	 Value : fill type (transparent or not),
 	 Color : { r : 0, g : 0, b : 0 }
 	 }
-	 CellsBackground : null если заливка не определена для выделенных ячеек
+	 CellsBackground : null if the fill is not defined for the selected cells
 	 {
-	 Value : тип заливки(прозрачная или нет),
+	 Value : fill type (transparent or not),
 	 Color : { r : 0, g : 0, b : 0 }
 	 }
 
@@ -436,9 +451,9 @@
 		}
 		else
 		{
-			//Все свойства класса CTableProp должны быть undefined если они не изменялись
+			// All properties of the CTableProp class must be undefined if they were not changed
 			//this.CanBeFlow = false;
-			this.CellSelect = false; //обязательное свойство
+			this.CellSelect = false; // required property
 			/*this.TableWidth = null;
 			 this.TableSpacing = null;
 			 this.TableDefaultMargins = new Asc.asc_CPaddings ();
@@ -869,7 +884,7 @@
 			this.InsideH = (undefined != obj.InsideH && null != obj.InsideH) ? new Asc.asc_CTextBorder(obj.InsideH) : null;
 			this.InsideV = (undefined != obj.InsideV && null != obj.InsideV) ? new Asc.asc_CTextBorder(obj.InsideV) : null;
 		}
-		//Все свойства класса CBorders должны быть undefined если они не изменялись
+		// All properties of the CBorders class must be undefined if they were not changed
 		/*else
 		 {
 		 this.Left = null;
@@ -1029,34 +1044,34 @@
 			this.PageBreakBefore = (undefined != obj.PageBreakBefore) ? obj.PageBreakBefore : null;
 			this.Spacing = (undefined != obj.Spacing && null != obj.Spacing) ? new AscCommon.asc_CParagraphSpacing(obj.Spacing) : null;
 			this.Shd = (undefined != obj.Shd && null != obj.Shd) ? new Asc.asc_CParagraphShd(obj.Shd) : null;
-			this.WidowControl = (undefined != obj.WidowControl) ? obj.WidowControl : null;                  // Запрет висячих строк
+			this.WidowControl = (undefined != obj.WidowControl) ? obj.WidowControl : null;                  // Widow control (prohibit widow lines)
 			this.Tabs = obj.Tabs;
 			this.OutlineLvl = (undefined !== obj.OutlineLvl) ? obj.OutlineLvl : 0;
 		}
 		else
 		{
-			//ContextualSpacing : false,            // Удалять ли интервал между параграфами одинакового стиля
+			// ContextualSpacing : false,            // Whether to remove the spacing between paragraphs of the same style
 			//
 			//    Ind :
 			//    {
-			//        Left      : 0,                    // Левый отступ
-			//        Right     : 0,                    // Правый отступ
-			//        FirstLine : 0                     // Первая строка
+			//        Left      : 0,                    // Left indent
+			//        Right     : 0,                    // Right indent
+			//        FirstLine : 0                     // First line
 			//    },
 			//
-			//    Jc : align_Left,                      // Прилегание параграфа
+			//    Jc : align_Left,                      // Paragraph alignment
 			//
-			//    KeepLines : false,                    // переносить параграф на новую страницу,
-			//                                          // если на текущей он целиком не убирается
-			//    KeepNext  : false,                    // переносить параграф вместе со следующим параграфом
+			//    KeepLines : false,                    // move the paragraph to a new page
+			//                                          if it does not fit entirely on the current one
+			//    KeepNext  : false,                    // keep the paragraph together with the next paragraph
 			//
-			//    PageBreakBefore : false,              // начинать параграф с новой страницы
+			//    PageBreakBefore : false,              // start the paragraph on a new page
 			//    Spacing :
 			//    {
-			//        Line     : 1.15,                  // Расстояние между строками внутри абзаца
-			//        LineRule : linerule_Auto,         // Тип расстрояния между строками
-			//        Before   : 0,                     // Дополнительное расстояние до абзаца
-			//        After    : 10 * g_dKoef_pt_to_mm  // Дополнительное расстояние после абзаца
+			//        Line     : 1.15,                  // Distance between lines within the paragraph
+			//        LineRule : linerule_Auto,         // Type of line spacing
+			//        Before   : 0,                     // Additional spacing before the paragraph
+			//        After    : 10 * g_dKoef_pt_to_mm  // Additional spacing after the paragraph
 			//    },
 			//
 			//    Shd :
@@ -1070,7 +1085,7 @@
 			//        }
 			//    },
 			//
-			//    WidowControl : true,                  // Запрет висячих строк
+			//    WidowControl : true,                  // Widow control (prohibit widow lines)
 			//
 			//    Tabs : []
 			this.ContextualSpacing = false;
@@ -1081,7 +1096,7 @@
 			this.PageBreakBefore = false;
 			this.Spacing = new AscCommon.asc_CParagraphSpacing();
 			this.Shd = new Asc.asc_CParagraphShd();
-			this.WidowControl = true;                  // Запрет висячих строк
+			this.WidowControl = true;                  // Widow control (prohibit widow lines)
 			this.Tabs = null;
 			this.OutlineLvl = 0;
 		}
@@ -1322,34 +1337,34 @@
 // ---------------------------------------------------------------
 
 	/*
-	 структура заголовков, предварительно, выглядит так
+	 the structure of headings, preliminarily, looks like this
 	 {
-	 headerText: "Header1",//заголовок
-	 pageNumber: 0, //содержит номер страницы, где находится искомая последовательность
-	 X: 0,//координаты по OX начала последовательности на данной страницы
-	 Y: 0,//координаты по OY начала последовательности на данной страницы
-	 level: 0//уровень заголовка
+	 headerText: "Header1",// heading
+	 pageNumber: 0, // contains the number of the page where the searched sequence is located
+	 X: 0,// OX coordinates of the start of the sequence on this page
+	 Y: 0,// OY coordinates of the start of the sequence on this page
+	 level: 0//heading level
 	 }
-	 заголовки приходят либо в списке, либо последовательно.
+	 headings come either in a list or sequentially.
 	 */
 
 	function CHeader(obj)
 	{
 		if (obj)
 		{
-			this.headerText = (undefined != obj.headerText) ? obj.headerText : null;	//заголовок
-			this.pageNumber = (undefined != obj.pageNumber) ? obj.pageNumber : null;	//содержит номер страницы, где находится искомая последовательность
-			this.X = (undefined != obj.X) ? obj.X : null;						//координаты по OX начала последовательности на данной страницы
-			this.Y = (undefined != obj.Y) ? obj.Y : null;						//координаты по OY начала последовательности на данной страницы
-			this.level = (undefined != obj.level) ? obj.level : null;				//позиция заголовка
+			this.headerText = (undefined != obj.headerText) ? obj.headerText : null;	// heading
+			this.pageNumber = (undefined != obj.pageNumber) ? obj.pageNumber : null;	// contains the number of the page where the searched sequence is located
+			this.X = (undefined != obj.X) ? obj.X : null;						// OX coordinates of the start of the sequence on this page
+			this.Y = (undefined != obj.Y) ? obj.Y : null;						// OY coordinates of the start of the sequence on this page
+			this.level = (undefined != obj.level) ? obj.level : null;				// heading position
 		}
 		else
 		{
-			this.headerText = null;				//заголовок
-			this.pageNumber = null;				//содержит номер страницы, где находится искомая последовательность
-			this.X = null;				//координаты по OX начала последовательности на данной страницы
-			this.Y = null;				//координаты по OY начала последовательности на данной страницы
-			this.level = null;				//позиция заголовка
+			this.headerText = null;				// heading
+			this.pageNumber = null;				// contains the number of the page where the searched sequence is located
+			this.X = null;				// OX coordinates of the start of the sequence on this page
+			this.Y = null;				// OY coordinates of the start of the sequence on this page
+			this.level = null;				// heading position
 		}
 	}
 
@@ -1382,7 +1397,7 @@
 	CHeader.prototype['get_Level'] = CHeader.prototype.get_Level;
 
 	/**
-	 * Класс для работы с настройками таблицы содержимого
+	 * Class for working with the table of contents settings
 	 * @constructor
 	 */
 	function CTableOfContentsPr()
@@ -1394,7 +1409,7 @@
 		this.PageNumbers  = true;
 		this.RightTab     = true;
 
-		// Эти параметры задаются только из интерфейса
+		// These parameters are set only from the interface
 		this.TabLeader    = undefined;
 
 		this.StylesType   = Asc.c_oAscTOCStylesType.Current;
@@ -1605,7 +1620,7 @@
 
 
 	/**
-	 * Класс для работы с настройками стиля
+	 * Class for working with style settings
 	 * @constructor
 	 */
 	function CAscStyle()
@@ -1676,7 +1691,7 @@
 	CAscStyle.prototype['get_TranslatedName'] = CAscStyle.prototype.get_TranslatedName;
 	
 	/**
-	 * Класс для работы с настройками нумерации
+	 * Class for working with numbering settings
 	 * @constructor
 	 */
 	function CAscNumbering()
@@ -1722,7 +1737,7 @@
 	CAscNumbering.prototype['put_FromJSON']      = CAscNumbering.prototype.put_FromJSON;
 
 	/**
-	 * Класс для работы с текстом конкретного уровня нумерации
+	 * Class for working with the text of a specific numbering level
 	 * @constructor
 	 */
 	function CAscNumberingLvlText(Type, Value)
@@ -1754,7 +1769,7 @@
 
 
 	/**
-	 * Класс для работы с настройками конкретного уровня нумерации
+	 * Class for working with the settings of a specific numbering level
 	 * @constructor
 	 */
 	function CAscNumberingLvl(nLvlNum)
@@ -2562,7 +2577,7 @@
 	};
 
 	/**
-	* Класс для настроек конвертации текста в таблицу
+	* Class for the text-to-table conversion settings
 	* oSelectedContent {AscCommonWord.CSelectedContent}
 	* @constructor
 	*/

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -93,7 +108,7 @@ c_oAscNumberingLevel["LowerRussian_Bracket_Left"] = c_oAscNumberingLevel.LowerRu
 c_oAscNumberingLevel["UpperRussian_Dot_Left"]     = c_oAscNumberingLevel.UpperRussian_Dot_Left;
 c_oAscNumberingLevel["UpperRussian_Bracket_Left"] = c_oAscNumberingLevel.UpperRussian_Bracket_Left;
 
-// Преобразовываем число в буквенную строку :
+// Convert a number to a letter string:
 //  1 -> a
 //  2 -> b
 //   ...
@@ -123,13 +138,13 @@ function Numbering_Number_To_Alpha(Num, bLowerCase)
 	return T;
 }
 
-// Преобразовываем число в обычную строку :
+// Convert a number to a regular string:
 function Numbering_Number_To_String(Num)
 {
 	return "" + Num;
 }
 
-// Преобразовываем число в римскую систему исчисления :
+// Convert a number to the Roman numeral system:
 //    1 -> i
 //    4 -> iv
 //    5 -> v
@@ -145,7 +160,7 @@ function Numbering_Number_To_String(Num)
 // 1000 -> m
 function Numbering_Number_To_Roman(Num, bLowerCase)
 {
-	// Переводим число Num в римскую систему исчисления
+	// Convert the number Num to the Roman numeral system
 	var Rims;
 
 	if ( true === bLowerCase )
@@ -177,8 +192,8 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 (function(window)
 {
 	/**
-	 * Получаем набор символов используемых в заданной нумерации
-	 * @param numInfo {object} нумерация заданная в виде объекта
+	 * Get the set of characters used in the given numbering
+	 * @param numInfo {object} numbering given as an object
 	 * @returns {string}
 	 */
 	function GetNumberingSymbols(numInfo)
@@ -197,30 +212,30 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		return symbols;
 	}
 	/**
-	 * Получаем объект нумерации по устаревшим типам
+	 * Get the numbering object by deprecated types
 	 * @param type {number}
 	 * @param subtype {number}
 	 * @returns {object}
 	 */
 	function GetNumberingObjectByDeprecatedTypes(type, subtype)
 	{
-		// Во всех случаях SubType = 0 означает, что нажали просто на кнопку
-		// c выбором типа списка, без выбора подтипа.
+		// In all cases SubType = 0 means that the button was simply clicked
+		// with the list type selected, without selecting a subtype.
 		//
-		// Маркированный список Type = 0
-		// нет          - SubType = -1
-		// черная точка - SubType = 1
-		// круг         - SubType = 2
-		// квадрат      - SubType = 3
-		// картинка     - SubType = -1
-		// 4 ромба      - SubType = 4
-		// ч/б стрелка  - SubType = 5
-		// галка        - SubType = 6
-		// ромб         - SubType = 7
-		// минус        - SubType = 8
+		// Bulleted list Type = 0
+		// none         - SubType = -1
+		// black dot    - SubType = 1
+		// circle       - SubType = 2
+		// square       - SubType = 3
+		// picture      - SubType = -1
+		// 4 diamonds   - SubType = 4
+		// b/w arrow    - SubType = 5
+		// check mark   - SubType = 6
+		// diamond      - SubType = 7
+		// minus        - SubType = 8
 		//
-		// Нумерованный список Type = 1
-		// нет - SubType = -1
+		// Numbered list Type = 1
+		// none - SubType = -1
 		// 1.  - SubType = 1
 		// 1)  - SubType = 2
 		// I.  - SubType = 3
@@ -234,11 +249,11 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		// ж)  - SubType = 11
 		//
 		//
-		// Многоуровневый список Type = 2
-		// нет           - SubType = -1
+		// Multilevel list Type = 2
+		// none          - SubType = -1
 		// 1)a)i)        - SubType = 1
 		// 1.1.1         - SubType = 2
-		// маркированный - SubType = 3
+		// bulleted      - SubType = 3
 		//
 		// SubType = 4: (Headings)
 		//  Article I
@@ -246,7 +261,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		// 		 (a)
 		//
 		// SubType = 5 : (Headings)
-		// 1.1.1  (аналогичен SubType = 2)
+		// 1.1.1  (similar to SubType = 2)
 		//
 		// SubType = 6: (Headings)
 		// I. A. 3. a) (1)
@@ -314,7 +329,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		return AscWord.CNumInfo.Parse(value);
 	}
 	/**
-	 * Проверяем является ли данный тип списка маркированным
+	 * Check whether the given list type is bulleted
 	 * @param {Asc.c_oAscNumberingFormat} type
 	 * @returns {boolean}
 	 */
@@ -323,7 +338,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 		return (Asc.c_oAscNumberingFormat.Bullet === type || Asc.c_oAscNumberingFormat.None === type);
 	}
 	/**
-	 * Проверяем является ли данный тип списка нумерованным
+	 * Check whether the given list type is numbered
 	 * @param {Asc.c_oAscNumberingFormat} type
 	 * @returns {boolean}
 	 */
@@ -333,7 +348,7 @@ function Numbering_Number_To_Roman(Num, bLowerCase)
 	}
 	
 	/**
-	 * Получаем набор символов используемых в заданном формате
+	 * Get the set of characters used in the given format
 	 * @param format {Asc.c_oAscNumberingFormat}
 	 * @returns {string}
 	 */

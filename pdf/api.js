@@ -1,36 +1,51 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 (function(window, document)
 {
-	// TODO: Пока тут идет наследование от класса asc_docs_api для документов
-	//       По логике нужно от этого уйти и сделать наследование от базового класса и добавить тип AscCommon.c_oEditorId.PDF
-	// TODO: Возможно стоит перенести инициализацию initDocumentRenderer и тогда не придется в каждом методе проверять
-	//       наличие this.DocumentRenderer
+	// TODO: For now this inherits from the asc_docs_api class for documents
+	//       Logically, this should be abandoned in favor of inheriting from the base class and adding the AscCommon.c_oEditorId.PDF type
+	// TODO: Maybe the initialization of initDocumentRenderer should be moved, and then there will be no need to check in every method
+	//       for the presence of this.DocumentRenderer
 	
 	/**
 	 * @param config
@@ -44,9 +59,9 @@
 		this.DocumentType     = 1;
 		
 		this.compositeInput = null;
-		this.isPdfViewer    = false; // Было решено, что флаг isViewMode присылается всегда false, т.к. пдф всегда
-		                             // можно редактировать (во вьювере заполнять поля, например)
-		                             // Данный флаг различает в каком режиме загружен документ (edit/view)
+		this.isPdfViewer    = false; // It was decided that the isViewMode flag is always sent as false, since a PDF
+		                             // can always be edited (e.g. filling in fields in the viewer)
+		                             // This flag distinguishes the mode the document was loaded in (edit/view)
 	}
 	
 	PDFEditorApi.prototype = Object.create(AscCommon.DocumentEditorApi.prototype);
@@ -60,7 +75,7 @@
 		window["AscViewer"]["baseUrl"] = (typeof document !== 'undefined' && document.currentScript) ? "" : "./../../../../sdkjs/pdf/src/engine/";
 		window["AscViewer"]["baseEngineUrl"] = "./../../../../sdkjs/pdf/src/engine/";
 		
-		// TODO: Возможно стоит перенести инициализацию в
+		// TODO: Maybe the initialization should be moved to
 		this.initDocumentRenderer();
 		this.DocumentRenderer.open(file.data);
 		
@@ -391,8 +406,8 @@
 
 		oDoc.StartAction(AscDFH.historydescription_Document_PasteHotKey);
 		
-		this.needPasteText = false; // если не вставили бинарник, то вставляем текст
-		// пока что копирование бинарником только внутри drawings или самих drawings
+		this.needPasteText = false; // if no binary was pasted, paste the text
+		// for now, copying as binary works only inside drawings or of the drawings themselves
 		if ([AscCommon.c_oAscClipboardDataFormat.Internal, AscCommon.c_oAscClipboardDataFormat.HtmlElement, AscCommon.c_oAscClipboardDataFormat.Text].includes(_format)) {
 			window['AscCommon'].g_specialPasteHelper.Paste_Process_Start(arguments[5]);
 			AscCommon.Editor_Paste_Exec(this, _format, data1, data2, text_data, undefined, callback);
@@ -609,8 +624,8 @@
 			doc.StartAction(AscDFH.historydescription_Document_AddLetter);
 		}
 
-		let docContent = textController.GetDocContent();
 		let result = textController.EnterText(codePoints);
+		let docContent = textController.GetDocContent();
 		
 		if (null == drController.getTargetTextObject() && false == textController.IsForm()) {
 			if (textController.IsAnnot() && textController.IsFreeText()) {
@@ -713,7 +728,10 @@
 			}
 
 			let oContent = textController.GetDocContent();
-
+			if (!oContent) {
+				return false;
+			}
+			
 			let oldText = "";
 			for (let index = 0, count = oldCodePoints.length; index < count; ++index) {
 				oldText += String.fromCodePoint(oldCodePoints[index]);
@@ -767,7 +785,9 @@
 			return false;
 		}
 
-		oDoc.EditPage(oViewer.currentPage);
+		if (!oDoc.EditPage(oViewer.currentPage)) {
+			oDoc.FinalizeAction(true);
+		}
 	};
 	PDFEditorApi.prototype.asc_AddPage = function(nPos) {
 		let oViewer = this.getDocumentRenderer();
@@ -802,6 +822,56 @@
 			oDoc.RemovePages(aPages);
         }, AscDFH.historydescription_Pdf_RemovePage, this, aPages);
 	};
+	/**
+	 * Puts a picture (e.g. a rendered watermark text, as a data URL) centred on every page
+	 * @param {string} sUrl
+	 */
+	PDFEditorApi.prototype.asc_AddWatermarkImage = function(sUrl) {
+		this.AddImageUrl([sUrl], undefined, undefined, {isWatermark: true});
+	};
+	/**
+	 * Removes the watermark pictures added by asc_AddWatermarkImage from every page (one undo step)
+	 */
+	PDFEditorApi.prototype.asc_RemoveWatermark = function() {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc || !this.asc_HasWatermark())
+			return;
+
+		oDoc.BlurActiveObject();
+		oDoc.DoAction(function() {
+			removeWatermarkPictures(oDoc);
+		}, AscDFH.historydescription_Pdf_ContextMenuRemove);
+	};
+	/**
+	 * Whether a page has a watermark picture added by asc_AddWatermarkImage
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_HasWatermark = function() {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc)
+			return false;
+
+		for (let nPage = 0, nCount = oDoc.GetPagesCount(); nPage < nCount; ++nPage) {
+			if (oDoc.GetPageInfo(nPage).drawings.some(isWatermarkPicture))
+				return true;
+		}
+		return false;
+	};
+
+	// the watermark pictures carry this name and the "no select" lock, so they don't catch clicks meant for the page
+	const WATERMARK_PICTURE_NAME = "Watermark";
+	function isWatermarkPicture(oDrawing) {
+		let oNvPr = oDrawing.IsImage && oDrawing.IsImage() && oDrawing.getUniNvProps && oDrawing.getUniNvProps();
+		return !!(oNvPr && oNvPr.cNvPr && oNvPr.cNvPr.name === WATERMARK_PICTURE_NAME && oDrawing.getNoSelect());
+	}
+	function removeWatermarkPictures(oDoc) {
+		for (let nPage = 0, nCount = oDoc.GetPagesCount(); nPage < nCount; ++nPage) {
+			let oPageInfo = oDoc.GetPageInfo(nPage);
+			oPageInfo.drawings.filter(isWatermarkPicture).forEach(function(oDrawing) {
+				oPageInfo.RemoveDrawing(oDrawing.GetId());
+			});
+		}
+	}
 	PDFEditorApi.prototype.asc_CanRemovePages = function(aPages) {
 		let oViewer = this.getDocumentRenderer();
 		let oDoc = this.getPDFDoc();
@@ -1096,12 +1166,12 @@
 		}
 
 		var t = this;
-        if (this.WordControl) // после показа диалога может не прийти mouseUp
+        if (this.WordControl) // mouseUp may not arrive after a dialog is shown
         	this.WordControl.m_bIsMouseLock = false;
 		
 		AscCommon.ShowImageFileDialog(this.documentId, this.documentUserId, this.CoAuthoringApi.get_jwt(), this.documentShardKey, this.documentWopiSrc, this.documentUserSessionId, function(error, files)
 		{
-			// ошибка может быть объектом в случае отмены добавления картинки в форму
+			// the error may be an object if adding an image to a form was cancelled
 			if (typeof(error) == "object")
 				return;
 
@@ -1266,7 +1336,7 @@
 			}, AscDFH.historydescription_Pdf_AddHighlightAnnot, this);
 		}
 		else {
-			// SetMarkerFormat вызывается при включении ластика/рисовалки, курсор не сбрасываем
+			// SetMarkerFormat is called when the eraser/drawing tool is turned on, do not reset the cursor
 			if (false == this.isDrawInkMode() && false == this.isEraseInkMode()) {
 				oDrDoc.UnlockCursorType();
 				oViewer.setCursorType('default');
@@ -1381,7 +1451,7 @@
 		if (sType == AscPDF.STAMP_TYPES.Image) {
 			let t = this;
 			AscCommon.ShowImageFileDialog(this.documentId, this.documentUserId, this.CoAuthoringApi.get_jwt(), this.documentShardKey, this.documentWopiSrc, this.documentUserSessionId, function(error, files) {
-				// ошибка может быть объектом в случае отмены добавления картинки в форму
+				// the error may be an object if adding an image to a form was cancelled
 				if (typeof(error) == "object")
 					return;
 		
@@ -1886,13 +1956,13 @@
 
 				let aActionsFormat = [{
 					"S": AscPDF.ACTIONS_TYPES.JavaScript,
-					"JS": 'AFTime_FormatEx(' + nFormat + ');'
+					"JS": 'AFTime_Format(' + nFormat + ');'
 				}]
 				oField.SetActions(AscPDF.PDF_TRIGGERS_TYPES.Format, aActionsFormat);
 
 				let aActionsKeystroke = [{
 					"S": AscPDF.ACTIONS_TYPES.JavaScript,
-					"JS": 'AFTime_KeystrokeEx(' + nFormat + ');'
+					"JS": 'AFTime_Keystroke(' + nFormat + ');'
 				}];
 				oField.SetActions(AscPDF.PDF_TRIGGERS_TYPES.Keystroke, aActionsKeystroke);
 				if (oField.IsCanCommit()) {
@@ -2974,7 +3044,7 @@
 		let oDoc	= this.getPDFDoc();
 		let oDrDoc	= oDoc.GetDrawingDocument();
 
-		// нужно определить, картинка это или нет
+		// need to determine whether it is an image or not
 		let image_url = "";
 		let sToken = undefined;
 		prop.Width    = prop.w;
@@ -3261,7 +3331,7 @@
 		}
 
 		let aInnerColor = oMouseDownAnnot.IsRedact() ? oMouseDownAnnot.GetFillColor() : oMouseDownAnnot.GetBorderColor();
-		let oColor = oMouseDownAnnot.GetRGBColor(aInnerColor);
+		let oColor = oMouseDownAnnot.GetRGBColor(aInnerColor, true);
 		
 		oColor["r"] = oColor.r;
         oColor["g"] = oColor.g;
@@ -3494,27 +3564,22 @@
 		}
 		oDoc.SetTableProps(oPr);
 	};
-	PDFEditorApi.prototype.asc_DistributeTableCells = function(isHorizontally) {
-		let oDoc	= this.getPDFDoc();
-		let bResult	= false;
-
-		bResult = oDoc.DistributeTableCells(isHorizontally);
-		return bResult;
-	};
 	PDFEditorApi.prototype.remColumn = function() {
 		let oDoc = this.getPDFDoc();
-		oDoc.RemoveTableColumn();
-		return true;
+		return oDoc.DoAction(function() {
+			oDoc.RemoveTableColumn();
+		}, AscDFH.historydescription_Document_TableRemoveColumn);
 	};
 	PDFEditorApi.prototype.remTable = function() {
 		let oDoc = this.getPDFDoc();
+		let oController = oDoc.GetController();
 		let oObject = oDoc.GetActiveObject();
 		
 		if (oObject && oObject.IsDrawing() && oObject.IsGraphicFrame()) {
-			oDoc.CreateNewHistoryPoint();
-			oDoc.RemoveDrawing(oObject.GetId());
-			oDoc.TurnOffHistory();
-			return true;
+			oDoc.DoAction(function() {
+				oDoc.RemoveDrawing(oObject.GetId());
+				oController.resetSelection();
+			}, AscDFH.historydescription_Pdf_ContextMenuRemove);
 		}
 
 		return false;
@@ -3901,8 +3966,45 @@
 						oOptionObject.AddImage(oImage, oOptionObject.asc_curImageState);
 						return;
 					}
+					else if (oOptionObject.isWatermark) {
+						// the same picture centred on every page, at most 80 % of the page; one undo step.
+						// It replaces a watermark added before.
+						// On a page with /Rotate the picture is turned back (as CPDFDoc.AddImages does), so it reads
+						// upright on screen, and it fits the page as shown (width and height swapped at 90 and 270 degrees).
+						oDoc.BlurActiveObject();
+						oDoc.DoAction(function() {
+							removeWatermarkPictures(oDoc);
+							for (let nPage = 0, nCount = oDoc.GetPagesCount(); nPage < nCount; ++nPage) {
+								let nPageW = oDoc.GetPageWidthMM(nPage);
+								let nPageH = oDoc.GetPageHeightMM(nPage);
+								let nRotAngle = oDoc.Viewer ? oDoc.Viewer.getPageRotate(nPage) : 0;
+								let isSideways = (nRotAngle % 180) !== 0;
+								let nShownW = isSideways ? nPageH : nPageW;
+								let nShownH = isSideways ? nPageW : nPageH;
+								let nK = Math.min(0.8 * nShownW / oImage.Image.width, 0.8 * nShownH / oImage.Image.height);
+								let nW = oImage.Image.width * nK;
+								let nH = oImage.Image.height * nK;
+								let oPicture = new AscPDF.CPdfImage();
+								AscFormat.fillImage(oPicture, oImage.src, 0, 0, nW, nH);
+								let oXfrm = oPicture.getXfrm();
+								oXfrm.setOffX((nPageW - nW) / 2);
+								oXfrm.setOffY((nPageH - nH) / 2);
+								// the rotation turns the picture around its centre, so it stays centred on the page
+								if (nRotAngle !== 0)
+									oXfrm.setRot(-nRotAngle * Math.PI / 180);
+								oDoc.AddDrawing(oPicture, nPage);
+								oPicture.getUniNvProps().cNvPr.setName(WATERMARK_PICTURE_NAME);
+								oPicture.setLockValue(AscFormat.LOCKS_MASKS.noSelect, true);
+							}
+						}, AscDFH.historydescription_Presentation_AddFlowImage, oApi);
+						return;
+					}
 					else if (oOptionObject.isStamp) {
-						oDoc.AddStampAnnot(AscPDF.STAMP_TYPES.Image, oDoc.Viewer.currentPage, oImage);
+						// an image stamp, e.g. a saved signature: one undo step
+						oDoc.BlurActiveObject();
+						oDoc.DoAction(function() {
+							oDoc.AddStampAnnot(AscPDF.STAMP_TYPES.Image, oDoc.Viewer.currentPage, oImage);
+						}, AscDFH.historydescription_Pdf_AddAnnot, oApi);
 						return;
 					}
 				}
@@ -4193,7 +4295,7 @@
 							return;
 						}
 
-						// Выставляем ID пользователя, залочившего данный элемент
+						// Set the ID of the user who locked this element
 						Lock.Set_UserId(e["user"]);
 						let OldType = Lock.Get_Type();
 						if (AscCommon.c_oAscLockTypes.kLockTypeOther2 === OldType || AscCommon.c_oAscLockTypes.kLockTypeOther3 === OldType) {
@@ -4221,7 +4323,7 @@
 						oThumbnails && oThumbnails._repaintPage(oPage.GetIndex());
 					}
                     if (Class.IsAnnot && Class.IsAnnot()) {
-						// если аннотация коммент или аннотация с комментом то блокируем и комментарий тоже
+						// if the annotation is a comment or an annotation with a comment, then lock the comment too
 						if (Class.IsComment() || (Class.IsUseContentAsComment() && Class.GetContents() != undefined) || Class.GetReply(0) != null) {
 							t.sync_LockComment(Class.Get_Id(), e["user"]);
 						}
@@ -4261,7 +4363,7 @@
 							AscCommon.CollaborativeEditing.Add_Unlock(Class);
 						}
 					} else if (CurType === AscCommon.c_oAscLockTypes.kLockTypeMine) {
-						// Такого быть не должно
+						// This should not happen
 						NewType = AscCommon.c_oAscLockTypes.kLockTypeMine;
 					} else if (CurType === AscCommon.c_oAscLockTypes.kLockTypeOther2 || CurType === AscCommon.c_oAscLockTypes.kLockTypeOther3) {
 						NewType = AscCommon.c_oAscLockTypes.kLockTypeOther2;
@@ -4441,9 +4543,10 @@
 			return oComment.GetId()
 		}
 	};
-	PDFEditorApi.prototype.asc_showComments = function()
+	PDFEditorApi.prototype.asc_showComments = function(isShowSolved)
 	{
 		let oDoc = this.getPDFDoc();
+		oDoc.SetShowResolvedComments(false !== isShowSolved);
 		oDoc.HideShowAnnots(false);
 	};
 
@@ -4762,6 +4865,16 @@
 	{
 		this.getPDFDoc().GoToAnnot(Id);
 	};
+	/**
+	 * Goes to the next (or previous) comment, page by page and from top to bottom, and wraps round at the end
+	 * @param {boolean} isNext
+	 * @returns {?string} the id of the comment, so the interface can show it; null if comments are hidden or there is none
+	 */
+	PDFEditorApi.prototype.asc_GotoComment = function(isNext)
+	{
+		let oDoc = this.getPDFDoc();
+		return oDoc ? oDoc.GotoComment(!!isNext) : null;
+	};
 
 	PDFEditorApi.prototype.asc_EditSelectAll = function()
 	{
@@ -4975,7 +5088,7 @@
 		this.ImageLoader.bIsLoadDocumentFirst = false;
 		var _bIsOldPaste                      = this.isPasteFonts_Images;
 
-		// на методе _openDocumentEndCallback может поменяться this.EndActionLoadImages
+		// this.EndActionLoadImages may change in the _openDocumentEndCallback method
 		if (this.EndActionLoadImages == 1) {
 			this.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.LoadDocumentImages);
 		}
@@ -4987,7 +5100,7 @@
 		}
 		this.EndActionLoadImages = 0;
 
-		// размораживаем меню... и начинаем считать документ
+		// unfreeze the menu... and start calculating the document
 		if (false === this.isPasteFonts_Images && false === this.isSaveFonts_Images && false === this.isLoadImagesCustom) {
 			this.ServerImagesWaitComplete = true;
 			this._openDocumentEndCallback();
@@ -5079,7 +5192,7 @@
 
 		this.sendMathToMenu();
 		this.sendStandartTextures();
-		//выставляем тип copypaste
+		// set the copypaste type
 		this.isDocumentEditor = false;
 		AscCommon.PasteElementsId.g_bIsDocumentCopyPaste = false;
 		AscCommon.PasteElementsId.g_bIsPDFCopyPaste = true;
@@ -5096,10 +5209,10 @@
 			this.isApplyChangesOnOpenEnabled = false;
 			this._applyPreOpenLocks();
 
-			// TODO: onDocumentContentReady вызываем в конце загрузки всех изменений (и объектов для этих изменений)
+			// TODO: call onDocumentContentReady at the end of loading all changes (and objects for these changes)
 			let oThis = this;
 			
-			// Принимаем изменения на открытии только если это редактор, либо LiveViewer (т.е. включена быстрая совместка)
+			// Apply changes on opening only if it is an editor, or LiveViewer (i.e. fast co-editing is enabled)
 			if (this.isLiveViewer() || !this.isPdfViewer)
 			{
 				let perfStart    = performance.now();
@@ -5194,7 +5307,7 @@
 
 		return oDoc.Viewer.file.nativeFile['CheckOwnerPassword'](password);
 	};
-	
+
 	function CPdfContextMenuData(obj) {
 		if (obj) {
 			this.Type  		= ( undefined != obj.Type ) ? obj.Type : Asc.c_oAscPdfContextMenuTypes.Common;
@@ -5227,8 +5340,8 @@
 
 	/** @enum {number} */
 	let c_oAscPdfContextMenuTypes = {
-		Common       	: 0,	// Обычное контекстное меню
-		Thumbnails		: 1		// контекстное меню тамбнейлов
+		Common       	: 0,	// Regular context menu
+		Thumbnails		: 1		// thumbnails context menu
 	};
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -5298,10 +5411,14 @@
 	PDFEditorApi.prototype['asc_removeAnnots']             = PDFEditorApi.prototype.asc_removeAnnots;
 	PDFEditorApi.prototype['asc_changeComment']            = PDFEditorApi.prototype.asc_changeComment;
 	PDFEditorApi.prototype['asc_selectComment']            = PDFEditorApi.prototype.asc_selectComment;
+	PDFEditorApi.prototype['asc_GotoComment']              = PDFEditorApi.prototype.asc_GotoComment;
 	PDFEditorApi.prototype['asc_EditPage']                 = PDFEditorApi.prototype.asc_EditPage;
 	PDFEditorApi.prototype['asc_AddPage']                  = PDFEditorApi.prototype.asc_AddPage;
 	PDFEditorApi.prototype['asc_RemovePage']			   = PDFEditorApi.prototype.asc_RemovePage;
 	PDFEditorApi.prototype['asc_CanRemovePages']           = PDFEditorApi.prototype.asc_CanRemovePages;
+	PDFEditorApi.prototype['asc_AddWatermarkImage']        = PDFEditorApi.prototype.asc_AddWatermarkImage;
+	PDFEditorApi.prototype['asc_RemoveWatermark']          = PDFEditorApi.prototype.asc_RemoveWatermark;
+	PDFEditorApi.prototype['asc_HasWatermark']             = PDFEditorApi.prototype.asc_HasWatermark;
 	PDFEditorApi.prototype['asc_CanRotatePages']           = PDFEditorApi.prototype.asc_CanRotatePages;
 	PDFEditorApi.prototype['asc_CanPastePage']             = PDFEditorApi.prototype.asc_CanPastePage;
 	PDFEditorApi.prototype['asc_createSmartArt']		   = PDFEditorApi.prototype.asc_createSmartArt;
@@ -5512,7 +5629,6 @@
 	// table
 	PDFEditorApi.prototype['put_Table']						= PDFEditorApi.prototype.put_Table;
 	PDFEditorApi.prototype['tblApply']						= PDFEditorApi.prototype.tblApply;
-	PDFEditorApi.prototype['asc_DistributeTableCells']		= PDFEditorApi.prototype.asc_DistributeTableCells;
 	PDFEditorApi.prototype['remColumn']						= PDFEditorApi.prototype.remColumn;
 	PDFEditorApi.prototype['remTable']						= PDFEditorApi.prototype.remTable;
 	PDFEditorApi.prototype['asc_getTableStylesPreviews']	= PDFEditorApi.prototype.asc_getTableStylesPreviews;

@@ -1,36 +1,50 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 (/**
-	 * @param {jQuery} $
 	 * @param {Window} window
 	 * @param {undefined} undefined
 	 */
-	function ($, window, undefined) {
+	function (window, undefined) {
 
 		var AscBrowser = AscCommon.AscBrowser;
 
@@ -1244,6 +1258,10 @@
 							oThis.handlers.trigger("selectRowsByRange");
 							nRetValue = keydownresult_PreventAll;
 						}
+						if (!bIsSelectColumns && !bIsSelect && oThis.canEdit() &&
+							oThis.handlers.trigger("toggleActiveCellCheckbox")) {
+							nRetValue = keydownresult_PreventAll;
+						}
 						break;
 					case 33: // PageUp
 						nDeltaRow = -0.5;
@@ -1323,6 +1341,17 @@
 							nDeltaRow = 2.5;
 						}
 						bIsNeedCheckActiveCellChanged = true;
+						break;
+					case 86: // V
+						if ((oEvent.IsShortcutCtrl() || oEvent.IsCmd()) && bIsSelect && !oEvent.IsAlt()) {
+							// Ctrl+Shift+V pastes only the text, so the target cells keep their formatting
+							window['AscCommon']['isDisableRawPaste'] = true;
+							// the paste event follows the keydown; drop the flag if it never comes
+							setTimeout(function () {
+								delete window['AscCommon']['isDisableRawPaste'];
+							}, 50);
+						}
+						nRetValue = keydownresult_PreventNothing;
 						break;
 					case 93:
 						if (!oEvent.MacCmdKey) {
@@ -1753,8 +1782,8 @@
 					return;
 				}
 			}
-			// For IE preventDefault is not necessary
-			if (!(AscBrowser.isIE || AscBrowser.isOpera)) {
+			// Kept from Presto: Chromium Opera (OPR/) still skips preventDefault here
+			if (!AscBrowser.isOpera) {
 				if (event.preventDefault) {
 					event.preventDefault();
 				} else {
@@ -1790,7 +1819,9 @@
 						return;
 					} else if (t.targetInfo.target === c_oTargetType.FilterObject) {
 						if (0 === button) {
-							if (t.targetInfo.isDataValidation) {
+							if (t.targetInfo.isCheckbox) {
+								this.handlers.trigger("checkboxClick", t.targetInfo.col, t.targetInfo.row);
+							} else if (t.targetInfo.isDataValidation) {
 								this.handlers.trigger('onDataValidation');
 							} else if (t.targetInfo.idPivot) {
 								this.handlers.trigger("pivotFiltersClick", t.targetInfo.idPivot);
@@ -1802,9 +1833,12 @@
 								this.handlers.trigger("autoFiltersClick", t.targetInfo.idFilter);
 							}
 						}
-						event.preventDefault && event.preventDefault();
-						event.stopPropagation && event.stopPropagation();
-						return;
+						// Right-click on a checkbox falls through so the cell context menu opens
+						if (0 === button || !t.targetInfo.isCheckbox) {
+							event.preventDefault && event.preventDefault();
+							event.stopPropagation && event.stopPropagation();
+							return;
+						}
 					} else if (t.targetInfo.commentIndexes) {
 						t._commentCellClick(event);
 					} else if (t.targetInfo.target === c_oTargetType.MoveResizeRange && this.canEdit()) {
@@ -2327,4 +2361,4 @@
 		window['AscCommonExcel'] = window['AscCommonExcel'] || {};
 		window["AscCommonExcel"].asc_CEventsController = asc_CEventsController;
 	}
-)(jQuery, window);
+)(window);

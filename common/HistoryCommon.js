@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -1412,20 +1427,20 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Типы произошедших изменений
+	// Types of changes that occurred
 	//
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	window['AscDFH'].historyitem_recalctype_Inline    = 0; // Изменения произошли в обычном тексте (с верхним классом CDocument)
-	window['AscDFH'].historyitem_recalctype_Flow      = 1; // Изменения произошли в "плавающем" объекте
-	window['AscDFH'].historyitem_recalctype_HdrFtr    = 2; // Изменения произошли в колонтитуле
-	window['AscDFH'].historyitem_recalctype_Drawing   = 3; // Изменения произошли в drawing'е
-	window['AscDFH'].historyitem_recalctype_NotesEnd  = 4; // Изменение произошли в сносках, которые идут в конце документа
-	window['AscDFH'].historyitem_recalctype_FromStart = 0xFFFF; // Изменения требуют полного пересчета документа с самого начала
+	window['AscDFH'].historyitem_recalctype_Inline    = 0; // Changes occurred in regular text (with the top-level class CDocument)
+	window['AscDFH'].historyitem_recalctype_Flow      = 1; // Changes occurred in a "floating" object
+	window['AscDFH'].historyitem_recalctype_HdrFtr    = 2; // Changes occurred in a header/footer
+	window['AscDFH'].historyitem_recalctype_Drawing   = 3; // Changes occurred in a drawing
+	window['AscDFH'].historyitem_recalctype_NotesEnd  = 4; // Changes occurred in endnotes, which go at the end of the document
+	window['AscDFH'].historyitem_recalctype_FromStart = 0xFFFF; // Changes require a full recalculation of the document from the very beginning
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Типы классов, в которых происходили изменения (типы нужны для совместного редактирования)
+	// Types of classes in which changes occurred (the types are needed for co-editing)
 	//
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1503,7 +1518,7 @@
 	window['AscDFH'].historyitem_type_CustomXmlManager   = 72 << 16;
 	window['AscDFH'].historyitem_type_CustomXml          = 73 << 16;
 
-	window['AscDFH'].historyitem_type_CommonShape            = 1000 << 16; // Этот класс добавлен для элементов, у которых нет конкретного класса
+	window['AscDFH'].historyitem_type_CommonShape            = 1000 << 16; // This class was added for elements that have no specific class
 
 	window['AscDFH'].historyitem_type_ColorMod               = 1001 << 16;
 	window['AscDFH'].historyitem_type_ColorModifiers         = 1002 << 16;
@@ -1899,18 +1914,18 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Типы изменений, разбитые по классам
+	// Types of changes, grouped by classes
 	//
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	window['AscDFH'].historyitem_Unknown_Unknown = window['AscDFH'].historyitem_type_Unknown | 0;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CTableId
+	// Types of changes in the CTableId class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_TableId_Add         = window['AscDFH'].historyitem_type_TableId | 1;
 	window['AscDFH'].historyitem_TableId_Description = window['AscDFH'].historyitem_type_TableId | 0xFFFF;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CDocument
+	// Types of changes in the CDocument class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Document_AddItem                         = window['AscDFH'].historyitem_type_Document | 1;
 	window['AscDFH'].historyitem_Document_RemoveItem                      = window['AscDFH'].historyitem_type_Document | 2;
@@ -1931,7 +1946,7 @@
 
 	window['AscDFH'].historyitem_Document_DisconnectEveryone              = window['AscDFH'].historyitem_type_Document | 10000;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе Paragraph
+	// Types of changes in the Paragraph class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Paragraph_AddItem                   = window['AscDFH'].historyitem_type_Paragraph | 1;
 	window['AscDFH'].historyitem_Paragraph_RemoveItem                = window['AscDFH'].historyitem_type_Paragraph | 2;
@@ -1980,7 +1995,7 @@
 	window['AscDFH'].historyitem_Paragraph_Spacing_BeforeLines      = window['AscDFH'].historyitem_type_Paragraph | 45;
 	window['AscDFH'].historyitem_Paragraph_Spacing_AfterLines       = window['AscDFH'].historyitem_type_Paragraph | 46;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе ParaTextPr
+	// Types of changes in the ParaTextPr class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_TextPr_Bold                  = window['AscDFH'].historyitem_type_TextPr | 1;
 	window['AscDFH'].historyitem_TextPr_Italic                = window['AscDFH'].historyitem_type_TextPr | 2;
@@ -2020,7 +2035,7 @@
 	window['AscDFH'].historyitem_TextPr_ItalicCS              = window['AscDFH'].historyitem_type_TextPr | 36;
 	window['AscDFH'].historyitem_TextPr_Ligatures             = window['AscDFH'].historyitem_type_TextPr | 37;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе ParaDrawing
+	// Types of changes in the ParaDrawing class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Drawing_DrawingType       = window['AscDFH'].historyitem_type_Drawing | 1;
 	window['AscDFH'].historyitem_Drawing_WrappingType      = window['AscDFH'].historyitem_type_Drawing | 2;
@@ -2043,7 +2058,7 @@
 	window['AscDFH'].historyitem_Drawing_SetSizeRelV       = window['AscDFH'].historyitem_type_Drawing | 19;
 	window['AscDFH'].historyitem_Drawing_Form              = window['AscDFH'].historyitem_type_Drawing | 20;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CTable
+	// Types of changes in the CTable class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Table_TableW                = window['AscDFH'].historyitem_type_Table | 1;
 	window['AscDFH'].historyitem_Table_TableCellMar          = window['AscDFH'].historyitem_type_Table | 2;
@@ -2075,7 +2090,7 @@
 	window['AscDFH'].historyitem_Table_TableGridChange       = window['AscDFH'].historyitem_type_Table | 28;
 	window['AscDFH'].historyitem_Table_PrChange              = window['AscDFH'].historyitem_type_Table | 29;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CTableRow
+	// Types of changes in the CTableRow class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_TableRow_Before      = window['AscDFH'].historyitem_type_TableRow | 1;
 	window['AscDFH'].historyitem_TableRow_After       = window['AscDFH'].historyitem_type_TableRow | 2;
@@ -2088,7 +2103,7 @@
 	window['AscDFH'].historyitem_TableRow_PrChange    = window['AscDFH'].historyitem_type_TableRow | 9;
 	window['AscDFH'].historyitem_TableRow_ReviewType  = window['AscDFH'].historyitem_type_TableRow | 10;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CTableCell
+	// Types of changes in the CTableCell class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_TableCell_GridSpan      = window['AscDFH'].historyitem_type_TableCell | 1;
 	window['AscDFH'].historyitem_TableCell_Margins       = window['AscDFH'].historyitem_type_TableCell | 2;
@@ -2106,23 +2121,23 @@
 	window['AscDFH'].historyitem_TableCell_HMerge        = window['AscDFH'].historyitem_type_TableCell | 14;
 	window['AscDFH'].historyitem_TableCell_PrChange      = window['AscDFH'].historyitem_type_TableCell | 15;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CDocumentContent
+	// Types of changes in the CDocumentContent class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_DocumentContent_AddItem    = window['AscDFH'].historyitem_type_DocumentContent | 1;
 	window['AscDFH'].historyitem_DocumentContent_RemoveItem = window['AscDFH'].historyitem_type_DocumentContent | 2;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CNum
+	// Types of changes in the CNum class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Num_LvlOverrideChange = window['AscDFH'].historyitem_type_Num | 1;
 	window['AscDFH'].historyitem_Num_AbstractNum       = window['AscDFH'].historyitem_type_Num | 2;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CPresentationField
+	// Types of changes in the CPresentationField class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_PresentationField_Guid      = window['AscDFH'].historyitem_type_PresentationField | 1;
 	window['AscDFH'].historyitem_PresentationField_FieldType = window['AscDFH'].historyitem_type_PresentationField | 2;
 	window['AscDFH'].historyitem_PresentationField_PPr       = window['AscDFH'].historyitem_type_PresentationField | 3;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе СComment
+	// Types of changes in the CComment class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Comment_Change     = window['AscDFH'].historyitem_type_Comment | 1;
 	window['AscDFH'].historyitem_Comment_TypeInfo   = window['AscDFH'].historyitem_type_Comment | 2;
@@ -2130,12 +2145,12 @@
 	window['AscDFH'].historyitem_Comment_RangeStart = window['AscDFH'].historyitem_type_Comment | 4;
 	window['AscDFH'].historyitem_Comment_RangeEnd   = window['AscDFH'].historyitem_type_Comment | 5;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе AscCommon.CComments
+	// Types of changes in the AscCommon.CComments class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Comments_Add    = window['AscDFH'].historyitem_type_Comments | 1;
 	window['AscDFH'].historyitem_Comments_Remove = window['AscDFH'].historyitem_type_Comments | 2;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе ParaHyperlink
+	// Types of changes in the ParaHyperlink class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Hyperlink_Value      = window['AscDFH'].historyitem_type_Hyperlink | 1;
 	window['AscDFH'].historyitem_Hyperlink_ToolTip    = window['AscDFH'].historyitem_type_Hyperlink | 2;
@@ -2143,7 +2158,7 @@
 	window['AscDFH'].historyitem_Hyperlink_RemoveItem = window['AscDFH'].historyitem_type_Hyperlink | 4;
 	window['AscDFH'].historyitem_Hyperlink_Anchor     = window['AscDFH'].historyitem_type_Hyperlink | 5;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CStyle
+	// Types of changes in the CStyle class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Style_TextPr          = window['AscDFH'].historyitem_type_Style | 1;
 	window['AscDFH'].historyitem_Style_ParaPr          = window['AscDFH'].historyitem_type_Style | 2;
@@ -2176,14 +2191,14 @@
 	window['AscDFH'].historyitem_Style_Custom          = window['AscDFH'].historyitem_type_Style | 111;
 	window['AscDFH'].historyitem_Style_StyleId         = window['AscDFH'].historyitem_type_Style | 112;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CStyles
+	// Types of changes in the CStyles class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Styles_Add                 = window['AscDFH'].historyitem_type_Styles | 1;
 	window['AscDFH'].historyitem_Styles_Remove              = window['AscDFH'].historyitem_type_Styles | 2;
 	window['AscDFH'].historyitem_Styles_ChangeDefaultTextPr = window['AscDFH'].historyitem_type_Styles | 3;
 	window['AscDFH'].historyitem_Styles_ChangeDefaultParaPr = window['AscDFH'].historyitem_type_Styles | 4;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе ParaMath
+	// Types of changes in the ParaMath class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_MathContent_AddItem      = window['AscDFH'].historyitem_type_Math | 101;
 	window['AscDFH'].historyitem_MathContent_RemoveItem   = window['AscDFH'].historyitem_type_Math | 102;
@@ -2243,7 +2258,7 @@
 	window['AscDFH'].historyitem_MathMatrix_Plh           = window['AscDFH'].historyitem_type_Math | 1308;
 	window['AscDFH'].historyitem_MathDegree_SubSupType    = window['AscDFH'].historyitem_type_Math | 1401;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе ParaRun
+	// Types of changes in the ParaRun class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_ParaRun_AddItem               = window['AscDFH'].historyitem_type_ParaRun | 1;
 	window['AscDFH'].historyitem_ParaRun_RemoveItem            = window['AscDFH'].historyitem_type_ParaRun | 2;
@@ -2302,18 +2317,18 @@
 	window['AscDFH'].historyitem_ParaRun_MathMetaData          = window['AscDFH'].historyitem_type_ParaRun | 55;
 	
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе AscCommon.ParaComment
+	// Types of changes in the AscCommon.ParaComment class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_ParaComment_CommentId = window['AscDFH'].historyitem_type_ParaComment | 1;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе ParaField
+	// Types of changes in the ParaField class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Field_AddItem              = window['AscDFH'].historyitem_type_Field | 1;
 	window['AscDFH'].historyitem_Field_RemoveItem           = window['AscDFH'].historyitem_type_Field | 2;
 	window['AscDFH'].historyitem_Field_FormFieldName        = window['AscDFH'].historyitem_type_Field | 3;
 	window['AscDFH'].historyitem_Field_FormFieldDefaultText = window['AscDFH'].historyitem_type_Field | 4;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе Footnotes
+	// Types of changes in the Footnotes class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Footnotes_AddFootnote              = window['AscDFH'].historyitem_type_Footnotes | 1;
 	window['AscDFH'].historyitem_Footnotes_SetSeparator             = window['AscDFH'].historyitem_type_Footnotes | 2;
@@ -2321,11 +2336,11 @@
 	window['AscDFH'].historyitem_Footnotes_SetContinuationNotice    = window['AscDFH'].historyitem_type_Footnotes | 4;
 	window['AscDFH'].historyitem_Footnotes_RemoveFootnote           = window['AscDFH'].historyitem_type_Footnotes | 5;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CGlossaryDocument
+	// Types of changes in the CGlossaryDocument class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_GlossaryDocument_AddDocPart = window['AscDFH'].historyitem_type_GlossaryDocument | 1;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CDocPart
+	// Types of changes in the CDocPart class
 	//------------------------------------------------------------------------------------------------------------------
 	window["AscDFH"].historyitem_DocPart_Name        = window["AscDFH"].historyitem_type_DocPart | 1;
 	window["AscDFH"].historyitem_DocPart_Style       = window["AscDFH"].historyitem_type_DocPart | 2;
@@ -2335,7 +2350,7 @@
 	window["AscDFH"].historyitem_DocPart_Category    = window["AscDFH"].historyitem_type_DocPart | 6;
 	window["AscDFH"].historyitem_DocPart_Behavior    = window["AscDFH"].historyitem_type_DocPart | 7;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CSdtPr
+	// Types of changes in the CSdtPr class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_SdtPr_Alias                = window['AscDFH'].historyitem_type_SdtPr | 1;
 	window['AscDFH'].historyitem_SdtPr_Id                   = window['AscDFH'].historyitem_type_SdtPr | 2;
@@ -2368,12 +2383,12 @@
 	window['AscDFH'].historyitem_SdtPr_RepeatingSection     = window['AscDFH'].historyitem_type_SdtPr | 29;
 	window['AscDFH'].historyitem_SdtPr_RepeatingSectionItem = window['AscDFH'].historyitem_type_SdtPr | 30;
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CSdtPr
+	// Types of changes in the CSdtPr class
 	//------------------------------------------------------------------------------------------------------------------
 	window["AscDFH"].historyitem_Endnotes_AddEndnote    = window["AscDFH"].historyitem_type_Endnotes | 1;
 	window["AscDFH"].historyitem_Endnotes_RemoveEndnote = window["AscDFH"].historyitem_type_Endnotes | 2;
 	//------------------------------------------------------------------------------------------------------------------
-	// Графические классы общего назначение (без привязки к конкретному классу)
+	// General-purpose graphic classes (not tied to a specific class)
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_AutoShapes_SetDrawingBaseCoors      = window['AscDFH'].historyitem_type_CommonShape | 101;
 	window['AscDFH'].historyitem_AutoShapes_SetWorksheet             = window['AscDFH'].historyitem_type_CommonShape | 102;
@@ -2409,7 +2424,7 @@
 
 	window['AscDFH'].historyitem_Common_AddWatermark = window['AscDFH'].historyitem_type_CommonShape | 401;
 	//------------------------------------------------------------------------------------------------------------------
-	// Графические классы
+	// Graphic classes
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_Presentation_AddSlide                    = window['AscDFH'].historyitem_type_Presentation | 1;
 	window['AscDFH'].historyitem_Presentation_RemoveSlide                 = window['AscDFH'].historyitem_type_Presentation | 2;
@@ -3362,17 +3377,17 @@
 	window['AscDFH'].historyitem_AbsSizeAnchorParent  = window['AscDFH'].historyitem_type_AbsSizeAnchor | 6;
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений класса CDocumentMacros
+	// Types of changes of the CDocumentMacros class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_DocumentMacros_Data = window['AscDFH'].historyitem_type_DocumentMacros | 1;
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений класса CCore
+	// Types of changes of the CCore class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_CoreProperties = window['AscDFH'].historyitem_type_Core | 1;
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений класса CSlicerView
+	// Types of changes of the CSlicerView class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_SlicerViewName = window['AscDFH'].historyitem_type_SlicerView | 1;
 
@@ -4105,7 +4120,7 @@
 
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в PDF Forms 
+	// Types of changes in PDF Forms 
 	//------------------------------------------------------------------------------------------------------------------
 
 	// common
@@ -4183,7 +4198,7 @@
 
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в PDF Annots 
+	// Types of changes in PDF Annots 
 	//------------------------------------------------------------------------------------------------------------------
 
 	// Common
@@ -4257,7 +4272,7 @@
 	AscDFH.historyitem_Pdf_Link_Annot_Highlight_Type = AscDFH.historyitem_type_Pdf_Annot_Link | 1;
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в PDF drawing prototype
+	// Types of changes in PDF drawing prototype
 	//------------------------------------------------------------------------------------------------------------------
 
 	AscDFH.historyitem_type_Pdf_Drawing_Page		= AscDFH.historyitem_type_Pdf_Drawing | 1;
@@ -4265,7 +4280,7 @@
 	AscDFH.historyitem_type_Pdf_Drawing_From_Scan	= AscDFH.historyitem_type_Pdf_Drawing | 3;
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Типы изменений в классе CPDFDoc
+	// Types of changes in the CPDFDoc class
 	//------------------------------------------------------------------------------------------------------------------
 	window['AscDFH'].historyitem_PDF_Document_AnnotsContent		= window['AscDFH'].historyitem_type_PDF_Document | 1;
 	window['AscDFH'].historyitem_PDF_Document_DrawingsContent	= window['AscDFH'].historyitem_type_PDF_Document | 2;
@@ -4293,7 +4308,7 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Типы действий, который может совершить пользователь
+	// Types of actions that the user can perform
 	//
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -4840,7 +4855,7 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Фабрика изменений (заполняется там же, где и определяются классы изменений)
+	// Factory of changes (filled in the same place where the change classes are defined)
 	//
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -4849,8 +4864,8 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Карта зависимости изменений. Изменения зависят только от изменений для того же класса, но вот типы могут быть
-	// разными. В основном изменения зависят только от изменений такого же типа.
+	// Change dependency map. Changes depend only on changes for the same class, but the types can be
+	// different. Mostly changes depend only on changes of the same type.
 	//
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -4858,14 +4873,14 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//
-	// Базовые классы для изменений
+	// Base classes for changes
 	//
-	// Разница между классами Property и Value в том, что Property могут быть undefined, а Value всегда значение
-	// заданного типа.
+	// The difference between the Property and Value classes is that a Property can be undefined, while a Value is always a value
+	// of the given type.
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	/**
-	 * Базовый класс для всех изменений совместного редактирования.
+	 * Base class for all co-editing changes.
 	 * @constructor
 	 */
 	function CChangesBase(Class)
@@ -4900,7 +4915,7 @@
 	};
 	CChangesBase.prototype.Load = function()
 	{
-		// В большинстве случаев загрузка чужого изменения работает как простое Redo
+		// In most cases, loading someone else's change works as a simple Redo
 		this.Redo();
 	};
 	CChangesBase.prototype.GetClass = function()
@@ -4970,7 +4985,7 @@
 	};
 	window['AscDFH'].CChangesBase = CChangesBase;
 	/**
-	 * Базовый класс для изменений, которые меняют содержимое родительского класса.*
+	 * Base class for changes that modify the content of the parent class.*
 	 * @constructor
 	 * @extends {AscDFH.CChangesBase}
 	 */
@@ -5032,13 +5047,13 @@
 	};
 	CChangesBaseContentChange.prototype.WriteToBinary = function(Writer)
 	{
-		// Long : Количество элементов
+		// Long : Number of elements
 		// Array of
 		// {
-		//    Long     : позиции элементов
+		//    Long     : positions of the elements
 		//    Variable : Item
 		// }
-		// Long : Поле Color
+		// Long : Color field
 
 		var bArray = this.UseArray;
 		var nCount = this.Items.length;
@@ -5084,13 +5099,13 @@
 	};
 	CChangesBaseContentChange.prototype.ReadFromBinary = function(Reader)
 	{
-		// Long : Количество элементов
+		// Long : Number of elements
 		// Array of
 		// {
-		//    Long     : позиции элементов
+		//    Long     : positions of the elements
 		//    Variable : Item
 		// }
-		// Long : поле Color
+		// Long : Color field
 
 		this.UseArray = true;
 		this.Items    = [];
@@ -5232,7 +5247,7 @@
 	};
 	CChangesBaseContentChange.prototype.Merge = function(oChange)
 	{
-		// TODO: Сюда надо бы перенести работу с ContentChanges
+		// TODO: The work with ContentChanges should be moved here
 		return true;
 	};
 	CChangesBaseContentChange.prototype.GetMinPos = function()
@@ -5258,7 +5273,7 @@
 	};
 	window['AscDFH'].CChangesBaseContentChange = CChangesBaseContentChange;
 	/**
-	 * Базовый класс для изменения свойств.
+	 * Base class for property changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBase}
 	 */
@@ -5283,7 +5298,7 @@
 	};
 	CChangesBaseProperty.prototype.private_SetValue = function(Value)
 	{
-		// Эту функцию нужно переопределить в дочернем классе
+		// This function needs to be overridden in the child class
 	};
 	CChangesBaseProperty.prototype.CreateReverseChange = function()
 	{
@@ -5302,7 +5317,7 @@
 
 	window['AscDFH'].CChangesBaseProperty = CChangesBaseProperty;
 	/**
-	 * Базовый класс для изменения булевых свойств.
+	 * Base class for boolean property changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5316,7 +5331,7 @@
 	CChangesBaseBoolProperty.prototype.WriteToBinary = function(Writer)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : New value
 		// 4-bit : IsUndefined Old
@@ -5342,7 +5357,7 @@
 	CChangesBaseBoolProperty.prototype.ReadFromBinary = function(Reader)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : New value
 		// 4-bit : IsUndefined Old
@@ -5371,7 +5386,7 @@
 	};
 	window['AscDFH'].CChangesBaseBoolProperty = CChangesBaseBoolProperty;
 	/**
-	 * Базовый класс для изменения числовых (double) свойств.
+	 * Base class for numeric (double) property changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5385,7 +5400,7 @@
 	CChangesBaseDoubleProperty.prototype.WriteToBinary = function(Writer)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// double : New
@@ -5413,7 +5428,7 @@
 	CChangesBaseDoubleProperty.prototype.ReadFromBinary = function(Reader)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// double : New
@@ -5439,7 +5454,7 @@
 	};
 	window['AscDFH'].CChangesBaseDoubleProperty = CChangesBaseDoubleProperty;
 	/**
-	 * Базовый класс для изменения объектных свойств, т.е. если свойство задано объектом.
+	 * Base class for object property changes, i.e. when the property is set by an object.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5453,7 +5468,7 @@
 	CChangesBaseObjectProperty.prototype.WriteToBinary = function(Writer)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// Variable : New
@@ -5483,7 +5498,7 @@
 	CChangesBaseObjectProperty.prototype.ReadFromBinary = function(Reader)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// Variable : New
@@ -5534,7 +5549,7 @@
 	};
 	CChangesBaseObjectProperty.prototype.private_CreateObject = function()
 	{
-		// Эту функцию нужно переопределить в дочернем классе
+		// This function needs to be overridden in the child class
 		return null;
 	};
 	CChangesBaseObjectProperty.prototype.private_IsCreateEmptyObject = function()
@@ -5543,7 +5558,7 @@
 	};
 	window['AscDFH'].CChangesBaseObjectProperty = CChangesBaseObjectProperty;
 	/**
-	 * Базовый класс для изменения числовых (long) свойств.
+	 * Base class for numeric (long) property changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5557,7 +5572,7 @@
 	CChangesBaseLongProperty.prototype.WriteToBinary = function(Writer)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// long : New
@@ -5585,7 +5600,7 @@
 	CChangesBaseLongProperty.prototype.ReadFromBinary = function(Reader)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// long : New
@@ -5611,7 +5626,7 @@
 	};
 	window['AscDFH'].CChangesBaseLongProperty = CChangesBaseLongProperty;
 	/**
-	 * Базовый класс для изменения строковых свойств.
+	 * Base class for string property changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5625,7 +5640,7 @@
 	CChangesBaseStringProperty.prototype.WriteToBinary = function(Writer)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// string : New
@@ -5653,7 +5668,7 @@
 	CChangesBaseStringProperty.prototype.ReadFromBinary = function(Reader)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// string : New
@@ -5679,7 +5694,7 @@
 	};
 	window['AscDFH'].CChangesBaseStringProperty = CChangesBaseStringProperty;
 	/**
-	 * Базовый класс для изменения числовых (byte) свойств.
+	 * Base class for numeric (byte) property changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5693,7 +5708,7 @@
 	CChangesBaseByteProperty.prototype.WriteToBinary = function(Writer)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// byte  : New
@@ -5721,7 +5736,7 @@
 	CChangesBaseByteProperty.prototype.ReadFromBinary = function(Reader)
 	{
 		// Long  : Flag
-		// 1-bit : Подсвечивать ли данные изменения
+		// 1-bit : Whether to highlight the given changes
 		// 2-bit : IsUndefined New
 		// 3-bit : IsUndefined Old
 		// byte  : New
@@ -5747,7 +5762,7 @@
 	};
 	window['AscDFH'].CChangesBaseByteProperty = CChangesBaseByteProperty;
 	/**
-	 * Базовый класс для изменения числовых(long) значений.
+	 * Base class for numeric (long) value changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5776,7 +5791,7 @@
 	};
 	window['AscDFH'].CChangesBaseLongValue = CChangesBaseLongValue;
 	/**
-	 * Базовый класс для изменения булевых значений.
+	 * Base class for boolean value changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5805,7 +5820,7 @@
 	};
 	window['AscDFH'].CChangesBaseBoolValue = CChangesBaseBoolValue;
 	/**
-	 * Базовый класс для изменения объектных значений.
+	 * Base class for object value changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseObjectProperty}
 	 */
@@ -5822,7 +5837,7 @@
 	};
 	window['AscDFH'].CChangesBaseObjectValue = CChangesBaseObjectValue;
 	/**
-	 * Базовый класс для изменения строковых значений.
+	 * Base class for string value changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5851,7 +5866,7 @@
 	};
 	window['AscDFH'].CChangesBaseStringValue = CChangesBaseStringValue;
 	/**
-	 * Базовый класс для изменения числовых(byte) значений.
+	 * Base class for numeric (byte) value changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */
@@ -5880,7 +5895,7 @@
 	};
 	window['AscDFH'].CChangesBaseByteValue = CChangesBaseByteValue;
 	/**
-	 * Базовый класс для изменения числовых(double) значений.
+	 * Base class for numeric (double) value changes.
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */

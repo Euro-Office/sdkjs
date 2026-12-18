@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -89,7 +104,7 @@ var editor;
 
     this.documentFormatSave = c_oAscFileType.XLSX;
 
-    // объекты, нужные для отправки в тулбар (шрифты, стили)
+    // objects needed for sending to the toolbar (fonts, styles)
     this._gui_control_colors = null;
     this.GuiControlColorsMap = null;
     this.IsSendStandartColors = false;
@@ -97,15 +112,18 @@ var editor;
     this.asyncMethodCallback = undefined;
 
 	this.IsInitControl = false;//single canvas creation
-    // Переменная отвечает, загрузились ли фонты
+    // Variable indicating whether the fonts have been loaded
     this.FontLoadWaitComplete = false;
-    //текущий обьект куда записываются информация для update, когда принимаются изменения в native редакторе
+    // current object where information for update is written when changes are received in the native editor
     this.oRedoObjectParamNative = null;
 
     this.collaborativeEditing = null;
 
+    // Declines the large paste waiting for its confirm, so a newer paste can replace it
+    this.declinePendingPaste = null;
+
     // AutoSave
-    this.autoSaveGapRealTime = 30;	  // Интервал быстрого автосохранения (когда выставлен флаг realtime) - 30 мс.
+    this.autoSaveGapRealTime = 30;	  // Quick autosave interval (when the realtime flag is set) - 30 ms.
 
     // Shapes
     this.isStartAddShape = false;
@@ -119,7 +137,7 @@ var editor;
       this.styleThumbnailWidth = 100;
 	  this.styleThumbnailHeight = 20;
 
-    this.formulasList = null;	// Список всех формул
+    this.formulasList = null;	// List of all formulas
 
 	this.tmpR1C1mode = null;
 
@@ -144,7 +162,7 @@ var editor;
   spreadsheet_api.prototype._init = function() {
     AscCommon.baseEditorsApi.prototype._init.call(this);
     this.topLineEditorElement = document.getElementById(this.topLineEditorName);
-    // ToDo нужно ли это
+    // ToDo is this needed
     asc['editor'] = ( asc['editor'] || this );
   };
 
@@ -159,7 +177,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_CheckGuiControlColors = function() {
-    // потом реализовать проверку на то, что нужно ли посылать
+    // later implement a check on whether it needs to be sent
 
     var arr_colors = new Array(10);
 	var array_colors_types = [6, 15, 7, 16, 0, 1, 2, 3, 4, 5];
@@ -170,7 +188,7 @@ var editor;
       arr_colors[i].setColorSchemeId(array_colors_types[i])
     }
 
-    // теперь проверим
+    // now check
     var bIsSend = false;
     if (this.GuiControlColorsMap != null) {
       for (var i = 0; i < _count; ++i) {
@@ -401,8 +419,8 @@ var editor;
 			this.wbModel.handlers.handlers['asc_onError'] = null;
 		}
 
-      /* Нужно закрыть редактор (до выставления флага canSave, т.к. мы должны успеть отправить
-       asc_onDocumentModifiedChanged для подписки на сборку) Баг http://bugzilla.onlyoffice.com/show_bug.cgi?id=28331 */
+      /* The editor must be closed (before the canSave flag is set, since we must have time to send
+       asc_onDocumentModifiedChanged to subscribe to the build) Bug http://bugzilla.onlyoffice.com/show_bug.cgi?id=28331 */
 		if (!this.asc_closeCellEditor()) {
 			if (isIdle) {
 				this.asc_closeCellEditor(true);
@@ -709,9 +727,9 @@ var editor;
 				return;
 			}
 
-			//заполняем через банарник
+			// fill via the binary
 			let oBinaryFileReader = new AscCommonExcel.BinaryFileReader(true);
-			//чтобы лишнего не читать, проставляю флаг копипаст
+			// so as not to read extra, set the copy-paste flag
 			oBinaryFileReader.InitOpenManager.copyPasteObj = {
 				isCopyPaste: true, activeRange: null, selectAllSheet: true
 			};
@@ -858,7 +876,7 @@ var editor;
 			var activeSheet = null;
 			if (opt_activeRange) {
 				var is3dRef = parserHelp.parse3DRef(opt_activeRange);
-				//TODO вставка на другой лист
+				// TODO paste to another sheet
 				var range, sheetModel;
 				if (is3dRef) {
 					sheetModel = this.wb.model.getWorksheetByName(is3dRef.sheet);
@@ -1008,9 +1026,83 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_PasteData = function (_format, data1, data2, text_data, doNotShowButton, callback) {
-    if (this.canEdit()) {
-      this.wb.pasteData(_format, data1, data2, text_data, doNotShowButton, callback);
-      //this.asc_EndMoveSheet2(data1, 1, "test2");
+    if (!this.canEdit()) {
+      return;
+    }
+    // A paste still waiting for its confirm would land wherever this one leaves the selection, and an HTML paste's
+    // iframe may already hold this one's content, so it is declined. Its dialog may stay open; answering it does nothing.
+    if (this.declinePendingPaste) {
+      this.declinePendingPaste();
+    }
+    var t = this;
+    var paste = function () {
+      t.wb.pasteData(_format, data1, data2, text_data, doNotShowButton, callback);
+    };
+    if (this.wb.getCellEditMode()) {
+      paste();
+      return;
+    }
+    var cellCount = AscCommonExcel.getPasteCellCount(_format, data1, text_data);
+    // A cut pasted back into this document becomes a move in the paste engine, which sends almost no changes. The
+    // move is only recognised once the clipboard binary has been read, so an internal paste with a cut pending is let
+    // through if it counts no more cells than the cut's own text copy did when it was cut. Both are counted the same
+    // way, so the cut always matches whatever its cells hold, and anything larger can't be the cut. Deleting the cut's
+    // sheet leaves the cut set, so the sheet must still exist.
+    if (AscCommon.c_oAscClipboardDataFormat.Internal === _format && null !== this.wb.cutIdSheet &&
+      cellCount <= this.wb.cutCellCount && this.wbModel.getWorksheetById(this.wb.cutIdSheet)) {
+      paste();
+      return;
+    }
+
+    var getChangesSize = function () {
+      return AscCommon.History.GetLocalChangesSize() + t.CoAuthoringApi.get_serverChangesSize();
+    };
+    switch (AscCommonExcel.getPasteSizeAction(_format, cellCount, this.maxChangesSize, getChangesSize)) {
+      case AscCommonExcel.c_oAscPasteSizeAction.Refuse:
+        this.sendEvent("asc_onError", c_oAscError.ID.PasteSizeLimitError, c_oAscError.Level.NoCritical);
+        callback && callback(false);
+        break;
+      case AscCommonExcel.c_oAscPasteSizeAction.Confirm:
+        // A UI without this dialog never answers, so it gets today's behaviour
+        if (!this.asc_checkNeedCallback("asc_onConfirmLargePaste")) {
+          paste();
+          break;
+        }
+        // The confirm runs after the paste event has returned; special paste relies on data1 surviving that too
+        var answered = false;
+        var answer = function (can) {
+          // Every registered listener gets this callback; only the first answer counts
+          if (answered) {
+            return;
+          }
+          answered = true;
+          if (t.declinePendingPaste === decline) {
+            t.declinePendingPaste = null;
+          }
+          if (can && t.canEdit()) {
+            // An HTML paste reads styles from the iframe it was parsed into, which was hidden when the paste event
+            // returned; Firefox computes no styles in a hidden frame
+            var clipboard = AscCommon.g_clipboardBase;
+            var isOwnFrame = !!data2 && data2 === clipboard.CommonIframe;
+            isOwnFrame && clipboard.CommonIframe_PasteShow();
+            try {
+              paste();
+            } finally {
+              isOwnFrame && clipboard.CommonIframe_PasteHide();
+            }
+          } else if (callback) {
+            callback(false);
+          }
+        };
+        var decline = function () {
+          answer(false);
+        };
+        this.declinePendingPaste = decline;
+        this.sendEvent("asc_onConfirmLargePaste", cellCount, AscCommonExcel.getPasteMinSeconds(_format, cellCount), answer);
+        break;
+      default:
+        paste();
+        break;
     }
   };
 
@@ -1041,8 +1133,8 @@ var editor;
 	spreadsheet_api.prototype.CheckChangedDocument = function() {
 		if (true === History.Have_Changes())
 		{
-			// дублирование евента. когда будет undo-redo - тогда
-			// эти евенты начнут отличаться
+			// event duplication. when undo-redo appears - then
+			// these events will start to differ
 			this.SetDocumentModified(true);
 		}
 		else
@@ -1262,12 +1354,12 @@ var editor;
 	  };
 
   /*
-   idOption идентификатор дополнительного параметра, пока c_oAscAdvancedOptionsID.CSV.
-   option - какие свойства применить, пока массив. для CSV объект asc_CTextOptions(codepage, delimiter)
+   idOption identifier of the additional parameter, for now c_oAscAdvancedOptionsID.CSV.
+   option - which properties to apply, for now an array. for CSV an asc_CTextOptions(codepage, delimiter) object
    exp:	asc_setAdvancedOptions(c_oAscAdvancedOptionsID.CSV, new Asc.asc_CTextOptions(1200, c_oAscCsvDelimiter.Comma) );
    */
   spreadsheet_api.prototype.asc_setAdvancedOptions = function(idOption, option) {
-    // Проверяем тип состояния в данный момент
+    // Check the current state type
     if (this.advancedOptionsAction !== c_oAscAdvancedOptionsAction.Open) {
       return;
     }
@@ -1308,7 +1400,7 @@ var editor;
         break;
     }
   };
-  // Опции страницы (для печати)
+  // Page options (for printing)
   spreadsheet_api.prototype.asc_setPageOptions = function(options, index) {
     var sheetIndex = (undefined !== index && null !== index) ? index : this.wbModel.getActive();
     this.wb.getWorksheet(sheetIndex).setPageOptions(options);
@@ -1333,7 +1425,7 @@ var editor;
     var sheetIndex = (undefined !== index && null !== index) ? index : this.wbModel.getActive();
     var ws = this.wbModel.getWorksheet(sheetIndex);
     var printOptions = ws.PagePrintOptions;
-	//TODO похожая инициализация в getPrintOptionsJson - сделать общую
+	// TODO similar initialization in getPrintOptionsJson - make a common one
 	if(initPrintTitles && printOptions) {
 		printOptions.initPrintTitles();
     }
@@ -1431,7 +1523,7 @@ var editor;
 
   spreadsheet_api.prototype._onNeedParams = function(data, opt_isPassword) {
     var t = this;
-    // Проверяем, возможно нам пришли опции для CSV
+    // Check whether we got CSV options
     if (this.documentOpenOptions && !opt_isPassword) {
       var codePageCsv = AscCommon.c_oAscEncodingsMap[this.documentOpenOptions["codePage"]] || AscCommon.c_oAscCodePageUtf8, delimiterCsv = this.documentOpenOptions["delimiter"],
 		  delimiterCharCsv = this.documentOpenOptions["delimiterChar"];
@@ -1449,7 +1541,7 @@ var editor;
 		}
 	} else {
 		if (t.handlers.hasTrigger("asc_onAdvancedOptions")) {
-			// ToDo разделитель пока только "," http://bugzilla.onlyoffice.com/show_bug.cgi?id=31009
+			// ToDo delimiter is only "," for now http://bugzilla.onlyoffice.com/show_bug.cgi?id=31009
 			var cp = {
 				'codepage': AscCommon.c_oAscCodePageNone, "delimiter": AscCommon.c_oAscCsvDelimiter.Comma,
 				'encodings': AscCommon.getEncodingParams()
@@ -1495,7 +1587,7 @@ var editor;
 		AscCommonExcel.checkStylesNames(t.wbModel.CellStyles);
 		t.FontLoader.LoadDocumentFonts(t.wbModel.generateFontMap2());
 
-		// Какая-то непонятная заглушка, чтобы не падало в ipad
+		// Some unclear stub so that it does not crash on ipad
 		if (t.isMobileVersion) {
 			AscCommon.AscBrowser.isSafariMacOs = false;
 			AscCommon.PasteElementsId.PASTE_ELEMENT_ID = "wrd_pastebin";
@@ -1585,7 +1677,7 @@ var editor;
           oAdditionalData["delimiterChar"] = options.advancedOptions.asc_getDelimiterChar();
         }
       }
-      //перед записью подменяю topLeftCell на тот, который видим
+      // before writing, substitute topLeftCell with the visible one
         this.wb.executeWithCurrentTopLeftCell(function () {
           dataContainer.data = oBinaryFileWriter.Write(oAdditionalData["nobase64"]);
         });
@@ -1660,7 +1752,7 @@ var editor;
 		this.wb.printPreviewState.setPage(index, true);
 		this.wb.printSheetPrintPreview(index);
 		var curPage = this.wb.printPreviewState.getPage(index);
-		//возвращаю инфомарцию об активном листе, который печатаем
+		// return information about the active sheet that is being printed
 		var indexActiveWs = curPage && curPage.indexWorksheet;
 		if (indexActiveWs === undefined) {
 			indexActiveWs = null !== this.wb.printPreviewState.realActiveSheet ? this.wb.printPreviewState.realActiveSheet : this.wbModel.getActive();
@@ -1688,7 +1780,7 @@ var editor;
 
   spreadsheet_api.prototype.asc_isDocumentModified = function() {
     if (!this.canSave || this.asc_getCellEditMode() || this.isOpenedFrameEditor) {
-      // Пока идет сохранение или редактирование ячейки, мы не закрываем документ
+      // While saving or cell editing is in progress, we do not close the document
       return true;
     } else if (History && History.Have_Changes) {
       return History.Have_Changes();
@@ -1711,43 +1803,43 @@ var editor;
    * asc_onInitEditorFonts		(gui_fonts)
    * asc_onInitEditorStyles		(gui_styles)
    * asc_onOpenDocumentProgress	(AscCommon.COpenProgress)
-   * asc_onAdvancedOptions		(c_oAscAdvancedOptionsID, asc_CAdvancedOptions)			- эвент на получение дополнительных опций (открытие/сохранение CSV)
-   * asc_onError				(c_oAscError.ID, c_oAscError.Level)						- эвент об ошибке
-   * asc_onEditCell				(Asc.c_oAscCellEditorState)								- эвент на редактирование ячейки с состоянием (переходами из формулы и обратно)
-   * asc_onEditorSelectionChanged	(CellXfs)											- эвент на смену информации о выделении в редакторе ячейки
-   * asc_onSelectionChanged		(asc_CCellInfo)										- эвент на смену информации о выделении
-   * asc_onSelectionNameChanged	(sName)												- эвент на смену имени выделения (Id-ячейки, число выделенных столбцов/строк, имя диаграммы и др.)
+   * asc_onAdvancedOptions		(c_oAscAdvancedOptionsID, asc_CAdvancedOptions)			- event on receiving additional options (opening/saving CSV)
+   * asc_onError				(c_oAscError.ID, c_oAscError.Level)						- error event
+   * asc_onEditCell				(Asc.c_oAscCellEditorState)								- cell editing event with state (transitions from formula and back)
+   * asc_onEditorSelectionChanged	(CellXfs)											- event on change of selection information in the cell editor
+   * asc_onSelectionChanged		(asc_CCellInfo)										- event on change of selection information
+   * asc_onSelectionNameChanged	(sName)												- event on change of selection name (cell Id, number of selected columns/rows, chart name, etc.)
    * asc_onSelection
    *
-   * Changed	(asc_CSelectionMathInfo)							- эвент на смену математической информации о выделении
+   * Changed	(asc_CSelectionMathInfo)							- event on change of mathematical information about the selection
    * asc_onZoomChanged			(zoom)
-   * asc_onSheetsChanged			()													- эвент на обновление списка листов
-   * asc_onActiveSheetChanged		(indexActiveSheet)									- эвент на обновление активного листа
-   * asc_onCanUndoChanged			(bCanUndo)											- эвент на обновление возможности undo
-   * asc_onCanRedoChanged			(bCanRedo)											- эвент на обновление возможности redo
-   * asc_onSaveUrl				(sUrl, callback(hasError))							- эвент на сохранение файла на сервер по url
-   * asc_onDocumentModifiedChanged(bIsModified)										- эвент на обновление статуса "изменен ли файл"
-   * asc_onMouseMove				(asc_CMouseMoveData)								- эвент на наведение мышкой на гиперлинк или комментарий
-   * asc_onHyperlinkClick			(sUrl)												- эвент на нажатие гиперлинка
-   * asc_onCoAuthoringDisconnect	()													- эвент об отключении от сервера без попытки reconnect
-   * asc_onSelectionRangeChanged	(selectRange)										- эвент о выборе диапазона для диаграммы (после нажатия кнопки выбора)
-   * asc_onRenameCellTextEnd		(countCellsFind, countCellsReplace)					- эвент об окончании замены текста в ячейках (мы не можем сразу прислать ответ)
-   * asc_onWorkbookLocked			(result)											- эвент залочена ли работа с листами или нет
-   * asc_onWorksheetLocked		(index, result)										- эвент залочен ли лист или нет
-   * asc_onGetEditorPermissions	(permission)										- эвент о правах редактора
-   * asc_onStopFormatPainter		()													- эвент об окончании форматирования по образцу
-   * asc_onUpdateSheetViewSettings	()													- эвент об обновлении свойств листа (закрепленная область, показывать сетку/заголовки)
-   * asc_onUpdateTabColor			(index)												- эвент об обновлении цвета иконки листа
-   * asc_onDocumentCanSaveChanged	(bIsCanSave)										- эвент об обновлении статуса "можно ли сохранять файл"
-   * asc_onDocumentUpdateVersion	(callback)											- эвент о том, что файл собрался и не может больше редактироваться
-   * asc_onContextMenu			(event)												- эвент на контекстное меню
-   * asc_onDocumentContentReady ()                        - эвент об окончании загрузки документа
+   * asc_onSheetsChanged			()													- event on update of the sheet list
+   * asc_onActiveSheetChanged		(indexActiveSheet)									- event on update of the active sheet
+   * asc_onCanUndoChanged			(bCanUndo)											- event on update of the undo availability
+   * asc_onCanRedoChanged			(bCanRedo)											- event on update of the redo availability
+   * asc_onSaveUrl				(sUrl, callback(hasError))							- event on saving the file to the server by url
+   * asc_onDocumentModifiedChanged(bIsModified)										- event on update of the "is the file modified" status
+   * asc_onMouseMove				(asc_CMouseMoveData)								- event on mouse hover over a hyperlink or comment
+   * asc_onHyperlinkClick			(sUrl)												- event on hyperlink click
+   * asc_onCoAuthoringDisconnect	()													- event on disconnection from the server without a reconnect attempt
+   * asc_onSelectionRangeChanged	(selectRange)										- event on range selection for a chart (after the selection button is pressed)
+   * asc_onRenameCellTextEnd		(countCellsFind, countCellsReplace)					- event on completion of text replacement in cells (we cannot send the response immediately)
+   * asc_onWorkbookLocked			(result)											- event on whether work with sheets is locked or not
+   * asc_onWorksheetLocked		(index, result)										- event on whether the sheet is locked or not
+   * asc_onGetEditorPermissions	(permission)										- event on editor permissions
+   * asc_onStopFormatPainter		()													- event on completion of format painter
+   * asc_onUpdateSheetViewSettings	()													- event on update of sheet properties (frozen area, show grid/headings)
+   * asc_onUpdateTabColor			(index)												- event on update of the sheet icon color
+   * asc_onDocumentCanSaveChanged	(bIsCanSave)										- event on update of the "can the file be saved" status
+   * asc_onDocumentUpdateVersion	(callback)											- event that the file has been assembled and can no longer be edited
+   * asc_onContextMenu			(event)												- context menu event
+   * asc_onDocumentContentReady ()                        - event on completion of document loading
    * asc_onFilterInfo	        (countFilter, countRecords)								- send count filtered and all records
-   * asc_onLockDocumentProps/asc_onUnLockDocumentProps    - эвент о том, что залочены опции layout
-   * asc_onUpdateDocumentProps                            - эвент о том, что необходимо обновить данные во вкладке layout
-   * asc_onLockPrintArea/asc_onUnLockPrintArea            - эвент о локе в меню опции print area во вкладке layout
-   * asc_onPrintPreviewSheetChanged                 - эвент о смене печатаемого листа при предварительной печати
-   * asc_onPrintPreviewPageChanged                  - эвент о смене печатаемой страницы при предварительной печати
+   * asc_onLockDocumentProps/asc_onUnLockDocumentProps    - event that the layout options are locked
+   * asc_onUpdateDocumentProps                            - event that the data on the layout tab needs to be updated
+   * asc_onLockPrintArea/asc_onUnLockPrintArea            - event on the lock of the print area option in the menu on the layout tab
+   * asc_onPrintPreviewSheetChanged                 - event on change of the printed sheet during print preview
+   * asc_onPrintPreviewPageChanged                  - event on change of the printed page during print preview
    * asc_onAddCustomFunction			()		    - add new custom function event
    */
 
@@ -1783,7 +1875,7 @@ var editor;
 		this.styleThumbnailHeight = height;
 	};
 
-  // Посылает эвент о том, что обновились листы
+  // Sends an event that the sheets have been updated
   spreadsheet_api.prototype.sheetsChanged = function() {
     this.handlers.trigger("asc_onSheetsChanged");
   };
@@ -1802,7 +1894,7 @@ var editor;
       this.asyncMethodCallback();
       this.asyncMethodCallback = undefined;
     } else {
-      // Шрифты загрузились, возможно стоит подождать совместное редактирование
+      // The fonts have loaded, perhaps we should wait for co-editing
       this.FontLoadWaitComplete = true;
         this._openDocumentEndCallback();
         if (this.fAfterLoad) {
@@ -1861,10 +1953,10 @@ var editor;
 		this.FontLoadWaitComplete = false;
         this.turnOffSpecialModes();
 
-		//удаляю весь handlersList, добавленный при инициализации wbView
-		//потому что старый при открытии использовать нельзя(в случае с истрией версий при повторном открытии файла там остаются старые функции от предыдущего workbookview)
-		//по идее нужно делать его полное зануление, а при открытии создавать заново. но есть функции, которые
-		//добавляются в интерфейсе и в случае с историей версий заново не добавляются
+		// delete the entire handlersList added during wbView initialization
+		// because the old one cannot be used on open (in the case of version history, when the file is reopened the old functions from the previous workbookview remain there)
+		// in theory it should be fully nulled, and created anew on open. but there are functions that
+		// are added in the interface and are not added again in the case of version history
 		this.wb.removeHandlersList();
 		if (this.frameManager.isFrameEditor()) {
 			this.wb.removeEventListeners();
@@ -2182,7 +2274,7 @@ var editor;
 			}
 
 			//connection
-			//пока читаю в строку connections. в serialize сейчас аналогично не парсим структуру, а храним в виде массива байтов
+			// for now connections are read into a string. in serialize we likewise do not parse the structure for now, but store it as a byte array
 			var connectionsPart = wbPart.getPartByRelationshipType(openXml.Types.connections.relationType);
 			if (connectionsPart) {
 				wb.connections = connectionsPart.getDocumentContent();
@@ -2258,7 +2350,7 @@ var editor;
 			}
 
 			//wb comments
-			//лежит в виде бинарника, читаем через serialize
+			// stored as a binary, read via serialize
 			var workbookComment = wbPart.getPartByRelationshipType(openXml.Types.workbookComment.relationType);
 			if (workbookComment) {
 				var contentWorkbookComment = workbookComment.getDocumentContent(true);
@@ -2296,21 +2388,21 @@ var editor;
 				});
 			}
 
-			//TODO CalcChain - из бинарника не читается, и не пишется в бинарник. реализовать позже
+			// TODO CalcChain - is not read from the binary and is not written to the binary. implement later
 
 			//Custom xml
-			//папка customXml, в неё лежат item[n].xml, itemProps[n].xml + rels
+			// the customXml folder, containing item[n].xml, itemProps[n].xml + rels
 
-			//в Content_Types пишется только ссылка на itemProps в слудующем виде:
+			// in Content_Types only a reference to itemProps is written, in the following form:
 			//<Override PartName="/customXml/itemProps1.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>
 
-			//rels(которые внутри customXml) лежит ссылка на itemProps  в следующем виде:
+			// in rels (those inside customXml) there is a reference to itemProps in the following form:
 			//<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship  Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps" Target="itemProps1.xml"/></Relationships>
 
-			//workbook.xml.rels лежит ссылка на item  в следующем виде:
+			// in workbook.xml.rels there is a reference to item in the following form:
 			//<Relationship  Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item1.xml"/>
 
-			//TODO проверить когда несколько ссылок на customXml
+			// TODO check when there are several references to customXml
 			var customXmlParts = wbPart.getPartsByRelationshipType(openXml.Types.customXml.relationType);
 			if (customXmlParts) {
 				for (i = 0; i < customXmlParts.length; i++) {
@@ -2319,7 +2411,7 @@ var editor;
 					var customXmlPropsPart = customXmlPart.getPartByRelationshipType(openXml.Types.customXmlProps.relationType);
 					var customXmlProps = customXmlPropsPart && customXmlPropsPart.getDocumentContent("string");
 
-					//в бинарник не будем писать, для совместимости оставляю поля, добавляю ещё новые
+					// we will not write to the binary, for compatibility the fields are kept and new ones are added
 					var custom = {Uri: [], ItemId: null, Content: null, item: customXml, itemProps: customXmlProps};
 					if (!wb.customXmls) {
 						wb.customXmls = [];
@@ -2331,8 +2423,8 @@ var editor;
 			//sheets
 			var wsParts = [];
 			if (wbXml && wbXml.sheets) {
-				//вначале беру все листы, потом запрашиваю контент каждого из них.
-				//связано с проблемой внтури парсера, на примере файла Read_Only_part_of_lists.xlsx
+				// first all sheets are taken, then the content of each of them is requested.
+				// related to a problem inside the parser, for example the file Read_Only_part_of_lists.xlsx
 				wbXml.sheets.forEach(function (wbSheetXml) {
 					if (null !== wbSheetXml.id && wbSheetXml.name) {
 						var wsPart = wbPart.getPartById(wbSheetXml.id);
@@ -2417,7 +2509,7 @@ var editor;
 									var namedSheetView = new Asc.CT_NamedSheetViews();
 									reader = new StaxParser(contentSheetView, namedSheetView, xmlParserContext);
 									namedSheetView.fromXml(reader);
-									//связь с таблицыми по id осуществляется через tableIdOpen, который потом в методе initPostOpen преобразуется в tableId
+									// the link with tables by id is made via tableIdOpen, which is then converted to tableId in the initPostOpen method
 									ws.aNamedSheetViews = namedSheetView.namedSheetView;
 								}
 
@@ -2432,7 +2524,7 @@ var editor;
 								}
 
 								//COMMENTS
-								//буду читать по формату, далее преобразовывать
+								// read by format, then convert
 								var comments, pThreadedComments;
 								var commentsFile = wsPart.getPartsByRelationshipType(openXml.Types.worksheetComments.relationType);
 								for (i = 0; i < commentsFile.length; ++i) {
@@ -2501,7 +2593,7 @@ var editor;
 				var sheetData = new AscCommonExcel.CT_SheetData();
 				
 				xmlParserContext.InitOpenManager.tmp = tmp;
-				//TODO пересмотреть фунцию fromXml
+				// TODO review the fromXml function
 				sheetData.fromXmlPart(sheetDataElem);
 				
 				return tmp;
@@ -2516,23 +2608,8 @@ var editor;
 					return;
 				}
 				
-				//TODO возможно стоит делать это в worksheet после полного чтения
-				//***array-formula***
-				//добавление ко всем ячейкам массива головной формулы
-				for (var j = 0; j < tmp.formulaArray.length; j++) {
-					var curFormula = tmp.formulaArray[j];
-					var ref = curFormula.ref;
-					if (ref) {
-						var rangeFormulaArray = tmp.ws.getRange3(ref.r1, ref.c1, ref.r2, ref.c2);
-						rangeFormulaArray._foreach(function (cell) {
-							cell.setFormulaInternal(curFormula);
-							if (curFormula.ca || cell.isNullTextString()) {
-								tmp.ws.workbook.dependencyFormulas.addToChangedCell(cell);
-							}
-						});
-					}
-				}
-				
+				xmlParserContext.InitOpenManager.setArrayFormulasOpen(tmp);
+
 				// Previous formulas dependencies
 				for (var nCol in tmp.prevFormulas) {
 					if (tmp.prevFormulas.hasOwnProperty(nCol)) {
@@ -2672,26 +2749,26 @@ var editor;
 		return backgroundOpenReader;
 	};
 
-  // Эвент о пришедщих изменениях
+  // Event about incoming changes
   spreadsheet_api.prototype.syncCollaborativeChanges = function() {
-    // Для быстрого сохранения уведомлять не нужно.
+    // No need to notify for quick saving.
     if (!this.collaborativeEditing.getFast()) {
       this.handlers.trigger("asc_onCollaborativeChanges");
     }
   };
 
-  // Применение изменений документа, пришедших при открытии
-  // Их нужно применять после того, как мы создали WorkbookView
-  // т.к. автофильтры, диаграммы, изображения и комментарии завязаны на WorksheetView (ToDo переделать)
+  // Applying document changes that arrived on open
+  // They must be applied after we have created the WorkbookView
+  // since autofilters, charts, images and comments are tied to WorksheetView (ToDo rework)
   spreadsheet_api.prototype._applyFirstLoadChanges = function() {
     if (this.isDocumentLoadComplete) {
       return;
     }
     if (this.collaborativeEditing.applyChanges()) {
-      // Изменений не было
+      // There were no changes
       this.onDocumentContentReady();
     }
-    // Пересылаем свои изменения (просто стираем чужие lock-и, т.к. своих изменений нет)
+    // Forward our changes (just erase others' locks, since there are no changes of our own)
     this.collaborativeEditing.sendChanges();
   };
 
@@ -2830,7 +2907,7 @@ var editor;
           lockElem.setType(c_oAscLockTypes.kLockTypeOther, true);
         }
 
-        // Выставляем ID пользователя, залочившего данный элемент
+        // Set the ID of the user who locked this element
         lockElem.setUserId(e["user"]);
 
         if (lockType === c_oAscLockTypeElem.Object) {
@@ -2851,23 +2928,23 @@ var editor;
         }
 
         if (t.wb) {
-          // Шлем update для toolbar-а, т.к. когда select в lock ячейке нужно заблокировать toolbar
+          // Send an update for the toolbar, since when the selection is in a locked cell the toolbar must be blocked
           t.wb._onWSSelectionChanged(true);
 
-          // Шлем update для листов
+          // Send an update for the sheets
           t._onUpdateSheetsLock(lockElem);
 
           t._onUpdateDefinedNames(lockElem);
 
-          //эвент о локе в меню вкладки layout(кроме print area)
+          // event on lock in the layout tab menu (except print area)
           t._onUpdateLayoutLock(lockElem);
-          //эвент о локе в меню опции print area во вкладке layout
+          // event on lock in the print area option menu on the layout tab
           t._onUpdatePrintAreaLock(lockElem);
-          //эвент о локе в меню опции headers/footers во вкладке layout
+          // event on lock in the headers/footers option menu on the layout tab
           t._onUpdateHeaderFooterLock(lockElem);
-          //эвент о локе в меню опции scale во вкладке layout
+          // event on lock in the scale option menu on the layout tab
           t._onUpdatePrintScaleLock(lockElem);
-          //эвент о локе представлений
+          // event on lock of views
           if (t._onUpdateNamedSheetViewLock) {
             t._onUpdateNamedSheetViewLock(lockElem);
           }
@@ -2881,7 +2958,7 @@ var editor;
           var lockSheetId = lockElem.Element["sheetId"];
           if (lockSheetId === ws.model.getId()) {
             if (lockType === c_oAscLockTypeElem.Object) {
-              // Нужно ли обновлять закрепление областей
+              // Whether the freeze panes need to be updated
               if (t._onUpdateFrozenPane(lockElem)) {
                 ws.draw();
               } else if (drawing && ws.model === drawing.worksheet) {
@@ -2893,7 +2970,7 @@ var editor;
               ws.updateSelection();
             }
           } else if (-1 !== lockSheetId && 0 === lockSheetId.indexOf(AscCommonExcel.CCellCommentator.sStartCommentId)) {
-            // Коммментарий
+            // Comment
             t.handlers.trigger("asc_onLockComment", lockElem.Element["rangeOrObjectId"], e["user"]);
           }
         }
@@ -2917,7 +2994,7 @@ var editor;
             newType = c_oAscLockTypes.kLockTypeOther2;
           }
         } else if (curType === c_oAscLockTypes.kLockTypeMine) {
-          // Такого быть не должно
+          // This should not happen
           newType = c_oAscLockTypes.kLockTypeMine;
         } else if (curType === c_oAscLockTypes.kLockTypeOther2 || curType === c_oAscLockTypes.kLockTypeOther3) {
           newType = c_oAscLockTypes.kLockTypeOther2;
@@ -2931,7 +3008,7 @@ var editor;
         if (c_oAscLockTypes.kLockTypeNone !== newType) {
           lockElem.setType(newType, true);
         } else {
-          // Удаляем из lock-ов, тот, кто правил ушел и не сохранил
+          // Remove from the locks the one whose editor left and did not save
           t.collaborativeEditing.removeUnlock(lockElem);
           if (!t._onCheckCommentRemoveLock(lockElem.Element)) {
             if (lockElem.Element["type"] === c_oAscLockTypeElem.Object) {
@@ -2949,31 +3026,31 @@ var editor;
           }
         }
         if (t.wb) {
-          // Шлем update для листов
+          // Send an update for the sheets
           t._onUpdateSheetsLock(lockElem);
-          /*снимаем лок для DefName*/
+          /*release the lock for DefName*/
           t.handlers.trigger("asc_onLockDefNameManager",Asc.c_oAscDefinedNameReason.OK);
-          //эвент о локе в меню вкладки layout
+          // event on lock in the layout tab menu
           t._onUpdateLayoutLock(lockElem);
-          //эвент о локе в меню опции print area во вкладке layout
+          // event on lock in the print area option menu on the layout tab
           t._onUpdatePrintAreaLock(lockElem);
-          //эвент о локе в меню опции headers/footers во вкладке layout
+          // event on lock in the headers/footers option menu on the layout tab
           t._onUpdateHeaderFooterLock(lockElem);
-          //эвент о локе в меню опции scale во вкладке layout
+          // event on lock in the scale option menu on the layout tab
           t._onUpdatePrintScaleLock(lockElem);
-          /*снимаем лок c защищенных юзером диапазонов*/
+          /*release the lock from ranges protected by the user*/
           t.handlers.trigger("asc_onLockUserProtectedManager");
         }
       }
     };
     this.CoAuthoringApi.onLocksReleasedEnd = function() {
       if (!t.isDocumentLoadComplete) {
-        // Пока документ еще не загружен ничего не делаем
+        // While the document is not yet loaded, do nothing
         return;
       }
 
       if (t.wb) {
-        // Шлем update для toolbar-а, т.к. когда select в lock ячейке нужно сбросить блокировку toolbar
+        // Send an update for the toolbar, since when the selection is in a locked cell the toolbar lock must be reset
         t.wb._onWSSelectionChanged(true);
 
         var worksheet = t.wb.getWorksheet();
@@ -3012,11 +3089,11 @@ var editor;
       }
 
       var tmpAdditionalInfo = JSON.parse(excelAdditionalInfo);
-      // Это мы получили recalcIndexColumns и recalcIndexRows
+      // This is what we received: recalcIndexColumns and recalcIndexRows
       var oRecalcIndexColumns = t.collaborativeEditing.addRecalcIndex('0', tmpAdditionalInfo['indexCols']);
       var oRecalcIndexRows = t.collaborativeEditing.addRecalcIndex('1', tmpAdditionalInfo['indexRows']);
 
-      // Теперь нужно пересчитать индексы для lock-элементов
+      // Now we need to recalculate the indexes for lock elements
       if (null !== oRecalcIndexColumns || null !== oRecalcIndexRows) {
         t.collaborativeEditing._recalcLockArray(c_oAscLockTypes.kLockTypeMine, oRecalcIndexColumns, oRecalcIndexRows);
         t.collaborativeEditing._recalcLockArray(c_oAscLockTypes.kLockTypeOther, oRecalcIndexColumns, oRecalcIndexRows);
@@ -3047,7 +3124,7 @@ var editor;
       var excelAdditionalInfo = null;
       var bCollaborative = this.collaborativeEditing.getCollaborativeEditing();
       if (bCollaborative) {
-        // Пересчетные индексы добавляем только если мы не одни
+        // Add recalculation indexes only if we are not alone
         if (recalcIndexColumns || recalcIndexRows) {
           excelAdditionalInfo = {"indexCols": recalcIndexColumns, "indexRows": recalcIndexRows};
         }
@@ -3098,12 +3175,12 @@ var editor;
 
   spreadsheet_api.prototype._onUpdateAfterApplyChanges = function() {
     if (!this.isDocumentLoadComplete) {
-      // При открытии после принятия изменений мы должны сбросить пересчетные индексы
+      // On open after accepting changes we must reset the recalculation indexes
       this.collaborativeEditing.clearRecalcIndex();
       this.onDocumentContentReady();
     } else if (this.wb && !window["NATIVE_EDITOR_ENJINE"]) {
-      // Нужно послать 'обновить свойства' (иначе для удаления данных не обновится строка формул).
-      // ToDo Возможно стоит обновлять только строку формул
+      // Need to send 'update properties' (otherwise the formula bar will not be updated on data deletion).
+      // ToDo Perhaps only the formula bar should be updated
       AscCommon.CollaborativeEditing.Load_Images();
       if(AscCommon.CollaborativeEditing.Is_Fast()) {
           AscCommon.CollaborativeEditing.Refresh_ForeignCursors();
@@ -3153,7 +3230,7 @@ var editor;
 
 	spreadsheet_api.prototype._onUpdateAllSheetsLock = function () {
 		if (this.wbModel) {
-			// Шлем update для листов
+			// Send an update for the sheets
 			this.handlers.trigger("asc_onWorkbookLocked", this.asc_isWorkbookLocked());
 			var i, length, wsModel, wsIndex;
 			for (i = 0, length = this.wbModel.getWorksheetCount(); i < length; ++i) {
@@ -3245,11 +3322,11 @@ var editor;
   };
 
 	spreadsheet_api.prototype._onUpdateSheetsLock = function (lockElem) {
-		// Шлем update для листов, т.к. нужно залочить лист
+		// Send an update for the sheets, since the sheet needs to be locked
 		if (c_oAscLockTypeElem.Sheet === lockElem.Element["type"]) {
 			this._onUpdateAllSheetsLock();
 		} else {
-			// Шлем update для листа
+			// Send an update for the sheet
 			var wsModel = this.wbModel.getWorksheetById(lockElem.Element["sheetId"]);
 			if (wsModel) {
 				var wsIndex = wsModel.getIndex();
@@ -3325,15 +3402,15 @@ var editor;
   };
 
   spreadsheet_api.prototype._sendWorkbookStyles = function () {
-    // Для нативной версии (сборка и приложение) не генерируем стили
+    // For the native version (build and application) we do not generate styles
     if (this.wbModel && !window["NATIVE_EDITOR_ENJINE"]) {
-      // Отправка стилей ячеек
+      // Sending cell styles
       this.handlers.trigger("asc_onInitEditorStyles", this.wb.getCellStyles(this.styleThumbnailWidth, this.styleThumbnailHeight));
     }
   };
 
   spreadsheet_api.prototype.startCollaborationEditing = function() {
-    // Начинаем совместное редактирование
+    // Start co-editing
     this.collaborativeEditing.startCollaborationEditing();
 
 	  if (this.isDocumentLoadComplete) {
@@ -3348,13 +3425,13 @@ var editor;
   };
 
   spreadsheet_api.prototype.endCollaborationEditing = function() {
-    // Временно заканчиваем совместное редактирование
+    // Temporarily end co-editing
     this.collaborativeEditing.endCollaborationEditing();
   };
 
 	// End Load document
 	spreadsheet_api.prototype._openDocumentEndCallback = function () {
-		// Не инициализируем дважды
+		// Do not initialize twice
 		if (this.isDocumentLoadComplete || !this.ServerIdWaitComplete || !this.FontLoadWaitComplete) {
 			return;
 		}
@@ -3371,7 +3448,7 @@ var editor;
 			return;
         }
 
-		//история версий - возможно стоит грамотно чистить wbview, но не пересоздавать
+		// version history - perhaps wbview should be cleaned properly, but not recreated
 		var previousVersionZoom;
 		if ((this.VersionHistory || this.frameManager.isFrameEditor()) && this.controller) {
 			var elem = document.getElementById("ws-v-scrollbar");
@@ -3457,16 +3534,16 @@ var editor;
 		this.sendStandartTextures();
 		this.sendMathToMenu();
 
-		// Применяем пришедшие при открытии изменения
+		// Apply the changes that arrived on open
 		this._applyFirstLoadChanges();
 		this._applyPreOpenLocks();
 		// Go to if sent options
 		this.goTo();
 
-		// Меняем тип состояния (на никакое)
+		// Change the state type (to none)
 		this.advancedOptionsAction = c_oAscAdvancedOptionsAction.None;
 
-		// Были ошибки при открытии, посылаем предупреждение
+		// There were errors on open, send a warning
 		if (0 < this.wbModel.openErrors.length) {
 			this.sendEvent('asc_onError', c_oAscError.ID.OpenWarning, c_oAscError.Level.NoCritical);
 		}
@@ -3483,8 +3560,8 @@ var editor;
 		
 		this.onNeedUpdateExternalReferenceOnOpen();
 		this.onUpdateDocumentModified(this.isDocumentModified());//line moved from onDocumentContentReady
-		//раньше вызов был закомментирован, потому при при открытии вызывается в Viewport.js(asc_Resize) и Main.js(asc_showComments)
-		//но рассчитывать на внешние вызовы ненадежно и вызовов нет при VersionHistory и refreshFile
+		// the call used to be commented out, because on open it is called in Viewport.js(asc_Resize) and Main.js(asc_showComments)
+		// but relying on external calls is unreliable and there are no calls for VersionHistory and refreshFile
 		this.asc_Resize();
 		this.initBroadcastChannelListeners();
 
@@ -3493,9 +3570,9 @@ var editor;
 		Asc.editor.asc_registerCallback('asc_onSelectionChanged', this.toggleChartElementsCallback);
 	};
 
-	// Переход на диапазон в листе
+	// Go to a range in the sheet
 	spreadsheet_api.prototype._asc_setWorksheetRange = function (val) {
-		// Получаем sheet по имени
+		// Get the sheet by name
 		var ranges = null, ws;
         var sheet = val.asc_getSheet();
         if (!sheet) {
@@ -3504,7 +3581,7 @@ var editor;
 				ws = ranges.worksheet;
             }
         } else {
-        	//при переходе к диапазону внутри документа, игнорируется регистр у имени листа -> Sheet1===SHEEt1
+        	// when going to a range within the document, the case of the sheet name is ignored -> Sheet1===SHEEt1
 			ws = this.wbModel.getWorksheetByName(sheet, true);
         }
 		if (!ws) {
@@ -3513,11 +3590,11 @@ var editor;
 		} else if (ws.getHidden()) {
 			return;
 		}
-		// Индекс листа
+		// Sheet index
 		var sheetIndex = ws.getIndex();
-		// Если не совпали индекс листа и индекс текущего, то нужно сменить
+		// If the sheet index and the current index do not match, we need to switch
 		if (this.asc_getActiveWorksheetIndex() !== sheetIndex) {
-			// Меняем активный лист
+			// Change the active sheet
 			this.asc_showWorksheet(sheetIndex);
 		}
 		var range;
@@ -3540,7 +3617,7 @@ var editor;
 		var t = this;
 
 		AscCommon.CollaborativeEditing.Clear_CollaborativeMarks();
-		// Принимаем чужие изменения
+		// Accept others' changes
 		this.collaborativeEditing.applyChanges();
 
 		this.CoAuthoringApi.onUnSaveLock = function () {
@@ -3553,7 +3630,7 @@ var editor;
 			}
 
 			if (t.collaborativeEditing.getCollaborativeEditing()) {
-				// Шлем update для toolbar-а, т.к. когда select в lock ячейке нужно заблокировать toolbar
+				// Send an update for the toolbar, since when the selection is in a locked cell the toolbar must be blocked
 				t.wb._onWSSelectionChanged(true);
 			}
 
@@ -3564,7 +3641,7 @@ var editor;
 			if (!t.forceSaveButtonContinue) {
 				t.sync_EndAction(c_oAscAsyncActionType.Information, c_oAscAsyncAction.Save);
 			}
-			// Обновляем состояние возможности сохранения документа
+			// Update the document's can-save state
 			t.onUpdateDocumentModified(History.Have_Changes());
 
 			if (undefined !== window["AscDesktopEditor"]) {
@@ -3575,7 +3652,7 @@ var editor;
 				t._unlockDocument();
 			}
 		};
-		// Пересылаем свои изменения
+		// Forward our changes
 		if (this.forceSaveUndoRequest)
 		{
 			this.collaborativeEditing.Set_GlobalLock(false);
@@ -3595,7 +3672,7 @@ var editor;
   };
 
 	spreadsheet_api.prototype._isLockedAddWorksheets = function(callback) {
-		// Проверка глобального лока
+		// Global lock check
 		if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
 			return false;
 		}
@@ -3643,7 +3720,7 @@ var editor;
 		}
 		this.wbModel.dependencyFormulas && this.wbModel.dependencyFormulas.unlockRecal();
 		AscCommonExcel.g_cCalcRecursion && AscCommonExcel.g_cCalcRecursion.setIsSheetCreating(false);
-		// Посылаем callback об изменении списка листов
+		// Send a callback about the change of the sheet list
 		this.sheetsChanged();
 		this.inkDrawer.endSilentMode();
 		return res;
@@ -3663,7 +3740,7 @@ var editor;
     return this.wbModel.getWorksheet(index).getTabColor();
   };
   spreadsheet_api.prototype.asc_setWorksheetTabColor = function(color, arrSheets) {
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
     }
@@ -3720,7 +3797,7 @@ var editor;
 
   spreadsheet_api.prototype.asc_setDefinedNames = function(defName) {
 //            return this.wb.setDefinedNames(defName);
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return;
     }
@@ -3728,7 +3805,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_editDefinedNames = function(oldName, newName) {
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return;
     }
@@ -3737,7 +3814,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_delDefinedNames = function(oldName) {
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return;
     }
@@ -3776,7 +3853,7 @@ var editor;
     return this.wb._onCheckDefNameLock();
   };
 
-  // Залочена ли работа с листом
+  // Whether work with the sheet is locked
   spreadsheet_api.prototype.asc_isWorksheetLockedOrDeleted = function(index) {
     var ws = this.wbModel.getWorksheet(index);
     var sheetId = null;
@@ -3787,18 +3864,18 @@ var editor;
     }
 
     var lockInfo = this.collaborativeEditing.getLockInfo(c_oAscLockTypeElem.Sheet, /*subType*/null, sheetId, sheetId);
-    // Проверим, редактирует ли кто-то лист
+    // Check whether someone is editing the sheet
     return (false !== this.collaborativeEditing.getLockIntersection(lockInfo, c_oAscLockTypes.kLockTypeOther, /*bCheckOnlyLockAll*/false));
   };
 
-  // Залочена ли работа с листами
+  // Whether work with sheets is locked
   spreadsheet_api.prototype.asc_isWorkbookLocked = function() {
     var lockInfo = this.collaborativeEditing.getLockInfo(c_oAscLockTypeElem.Sheet, /*subType*/null, null, null);
-    // Проверим, редактирует ли кто-то лист
+    // Check whether someone is editing the sheet
     return (false !== this.collaborativeEditing.getLockIntersection(lockInfo, c_oAscLockTypes.kLockTypeOther, /*bCheckOnlyLockAll*/false));
   };
 
-  // Залочена ли работа с листом
+  // Whether work with the sheet is locked
   spreadsheet_api.prototype.asc_isLayoutLocked = function(index) {
       var ws = this.wbModel.getWorksheet(index);
       var sheetId = null;
@@ -3809,11 +3886,11 @@ var editor;
       }
 
       var lockInfo = this.collaborativeEditing.getLockInfo(c_oAscLockTypeElem.Object, /*subType*/null, sheetId, "layoutOptions");
-      // Проверим, редактирует ли кто-то лист
+      // Check whether someone is editing the sheet
       return (false !== this.collaborativeEditing.getLockIntersection(lockInfo, c_oAscLockTypes.kLockTypeOther, /*bCheckOnlyLockAll*/false));
   };
 
-	// Залочена ли работа с листом
+	// Whether work with the sheet is locked
   spreadsheet_api.prototype.asc_isHeaderFooterLocked = function(index) {
       var ws = this.wbModel.getWorksheet(index);
       var sheetId = null;
@@ -3824,7 +3901,7 @@ var editor;
       }
 
       var lockInfo = this.collaborativeEditing.getLockInfo(c_oAscLockTypeElem.Object, /*subType*/null, sheetId, "headerFooter");
-      // Проверим, редактирует ли кто-то лист
+      // Check whether someone is editing the sheet
       return (false !== this.collaborativeEditing.getLockIntersection(lockInfo, c_oAscLockTypes.kLockTypeOther, /*bCheckOnlyLockAll*/false));
   };
 
@@ -3842,13 +3919,13 @@ var editor;
   };
 
 	spreadsheet_api.prototype.asc_isPrintAreaLocked = function(index) {
-		//проверка лока для именованного диапазона -  области печати
-		//локи для именованных диапазонов устроены следующем образом: если изменяется хоть один именованный диапазон
-		//добавлять новые/редактировать старые/удалять измененные нельзя, но зато разрешается удалять не измененные
-		//в данном случае для области печати логика следующая - если был добавлен именованный диапазон(в тч и область печати)
-		//не даём возможность добавлять/редактировть область печати на всех листах, но разрешаем удалять не измененные области печати
-		//если вторым пользователем добавлена область печати, первым удалять разершается по общей схеме
-		//но поскольку изменения не приняты, этой области печати ещё нет у первого пользователя - удаления не произойдёт
+		// lock check for the named range - print area
+		// locks for named ranges work as follows: if even one named range is changed
+		// adding new/editing old/deleting changed ones is not allowed, but deleting unchanged ones is allowed
+		// in this case, for the print area the logic is as follows - if a named range was added (including the print area)
+		// we do not allow adding/editing the print area on all sheets, but we allow deleting unchanged print areas
+		// if a second user added a print area, the first one is allowed to delete by the general scheme
+		// but since the changes are not accepted, this print area does not exist yet for the first user - the deletion will not happen
 
 		var res = false;
 		if(index !== undefined) {
@@ -3902,7 +3979,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_hideWorksheet = function (arrSheets) {
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
     }
@@ -3915,7 +3992,7 @@ var editor;
       arrSheets = [this.wbModel.getActive()];
     }
 
-    // Вдруг остался один лист
+    // What if only one sheet is left
     if (this.asc_getWorksheetsCount() <= this.asc_getHiddenWorksheets().length + arrSheets.length) {
       return false;
     }
@@ -3943,7 +4020,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_renameWorksheet = function(name, opt_id) {
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
     }
@@ -4012,9 +4089,9 @@ var editor;
     });
   };
 
-  // Удаление листа
+  // Sheet deletion
   spreadsheet_api.prototype.asc_deleteWorksheet = function (arrSheets) {
-    // Проверка глобального лока
+    // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
     }
@@ -4050,7 +4127,7 @@ var editor;
         t.wb.updateWorksheetByModel();
 		History.EndTransaction();
         t.wb.showWorksheet();
-        // Посылаем callback об изменении списка листов
+        // Send a callback about the change of the sheet list
         t.sheetsChanged();
       }
     };
@@ -4071,7 +4148,7 @@ var editor;
       return;
 	}
 
-  	// Проверка глобального лока
+  	// Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
     }
@@ -4114,12 +4191,12 @@ var editor;
             t.wbModel.replaceWorksheet(index, _where);
           }
         }
-        // Обновим текущий номер
+        // Update the current number
         t.wbModel.setActive(active.getIndex());
         t.wb.updateWorksheetByModel();
         t.wb.showWorksheet();
         History.EndTransaction();
-        // Посылаем callback об изменении списка листов
+        // Send a callback about the change of the sheet list
         t.sheetsChanged();
       }
     };
@@ -4140,7 +4217,7 @@ var editor;
 		return;
 	}
 
-	  // Проверка глобального лока
+	  // Global lock check
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
     }
@@ -4162,7 +4239,7 @@ var editor;
 
     var scale = this.asc_getZoom();
 
-    // ToDo уйти от lock для листа при копировании
+    // ToDo move away from the sheet lock when copying
     var sheet, arrLocks = [];
     for (var i = 0; i < arrSheets.length; ++i) {
       sheet = arrSheets[i] = this.wbModel.getWorksheet(arrSheets[i]);
@@ -4172,7 +4249,7 @@ var editor;
     var t = this;
     var copyWorksheet = function(res) {
       if (res) {
-        // ToDo перейти от wsViews на wsViewsId
+        // ToDo switch from wsViews to wsViewsId
         History.Create_NewPoint();
         History.StartTransaction();
         var index;
@@ -4180,12 +4257,12 @@ var editor;
           index = arrSheets[i].getIndex();
           t.wbModel.copyWorksheet(index, where, arrNames[i]);
         }
-        // Делаем активным скопированный
+        // Make the copied one active
         t.wbModel.setActive(where);
         t.wb.updateWorksheetByModel();
         t.wb.showWorksheet();
         History.EndTransaction();
-        // Посылаем callback об изменении списка листов
+        // Send a callback about the change of the sheet list
         t.sheetsChanged();
       }
     };
@@ -4243,8 +4320,8 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_StartMoveSheet = function (arrSheets) {
-	  // Проверка глобального лока
-	  // Лок каждого листа необходимо проверять в интерфейсе. если что-то залочено - не переносим
+	  // Global lock check
+	  // The lock of each sheet must be checked in the interface. if something is locked - we do not move
       if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
 		  return false;
 	  }
@@ -4257,7 +4334,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_EndMoveSheet = function(where, arrNames, arrSheets) {
-	  // Проверка глобального лока
+	  // Global lock check
 	  if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
 		  return false;
 	  }
@@ -4285,13 +4362,13 @@ var editor;
 		  }
 	  };
 
-	  //TODO нужно лочить все листы
+	  // TODO all sheets need to be locked
 	  addWorksheet(true);
 	  //this.collaborativeEditing.lock([], addWorksheet);
   };
 
 	spreadsheet_api.prototype.getBinaryContentSheets = function (arrSheets) {
-		//если выделены все - не перенесим(проверка в интерфейсе)
+		// if all are selected - we do not move (check in the interface)
 		var sheet, sBinarySheet, res = [];
 		var activeIndex = this.wbModel.nActive;
 		for (var i = 0; i < arrSheets.length; ++i) {
@@ -4384,10 +4461,10 @@ var editor;
     	//check user protected range. if sheet at least one protected for this user range
     	if (options.isReplaceAll) {
 			if (options.scanOnOnlySheet === Asc.c_oAscSearchBy.Workbook && wb.model.isUserProtectedRangesIntersection()) {
-				this.handlers.trigger("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
+				this.sendEvent("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
 				return;
 			} else if (options.scanOnOnlySheet === Asc.c_oAscSearchBy.Sheet && ws.model.isUserProtectedRangesIntersection()) {
-				this.handlers.trigger("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
+				this.sendEvent("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
 				return;
 			}
 		}
@@ -4398,12 +4475,12 @@ var editor;
         return;
     }
 
-    options.lookIn = Asc.c_oAscFindLookIn.Formulas; // При замене поиск только в формулах
+    options.lookIn = Asc.c_oAscFindLookIn.Formulas; // On replace, search only in formulas
 	  wb.replaceCellText(options);
   };
 
   spreadsheet_api.prototype.asc_endFindText = function() {
-    // Нужно очистить поиск
+    // Need to clear the search
     this.wb._cleanFindResults();
   };
 
@@ -4437,8 +4514,8 @@ var editor;
 	};
 
   /**
-   * Делает активной указанную ячейку
-   * @param {String} reference  Ссылка на ячейку вида A1 или R1C1
+   * Makes the specified cell active
+   * @param {String} reference  Reference to a cell like A1 or R1C1
    */
   spreadsheet_api.prototype.asc_findCell = function (reference) {
     if (this.asc_getCellEditMode()) {
@@ -4450,16 +4527,16 @@ var editor;
       return;
     }
 
-    // Получаем sheet по имени
+    // Get the sheet by name
     ws = d[0].getWorksheet();
     if (!ws || ws.getHidden()) {
       return;
     }
-    // Индекс листа
+    // Sheet index
     var sheetIndex = ws.getIndex();
-    // Если не совпали индекс листа и индекс текущего, то нужно сменить
+    // If the sheet index and the current index do not match, we need to switch
     if (this.asc_getActiveWorksheetIndex() !== sheetIndex) {
-      // Меняем активный лист
+      // Change the active sheet
       this.asc_showWorksheet(sheetIndex);
     }
 
@@ -4628,7 +4705,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_emptyCells = function(options, isMineComments) {
-    //TODO isMineComments - временный флаг, как только в сдк появится класс для групп, добавить этот флаг туда
+    // TODO isMineComments - temporary flag, as soon as a class for groups appears in the sdk, add this flag there
   	this.wb.emptyCells(options, isMineComments);
   };
 
@@ -4640,12 +4717,12 @@ var editor;
      this.wb.getWorksheet().cleanDepCells();*/
   };
 
-  // Потеряем ли мы что-то при merge ячеек
+  // Whether we will lose something when merging cells
   spreadsheet_api.prototype.asc_mergeCellsDataLost = function(options) {
     return this.wb.getWorksheet().getSelectionMergeInfo(options);
   };
 
-  //нужно ли спрашивать пользователя о расширении диапазона
+  // whether the user needs to be asked about extending the range
   spreadsheet_api.prototype.asc_sortCellsRangeExpand = function() {
     return this.wb.getWorksheet().getSelectionSortInfo();
   };
@@ -4904,7 +4981,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_showImageFileDialog = function() {
-    // ToDo заменить на общую функцию для всех
+    // ToDo replace with a common function for all
     this.asc_addImage();
   };
   spreadsheet_api.prototype._addImageUrl = function(arrUrls, oOptionObject) {
@@ -5109,7 +5186,7 @@ var editor;
     return parserHelp.checkDataRange(this.wbModel, this.wb, dialogType, dataRange, fullCheck, isRows, chartType);
   };
 
-  // Для вставки диаграмм в Word
+  // For pasting charts into Word
   spreadsheet_api.prototype.asc_getBinaryFileWriter = function() {
     return new AscCommonExcel.BinaryFileWriter(this.wbModel);
   };
@@ -5131,17 +5208,17 @@ var editor;
 	}
 
   spreadsheet_api.prototype.asc_cleanWorksheet = function() {
-    var ws = this.wb.getWorksheet();	// Для удаления данных листа и диаграмм
+    var ws = this.wb.getWorksheet();	// For deleting sheet data and charts
     if (ws.objectRender) {
       ws.objectRender.cleanWorksheet();
     }
   };
 
-  // Выставление данных (пока используется только для MailMerge)
+  // Setting data (for now used only for MailMerge)
   spreadsheet_api.prototype.asc_setData = function(oData) {
     this.wb.getWorksheet().setData(oData);
   };
-  // Получение данных
+  // Getting data
   spreadsheet_api.prototype.asc_getData = function() {
     this.asc_closeCellEditor();
     return this.wb.getWorksheet().getData();
@@ -6169,7 +6246,7 @@ var editor;
     return this.wb && this.wb.getSelectionInfo();
   };
 
-  // Получить координаты активной ячейки
+  // Get the coordinates of the active cell
   spreadsheet_api.prototype.asc_getActiveCellCoord = function(useUpRightMerge) {
     var oWorksheet = this.wb.getWorksheet();
     if(oWorksheet){
@@ -6182,7 +6259,7 @@ var editor;
     }
   };
 
-	// Получить координаты активной ячейки
+	// Get the coordinates of the active cell
 	spreadsheet_api.prototype.asc_getActiveCell = function() {
 		var oWorksheet = this.wb.getWorksheet();
 		if(oWorksheet){
@@ -6196,12 +6273,12 @@ var editor;
 
 	};
 
-  // Получить координаты для каких-либо действий (для общей схемы)
+  // Get the coordinates for some actions (for the common scheme)
   spreadsheet_api.prototype.asc_getAnchorPosition = function() {
     return this.asc_getActiveCellCoord();
   };
 
-  // Получаем свойство: редактируем мы сейчас или нет
+  // Get the property: whether we are currently editing or not
   spreadsheet_api.prototype.asc_getCellEditMode = function() {
     return this.wb ? this.wb.getCellEditMode() : false;
   };
@@ -6518,7 +6595,7 @@ var editor;
     this.wb.restoreFocus();
   };
 
-  // Увеличение размера шрифта
+  // Increase font size
   spreadsheet_api.prototype.asc_increaseFontSize = function() {
     var ws = this.wb.getWorksheet();
     if (ws.objectRender.selectedGraphicObjectsExists() && ws.objectRender.controller.increaseFontSize) {
@@ -6529,7 +6606,7 @@ var editor;
     }
   };
 
-  // Уменьшение размера шрифта
+  // Decrease font size
   spreadsheet_api.prototype.asc_decreaseFontSize = function() {
     var ws = this.wb.getWorksheet();
     if (ws.objectRender.selectedGraphicObjectsExists() && ws.objectRender.controller.decreaseFontSize) {
@@ -6560,6 +6637,38 @@ var editor;
     this.wb.restoreFocus();
   };
 
+  spreadsheet_api.prototype.asc_insertCheckbox = function () {
+    if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
+      return;
+    }
+    var cellInfo = this.asc_getCellInfo();
+    var hasCheckbox = cellInfo && cellInfo.asc_getCheckbox && cellInfo.asc_getCheckbox();
+    var ws = this.wb.getWorksheet();
+    if (hasCheckbox) {
+      ws.setSelectionInfo("removeCheckbox", true);
+    } else {
+      // Inserting writes FALSE into blank cells, so it needs the same protection checks as editing
+      var ranges = ws.model.selectionRange.ranges;
+      if (ws.model.isUserProtectedRangesIntersection(ranges)) {
+        this.sendEvent("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
+        return;
+      }
+      ws.checkProtectRangeOnEdit(ranges, function (isSuccess) {
+        isSuccess && ws.setSelectionInfo("checkbox", true);
+      }, true);
+    }
+    this.wb.restoreFocus();
+  };
+
+  spreadsheet_api.prototype.asc_removeCheckbox = function () {
+    if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
+      return;
+    }
+    this.wb.getWorksheet().setSelectionInfo("removeCheckbox", true);
+    this.wb.restoreFocus();
+  };
+
+
 	spreadsheet_api.prototype.asc_checkProtectedRange = function () {
 		var ws = this.wbModel.getActiveWs();
 		/*if (!ws.isLockedActiveCell()) {
@@ -6568,7 +6677,7 @@ var editor;
 
 		var protectedRanges = ws.getProtectedRangesByActiveRange();
 
-		//входит ли в зону защищенных диапазонов ячейка - null(не входит)/true(входит и защищена паролем)/false(входит и не защищена паролем или была защищена и уже не защищена)
+		// whether the cell falls within the protected ranges zone - null(does not)/true(does and is password-protected)/false(does and is not password-protected or was protected and is no longer protected)
 		var res = null;
 		if (protectedRanges) {
 			for (var i = 0; i < protectedRanges.length; i++) {
@@ -6607,7 +6716,7 @@ var editor;
 		}
 	};
 
-  // Формат по образцу
+  // Format painter
   spreadsheet_api.prototype.asc_formatPainter = function(formatPainterState) {
 	this.changeFormatPainterState(formatPainterState, undefined);
   };
@@ -6716,7 +6825,7 @@ var editor;
   };
 
   /**
-   * Режим выбора диапазона
+   * Range selection mode
    * @param {Asc.c_oAscSelectionDialogType} selectionDialogType
    * @param selectRange
    */
@@ -6764,8 +6873,8 @@ var editor;
 				}
 			}
 		};
-		// ToDo поправить заглушку, сделать новый тип lock element-а
-		var sheetId = -1; // Делаем не существующий лист и не существующий объект
+		// ToDo fix the stub, make a new lock element type
+		var sheetId = -1; // Make a non-existent sheet and a non-existent object
 		var lockInfo = this.collaborativeEditing.getLockInfo(c_oAscLockTypeElem.Object, /*subType*/null, sheetId,
 			sheetId);
 		this.collaborativeEditing.lock([lockInfo], onChangeColorScheme);
@@ -6794,8 +6903,8 @@ var editor;
         }
       }
     };
-    // ToDo поправить заглушку, сделать новый тип lock element-а
-    var sheetId = -1; // Делаем не существующий лист и не существующий объект
+    // ToDo fix the stub, make a new lock element type
+    var sheetId = -1; // Make a non-existent sheet and a non-existent object
     var lockInfo = this.collaborativeEditing.getLockInfo(c_oAscLockTypeElem.Object, /*subType*/null, sheetId,
         sheetId);
     this.collaborativeEditing.lock([lockInfo], onChangeColorScheme);
@@ -6814,9 +6923,9 @@ var editor;
       this.textArtPreviewManager.clear();
     }
 
-    // На view-режиме не нужно отправлять стили
+    // In view mode there is no need to send styles
     if (!this.getViewMode()) {
-      // Отправка стилей
+      // Sending styles
       this._sendWorkbookStyles();
     }
 
@@ -6847,11 +6956,11 @@ var editor;
 			if (this.collaborativeEditing.getFast() && this.collaborativeEditing.haveOtherChanges()) {
 				AscCommon.CollaborativeEditing.Clear_CollaborativeMarks();
 
-				// Принимаем чужие изменения
+				// Accept others' changes
 				this.collaborativeEditing.applyChanges();
-				// Пересылаем свои изменения (просто стираем чужие lock-и, т.к. своих изменений нет)
+				// Forward our changes (just erase others' locks, since there are no changes of our own)
 				this.collaborativeEditing.sendChanges();
-				// Шлем update для toolbar-а, т.к. когда select в lock ячейке нужно заблокировать toolbar
+				// Send an update for the toolbar, since when the selection is in a locked cell the toolbar must be blocked
 				this.wb._onWSSelectionChanged();
 			}
             if (AscCommon.CollaborativeEditing.Is_Fast() /*&& !AscCommon.CollaborativeEditing.Is_SingleUser()*/) {
@@ -6885,7 +6994,7 @@ var editor;
 	};
 
 	spreadsheet_api.prototype._onUpdateDocumentCanSave = function () {
-		// Можно модифицировать это условие на более быстрое (менять самим состояние в аргументах, а не запрашивать каждый раз)
+		// This condition could be changed to a faster one (change the state in the arguments ourselves, rather than requesting it every time)
 		var tmp = History.Have_Changes() || (this.collaborativeEditing.getCollaborativeEditing() &&
 			0 !== this.collaborativeEditing.getOwnLocksLength()) || this.asc_getCellEditMode();
 		if (tmp !== this.isDocumentCanSave) {
@@ -6901,7 +7010,7 @@ var editor;
     var res = false;
     var sheetId = lockElem["sheetId"];
     if (-1 !== sheetId && 0 === sheetId.indexOf(AscCommonExcel.CCellCommentator.sStartCommentId)) {
-      // Коммментарий
+      // Comment
       res = true;
       this.handlers.trigger("asc_onUnLockComment", lockElem["rangeOrObjectId"]);
     }
@@ -6909,7 +7018,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.SetDocumentModified = spreadsheet_api.prototype.onUpdateDocumentModified = function(bIsModified) {
-    // Обновляем только после окончания сохранения
+    // Update only after saving is finished
     if (this.canSave) {
       this.handlers.trigger("asc_onDocumentModifiedChanged", bIsModified);
       this._onUpdateDocumentCanSave();
@@ -6920,7 +7029,7 @@ var editor;
     }
   };
 
-	// Выставление локали
+	// Setting the locale
 	spreadsheet_api.prototype.asc_setLocalization = function (oLocalizedData, sLang) {
 		if (!this.isLoadFullApi) {
 			this.tmpLocalization = oLocalizedData;
@@ -7098,7 +7207,7 @@ var editor;
 
 	spreadsheet_api.prototype.getPrintOptionsJson = function() {
 		var res = {};
-		//отдельного флага для дополнительных настроек не делаю, общие опции тоже читаются, но пока не сделан мерж опций - верхние настройки перекроют внутренниие(если они заданы)
+		// a separate flag is not made for additional settings, the general options are also read, but the options merge is not done yet - the upper settings will override the inner ones (if they are set)
 		res["spreadsheetLayout"] = {};
 		res["spreadsheetLayout"]["ignorePrintArea"] = false;
 		res["spreadsheetLayout"]["sheetsProps"] = this.wbModel && this.wbModel.getPrintOptionsJson();
@@ -7119,7 +7228,7 @@ var editor;
     var t = this;
 
     if(_options) {
-      //печатаем только 1 страницу первой книги
+      // we print only 1 page of the first book
       var isOnlyFirstPage = _options["printOptions"] && _options["printOptions"]["onlyFirstPage"];
        if(isOnlyFirstPage) {
 		   _adjustPrint.isOnlyFirstPage = true;
@@ -7235,7 +7344,7 @@ var editor;
     var _printPagesData = this.wb.calcPagesPrint(_adjustPrint);
 
     if (undefined === _printer && _page === undefined) {
-      // ПУСТОЙ вызов, так как он должен быть ДО команд печати (картинки). А реальзый вызов - после (pagescount)
+      // EMPTY call, since it must be BEFORE the print commands (images). And the real call is after (pagescount)
       window["AscDesktopEditor"] && window["AscDesktopEditor"]["Print_Start"]();
       this.wb.executeWithoutPreview(function () {
         _printer = t.wb.printSheets(_printPagesData, null, _adjustPrint).DocumentRenderer;
@@ -7327,7 +7436,7 @@ var editor;
 	  var ws = this.wbModel.getActiveWs();
 	  this.wbModel.handlers.trigger('showWorksheet', ws.getId());
 
-      //в _onUpdateAfterApplyChanges нет очистки кэша, добавляю -
+      // there is no cache clearing in _onUpdateAfterApplyChanges, add it -
 	  var lastPointIndex = History.Points && History.Points.length - 1;
 	  var lastPoint = History.Points[lastPointIndex];
 	  if (lastPoint && lastPoint.UpdateRigions) {
@@ -7662,7 +7771,7 @@ var editor;
 		} else {
 			this.sendEvent('asc_onError', c_oAscError.ID.PivotLabledColumns, c_oAscError.Level.NoCritical);
 		}
-		// добавил возвращение таблицы, для методов билдера
+		// added returning the table, for builder methods
 		return pivot;
 	};
 	spreadsheet_api.prototype.asc_insertPivotExistingWorksheet = function(dataRef, pivotRef, confirmation) {
@@ -7800,7 +7909,7 @@ var editor;
 		this._changePivotWithLockExt(pivot, false, true, onAction, doNotCheckUnderlyingData, doNotAutoFitColumnsWidth);
 	};
 	spreadsheet_api.prototype._changePivotWithLockExt = function (pivot, confirmation, updateSelection, onAction, doNotCheckUnderlyingData, doNotAutoFitColumnsWidth) {
-		// Проверка глобального лока
+		// Global lock check
 		if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
 			return;
 		}
@@ -7827,7 +7936,7 @@ var editor;
 		});
 	};
 	spreadsheet_api.prototype._changePivotAndConnectedBySlicerWithLock = function (pivot, flds, onAction) {
-		// Проверка глобального лока
+		// Global lock check
 
 		var t = this;
 		this._isLockedPivotAndConnectedBySlicer(pivot, flds, function(res) {
@@ -7839,7 +7948,7 @@ var editor;
 		});
 	};
 	spreadsheet_api.prototype._changePivotAndConnectedByPivotCacheWithLock = function (pivot, confirmation, onAction, onRepeat, updateSelection) {
-		// Проверка глобального лока
+		// Global lock check
 
 		var t = this;
 		var pivotTables = pivot.getPivotTablesConnectedByPivotCache();
@@ -8088,7 +8197,7 @@ var editor;
 			for (i = 0, length = t.wbModel.getWorksheetCount(); i < length; ++i) {
 				wsModel = t.wbModel.getWorksheet(i);
 				wsIndex = wsModel.getIndex();
-				//TODO необходимо добавить инофрмацию о локе нового добавленного правила!!!
+				// TODO need to add lock information for the newly added rule!!!
 
 				var isLockedRules = false;
 				if (wsModel.isConditionalFormattingRules()) {
@@ -8124,15 +8233,15 @@ var editor;
 	};
 
 	spreadsheet_api.prototype._onCheckCFRemoveLock = function (lockElem) {
-		//лок правила - с правилом делать ничего нельзя
-		//лок менеджера - незалоченное правило можно удалять и редактировать. новые правила добавлять нельзя.
-		//так же нельзя перемещать местами правила
+		// rule lock - nothing can be done with the rule
+		// manager lock - an unlocked rule can be deleted and edited. new rules cannot be added.
+		// also rules cannot be reordered
 
-		//лочим правило как объект. в лок кладём id и лист с префиксом CConditionalFormattingRule.sStartLockCFId
-		//на принятии изменений удаляем локи с соответсвующих элементов
-		//разлочиваем менеджер если нет залоченных элементов(т.е. проверяем все на лок)
-		//+ проверяем нет ли нового добавленного правила другим юзером
-		//всего для передачи в интерфейс 4 события - asc_onLockCFRule/asc_onUnLockCFRule; asc_onLockCFManager/asc_onUnLockCFManager
+		// we lock the rule as an object. we put the id and the sheet with the prefix CConditionalFormattingRule.sStartLockCFId into the lock
+		// on accepting changes we remove the locks from the corresponding elements
+		// we unlock the manager if there are no locked elements (i.e. we check all of them for lock)
+		// + we check whether another user has added a new rule
+		// in total 4 events are passed to the interface - asc_onLockCFRule/asc_onUnLockCFRule; asc_onLockCFManager/asc_onUnLockCFManager
 
 		var res = false;
 		var t = this;
@@ -8167,11 +8276,11 @@ var editor;
 	};
 
   spreadsheet_api.prototype.asc_beforeInsertSlicer = function () {
-    //пока возвращаю только данные о ф/т
+    // for now only the data about the f/t is returned
     return this.wb.beforeInsertSlicer();
   };
   spreadsheet_api.prototype.asc_insertSlicer = function (arr) {
-    //пока возвращаю только данные о ф/т
+    // for now only the data about the f/t is returned
     return this.wb.insertSlicers(arr);
   };
 
@@ -8187,9 +8296,9 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_getDataValidationProps = function(extend) {
-    //если активная область затрагивает частично ячейку с date validation, частично без - выдаем предупреждение
-    //второе предупреждение - если выделено несколько разных ячеек с разными data validation
-    //возвращаем либо id ошибки, либо объект для диалога
+    // if the active area partly touches a cell with date validation and partly without - we show a warning
+    // the second warning - if several different cells with different data validation are selected
+    // we return either an error id, or an object for the dialog
     var ws = this.wbModel.getActiveWs();
     if (ws) {
       return ws.getDataValidationProps(extend);
@@ -8326,15 +8435,15 @@ var editor;
   };
 
   spreadsheet_api.prototype._onCheckProtectedRangeRemoveLock = function (lockElem) {
-    //лок правила - с правилом делать ничего нельзя
-    //лок менеджера - незалоченное правило можно удалять и редактировать. новые правила добавлять нельзя.
-    //так же нельзя перемещать местами правила
+    // rule lock - nothing can be done with the rule
+    // manager lock - an unlocked rule can be deleted and edited. new rules cannot be added.
+    // also rules cannot be reordered
 
-    //лочим правило как объект. в лок кладём id и лист с префиксом Asc.CProtectedRange.sStartLock
-    //на принятии изменений удаляем локи с соответсвующих элементов
-    //разлочиваем менеджер если нет залоченных элементов(т.е. проверяем все на лок)
-    //+ проверяем нет ли нового добавленного правила другим юзером
-    //всего для передачи в интерфейс 4 события - asc_onLockProtectedRange/asc_onUnLockProtectedRange; asc_onLockProtectedRangeManager/asc_onUnLockProtectedRangeManager
+    // we lock the rule as an object. we put the id and the sheet with the prefix Asc.CProtectedRange.sStartLock into the lock
+    // on accepting changes we remove the locks from the corresponding elements
+    // we unlock the manager if there are no locked elements (i.e. we check all of them for lock)
+    // + we check whether another user has added a new rule
+    // in total 4 events are passed to the interface - asc_onLockProtectedRange/asc_onUnLockProtectedRange; asc_onLockProtectedRangeManager/asc_onUnLockProtectedRangeManager
 
     var res = false;
     var t = this;
@@ -8405,7 +8514,7 @@ var editor;
   };
 
 	spreadsheet_api.prototype.asc_setProtectedSheet = function (props) {
-		// Проверка глобального лока
+		// Global lock check
 		if (this.collaborativeEditing.getGlobalLock() || !this.canEdit() || !this.wb) {
 			return false;
 		}
@@ -8413,7 +8522,7 @@ var editor;
 		var wsView = this.wb.getWorksheet();
 		var ws = wsView && wsView.model;
 		if (ws && ws.isUserProtectedRangesIntersection(null, null, true)) {
-			this.handlers.trigger("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
+			this.sendEvent("asc_onError", c_oAscError.ID.ProtectedRangeByOtherUser, c_oAscError.Level.NoCritical);
 			return;
 		}
 
@@ -8472,7 +8581,7 @@ var editor;
 						props.algorithmName = null;
 						t.collaborativeEditing.lock([lockInfo], callback);
 					} else {
-						//неверный пароль
+						// wrong password
 						t.handlers.trigger("asc_onError", c_oAscError.ID.PasswordIsNotCorrect,
 							c_oAscError.Level.NoCritical);
 						t.handlers.trigger("asc_onChangeProtectWorksheet", i);
@@ -8523,7 +8632,7 @@ var editor;
 	};
 
 	spreadsheet_api.prototype.asc_setProtectedWorkbook = function (props) {
-		// Проверка глобального лока
+		// Global lock check
 		if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
 			return false;
 		}
@@ -8568,7 +8677,7 @@ var editor;
 
 		var checkPassword = function (hash, doNotCheckPassword) {
 			if (doNotCheckPassword) {
-				//TODO проверить, может быть нужен глобальный лок?
+				// TODO check, a global lock may be needed?
 				t.collaborativeEditing.lock(arrLocks, callback);
 			} else {
 				if (props.lockStructure) {
@@ -8583,10 +8692,10 @@ var editor;
 						props.workbookSaltValue = null;
 						props.workbookSpinCount = null;
 						props.workbookAlgorithmName = null;
-						//TODO проверить, может быть нужен глобальный лок?
+						// TODO check, a global lock may be needed?
 						t.collaborativeEditing.lock(arrLocks, callback);
 					} else {
-						//неверный пароль
+						// wrong password
 						t.handlers.trigger("asc_onError", c_oAscError.ID.PasswordIsNotCorrect,
 							c_oAscError.Level.NoCritical);
 						t.handlers.trigger("asc_onChangeProtectWorkbook");
@@ -8701,8 +8810,8 @@ var editor;
   };
   spreadsheet_api.prototype.asc_ConvertEquationToMath = function(oEquation, isAll)
   {
-      // TODO: Вообще здесь нужно запрашивать шрифты, которые использовались в старой формуле,
-      //      но пока это только 1 шрифт "Cambria Math".
+      // TODO: Actually here we need to request the fonts that were used in the old formula,
+      //      but for now it is only 1 font, "Cambria Math".
       var oWorkbook = this.wb;
       var loader   = AscCommon.g_font_loader;
       var fontinfo = AscFonts.g_fontApplication.GetFontInfo("Cambria Math");
@@ -8719,20 +8828,20 @@ var editor;
 
 
 
-	/*отправляем инфомарцию, инфомарция в виде строки(id + ";" + isEdit + ";" + rangeStr;)
+	/*we send the information, the information is as a string (id + ";" + isEdit + ";" + rangeStr;)
 		_autoSaveInner -> wb.sendCursor -> CDocsCoApi.prototype.sendCursor
-		NeedUpdateTargetForCollaboration  - флаг высталяем в true, когда поменялся селект, потом предыдущая функция отсылает инфу на сервер
+		NeedUpdateTargetForCollaboration  - flag set to true when the selection has changed, then the previous function sends the information to the server
 
-	храним инф. о курсорах в
-		CCollaborativeEditing->m_aForeignCursorsData, добавляем/удаляем с помощью методов Add_ForeignCursor/Remove_ForeignCursor
+	we store information about cursors in
+		CCollaborativeEditing->m_aForeignCursorsData, we add/remove using the methods Add_ForeignCursor/Remove_ForeignCursor
 
-	удаляем инф. на
+	we delete information on
 		t.handlers.trigger("asc_onConnectionStateChanged", e) -> Remove_ForeignCursor
 
-	принимаем инфомарцию о курсорах
+	we receive information about cursors
 		this.CoAuthoringApi.onCursor -> WorkbookView.prototype.Update_ForeignCursor
 
-	эвенты в интерфейс: asc_onShowForeignSelectLabel/asc_onHideForeignSelectLabel*/
+	events to the interface: asc_onShowForeignSelectLabel/asc_onHideForeignSelectLabel*/
 
 	
 	spreadsheet_api.prototype.showForeignSelectLabel = function (UserId, X, Y, Color, isEdit) {
@@ -8742,7 +8851,7 @@ var editor;
 		this.sendEvent("asc_onHideForeignCursorLabel", UserId);
 	};
 
-	//TODO временно положил в прототип. перенести!
+	// TODO temporarily put into the prototype. move it!
 	spreadsheet_api.prototype.sheetViewManagerLocks = [];
 	spreadsheet_api.prototype.asc_addNamedSheetView = function (duplicateNamedSheetView, setActive) {
 		var t = this;
@@ -8761,7 +8870,7 @@ var editor;
 		if (duplicateNamedSheetView) {
 			namedSheetView = duplicateNamedSheetView.clone();
 		} else {
-			//если создаём новый вью когда находимся на другом вью, клонируем аквтиный
+			// if we create a new view while being on another view, we clone the active one
 			var activeNamedSheetViewId = wsModel.getActiveNamedSheetViewId();
 			if (activeNamedSheetViewId !== null) {
 				duplicateNamedSheetView = true;
@@ -8908,7 +9017,7 @@ var editor;
 		}
 		var ws = this.wbModel.getWorksheet(index);
 
-		//при переходе между вью - hidden manager не обновляется.
+		// when switching between views - the hidden manager is not updated.
 		var changedHiddenRowsArr = [];
 		var historyUpdateRange = new asc.Range(0, 0, 0, 0);
 		var i;
@@ -8957,30 +9066,30 @@ var editor;
 
 			AscCommon.History.EndTransaction();
 
-			//TODO нужно переприменять в дальнейшем сортировку
+			// TODO sorting needs to be reapplied later
 
-			//если переходим на вью, то необходимо открыть все строки и применить фильтры
-			//если переходим на дефолт, то необходимо скрыть ещё те строки, которые в модели лежат
-			//посколько при переходе во вью данные из модели удалились - их нужно получить
-			//т.е. нужно где-то хранить!
+			// if we switch to a view, we need to open all rows and apply the filters
+			// if we switch to the default, we also need to hide those rows that are stored in the model
+			// since when switching to a view the data from the model was removed - it needs to be obtained
+			// i.e. it needs to be stored somewhere!
 
-			//при переходе во вью - переносим с дефолта все флаги о скрытии строчек
-			//переприменяем все фильтры
-			//применяем скрытие строчек внутрии а/ф - используя новый флаг о скрытии
-			//все остальные строчки - используя старый флаг о скрытии строк
-			//получение данных о скрытой строке: в режиме вью внутри а/ф используем новый флаг
-			//вне а/ф - старый флаг
-			//при переходе из дефолта внутри а/ф(к которому не применен фильтр) наследуем флаг об скрытии/открытии ячеек
-			//для этого прохожусь по всем строкам - и наследую флаг
+			// when switching to a view - we transfer from the default all the flags about row hiding
+			// we reapply all the filters
+			// we apply row hiding inside the a/f - using the new hiding flag
+			// all other rows - using the old row hiding flag
+			// getting data about a hidden row: in view mode inside the a/f we use the new flag
+			// outside the a/f - the old flag
+			// when switching from the default inside the a/f (to which no filter is applied) we inherit the flag about hiding/showing cells
+			// for this, go through all the rows and inherit the flag
 
 			if (ws.getActiveNamedSheetViewId() !== null) {
-				//чтобы не усложнять логику решил не наследовать внутри а/ф скрытые строки от дефолта
-				//просто отрываем все строки, а далее применяем те, что скрыты во вью
+				// to avoid complicating the logic, it was decided not to inherit hidden rows inside the a/f from the default
+				// just open all the rows, and then apply those that are hidden in the view
 				ws.getRange3(0, 0, AscCommon.gc_nMaxRow0, 0)._foreachRowNoEmpty(function(row) {
 					if (ws.autoFilters.containInFilter(row.index/*, true*/)) {
 						row.setHidden(false, true);
 					} /*else {
-						//наследуем с дефолта, если в этих строчках нет применнного фильтра
+						// we inherit from the default if there is no applied filter in these rows
 						row.setHidden(row.getHidden(false), true);
 					}*/
 				});
@@ -9111,7 +9220,7 @@ var editor;
 
 	spreadsheet_api.prototype.setDrawGroupsRestriction = function() {
 		if (this.wb) {
-			//пока использую строку. будут другие ограничения на отрисовку - необходимо завести константы
+			// for now a string is used. there will be other restrictions on rendering - constants need to be introduced
 			this.wb.setDrawRestriction("groups");
 		}
 	};
@@ -9126,14 +9235,14 @@ var editor;
 		let range = null;
 		let result = null;
 		if (Array.isArray(props)) {
-			// todo сделать получение листа ещё
+			// todo also implement getting the sheet
 			range = ws.getRange3(props[0].r1, props[0].c1, props[0].r2, props[0].c2);
 			let arr = props.length <= 1 ? null : props.map(function(r){
 				return ws.getRange3(r.r1, r.c1, r.r2, r.c2);
 			})
 			result = jsApi.private_GetRange(range, arr);
 		} else {
-			// todo сделать получение листа ещё
+			// todo also implement getting the sheet
 			range = ws.getRange3(props.r1, props.c1, props.r2, props.c2);
 			result = jsApi.private_GetRange(range);
 		}
@@ -10401,6 +10510,8 @@ var editor;
   prot["asc_setCellFontName"] = prot.asc_setCellFontName;
   prot["asc_setCellFontSize"] = prot.asc_setCellFontSize;
   prot["asc_setCellBold"] = prot.asc_setCellBold;
+  prot["asc_insertCheckbox"] = prot.asc_insertCheckbox;
+  prot["asc_removeCheckbox"] = prot.asc_removeCheckbox;
   prot["asc_setCellItalic"] = prot.asc_setCellItalic;
   prot["asc_setCellUnderline"] = prot.asc_setCellUnderline;
   prot["asc_setCellStrikeout"] = prot.asc_setCellStrikeout;

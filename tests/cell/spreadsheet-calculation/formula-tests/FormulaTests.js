@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -139,7 +154,7 @@ $(function () {
 		assert.strictEqual(array.getElementRowCol(0, 2).getValue(), getValue(-3), description + 'Number.');
 	}
 
-	//returnOnlyValue - те функции, на вход которых всегда должны подаваться массивы и которые возвращают единственное значение
+	// returnOnlyValue - those functions that must always receive arrays as input and that return a single value
 	function testArrayFormula2(assert, func, minArgCount, maxArgCount, dNotSupportAreaArg, returnOnlyValue) {
 
 		var getValue = function (ref, countArg) {
@@ -166,7 +181,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		var randomArray = [];
 		var randomStrArray = "{";
 		var maxArg = 4;
@@ -5899,7 +5914,7 @@ $(function () {
 			});
 		};
 
-		// Функция расчета стоимости доставки
+		// Delivery cost calculation function
 		const GetShippingCost = function() {
 			return new Promise((resolve) => {
 				setTimeout(() => {
@@ -5911,7 +5926,7 @@ $(function () {
 		const GetDiscountValue = function() {
 			return new Promise((resolve) => {
 				setTimeout(() => {
-					resolve(40); // Значение скидки
+					resolve(40); // Discount value
 				}, 1);
 			});
 		};
@@ -6175,6 +6190,44 @@ $(function () {
 			done();
 			ws.getRange2("A1:Z10000").cleanAll();
 		});
+	});
+	QUnit.test("Test: \"getRangeByRef with a comma in a quoted sheet name\"", function (assert) {
+		// instrument exports name sheets like "Ramp 15,00 °Cmin to 300,00 °C"; a chart over such a sheet must still work
+		let wsName = "Ramp 15,00 °C";
+		let newWs = wb.createWorksheet(1, wsName);
+
+		let ranges = AscCommonExcel.getRangeByRef("'" + wsName + "'!$B$2:$C$31", ws);
+		assert.strictEqual(ranges.length, 1, "A comma inside a quoted sheet name keeps the reference whole");
+		assert.ok(ranges[0] && ranges[0].worksheet === newWs, "The reference points to the sheet with the comma");
+		assert.strictEqual(ranges[0] && ranges[0].bbox.getName(), "$B$2:$C$31", "The reference keeps its cells");
+
+		ranges = AscCommonExcel.getRangeByRef("'" + wsName + "'!$A$1,'" + ws.getName() + "'!$B$1", ws);
+		assert.strictEqual(ranges.length, 2, "Commas outside quotes still separate references");
+
+		wb.removeWorksheet(1);
+	});
+
+	QUnit.test("Test: \"chart series with a comma in a quoted sheet name\"", function (assert) {
+		assert.deepEqual(AscCommon.parserHelp.splitRefs("'a,b'!$A$1,'c''s, x'!$B$2,Sheet1!$C$3"),
+			["'a,b'!$A$1", "'c''s, x'!$B$2", "Sheet1!$C$3"], "splitRefs splits only at commas outside quotes");
+
+		let newWs = wb.createWorksheet(1, "a,b");
+		newWs.getRange2("A1").setValue("1");
+		newWs.getRange2("A2").setValue("2");
+		newWs.getRange2("A3").setValue("3");
+		newWs.getRange2("B1").setValue("Series");
+
+		let oVal = new AscFormat.CYVal();
+		let oResult = oVal.setValues("='a,b'!$A$1:$A$3");
+		assert.strictEqual(oResult.getError(), Asc.c_oAscError.ID.No, "Series values on a sheet with a comma parse");
+		assert.strictEqual(oVal.numRef && oVal.numRef.f, "'a,b'!$A$1:$A$3", "Series values keep the quoted sheet name");
+
+		let oTx = new AscFormat.CTx();
+		oResult = oTx.setValues("='a,b'!$B$1");
+		assert.strictEqual(oResult.getError(), Asc.c_oAscError.ID.No, "Series name on a sheet with a comma parses");
+		assert.strictEqual(oTx.strRef && oTx.strRef.f, "'a,b'!$B$1", "Series name keeps the quoted sheet name");
+
+		wb.removeWorksheet(1);
 	});
 	QUnit.test("Test: \"3d_ref_tests\"", function (assert) {
 		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 1, 0);
@@ -6946,6 +6999,45 @@ $(function () {
 				delete g_cCalcRecursion.addCycleCell;
 			}
 			ws.getRange2("AZ7001:BE7030").cleanAll();
+		}
+	});
+
+	QUnit.test("Test: unclosed lookup formula in a cell is reported, not checked for recursion", function (assert) {
+		// The cell editor closes missing parentheses itself. The recursion check used to run on that half-built
+		// formula first and threw on the missing VLOOKUP and HLOOKUP arguments (bug 80656).
+		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 0, 0);
+		["VLOOKUP(B1,B1:C3", "HLOOKUP(B1,B1:C3"].forEach(function (formula) {
+			let parseResult = new AscCommonExcel.ParseResult([]);
+			let parser = new parserFormula(formula, cellWithFormula, ws);
+			let parsed;
+			try {
+				parsed = parser.parse(true, null, parseResult);
+			} catch (e) {
+				parsed = e;
+			}
+			assert.strictEqual(parsed, false, formula + " is not parsed");
+			assert.strictEqual(parseResult.error, Asc.c_oAscError.ID.FrmlParenthesesCorrectCount, formula + " reports the missing parenthesis");
+		});
+	});
+
+	QUnit.test("Test: recursion check follows every formula cell of a range", function (assert) {
+		// The cycle D610 -> B601 -> C602 -> D610 runs through the second cell of B602:C602. The check used to skip that
+		// cell after visiting B602, so the cycle was not found (bug 80715).
+		const g_cCalcRecursion = AscCommonExcel.g_cCalcRecursion;
+		ws.getRange2("B601").setValue("=SUM(B602:C602)");
+		ws.getRange2("B602").setValue("=SUM(B603:C603)");
+		ws.getRange2("C602").setValue("=D610");
+		ws.getRange2("D610").setValue("=B601");
+		try {
+			g_cCalcRecursion.clearCheckedCells();
+			let isRecursive = false;
+			ws._getCell(600, 1, function (cell) {
+				isRecursive = cell.checkRecursiveFormula(new AscCommonExcel.CCellWithFormula(ws, 609, 3));
+			});
+			assert.strictEqual(isRecursive, true, "B601 reaches D610 through C602");
+		} finally {
+			g_cCalcRecursion.clearCheckedCells();
+			ws.getRange2("B601:D610").cleanAll();
 		}
 	});
 

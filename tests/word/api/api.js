@@ -1,32 +1,47 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 $(function () {
 	
 	let logicDocument = AscTest.CreateLogicDocument();
-	// Выставим стандартные настройки для параграфа
+	// Set the standard settings for the paragraph
 	logicDocument.GetStyles().Set_DefaultParaPr(AscWord.CParaPr.fromObject({
 		Spacing : {
 			After : 10 * g_dKoef_pt_to_mm,
@@ -168,7 +183,7 @@ $(function () {
 		assert.deepEqual(numPr1, numPr2, "Check paragraphs have the same paragraph 2 numbering");
 		assert.strictEqual(numPr2.Lvl, 0, "Check numbering lvl of paragraph 2");
 		
-		// При двойном Enter на нулевом уровне в пустом параграфе нумерация должна убираться
+		// On double Enter at level zero in an empty paragraph, the numbering must be removed
 		assert.strictEqual(p2.IsEmpty(), true, "Check if paragraph 2 is empty");
 		
 		AscTest.MoveCursorToParagraph(p2, true);
@@ -185,7 +200,7 @@ $(function () {
 		AscTest.SetParagraphNumberingLvl(p2, 1);
 		assert.deepEqual(p2.GetNumPr().Lvl, 1, "Check level of second paragraph");
 		
-		// При двойном Enter на ненулевом уровне в пустом параграфе уровень нумераации должен уменьшаться
+		// On double Enter at a non-zero level in an empty paragraph, the numbering level must decrease
 		AscTest.MoveCursorToParagraph(p2, true);
 		AscTest.PressKey(AscTest.Key.enter);
 		
@@ -343,7 +358,7 @@ $(function () {
 		AscTest.MoveCursorRight(true, false, 5);
 		assert.strictEqual(logicDocument.GetSelectedText(), "quick", "Select word 'quick'");
 		
-		// TODO: Переделать заполнение формулы по-нормальному
+		// TODO: Redo the formula filling properly
 		let math = AscTest.CreateMath();
 		p.AddToContentToEnd(math);
 		math.SetThisElementCurrent();
@@ -354,7 +369,7 @@ $(function () {
 		}
 		
 		AscTest.MoveCursorToParagraph(p, false);
-		AscTest.MoveCursorLeft(false, false, 4); // 1 сдвиг для захода в формулу
+		AscTest.MoveCursorLeft(false, false, 4); // 1 shift to enter the formula
 		AscTest.MoveCursorRight(true, false, 2);
 		assert.strictEqual(logicDocument.GetSelectedText(), "bc", "Add math with text 'abcd' and partially select the text");
 		
@@ -463,6 +478,21 @@ $(function () {
 		logicDocument.SelectAll();
 
 		CheckStatistics(assert, total, "Select all");
+	});
+
+	QUnit.test("A bullet is counted as a symbol, not as a word", function (assert)
+	{
+		AscTest.ClearDocument();
+		let p = CreateParagraphWithText("Bulleted item");
+		logicDocument.AddToContent(0, p);
+		AscTest.SelectParagraph(p);
+		AscTest.AddNumbering(0, 1);
+		assert.strictEqual(p.GetNumPr() && logicDocument.GetNumbering().GetNum(p.GetNumPr().NumId).GetLvl(0).IsBulleted(), true, "Paragraph has a bullet");
+
+		logicDocument.SelectAll();
+		let stats = logicDocument.GetSelectionStatistics();
+		assert.strictEqual(stats.WordsCount, 2, "Only the text words are counted");
+		assert.strictEqual(stats.SymbolsCount, "Bulleteditem".length + 1, "The bullet is counted as a symbol");
 	});
 
 	QUnit.test("List number counts only when the paragraph start is selected", function (assert)

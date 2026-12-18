@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -322,9 +337,10 @@
 		});
 	};
 	Api.prototype._pluginMethod_PasteHtml = function(htmlText, callback) {
+		let pasteFrame = document.getElementById("pmpastehtmlframe");
 		if (!AscCommon.g_clipboardBase
 			|| !this.canEdit()
-			|| document.getElementById("pmpastehtml"))
+			|| (pasteFrame && pasteFrame.contentWindow.document.getElementById("pmpastehtml")))
 		{
 			if (callback)
 				callback();
@@ -332,7 +348,29 @@
 			return null;
 		}
 		
-		let _elem = document.createElement("div");
+		if (!pasteFrame) {
+			pasteFrame = document.createElement("iframe");
+			pasteFrame.id = "pmpastehtmlframe";
+			pasteFrame.setAttribute("sandbox", "allow-same-origin");
+			pasteFrame.setAttribute("tabindex", "-1");
+			pasteFrame.setAttribute("aria-hidden", "true");
+			pasteFrame.style.cssText = "position:absolute;left:0;top:-100%;width:100%;height:100%;border:0;z-index:-1000;";
+			document.body.appendChild(pasteFrame);
+		}
+		
+		let styles = "";
+		let styleElems = document.getElementsByTagName("style");
+		for (let i = 0; i < styleElems.length; ++i)
+			styles += styleElems[i].outerHTML;
+		
+		let pasteDoc = pasteFrame.contentWindow.document;
+		pasteDoc.open();
+		pasteDoc.write("<!DOCTYPE html><html><head><meta charset=\"utf-8\">" + styles + "</head><body></body></html>");
+		pasteDoc.close();
+		for (let i = 0; i < document.body.attributes.length; ++i)
+			pasteDoc.body.setAttribute(document.body.attributes[i].name, document.body.attributes[i].value);
+		
+		let _elem = pasteDoc.createElement("div");
 		_elem.id = "pmpastehtml";
 		_elem.style.color = "rgb(0,0,0)";
 		
@@ -366,7 +404,7 @@
 		this.executeGroupActionsStart();
 
 		_elem.innerHTML = htmlText;
-		document.body.appendChild(_elem);
+		pasteDoc.body.appendChild(_elem);
 		this.incrementCounterLongAction();
 		let b_old_save_format = AscCommon.g_clipboardBase.bSaveFormat;
 		AscCommon.g_clipboardBase.bSaveFormat = false;
@@ -378,7 +416,7 @@
 				
 				let fCallback = function()
 				{
-					document.body.removeChild(_elem);
+					pasteDoc.body.removeChild(_elem);
 					_elem = null;
 					
 					AscCommon.g_clipboardBase.bSaveFormat = b_old_save_format;
@@ -598,7 +636,7 @@
                 }
                 if ("no_build" === obj["error"])
 				{
-					// проблемы - но такие, при которых просто не собираем файл...
+					// problems - but those where we simply do not assemble the file...
 					window["AscDesktopEditor"]["buildCryptedEnd"](true);
 					return;
 				}
@@ -1430,9 +1468,9 @@
 		const isLocal = ( (window["AscDesktopEditor"] !== undefined) && (window.location.protocol.indexOf('file') !== -1) );
 		if (isLocal)
 		{
-			// Отдаём весь конфиг, внутри вычислим путь к deploy
-			// TODO: отслеживать возможные ошибки при +/- плагинов: из ++кода отправлять статус операции и на основе его отправлять в менеджер плагинов корректный ответ.
-			// UPD: done. Ничего не изменять в менеджере плагинов, если guid пуст
+			// Pass the whole config, the path to deploy will be computed inside
+			// TODO: track possible errors when adding/removing plugins: send the operation status from the ++ code and use it to send the correct response to the plugin manager.
+			// UPD: done. Do not change anything in the plugin manager if guid is empty
 
             let result = window["AscDesktopEditor"]["PluginInstall"](JSON.stringify(config));
 
@@ -1557,8 +1595,8 @@
 
 		const isLocal = ( (window["AscDesktopEditor"] !== undefined) && (window.location.protocol.indexOf('file') !== -1) );
 		if (isLocal) {
-			// В случае Desktop не работаем с localStorage и extensions, этот метод может быть вызван из интерфейса
-			// если по какой-то причине (неактуальный cache) у пользователя есть asc_plugins_installed, asc_plugins_removed, то их нужно игнорировать/удалить
+			// In the case of Desktop we do not work with localStorage and extensions, this method may be called from the interface
+			// if for some reason (stale cache) the user has asc_plugins_installed, asc_plugins_removed, they must be ignored/deleted
 			return;
 		}
 
@@ -1598,13 +1636,13 @@
 			}
 		}
 
-		// этот метод может быть вызван из интерфейса - нужен таймаут для web-apps
+		// this method may be called from the interface - a timeout is needed for web-apps
 		if (isRemovedPresent || isInstalledPresent) {
 
 			setTimeout(function () {
 
-				// в принципе можно не удалять, так как если ничего не поменялось - то не зайдем второй раз сюда.
-				// но зачем еще раз парсить
+				// in principle it can be left undeleted, since if nothing has changed we will not get here a second time.
+				// but why parse again
 				window.g_asc_plugins.api.disableCheckInstalledPlugins = true;
 
 				if (isRemovedPresent)
@@ -1708,20 +1746,20 @@
 	Api.prototype["pluginMethod_GetInstalledPlugins"] = function()
 	{
 		/*
-			формат объекта 
+			object format 
 			{
-				url: url на конфиг (хотя по факту он не нужен, так как конфиг есть в этом объекте и внутри маркетплейса тоже),
-				guid: guid плагина,
-				canRemoved: флаг, может ли быть удалён плагин или нет (true/false),
-				obj: конфиг установленного плагина (от туда берется версия и сравнивается с текущей для проверки обновлений)
+				url: url of the config (although in fact it is not needed, since the config is in this object and inside the marketplace too),
+				guid: guid of the plugin,
+				canRemoved: flag whether the plugin can be removed or not (true/false),
+				obj: config of the installed plugin (the version is taken from there and compared with the current one to check for updates)
 			}
 		*/
 
 		const isLocal = ( (window["AscDesktopEditor"] !== undefined) && (window.location.protocol.indexOf('file') !== -1) );
 
-		// В случае Desktop нужно проверить какие плагины нельзя удалять. В UpdateInstallPlugins работаем с двумя типами папок.
-		// Пока проверка тут, но грамотнее будет сделать и использовать доп.свойство isSystemInstall класса CPlugin
-		// т.к. не будем лишний раз парсить папки, только при +/- плагинов.
+		// In the case of Desktop we need to check which plugins cannot be removed. In UpdateInstallPlugins we work with two types of folders.
+		// For now the check is here, but it would be better to add and use an extra property isSystemInstall of the CPlugin class
+		// since we will not parse the folders needlessly, only when plugins are added/removed.
 		let protectedPlugins = [];
 
 		if (isLocal) {
@@ -1732,7 +1770,7 @@
 				protectedPlugins.push(_pluginsTmp[0]["pluginsData"][i]["guid"]);
 			}
 			
-			// Также смотрим плагины из папки пользователя, возможно там есть обновленные системные
+			// We also look at plugins from the user's folder, maybe there are updated system ones there
 			len = _pluginsTmp[1]["pluginsData"].length;
 			for (var i = 0; i < len; i++) {
 				if (_pluginsTmp[1]["pluginsData"][i]["canRemoved"] === false)
@@ -1764,7 +1802,7 @@
 		if (isLocal)
 			return returnArray;
 
-		// нужно послать и удаленные. так как удаленный может не быть в сторе. тогда его никак не установить обратно
+		// the removed ones must be sent too. since a removed one may not be in the store. then there is no way to install it back
 		let currentRemovedPlugins = getLocalStorageItem("asc_plugins_removed");
 
 		if (currentRemovedPlugins)
@@ -1804,13 +1842,13 @@
 
 		if (isLocal)
 		{
-			// Вызываем только этот ++код, никаких дополнительных действий типа:
+			// We call only this ++ code, no additional actions such as:
 			// window.g_asc_plugins.unregister(guid), window["UpdateInstallPlugins"](), this.sendEvent("asc_onPluginsReset"), window.g_asc_plugins.updateInterface()
-			// не требуется, т.к. ++код вызывает UpdateInstallPlugins, в нём идёт перестроение списка плагинов и обновление интерфейса.
-			// Просто отдаём менеджеру плагинов ответ.
-			// TODO: отслеживать возможные ошибки при +/- плагинов:
-			// из ++кода отправлять статус операции и на основе его отправлять в менеджер плагинов корректный ответ.
-			// ничего не изменять в менеджере плагинов, если guid пуст
+			// not required, since the ++ code calls UpdateInstallPlugins, which rebuilds the plugin list and updates the interface.
+			// We just give the plugin manager the response.
+			// TODO: track possible errors when adding/removing plugins:
+			// send the operation status from the ++ code and use it to send the correct response to the plugin manager.
+			// do not change anything in the plugin manager if guid is empty
 
 			let result = window["AscDesktopEditor"]["PluginUninstall"](guid, backup);
 						

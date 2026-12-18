@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -139,7 +154,7 @@
 		rt_END_SHEET_DATA: 146
 	};
 //dif:
-//Version:2 добавлены свойства колонок и строк CustomWidth, CustomHeight(раньше считались true)
+// Version:2 added column and row properties CustomWidth, CustomHeight (previously considered true)
     /** @enum */
     var c_oSerTableTypes =
     {
@@ -215,7 +230,8 @@
         QuotePrefix: 11,
         XfId: 12,
         Aligment: 13,
-        Protection: 14
+        Protection: 14,
+        Checkbox: 100
     };
 	var c_oSerProtectionTypes =
     {
@@ -303,7 +319,14 @@
         XmlMap: 30,
         RdRichValue: 31,
         RdRichValueStructure: 32,
-        RdRichValueTypes: 33
+        RdRichValueTypes: 33,
+        // Euro-Office extension: kept far above the ids above so that a record added later in the
+        // same sequence cannot take it
+        SourceFileType: 100,
+        // Euro-Office extension, next to SourceFileType: sheets the editor cannot show (Excel 4.0
+        // macro sheets). Opaque here; core writes and parses the payload. The next Euro-Office
+        // record takes 102, here and in core (OOXML/Binary/Sheets/Common/BinReaderWriterDefines.h).
+        PreservedSheets: 101
     };
     /** @enum */
     var c_oSerWorkbookPrTypes =
@@ -2112,6 +2135,7 @@
 		this.applyProtection = null;
 		this.locked = null;
 		this.hidden = null;
+		this.checkbox = null;
 	}
 
 	function ReadColorSpreadsheet2(bcr, length) {
@@ -2242,7 +2266,7 @@
             //TableColumns
             if(null != table.TableColumns) {
                 if (ws) {
-                    //TODO пока оставляю. проверить необходим ли до сих пор вызов данной функции
+                    // TODO leaving it for now. check whether a call of this function is still needed
                     table.syncTotalLabels(ws);
                 }
                 this.bs.WriteItem(c_oSer_TablePart.TableColumns, function(){oThis.WriteTableColumns(table.TableColumns);});
@@ -2823,7 +2847,7 @@
 		this.WriteQueryTableFields = function (queryTableFields, table) {
 			var oThis = this;
 			for (var i = 0, length = queryTableFields.length; i < length; ++i) {
-                //нужна синхронизация по id таблицы. поскольку, id генерируется в x2t по индексу колонки, то отправляем на сохранение именно индекс колонки
+                // synchronization by table id is needed. since the id is generated in x2t by column index, we send exactly the column index for saving
                 var tableColumnId = table.getIndexTableColumnById(queryTableFields[i].tableColumnId);
                 if (tableColumnId !== null) {
                     this.bs.WriteItem(c_oSer_QueryTableField.QueryTableField, function () {
@@ -3001,7 +3025,7 @@
 		this.oXfsStylesMap.push(this._getElem(style.xfs, style));
 	};
 	StylesForWrite.prototype.finalizeCellStyles = function() {
-		//XfId это порядковый номер, поэтому сортируем
+		// XfId is an ordinal number, so we sort
 		this.oXfsStylesMap.sort(function(a, b) {
 			return a.XfId - b.XfId;
 		});
@@ -3080,7 +3104,7 @@
                 if(null != wb.TableStyles)
                     this.bs.WriteItem(c_oSerStylesTypes.TableStyles, function(){oThis.WriteTableStyles(wb.TableStyles);});
             }
-            //Dxfs пишется после TableStyles, потому что Dxfs может пополниться при записи TableStyles
+            // Dxfs is written after TableStyles, because Dxfs may grow when writing TableStyles
             var dxfs = this.InitSaveManager.getDxfs();
 			if(null != dxfs && dxfs.length > 0) {
 				this.bs.WriteItem(c_oSerStylesTypes.Dxfs, function(){oThis.WriteDxfs(dxfs);});
@@ -3095,7 +3119,7 @@
 		            this.bs.WriteItem(c_oSerStylesTypes.SlicerStyles, function () {oThis.WriteSlicerStyles(slicerStyles);});
 	            }
 						}
-            //numfmts пишется в конце потому что они могут пополниться при записи Dxfs
+            // numfmts is written at the end because they may grow when writing Dxfs
             this.bs.WriteItem(c_oSerStylesTypes.NumFmts, function(){oThis.WriteNumFmts();});
 
             if (wb && wb.TimelineStyles) {
@@ -3449,6 +3473,12 @@
 					this.memory.WriteByte(c_oSerPropLenType.Variable);
 					this.bs.WriteItemWithLength(function(){oThis.WriteProtection(xf);});
                 }
+				if(null != xf.checkbox)
+				{
+					this.memory.WriteByte(c_oSerXfsTypes.Checkbox);
+					this.memory.WriteByte(c_oSerPropLenType.Byte);
+					this.memory.WriteBool(xf.checkbox);
+				}
             }
         };
 		this.WriteProtection = function(xf)
@@ -3829,6 +3859,11 @@
 				this.bs.WriteItem(c_oSerWorkbookTypes.ExternalReferences, function() {oThis.WriteExternalReferences();});
 			}
 			if (!this.isCopyPaste) {
+                if (this.wb.preservedSheets) {
+                    this.bs.WriteItem(c_oSerWorkbookTypes.PreservedSheets, function() {
+                        oThis.memory.WriteBuffer(oThis.wb.preservedSheets, 0, oThis.wb.preservedSheets.length);
+                    });
+                }
                 if (this.wb.oApi.vbaProject) {
                     this.bs.WriteItem(c_oSerWorkbookTypes.VbaProject, function() {
                         var old = new AscCommon.CMemory(true);
@@ -3862,9 +3897,12 @@
                 if (this.wb.aComments.length > 0) {
                     this.bs.WriteItem(c_oSerWorkbookTypes.Comments, function() {oThis.WriteComments(oThis.wb.aComments);});
                 }
-                //TODO при чтении на клиенте - здесь строка, не пишем пока
+                // TODO when reading on the client - here is a string, we do not write it for now
 				if (this.wb.connections && Array.isArray(oThis.wb.connections)) {
 					this.bs.WriteItem(c_oSerWorkbookTypes.Connections, function() {oThis.memory.WriteBuffer(oThis.wb.connections, 0, oThis.wb.connections.length)});
+				}
+				if (null != this.wb.sourceFileType) {
+					this.bs.WriteItem(c_oSerWorkbookTypes.SourceFileType, function () {oThis.memory.WriteLong(oThis.wb.sourceFileType);});
 				}
 			}
 			if (this.wb.workbookProtection) {
@@ -4000,8 +4038,8 @@
             if (null !== oDefinedName.LocalSheetId){
                 var _localSheetId = oDefinedName.LocalSheetId;
                 if (this.isCopyPaste === false) {
-                    //при переносе листов пишем только один лист
-                    // соответсвенно именованные диапазоны должны ссылаться на первый лист
+                    // when moving sheets we write only one sheet
+                    // accordingly the named ranges must refer to the first sheet
                     _localSheetId = 0;
                 }
                 this.bs.WriteItem(c_oSerDefinedNameTypes.LocalSheetId, function(){oThis.memory.WriteLong(_localSheetId);});
@@ -4067,7 +4105,11 @@
 		this.WritePivotCache = function(id, pivotCache) {
 			var oThis = this;
 			var oldId = pivotCache.id;
-			pivotCache.id = "rId1";
+			if (pivotCache.cacheRecords) {
+				pivotCache.id = "rId1";
+			} else {
+				pivotCache.id = null;
+			}
 			this.bs.WriteItem(c_oSer_PivotTypes.id, function() {
 				oThis.memory.WriteLong(id - 0);
 			});
@@ -5685,8 +5727,8 @@
 				this.memory.WriteByte(c_oSerPropLenType.Byte);
 				this.memory.WriteBool(sheetProtection.pivotTables);
 			}
-			//scenarios - в MS может быть всталена в true если только лист защищен
-			//если выставлена в true при незазищенном листе, то после сохранения и открытия в ms обратно в false возвращается
+			// scenarios - in MS can be set to true only if the sheet is protected
+			// if it is set to true on an unprotected sheet, then after saving and opening in ms it goes back to false
 			if (null != sheetProtection.scenarios && sheetProtection.sheet) {
 				this.memory.WriteByte(c_oSerWorksheetProtection.Scenarios);
 				this.memory.WriteByte(c_oSerPropLenType.Byte);
@@ -5940,7 +5982,7 @@
 				this.bs.WriteItem(c_oSer_Pane.ActivePane, function(){oThis.memory.WriteByte(activePane);});
             }
 
-            // Всегда пишем Frozen
+            // Always write Frozen
             this.bs.WriteItem(c_oSer_Pane.State, function(){oThis.memory.WriteString3(AscCommonExcel.c_oAscPaneState.Frozen);});
             this.bs.WriteItem(c_oSer_Pane.TopLeftCell, function(){oThis.memory.WriteString3(oPane.topLeftFrozenCell.getID());});
 
@@ -6626,13 +6668,13 @@
                         {
                             curDrawing = oDrawingSelected[selDr];
 
-							//меняем graphicObject на время записи
+							// we change graphicObject for the duration of writing
 							graphicObject = oDrawing.graphicObject;
 							oDrawing.graphicObject = curDrawing;
 
                             this.bs.WriteItem(c_oSerWorksheetsTypes.Drawing, function(){oThis.WriteDrawing(oDrawing, curDrawing);});
 
-							//возвращаем graphicObject обратно
+							// we return graphicObject back
 							oDrawing.graphicObject = graphicObject;
                         }
                     }
@@ -6818,7 +6860,7 @@
                     tempRow.setIndex(nRow0);
                     oThis.WriteRowAndFixEmpty(oThis.memory, cur, allRow, tempRow, excludedCount, oThis.stylesForWrite);
                 }
-                //готовим ячейку к записи
+                // we prepare the cell for writing
                 var nXfsId;
                 var cellXfs = cell.xfs;
                 nXfsId = oThis.stylesForWrite.add(cell.xfs);
@@ -7797,10 +7839,10 @@
         this.WriteMainTable = function()
         {
             var t = this;
-            var nTableCount = 128;//Специально ставим большое число, чтобы не увеличивать его при добавлении очередной таблицы.
-            this.nRealTableCount = 0;//Специально ставим большое число, чтобы не увеличивать его при добавлении очередной таблицы.
+            var nTableCount = 128;// We deliberately set a large number so as not to increase it when adding each next table.
+            this.nRealTableCount = 0;// We deliberately set a large number so as not to increase it when adding each next table.
             var nStart = this.Memory.GetCurPosition();
-            //вычисляем с какой позиции можно писать таблицы
+            // we calculate from which position tables can be written
             var nmtItemSize = 5;//5 byte
             this.nLastFilePos = nStart + nTableCount * nmtItemSize;
             //Write mtLen
@@ -7865,11 +7907,11 @@
 			this.WriteReserved(new BinarySharedStringsTableWriter(this.Memory, this.wb, oBinaryStylesTableWriter, this.InitSaveManager), nSharedStringsPos);
             //Write Styles
 			this.WriteReserved(oBinaryStylesTableWriter, nStylesTablePos);
-            //Пишем количество таблиц
+            // Write the number of tables
             this.Memory.Seek(nStart);
             this.Memory.WriteByte(this.nRealTableCount);
 
-            //seek в конец, потому что GetBase64Memory заканчивает запись на текущей позиции.
+            // seek to the end, because GetBase64Memory finishes writing at the current position.
             this.Memory.Seek(this.nLastFilePos);
         };
         this.WriteTable = function(type, oTableSer)
@@ -7881,14 +7923,14 @@
             this.Memory.WriteLong(this.nLastFilePos);
 
             //Write table
-            //Запоминаем позицию в MainTable
+            // Remember the position in MainTable
             var nCurPos = this.Memory.GetCurPosition();
-            //Seek в свободную область
+            // Seek to the free area
             this.Memory.Seek(this.nLastFilePos);
             oTableSer.Write();
-            //сдвигаем позицию куда можно следующую таблицу
+            // we shift the position where the next table can go
             this.nLastFilePos = this.Memory.GetCurPosition();
-            //Seek вобратно в MainTable
+            // Seek back to MainTable
             this.Memory.Seek(nCurPos);
 
             this.nRealTableCount++;
@@ -7910,14 +7952,14 @@
             this.Memory.WriteLong(this.nLastFilePos);
 
             //Write table
-            //Запоминаем позицию в MainTable
+            // Remember the position in MainTable
             var nCurPos = this.Memory.GetCurPosition();
-            //Seek в свободную область
+            // Seek to the free area
             this.Memory.Seek(this.nLastFilePos);
             oTableSer.Write();
-            //сдвигаем позицию куда можно следующую таблицу
+            // we shift the position where the next table can go
             this.nLastFilePos = this.Memory.GetCurPosition();
-            //Seek вобратно в MainTable
+            // Seek back to MainTable
             this.Memory.Seek(nCurPos);
 
             this.nRealTableCount++;
@@ -8289,7 +8331,7 @@
             if ( c_oSer_SortState.ConditionRef == type )
                 oSortCondition.Ref = AscCommonExcel.g_oRangeCache.getAscRange(this.stream.GetString2LE(length));
             else if ( c_oSer_SortState.ConditionSortBy == type )
-                //TODO char? проверить
+                // TODO char? check
                 oSortCondition.ConditionSortBy = this.stream.GetUChar();
             else if ( c_oSer_SortState.ConditionDescending == type )
                 oSortCondition.ConditionDescending = this.stream.GetBool();
@@ -9124,6 +9166,8 @@
 					return oThis.ReadProtection(t,l,oXfs);
 				});
 			}
+			else if ( c_oSerXfsTypes.Checkbox == type )
+				oXfs.checkbox = this.stream.GetBool();
             else
                 res = c_oSerConstants.ReadUnknown;
             return res;
@@ -9625,6 +9669,10 @@
 					this.oWorkbook.setOleSize(new AscCommonExcel.OleSizeSelectionRange(null, parsedRange));
 				}
 			}
+            else if (c_oSerWorkbookTypes.PreservedSheets === type)
+            {
+                this.InitOpenManager.oReadResult.preservedSheets = this.stream.GetBufferUint8(length);
+            }
             else if (c_oSerWorkbookTypes.VbaProject === type)
             {
                 let _end_rec = this.stream.cur + length;
@@ -9700,6 +9748,10 @@
 					res = c_oSerConstants.ReadUnknown;
 				}
 			}
+            else if (c_oSerWorkbookTypes.SourceFileType === type && 4 === length)
+            {
+                this.oWorkbook.sourceFileType = this.stream.GetULongLE();
+            }
             else if (c_oSerWorkbookTypes.TimelineCaches === type)
             {
                 this.oWorkbook.timelineCaches = [];
@@ -10000,9 +10052,16 @@
             return res;
         }
 
-        this.ReadRichValueFallback = function (type, length, poResult)
+        this.ReadRichValueFallback = function (type, length, pFallback)
         {
             let res = c_oSerConstants.ReadOk;
+            if (c_oSer_RichValue.FallbackValue === type) {
+                pFallback.content = this.stream.GetString2LE(length);
+            } else if (c_oSer_RichValue.FallbackType === type) {
+                pFallback.t = this.stream.GetUChar();
+            } else {
+                res = c_oSerConstants.ReadUnknown;
+            }
             return res;
         };
 
@@ -10018,7 +10077,7 @@
                 pValue.arrV.push(s);
             }
             else if (c_oSer_RichValue.Fallback === type) {
-                pValue.fb = {};
+                pValue.fb = new AscCommonExcel.CRichValueFallback();
                 let oThis = this;
                 res = this.bcr.Read1(length, function (t, l) {
                     return oThis.ReadRichValueFallback(t, l, pValue.fb);
@@ -11026,24 +11085,7 @@
                 });
 
 				if (!bNoBuildDep) {
-					//TODO возможно стоит делать это в worksheet после полного чтения
-					//***array-formula***
-					//добавление ко всем ячейкам массива головной формулы
-					for(var j = 0; j < tmp.formulaArray.length; j++) {
-						var curFormula = tmp.formulaArray[j];
-						var ref = curFormula.ref;
-						if(ref) {
-							var rangeFormulaArray = tmp.ws.getRange3(ref.r1, ref.c1, ref.r2, ref.c2);
-							rangeFormulaArray._foreach(function(cell, row, col){
-								if (!(row === ref.r1 && col === ref.c1 && cell.formulaParsed)) {
-									cell.setFormulaInternal(curFormula);
-								}
-								if (curFormula.ca || cell.isNullTextString()) {
-									tmp.ws.workbook.dependencyFormulas.addToChangedCell(cell);
-								}
-							});
-						}
-					}
+					this.InitOpenManager.setArrayFormulasOpen(tmp);
 					for (var nCol in tmp.prevFormulas) {
 						if (tmp.prevFormulas.hasOwnProperty(nCol)) {
 							var prevFormula = tmp.prevFormulas[nCol];
@@ -11076,7 +11118,7 @@
                 var oNewWorksheet = new AscCommonExcel.Worksheet(this.wb, wb.aWorksheets.length);
                 oNewWorksheet.aFormulaExt = [];
                 var DrawingDocument = oNewWorksheet.getDrawingDocument();
-				//TODO при copy/paste в word из excel необходимо подменить DrawingDocument из word - пересмотреть правку!
+				// TODO when copy/paste into word from excel the DrawingDocument from word must be substituted - review the fix!
 				if(typeof editor != "undefined" && editor && editor.WordControl && editor.WordControl.m_oLogicDocument && editor.WordControl.m_oLogicDocument.DrawingDocument) {
                    this.wb.DrawingDocument = editor.WordControl.m_oLogicDocument.DrawingDocument;
                 }
@@ -12257,7 +12299,7 @@
 				tmp.ws.nRowsCount = Math.max(tmp.ws.nRowsCount, tmp.ws.cellsByColRowsCount);
 				tmp.prevRow = tmp.row.index;
 				tmp.prevCol = -1;
-				//читаем ячейки
+				// we read the cells
 				if (null !== tmp.pos && null !== tmp.len) {
 					var nOldPos = this.stream.GetCurPos();
 					this.stream.Seek2(tmp.pos);
@@ -12315,7 +12357,7 @@
 			}
 			else if ( c_oSerRowTypes.Cells == type )
 			{
-				//запоминам место чтобы читать Cells в конце, когда уже зачитан oRow.index
+				// we remember the place to read Cells at the end, when oRow.index has already been read
 				tmp.pos = this.stream.GetCurPos();
 				tmp.len = length;
 				res = c_oSerConstants.ReadUnknown;
@@ -12360,7 +12402,7 @@
 				oCell.setRowCol(nRowIndex, oCellAddress.getCol0());
 			}
 			else if ( c_oSerCellTypes.RefRowCol === type ){
-				var nRow = this.stream.GetULongLE();//todo не используем можно убрать
+				var nRow = this.stream.GetULongLE();// todo not used, can be removed
 				oCell.setRowCol(nRowIndex, this.stream.GetULongLE());
 			}
 			else if( c_oSerCellTypes.Style === type )
@@ -12521,7 +12563,7 @@
             }
             else if ( c_oSer_DrawingType.GraphicFrame == type )
             {
-                //todo удалить
+                // todo delete
                 res = this.bcr.Read1(length, function (t, l) {
                     return oThis.ReadGraphicFrame(t, l, oDrawing);
                 });
@@ -12940,7 +12982,7 @@
 				if (color) {
 					oDataBar.AxisColor = color;
 				} else {
-					//TODO наличие оси определяется по наличию AxisColor при отрисовке. других маркеров нет. пересмотреть!
+					// TODO the presence of an axis is determined by the presence of AxisColor when drawing. there are no other markers. review!
 					oDataBar.AxisColor = new AscCommonExcel.RgbColor(0);
 				}
 			} else if (c_oSer_ConditionalFormattingDataBar.NegativeBorderColor === type) {
@@ -13829,7 +13871,7 @@
             }
 			if(!pasteBinaryFromExcel)
 				History.TurnOn();
-            //чтобы удалялся stream с бинарником
+            // so that the stream with the binary is deleted
 			pptx_content_loader.Clear(true);
         };
         this.ReadMainTable = function(wb)
@@ -13876,7 +13918,7 @@
             var oMediaArray = {};
 
 
-            //****TODO Не нахожу в файле****
+            //****TODO it cannot be found in the file****
             wb.aWorksheets = [];
             if(null != nOtherTableOffset)
             {
@@ -13886,7 +13928,7 @@
             }
 
             this.InitOpenManager.initSchemeAndTheme(wb);
-            //****TODO Не нахожу в файле****
+            //****TODO it cannot be found in the file****
 
 
 
@@ -13901,7 +13943,7 @@
                 }
             }
 
-            //aCellXfs - внутри уже не нужна, поскольку вынес функцию InitStyleManager в InitOpenManager
+            // aCellXfs - no longer needed inside, since the InitStyleManager function was moved into InitOpenManager
 			this.InitOpenManager.oReadResult.stylesTableReader = new Binary_StylesTableReader(this.stream, wb/*, aCellXfs, this.InitOpenManager.copyPasteObj.isCopyPaste*/)
             if(null != nStyleTableOffset)
             {
@@ -14001,7 +14043,7 @@
                 }
             }
 			this.InitOpenManager.PostLoadPrepareDefNames(wb);
-            //todo инициализация формул из-за именованных диапазонов перенесена в wb.init ее надо вызывать в любом случае(Rev: 61959)
+            // todo initialization of formulas because of named ranges was moved to wb.init, it must be called in any case (Rev: 61959)
             if(!this.InitOpenManager.copyPasteObj.isCopyPaste || this.InitOpenManager.copyPasteObj.selectAllSheet)
             {
 				bwtr.ReadSheetDataExternal(false);
@@ -14054,7 +14096,7 @@
 					wb.dependencyFormulas.addDefNameOpen(defName.Name, defName.Ref, defName.LocalSheetId, defName.Hidden, _type);
 				}
 			});
-		}
+		};
 	}
     function CSlicerStyles()
     {
@@ -14163,7 +14205,7 @@
         this.name = null;
         this.pivot = true;
         this.table = true;
-        this.displayName = null; // Показываемое имя (для дефалтовых оно будет с пробелами, а для пользовательских совпадает с name)
+        this.displayName = null; // Displayed name (for default ones it will have spaces, and for custom ones it matches name)
 
         this.blankRow = null;
         this.firstColumn = null;
@@ -14508,7 +14550,7 @@
             Border		: 7,
             NumFmts		: 8
         };
-        // Пишем тип и размер (версию не пишем)
+        // We write the type and size (we do not write the version)
         var sStyles = "XLSY;;11499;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aQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEFAwXNZeYyc5npPwcAAAAAAKwAAAABBAAAACYAAAADKAAAAAQaAAAAMgAwACUAIAAtACAAQQBjAGMAZQBuAHQAMwAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEGAwXNZeYyc5npPwcAAAAAAKwAAAABBAAAACoAAAADKAAAAAQaAAAAMgAwACUAIAAtACAAQQBjAGMAZQBuAHQANAAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEHAwXNZeYyc5npPwcAAAAAAKwAAAABBAAAAC4AAAADKAAAAAQaAAAAMgAwACUAIAAtACAAQQBjAGMAZQBuAHQANQAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEIAwXNZeYyc5npPwcAAAAAAKwAAAABBAAAADIAAAADKAAAAAQaAAAAMgAwACUAIAAtACAAQQBjAGMAZQBuAHQANgAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEJAwXNZeYyc5npPwcAAAAAAKwAAAABBAAAAB8AAAADKAAAAAQaAAAANAAwACUAIAAtACAAQQBjAGMAZQBuAHQAMQAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEEAwWazExmJjPjPwcAAAAAAKwAAAABBAAAACMAAAADKAAAAAQaAAAANAAwACUAIAAtACAAQQBjAGMAZQBuAHQAMgAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEFAwWazExmJjPjPwcAAAAAAKwAAAABBAAAACcAAAADKAAAAAQaAAAANAAwACUAIAAtACAAQQBjAGMAZQBuAHQAMwAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEGAwWazExmJjPjPwcAAAAAAKwAAAABBAAAACsAAAADKAAAAAQaAAAANAAwACUAIAAtACAAQQBjAGMAZQBuAHQANAAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEHAwWazExmJjPjPwcAAAAAAKwAAAABBAAAAC8AAAADKAAAAAQaAAAANAAwACUAIAAtACAAQQBjAGMAZQBuAHQANQAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEIAwWazExmJjPjPwcAAAAAAKwAAAABBAAAADMAAAADKAAAAAQaAAAANAAwACUAIAAtACAAQQBjAGMAZQBuAHQANgAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEBBAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEJAwWazExmJjPjPwcAAAAAAKwAAAABBAAAACAAAAADKAAAAAQaAAAANgAwACUAIAAtACAAQQBjAGMAZQBuAHQAMQAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEABAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEEAwXNZGYyM5nZPwcAAAAAAKwAAAABBAAAACQAAAADKAAAAAQaAAAANgAwACUAIAAtACAAQQBjAGMAZQBuAHQAMgAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEABAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEFAwXNZGYyM5nZPwcAAAAAAKwAAAABBAAAACgAAAADKAAAAAQaAAAANgAwACUAIAAtACAAQQBjAGMAZQBuAHQAMwAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEABAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEGAwXNZGYyM5nZPwcAAAAAAKwAAAABBAAAACwAAAADKAAAAAQaAAAANgAwACUAIAAtACAAQQBjAGMAZQBuAHQANAAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEABAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEHAwXNZGYyM5nZPwcAAAAAAKwAAAABBAAAADAAAAADKAAAAAQaAAAANgAwACUAIAAtACAAQQBjAGMAZQBuAHQANQAFBAAAAAEAAAAEIQAAAAABAAEBAAQBAAYEAAAAAAcEAgAAAAgEAQAAAAkEAAAAAAUqAAAAAQYDAAAAAgEABAYOAAAAQwBhAGwAaQBiAHIAaQAJAQEGBQAAAAAAACZABhcAAAAAEgAAAAENAAAAAgEIAwXNZGYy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";
 
         var oBinaryFileReader = new BinaryFileReader();
@@ -14600,22 +14642,25 @@
 					newXf.locked = oStyleObject.xfs.locked;
                 if(null != oStyleObject.xfs.applyProtection)
                     newXf.applyProtection = oStyleObject.xfs.applyProtection;
+				// checkbox
+				if(null != oStyleObject.xfs.checkbox)
+					newXf.checkbox = oStyleObject.xfs.checkbox;
                 // align
                 if(null != oStyleObject.xfs.align)
 					newXf.align = g_StyleCache.addAlign(oStyleObject.xfs.align);
                 // XfId
                 if (null !== oStyleObject.xfs.XfId)
 					newXf.XfId = oStyleObject.xfs.XfId;
-                // ApplyBorder (ToDo возможно это свойство должно быть в xfs)
+                // ApplyBorder (ToDo perhaps this property should be in xfs)
                 if (null !== oStyleObject.xfs.ApplyBorder)
                     oCellStyle.ApplyBorder = oStyleObject.xfs.ApplyBorder;
-                // ApplyFill (ToDo возможно это свойство должно быть в xfs)
+                // ApplyFill (ToDo perhaps this property should be in xfs)
                 if (null !== oStyleObject.xfs.ApplyFill)
                     oCellStyle.ApplyFill = oStyleObject.xfs.ApplyFill;
-                // ApplyFont (ToDo возможно это свойство должно быть в xfs)
+                // ApplyFont (ToDo perhaps this property should be in xfs)
                 if (null !== oStyleObject.xfs.ApplyFont)
                     oCellStyle.ApplyFont = oStyleObject.xfs.ApplyFont;
-                // ApplyNumberFormat (ToDo возможно это свойство должно быть в xfs)
+                // ApplyNumberFormat (ToDo perhaps this property should be in xfs)
                 if (null !== oStyleObject.xfs.ApplyNumberFormat)
                     oCellStyle.ApplyNumberFormat = oStyleObject.xfs.ApplyNumberFormat;
                 oCellStyle.xfs = g_StyleCache.addXf(newXf);
@@ -14630,12 +14675,12 @@
             return fReadStyles(t, l, oOutput);
         });
 
-        // Если нет стилей в документе, то добавим
+        // If there are no styles in the document, we add them
         if (0 === wb.CellStyles.CustomStyles.length && 0 < oOutput.length) {
             wb.CellStyles.CustomStyles.push(oOutput[0].clone());
             wb.CellStyles.CustomStyles[0].XfId = 0;
         }
-        // Если XfId не задан, то определим его
+        // If XfId is not set, we determine it
         if (null == g_oDefaultFormat.XfId) {
             g_oDefaultFormat.XfId = 0;
         }
@@ -14849,6 +14894,7 @@
             pivotCacheDefinitions: {},
             vbaMacros: null,
             vbaProject: null,
+            preservedSheets: null,
             macros: null,
             slicerCaches: {},
             tableIds: {},
@@ -14860,7 +14906,7 @@
         this.Dxfs = [];
         this.sharedStringIndexMap = null;
 
-        //при чтении из xml
+        // when reading from xml
         this.legacyDrawingId = null;
     }
 
@@ -14898,7 +14944,8 @@
         if (this.oReadResult.vbaProject) {
             wb.oApi.vbaProject = this.oReadResult.vbaProject;
         }
-
+        wb.preservedSheets = this.oReadResult.preservedSheets;
+        this.PostLoadPrepareConditionalFormatting(wb);
         wb.checkCorrectTables();
     };
     InitOpenManager.prototype.PostLoadPrepareDefNames = function(wb)
@@ -14912,6 +14959,39 @@
                 wb.dependencyFormulas.addDefNameOpen(defName.Name, defName.Ref, defName.LocalSheetId, defName.Hidden, _type);
             }
         });
+    };
+
+    InitOpenManager.prototype.PostLoadPrepareConditionalFormatting = function(wb)
+    {
+        for (let i = 0; i < wb.aWorksheets.length; i++) {
+            let ws = wb.aWorksheets[i];
+            if (!ws.isConditionalFormattingRules()) {
+                continue;
+            }
+            let rules = ws.getConditionalFormattingRules();
+
+            let seenPriorities = {};
+            let duplicates = [];
+            let maxPriority = 0;
+            for (let key in rules) {
+                let rule = rules[key];
+                if (!rule || rule.priority === null) {
+                    continue;
+                }
+                if (rule.priority > maxPriority) {
+                    maxPriority = rule.priority;
+                }
+                if (seenPriorities[rule.priority]) {
+                    duplicates.push(rule);
+                } else {
+                    seenPriorities[rule.priority] = true;
+                }
+            }
+
+            for (let j = 0; j < duplicates.length; j++) {
+                duplicates[j].priority = ++maxPriority;
+            }
+        }
     };
 
     InitOpenManager.prototype.initCellAfterRead = function(tmp)
@@ -14941,8 +15021,8 @@
             }
         } else if (formula.v && formula.v.length <= AscCommon.c_oAscMaxFormulaLength) {
             if (formula.v.startsWith("_xludf.")) {
-                //при открытии подобных формул ms удаляет префикс
-                //TODO так же он проставляет флаг ca - рассмотреть стоит ли его нам доблавлять
+                // when opening such formulas ms removes the prefix
+                // TODO it also sets the ca flag - consider whether we should add it
                 formula.v = formula.v.replace("_xludf.", "");
             }
             if (formula.v.startsWith("IFERROR(__xludf.DUMMYFUNCTION(\"")) {
@@ -14963,13 +15043,13 @@
             } else {
                 offsetRow = 1;
             }
-            //проверка на ECellFormulaType.cellformulatypeArray нужна для:
-            //1.формула массива не может быть шаренной
-            //2.в случае, когда две ячейки в одном столбце - каждая формула массива
-            //и далее они становятся двумя шаренными
-            //после того, как формула становится шаренной, ref array у второй начинает ссылаться на первую ячейку
-            //поэтому при изменении второй ячейки из двух шаренных в функции _saveCellValueAfterEdit
-            //берём array ref и присваиваем ему введенные данные, и поэтому в первой ячейки появляются данные второй
+            // the check for ECellFormulaType.cellformulatypeArray is needed for:
+            // 1. an array formula cannot be shared
+            // 2. in the case when two cells in one column - each is an array formula
+            // and then they become two shared ones
+            // after the formula becomes shared, the ref array of the second starts to refer to the first cell
+            // therefore when changing the second cell of the two shared ones in the _saveCellValueAfterEdit function
+            // we take the array ref and assign the entered data to it, and therefore the data of the second appears in the first cell
             if (prevFormula && formula.t !== ECellFormulaType.cellformulatypeArray &&
                 prevFormula.t !== ECellFormulaType.cellformulatypeArray &&
                 prevFormula.nRow + offsetRow === cell.nRow &&
@@ -15050,6 +15130,67 @@
             }
         }
     };
+	//***array-formula***
+	// adding the head formula to all cells of the array
+	// TODO perhaps this should be done in worksheet after full reading
+	InitOpenManager.prototype.setArrayFormulasOpen = function(tmp) {
+		let wb = tmp.ws.workbook;
+		let sheetId = tmp.ws.getId();
+		// fullCalcOnLoad is read from Editor.bin; with it, cells without values are recalculated like on main (cells
+		// with values are not, as before)
+		let isFullCalcOnLoad = !!wb.calcPr.fullCalcOnLoad;
+		for (let i = 0; i < tmp.formulaArray.length; i++) {
+			let parsed = tmp.formulaArray[i];
+			// setFormulaOpen adds only formulas with an array ref
+			let ref = parsed.getArrayFormulaRef();
+			// a dynamic array (cm, read with the formula) may be resized by its calculation
+			let isRecalcCellsWithoutValue = isFullCalcOnLoad || null != parsed.cm;
+			let isVolatile = parsed.ca;
+			let hasMemberValue = false;
+			let headWithoutValue = false;
+			let cellsWithoutValue = isVolatile ? null : [];
+			tmp.ws.getRange3(ref.r1, ref.c1, ref.r2, ref.c2)._foreach(function(cell, row, col) {
+				let isHead = row === ref.r1 && col === ref.c1;
+				if (!(isHead && cell.formulaParsed)) {
+					cell.setFormulaInternal(parsed);
+				}
+				// once a member has a value, cells without values are not used any more
+				if (isVolatile || (hasMemberValue && !isRecalcCellsWithoutValue)) {
+					return;
+				}
+				if (cell.isNullTextString()) {
+					if (isHead) {
+						headWithoutValue = true;
+					}
+					if (isRecalcCellsWithoutValue) {
+						wb.dependencyFormulas.addToChangedCell2(sheetId, row, col);
+					} else {
+						cellsWithoutValue.push(row, col);
+					}
+				} else if (!isHead) {
+					hasMemberValue = true;
+				}
+			});
+			if (isVolatile) {
+				wb.dependencyFormulas.addToChangedRange2(sheetId, ref.clone());
+			} else if (!hasMemberValue) {
+				// Only the head has a value, or none: the array may never have been calculated, recalculate the cells
+				// without values with their dependents
+				for (let j = 0; j < cellsWithoutValue.length; j += 2) {
+					wb.dependencyFormulas.addToChangedCell2(sheetId, cellsWithoutValue[j], cellsWithoutValue[j + 1]);
+				}
+			} else if (headWithoutValue) {
+				// The array was calculated (a member has a value), so its blank members keep their saved blank and
+				// read as empty (Cell.isBlankArrayResult). A head saved without a value is the exception: recalculate
+				// it alone, as main and setFormulaOpen on the binary path already do. Marking it here makes it
+				// independent of the reader — the XML path's sdkjs-ooxml reader does not call setFormulaOpen per cell.
+				wb.dependencyFormulas.addToChangedCell2(sheetId, ref.r1, ref.c1);
+			}
+			// Otherwise (a calculated array whose head has a value) nothing is marked: every member without a value is
+			// a blank result (e.g. of UNIQUE over a column with an empty cell in a Google Sheets file) and keeps its
+			// cached value like any other formula, read as empty via Cell.isBlankArrayResult.
+		}
+	};
     InitOpenManager.prototype.InitStyleManager = function (oStyleObject, aCellXfs)
     {
         var i, xf, firstFont, firstFill, secondFill, firstBorder, firstXf, newXf, oCellStyle;
@@ -15132,11 +15273,11 @@
         this.InitDxfs(oStyleObject.aDxfs);
         this.InitDxfs(oStyleObject.aExtDxfs);
 
-        // ToDo убрать - это заглушка
+        // ToDo remove - this is a stub
         var arrStyleMap = {};
         var nIndexStyleMap = 1;//0 reserver for Normal style
         var XfIdTmp;
-        // Список имен для стилей
+        // List of names for styles
         var oCellStyleNames = {};
         var normalXf = null;
 
@@ -15163,10 +15304,10 @@
                     oCellStyle.XfId = nIndexStyleMap++;
                 }
             } else
-                continue;	// Если его нет, то это ошибка по спецификации
+                continue;	// If it is absent, it is an error per the specification
 
             var oCellStyleXfs = oStyleObject.aCellStyleXfs[XfIdTmp];
-            // Если есть стиль, но нет описания, то уберем этот стиль (Excel делает также)
+            // If there is a style but no description, we remove this style (Excel does the same)
             if (null == oCellStyleXfs)
                 continue;
 
@@ -15210,30 +15351,33 @@
                 newXf.locked = oCellStyleXfs.locked;
             if(null != oCellStyleXfs.applyProtection)
                 newXf.applyProtection = oCellStyleXfs.applyProtection;
+            // checkbox
+            if(null != oCellStyleXfs.checkbox)
+                newXf.checkbox = oCellStyleXfs.checkbox;
             // align
             if(null != oCellStyleXfs.align)
                 newXf.align = oCellStyleXfs.align;
-            // ApplyBorder (ToDo возможно это свойство должно быть в xfs)
+            // ApplyBorder (ToDo perhaps this property should be in xfs)
             if (null !== oCellStyleXfs.ApplyBorder)
                 oCellStyle.ApplyBorder = oCellStyleXfs.ApplyBorder;
-            // ApplyFill (ToDo возможно это свойство должно быть в xfs)
+            // ApplyFill (ToDo perhaps this property should be in xfs)
             if (null !== oCellStyleXfs.ApplyFill)
                 oCellStyle.ApplyFill = oCellStyleXfs.ApplyFill;
-            // ApplyFont (ToDo возможно это свойство должно быть в xfs)
+            // ApplyFont (ToDo perhaps this property should be in xfs)
             if (null !== oCellStyleXfs.ApplyFont)
                 oCellStyle.ApplyFont = oCellStyleXfs.ApplyFont;
-            // ApplyNumberFormat (ToDo возможно это свойство должно быть в xfs)
+            // ApplyNumberFormat (ToDo perhaps this property should be in xfs)
             if (null !== oCellStyleXfs.ApplyNumberFormat)
                 oCellStyle.ApplyNumberFormat = oCellStyleXfs.ApplyNumberFormat;
 
             oCellStyle.xfs = g_StyleCache.addXf(newXf);
-            // ToDo при отсутствии имени все не очень хорошо будет!
+            // ToDo when there is no name everything will not be very good!
             this.wb.CellStyles.CustomStyles.push(oCellStyle);
             if (null !== oCellStyle.Name)
                 oCellStyleNames[oCellStyle.Name] = true;
         }
 
-        // ToDo стоит это переделать в дальнейшем (пробежимся по именам, и у отсутствующих создадим имя)
+        // ToDo this should be reworked in the future (we run through the names, and create a name for the missing ones)
         var nNewStyleIndex = 1, newStyleName;
         for (var i = 0, length = this.wb.CellStyles.CustomStyles.length; i < length; ++i) {
             if (null === this.wb.CellStyles.CustomStyles[i].Name) {
@@ -15245,7 +15389,7 @@
             }
         }
 
-        // ToDo это нужно будет переделать (проходимся по всем стилям и меняем у них XfId по порядку)
+        // ToDo this will need to be reworked (we go through all styles and change their XfId in order)
 
         for(var i = 0, length = oStyleObject.aCellXfs.length; i < length; ++i) {
             var xfs = oStyleObject.aCellXfs[i];
@@ -15290,6 +15434,9 @@
                 newXf.locked = xfs.locked;
             if(null != xfs.applyProtection)
                 newXf.applyProtection = xfs.applyProtection;
+            // checkbox
+            if(null != xfs.checkbox)
+                newXf.checkbox = xfs.checkbox;
             if(null != xfs.align)
                 newXf.align = xfs.align;
             if (null !== xfs.XfId) {
@@ -15427,7 +15574,7 @@
         wb.SlicerStyles.concatStyles();
     };
     InitOpenManager.prototype.prepareAfterReadCols = function(oWorksheet, aTempCols) {
-        //если есть стиль последней колонки, назначаем его стилем всей таблицы и убираем из колонок
+        // if there is a style of the last column, we assign it as the style of the whole table and remove it from the columns
         var oAllCol = null;
         if(aTempCols.length > 0)
         {
@@ -15581,11 +15728,11 @@
         if(null != defNameList ){
             for(var i = 0; i < defNameList.length; i++){
                 if(defNameList[i].Name !== filterDefName) {
-                    //TODO временная правка. на открытие может приходить _FilterDatabase. защищаемся от записи двух одинаковых именванных диапазона
+                    // TODO temporary fix. _FilterDatabase may come on open. we protect against writing two identical named ranges
                     if(defNameList[i].Name === "_FilterDatabase") {
                         tempMap[defNameList[i].LocalSheetId] = 1;
                     }
-                    //на запись добавляем к области печати префикс
+                    // on writing we add a prefix to the print area
                     if(printAreaDefName === defNameList[i].Name && null != defNameList[i].LocalSheetId && true === defNameList[i].isXLNM) {
                         defNameList[i].Name = prefix + defNameList[i].Name;
                     }
@@ -15593,9 +15740,9 @@
             }
         }
 
-        //TODO пишем два одинаковых именованных диапазона с а/ф при открытии книги с а/ф
+        // TODO we write two identical named ranges with a/f when opening a workbook with a/f
         //write filters defines name
-        //TODO сделать добавление данных именованных диапазонов при добавлении а/ф
+        // TODO make adding these named ranges when adding a/f
         var ws, ref, defNameRef, defName;
         for(var i = 0; i < this.wb.aWorksheets.length; i++) {
             ws = this.wb.aWorksheets[i];
@@ -15879,7 +16026,7 @@
                 type = ECellFormulaType.cellformulatypeArray;
                 formula = parsed.getFormula();
             } else if(this.isCopyPaste) {
-                //если выделена часть формулы, и первая ячейка формулы массива не входит в выделение
+                // if part of a formula is selected, and the first cell of the array formula is not included in the selection
                 var intersection = arrayFormula.intersection(this.isCopyPaste);
                 if(intersection && intersection.r1 === cell.nRow && intersection.c1 === cell.nCol) {
                     ref = arrayFormula;
@@ -15890,8 +16037,8 @@
         } else {
             formula = parsed.getFormula();
         }
-        //TODO пока едиственный идентификатор, что внутри есть функция import - importFunctionsRangeLinks
-        //обходить каждый раз колстек - не хотелось бы замедлять сохранение, так же как и искать в строке
+        // TODO for now the only indicator that there is an import function inside is importFunctionsRangeLinks
+        // going through the calcchain every time - we would not want to slow down saving, same as searching in the string
 
         //view ->sum(IMPORTRANGE("https://","Sheet1!A1"))+cos(1)
         //file -> IFERROR(__xludf.DUMMYFUNCTION("sum(IMPORTRANGE(""https://"",""Sheet1!A1""))+cos(1)"),123)</f>
@@ -15952,7 +16099,7 @@
 							if (oExternalReference.val) {
 								if (oExternalReference.val.externalBook) {
 									var relationship = externalWorkbookPart.getRelationship(oExternalReference.val.externalBook.Id);
-									//подменяем id на target
+									// we replace id with target
 									if (relationship && relationship.targetFullName) {
 										oExternalReference.val.externalBook.Id = AscCommonExcel.decodeXmlPath(relationship.targetFullName);
 									}

@@ -1,26 +1,45 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -53,13 +72,6 @@
 		scriptDirectory = scriptDirectory.substring(0,scriptDirectory.replace(/[?#].*/,"").lastIndexOf("/") + 1);
 	}
 
-	Number.isInteger = Number.isInteger || function(value) {
-		return typeof value === 'number' && Number.isFinite(value) && !(value % 1);
-	};
-	Number.isFinite = Number.isFinite || function(value) {
-		return typeof value === 'number' && isFinite(value);
-	};
-
 	RegExp.escape = function ( text ) {
 		return text.replace( /[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&" );
 	};
@@ -71,22 +83,6 @@
 	Math.cosh = function ( arg ) {
 		return (this.pow( this.E, arg ) + this.pow( this.E, -arg )) / 2;
 	};
-
-	Math.tanh = Math.tanh || function(x) {
-			if (x === Infinity) {
-				return 1;
-			} else if (x === -Infinity) {
-				return -1;
-			} else {
-				var y = Math.exp(2 * x);
-				if (y === Infinity) {
-					return 1;
-				} else if (y === -Infinity) {
-					return -1;
-				}
-				return (y - 1) / (y + 1);
-			}
-		};
 
 	Math.asinh = function ( arg ) {
 		return this.log( arg + this.sqrt( arg * arg + 1 ) );
@@ -145,14 +141,6 @@
 		return this.log( x ) / this.log( 10 );
 	};
 
-	Math.log1p = Math.log1p || function(x) {
-		return Math.log(1 + x);
-	};
-
-	Math.expm1 = Math.expm1 || function(x) {
-		return Math.exp(x) - 1;
-	};
-
 	Math.binomCoeff = function ( n, k ) {
 		return this.fact( n ) / (this.fact( k ) * this.fact( n - k ));
 	};
@@ -167,22 +155,6 @@
 		}
 		return this.abs( a - b ) < 1e-15;
 	};
-
-	if (typeof Math.sign != 'function') {
-		Math['sign'] = Math.sign = function (n) {
-			return n == 0 ? 0 : n < 0 ? -1 : 1;
-		};
-	}
-
-	Math.trunc = Math.trunc || function(v) {
-		v = +v;
-		return (v - v % 1)   ||   (!isFinite(v) || v === 0 ? v : v < 0 ? -0 : 0);
-	};
-
-	if (typeof require === 'function' && !window['XRegExp'])
-	{
-		window['XRegExp'] = require('xregexp');
-	}
 
 	var oZipImages = null;
 	var sDownloadServiceLocalUrl = "../../../../downloadas";
@@ -401,21 +373,6 @@
 	/**
 	 * @extends {CHTMLCursorItemBase}
 	 */
-	function CHTMLCursorCur()
-	{
-		CHTMLCursorItemBase.apply(this, arguments);
-	}
-	CHTMLCursorCur.prototype = Object.create(CHTMLCursorItemBase.prototype);
-	CHTMLCursorCur.prototype.getValue = function(globalCursors)
-	{
-		if (AscCommon.AscBrowser.isCustomScalingAbove2())
-			return "url(" + this.baseUrl + this.name + "_2x.cur), " + this.default;
-		return "url(" + this.baseUrl + this.name + ".cur), " + this.default;
-	}
-
-	/**
-	 * @extends {CHTMLCursorItemBase}
-	 */
 	function CHTMLCursorSvgExternal()
 	{
 		CHTMLCursorItemBase.apply(this, arguments);
@@ -504,18 +461,7 @@
 
 		this.register = function(type, target, default_css_value)
 		{
-			if (AscBrowser.isIE || AscBrowser.isIeEdge)
-			{
-				this.cursors[type] = new CHTMLCursorCur(type, target, default_css_value);
-			}
-			else if (window.opera)
-			{
-				this.cursors[type] = new CHTMLCursorItemBase(type, target, default_css_value);
-			}
-			else
-			{
-				this.cursors[type] = new CHTMLCursorModern(type, target, default_css_value);
-			}
+			this.cursors[type] = new CHTMLCursorModern(type, target, default_css_value);
 		};
 
 		this.loadAllSvg = function()
@@ -697,22 +643,6 @@
 		var stream;
 		if (typeof ArrayBuffer !== 'undefined') {
 			stream = new Uint8Array(httpRequest.response);
-		} else if (AscCommon.AscBrowser.isIE) {
-			var _response = new VBArray(httpRequest["responseBody"]).toArray();
-
-			var srcLen = _response.length;
-			var pointer = g_memory.Alloc(srcLen);
-			var tempStream = new AscCommon.FT_Stream2(pointer.data, srcLen);
-			tempStream.obj = pointer.obj;
-
-			stream = tempStream.data;
-			var index = 0;
-
-			while (index < srcLen)
-			{
-				stream[index] = _response[index];
-				index++;
-			}
 		}
 		return stream;
 	}
@@ -862,7 +792,7 @@
 		if (!window['IS_NATIVE_EDITOR'])
 		{
 			loadFileContent(sFileUrl, function (httpRequest) {
-					//получаем url к папке с файлом
+					// get the url to the folder with the file
 					var url;
 					var nIndex = sFileUrl.lastIndexOf("/");
 					url = (-1 !== nIndex) ? sFileUrl.substring(0, nIndex + 1) : sFileUrl;
@@ -930,7 +860,7 @@
 		{
 			var stream = window["native"]["openFileCommand"](sFileUrl, changesUrl, Signature);
  
-            //получаем url к папке с файлом
+            // get the url to the folder with the file
             var url;
             var nIndex = sFileUrl.lastIndexOf("/");
             url = (-1 !== nIndex) ? sFileUrl.substring(0, nIndex + 1) : sFileUrl;
@@ -949,7 +879,7 @@
 
 	function sendCommand(editor, fCallback, rdata, dataContainer)
 	{
-		//json не должен превышать размера 2097152, иначе при его чтении будет exception
+		// json must not exceed the size 2097152, otherwise an exception occurs when reading it
 		if (null == rdata["savetype"])
 		{
 			editor.CoAuthoringApi.openDocument(rdata);
@@ -1355,16 +1285,16 @@
 			}
 
 			if (!this.regExp_namedRanges.test(ch1))
-			{//если первый символ находится не в str_namedRanges, то однозначно надо экранировать
+			{// if the first character is not in str_namedRanges, then it definitely needs to be escaped
 				return false;
 			}
 			else
 			{
 				if (this.regExp_namedSheetsRange.test(str) || this.regExp_strOperator.test(str))
-				{//первый символ допустимый. проверяем всю строку на наличие символов, с которыми необходимо экранировать
+				{// the first character is valid. we check the whole string for characters that need escaping
 					return false;
 				}
-				//проверка на то, что название листа не совпадает с допустимым адресом ячейки, как в A1 так и RC стилях.
+				// check that the sheet name does not match a valid cell address, in both A1 and RC styles.
 				var match = str.match(rx_ref);
 				if (match != null)
 				{
@@ -1488,16 +1418,17 @@
 
 	function build_rx_table_cur()
 	{
-		let loc_all                          = cStrucTableLocalColumns['a'],
-			loc_headers                      = cStrucTableLocalColumns['h'],
-			loc_data                         = cStrucTableLocalColumns['d'],
-			loc_totals                       = cStrucTableLocalColumns['t'],
-			loc_this_row                     = cStrucTableLocalColumns['tr'],
-			structured_tables_headata        = new XRegExp('(?:\\[\\#' + loc_headers + '\\]\\' + FormulaSeparators.functionArgumentSeparator + '\\[\\#' + loc_data + '\\])'),
-			structured_tables_datals         = new XRegExp('(?:\\[\\#' + loc_data + '\\]\\' + FormulaSeparators.functionArgumentSeparator + '\\[\\#' + loc_totals + '\\])'),
-			structured_tables_userColumn     = new XRegExp('\\s*\\[{0,1}(?:\'\\[|\'\\]|[^[\\]])+\\]{0,1}\\s*'),
-			structured_tables_reservedColumn = new XRegExp('\\#(?:' + loc_all + '|' + loc_headers + '|' + loc_totals + '|' + loc_data + /*'|' + loc_this_row + */')'),
-			structured_tables_thisRow        = new XRegExp('(?:\\#(?:' + loc_this_row +')|(?:\\@))');
+		let loc_all                          = escapeRegExp(cStrucTableLocalColumns['a']),
+			loc_headers                      = escapeRegExp(cStrucTableLocalColumns['h']),
+			loc_data                         = escapeRegExp(cStrucTableLocalColumns['d']),
+			loc_totals                       = escapeRegExp(cStrucTableLocalColumns['t']),
+			loc_this_row                     = escapeRegExp(cStrucTableLocalColumns['tr']),
+			argsSeparator                    = escapeRegExp(FormulaSeparators.functionArgumentSeparator),
+			structured_tables_headata        = '(?:\\[#' + loc_headers + '\\]' + argsSeparator + '\\[#' + loc_data + '\\])',
+			structured_tables_datals         = '(?:\\[#' + loc_data + '\\]' + argsSeparator + '\\[#' + loc_totals + '\\])',
+			structured_tables_userColumn     = "\\s*\\[{0,1}(?:'\\[|'\\]|[^[\\]])+\\]{0,1}\\s*",
+			structured_tables_reservedColumn = '#(?:' + loc_all + '|' + loc_headers + '|' + loc_totals + '|' + loc_data + /*'|' + loc_this_row + */')',
+			structured_tables_thisRow        = '(?:#(?:' + loc_this_row + ')|(?:@))';
 
 
 		//Table4[[#Data];[#Totals]]
@@ -1518,33 +1449,20 @@
 		// Table[@Column1]
 		// Table[@Column1:[Column2]] === Table[@[Column1]:[Column2]]
 
-		let argsSeparator = FormulaSeparators.functionArgumentSeparator;
-		return XRegExp.build('^(?<tableName>{{tableName}})\\[(?<columnName1>{{columnName}})?\\]', {
-			"tableName":  new XRegExp("^(:?[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*)"),
-			"columnName": XRegExp.build('(?<hdtcc>{{hdtcc}})|(?<reservedColumn>{{reservedColumn}}|{{thisRow}})|(?<columnRange>{{userColumnRange}})|(?<oneColumn>{{userColumn}})', {
-				"userColumn":      structured_tables_userColumn,
-				"reservedColumn":  structured_tables_reservedColumn,
-				"thisRow": structured_tables_thisRow,
-				"userColumnRange": XRegExp.build('\\[(?<colStart>{{uc}})\\]\\:\\[(?<colEnd>{{uc}})\\]', {
-					"uc": structured_tables_userColumn
-				}),
-				//fixed: added [{{rc}}\\]' + argsSeparator + '\\[{{rc}}\\] for:
-				//Table1[[#Data],[#Totals]]
-				//Table1[[#Headers],[#Data]]
+		const uc = structured_tables_userColumn,
+			rc = '\\[(?:' + structured_tables_reservedColumn + ')\\]',
+			tableName = '^(:?[' + str_namedRanges + '][' + str_namedRanges + '\\d.]*)',
+			userColumnRange = '\\[(?<colStart>' + uc + ')\\]:\\[(?<colEnd>' + uc + ')\\]',
+			hdtcc = '(?<hdt>(?:' + rc + argsSeparator + rc + '|' + rc + '|(?:' + structured_tables_headata + ')|(?:' + structured_tables_datals + '))|(?:\\[(?:' + structured_tables_thisRow + ')\\])|@)' +
+				'(?:(?:' + argsSeparator + ')?(?:\\[(?<hdtcstart>' + uc + ')\\])(?::(?:\\[(?<hdtcend>' + uc + ')\\]))?)?',
+			columnName = '(?<hdtcc>' + hdtcc + ')|(?<reservedColumn>(?:' + structured_tables_reservedColumn + ')|(?:' + structured_tables_thisRow + '))|(?<columnRange>' + userColumnRange + ')|(?<oneColumn>' + uc + ')';
+		return new RegExp('^(?<tableName>' + tableName + ')\\[(?<columnName1>' + columnName + ')?\\]', 'i');
+	}
 
-				// '(?<hdt>\\[{{rc}}\\]' + argsSeparator + '\\[{{rc}}\\]|\\[{{rc}}\\]|{{hd}}|{{dt}})(?:\\' + argsSeparator + '(?:\\[(?<hdtcstart>{{uc}})\\])(?:\\:(?:\\[(?<hdtcend>{{uc}})\\]))?)?'
-
-				// last used: '(?<hdt>(?:\\[{{rc}}\\])?(?:\@)?)(?:(?:\\'+argsSeparator+')?(?:\\\[?(?<hdtcstart>{{uc}})\\\]?)(?:\\:(?:\\[(?<hdtcend>{{uc}})\\]))?)?'
-				"hdtcc":           XRegExp.build('(?<hdt>(?:\\[{{rc}}\\]' + argsSeparator + '\\[{{rc}}\\]|\\[{{rc}}\\]|{{hd}}|{{dt}})|(?:\\[{{tr}}\\])|\@)(?:(?:\\' + argsSeparator + ')?(?:\\[(?<hdtcstart>{{uc}})\\])(?:\\:(?:\\[(?<hdtcend>{{uc}})\\]))?)?'
-					, {
-					"rc": structured_tables_reservedColumn,
-					"hd": structured_tables_headata,
-					"dt": structured_tables_datals,
-					"tr": structured_tables_thisRow,
-					"uc": structured_tables_userColumn
-				})
-			})
-		}, 'i');
+	// RegExp.escape is ES2025
+	function escapeRegExp(str)
+	{
+		return str.replace(/[\\^$.*+?()[\]{}|\/]/g, '\\$&');
 	}
 
 	function build_rx_bool(local)
@@ -1557,7 +1475,7 @@
 
 	function build_rx_error(local)
 	{
-		// ToDo переделать на более правильную реализацию. Не особо правильное копирование
+		// ToDo redo with a more correct implementation. The copying is not very correct
 		local = local ? local : {
 			"nil":     "#NULL!",
 			"div":     "#DIV\/0!",
@@ -1601,7 +1519,7 @@
 
 	function build_rx_cell_func(local)
 	{
-		// ToDo переделать на более правильную реализацию. Не особо правильное копирование
+		// ToDo redo with a more correct implementation. The copying is not very correct
 		local = local ? local : {
 			"address": "address",
 			"col": "col",
@@ -1705,7 +1623,7 @@
 	};
 
 	//todo get from server config
-	var c_oAscImageUploadProp = {//Не все браузеры позволяют получить информацию о файле до загрузки(например ie9), меняя параметры здесь надо поменять аналогичные параметры в web.common
+	var c_oAscImageUploadProp = {// Not all browsers allow getting information about the file before loading (for example ie9); when changing the parameters here, the similar parameters in web.common must be changed
 		MaxFileSize:      25000000, //25 mb
 		SupportedFormats: ["jpg", "jpeg", "jpe", "png", "gif", "bmp", "svg", "tiff", "tif"]
 	};
@@ -2364,7 +2282,7 @@
 					{
                         // test html
                         var htmlValue = e.dataTransfer.getData("text/html");
-                        if (htmlValue && !AscCommon.AscBrowser.isIE)
+                        if (htmlValue)
                         {
                             // text html!
                             var index = htmlValue.indexOf("StartHTML");
@@ -2434,14 +2352,7 @@
 		//'js-download' https://github.com/kennethjiang/js-file-download
 		var blobData = (typeof opt_bom !== 'undefined') ? [opt_bom, data] : [data];
 		var blob = new Blob(blobData, {type: mime || 'application/octet-stream'});
-		if (typeof window.navigator.msSaveBlob !== 'undefined') {
-			// IE workaround for "HTML7007: One or more blob URLs were
-			// revoked by closing the blob for which they were created.
-			// These URLs will no longer resolve as the data backing
-			// the URL has been freed."
-			window.navigator.msSaveBlob(blob, filename);
-		}
-		else {
+		{
 			var blobURL = (window.URL || window.webkitURL).createObjectURL(blob);
 			var tempLink = document.createElement('a');
 			tempLink.style.display = 'none';
@@ -2641,7 +2552,7 @@
 			for (var i = 0, length = files.length; i < length; i++)
 			{
 				var file = files[i];
-				//проверяем расширение файла
+				// check the file extension
 				var sName = file.name;
 				if (sName)
 				{
@@ -2771,7 +2682,7 @@
 	{
 		var inputName = 'apiiuFile';
 		var input = document.getElementById(inputName);
-		//удаляем чтобы очистить input от предыдущего ввода
+		// delete to clear the input of the previous entry
 		if (input)
 		{
 			document.body.removeChild(input);
@@ -2866,18 +2777,24 @@
 	var g_oCodeLeftBrace = 123; // Code of {
 	var g_oCodeRightBrace = 125; // Code of }
 
+	// Unicode letters (L), marks (M) and numbers (N) of the BMP, as in XRegExp 3.0.0 (Unicode 8).
+	// Explicit ranges instead of \p{...}: the doctrenderer V8 is built without ICU and rejects \p{...}.
+	var str_letters = "A-Za-z\u00AA\u00B5\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0561-\u0587\u05D0-\u05EA\u05F0-\u05F2\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u08A0-\u08B4\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09F0\u09F1\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C60\u0C61\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDE\u0CE0\u0CE1\u0CF1\u0CF2\u0D05-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D5F-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E81\u0E82\u0E84\u0E87\u0E88\u0E8A\u0E8D\u0E94-\u0E97\u0E99-\u0E9F\u0EA1-\u0EA3\u0EA5\u0EA7\u0EAA\u0EAB\u0EAD-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16F1-\u16F8\u1700-\u170C\u170E-\u1711\u1720-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1877\u1880-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A16\u1A20-\u1A54\u1AA7\u1B05-\u1B33\u1B45-\u1B4B\u1B83-\u1BA0\u1BAE\u1BAF\u1BBA-\u1BE5\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1CE9-\u1CEC\u1CEE-\u1CF1\u1CF5\u1CF6\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2183\u2184\u2C00-\u2C2E\u2C30-\u2C5E\u2C60-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005\u3006\u3031-\u3035\u303B\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312D\u3131-\u318E\u31A0-\u31BA\u31F0-\u31FF\u3400-\u4DB5\u4E00-\u9FD5\uA000-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6E5\uA717-\uA71F\uA722-\uA788\uA78B-\uA7AD\uA7B0-\uA7B7\uA7F7-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA8F2-\uA8F7\uA8FB\uA8FD\uA90A-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF\uA9E0-\uA9E4\uA9E6-\uA9EF\uA9FA-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB65\uAB70-\uABE2\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC";
+	var str_marks = "\u0300-\u036F\u0483-\u0489\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u0711\u0730-\u074A\u07A6-\u07B0\u07EB-\u07F3\u0816-\u0819\u081B-\u0823\u0825-\u0827\u0829-\u082D\u0859-\u085B\u08E3-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962\u0963\u0981-\u0983\u09BC\u09BE-\u09C4\u09C7\u09C8\u09CB-\u09CD\u09D7\u09E2\u09E3\u0A01-\u0A03\u0A3C\u0A3E-\u0A42\u0A47\u0A48\u0A4B-\u0A4D\u0A51\u0A70\u0A71\u0A75\u0A81-\u0A83\u0ABC\u0ABE-\u0AC5\u0AC7-\u0AC9\u0ACB-\u0ACD\u0AE2\u0AE3\u0B01-\u0B03\u0B3C\u0B3E-\u0B44\u0B47\u0B48\u0B4B-\u0B4D\u0B56\u0B57\u0B62\u0B63\u0B82\u0BBE-\u0BC2\u0BC6-\u0BC8\u0BCA-\u0BCD\u0BD7\u0C00-\u0C03\u0C3E-\u0C44\u0C46-\u0C48\u0C4A-\u0C4D\u0C55\u0C56\u0C62\u0C63\u0C81-\u0C83\u0CBC\u0CBE-\u0CC4\u0CC6-\u0CC8\u0CCA-\u0CCD\u0CD5\u0CD6\u0CE2\u0CE3\u0D01-\u0D03\u0D3E-\u0D44\u0D46-\u0D48\u0D4A-\u0D4D\u0D57\u0D62\u0D63\u0D82\u0D83\u0DCA\u0DCF-\u0DD4\u0DD6\u0DD8-\u0DDF\u0DF2\u0DF3\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0EB1\u0EB4-\u0EB9\u0EBB\u0EBC\u0EC8-\u0ECD\u0F18\u0F19\u0F35\u0F37\u0F39\u0F3E\u0F3F\u0F71-\u0F84\u0F86\u0F87\u0F8D-\u0F97\u0F99-\u0FBC\u0FC6\u102B-\u103E\u1056-\u1059\u105E-\u1060\u1062-\u1064\u1067-\u106D\u1071-\u1074\u1082-\u108D\u108F\u109A-\u109D\u135D-\u135F\u1712-\u1714\u1732-\u1734\u1752\u1753\u1772\u1773\u17B4-\u17D3\u17DD\u180B-\u180D\u18A9\u1920-\u192B\u1930-\u193B\u1A17-\u1A1B\u1A55-\u1A5E\u1A60-\u1A7C\u1A7F\u1AB0-\u1ABE\u1B00-\u1B04\u1B34-\u1B44\u1B6B-\u1B73\u1B80-\u1B82\u1BA1-\u1BAD\u1BE6-\u1BF3\u1C24-\u1C37\u1CD0-\u1CD2\u1CD4-\u1CE8\u1CED\u1CF2-\u1CF4\u1CF8\u1CF9\u1DC0-\u1DF5\u1DFC-\u1DFF\u20D0-\u20F0\u2CEF-\u2CF1\u2D7F\u2DE0-\u2DFF\u302A-\u302F\u3099\u309A\uA66F-\uA672\uA674-\uA67D\uA69E\uA69F\uA6F0\uA6F1\uA802\uA806\uA80B\uA823-\uA827\uA880\uA881\uA8B4-\uA8C4\uA8E0-\uA8F1\uA926-\uA92D\uA947-\uA953\uA980-\uA983\uA9B3-\uA9C0\uA9E5\uAA29-\uAA36\uAA43\uAA4C\uAA4D\uAA7B-\uAA7D\uAAB0\uAAB2-\uAAB4\uAAB7\uAAB8\uAABE\uAABF\uAAC1\uAAEB-\uAAEF\uAAF5\uAAF6\uABE3-\uABEA\uABEC\uABED\uFB1E\uFE00-\uFE0F\uFE20-\uFE2F";
+	var str_numbers = "0-9\u00B2\u00B3\u00B9\u00BC-\u00BE\u0660-\u0669\u06F0-\u06F9\u07C0-\u07C9\u0966-\u096F\u09E6-\u09EF\u09F4-\u09F9\u0A66-\u0A6F\u0AE6-\u0AEF\u0B66-\u0B6F\u0B72-\u0B77\u0BE6-\u0BF2\u0C66-\u0C6F\u0C78-\u0C7E\u0CE6-\u0CEF\u0D66-\u0D75\u0DE6-\u0DEF\u0E50-\u0E59\u0ED0-\u0ED9\u0F20-\u0F33\u1040-\u1049\u1090-\u1099\u1369-\u137C\u16EE-\u16F0\u17E0-\u17E9\u17F0-\u17F9\u1810-\u1819\u1946-\u194F\u19D0-\u19DA\u1A80-\u1A89\u1A90-\u1A99\u1B50-\u1B59\u1BB0-\u1BB9\u1C40-\u1C49\u1C50-\u1C59\u2070\u2074-\u2079\u2080-\u2089\u2150-\u2182\u2185-\u2189\u2460-\u249B\u24EA-\u24FF\u2776-\u2793\u2CFD\u3007\u3021-\u3029\u3038-\u303A\u3192-\u3195\u3220-\u3229\u3248-\u324F\u3251-\u325F\u3280-\u3289\u32B1-\u32BF\uA620-\uA629\uA6E6-\uA6EF\uA830-\uA835\uA8D0-\uA8D9\uA900-\uA909\uA9D0-\uA9D9\uA9F0-\uA9F9\uAA50-\uAA59\uABF0-\uABF9\uFF10-\uFF19";
+
 	/*Functions that checks of an element in formula*/
 
 	//var str_namedRanges       = "\\p{L}\\p{M}*",
 	var str_namedRanges       = "A-Za-z\u005F\u0080-\u0081\u0083\u0085-\u0087\u0089-\u008A\u008C-\u0091\u0093-\u0094\u0096-\u0097\u0099-\u009A\u009C-\u009F\u00A1-\u00A5\u00A7-\u00A8\u00AA\u00AD\u00AF-\u00BA\u00BC-\u02B8\u02BB-\u02C1\u02C7\u02C9-\u02CB\u02CD\u02D0-\u02D1\u02D8-\u02DB\u02DD\u02E0-\u02E4\u02EE\u0370-\u0373\u0376-\u0377\u037A-\u037D\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u0523\u0531-\u0556\u0559\u0561-\u0587\u05D0-\u05EA\u05F0-\u05F2\u0621-\u064A\u066E-\u066F\u0671-\u06D3\u06D5\u06E5-\u06E6\u06EE-\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4-\u07F5\u07FA\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0972\u097B-\u097F\u0985-\u098C\u098F-\u0990\u0993-\u09A8\u09AA-\u09C0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC-\u09DD\u09DF-\u09E1\u09F0-\u09F1\u0A05-\u0A0A\u0A0F-\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32-\u0A33\u0A35-\u0A36\u0A38-\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2-\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0-\u0AE1\u0B05-\u0B0C\u0B0F-\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32-\u0B33\u0B35-\u0B39\u0B3D\u0B5C-\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99-\u0B9A\u0B9C\u0B9E-\u0B9F\u0BA3-\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C33\u0C35-\u0C39\u0C3D\u0C58-\u0C59\u0C60-\u0C61\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDE\u0CE0-\u0CE1\u0D05-\u0D0C\u0D0E-\u0D10\u0D12-\u0D28\u0D2A-\u0D39\u0D3D\u0D60-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E3A\u0E40-\u0E4E\u0E81-\u0E82\u0E84\u0E87-\u0E88\u0E8A\u0E8D\u0E94-\u0E97\u0E99-\u0E9F\u0EA1-\u0EA3\u0EA5\u0EA7\u0EAA-\u0EAB\u0EAD-\u0EB0\u0EB2-\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDD\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8B\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065-\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10D0-\u10FA\u10FC\u1100-\u1159\u115F-\u11A2\u11A8-\u11F9\u1200-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F4\u1401-\u166C\u166F-\u1676\u1681-\u169A\u16A0-\u16EA\u16EE-\u16F0\u1700-\u170C\u170E-\u1711\u1720-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1877\u1880-\u18A8\u18AA\u1900-\u191C\u1950-\u196D\u1970-\u1974\u1980-\u19A9\u19C1-\u19C7\u1A00-\u1A16\u1B05-\u1B33\u1B45-\u1B4B\u1B83-\u1BA0\u1BAE-\u1BAF\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u200e\u2010\u2013-\u2016\u2018\u201C-\u201D\u2020-\u2021\u2025-\u2027\u2030\u2032-\u2033\u2035\u203B\u2071\u2074\u207F\u2081-\u2084\u2090-\u2094\u2102-\u2103\u2105\u2107\u2109-\u2113\u2115-\u2116\u2119-\u211D\u2121-\u2122\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2153-\u2154\u215B-\u215E\u2160-\u2188\u2190-\u2199\u21D2\u21D4\u2200\u2202-\u2203\u2207-\u2208\u220B\u220F\u2211\u2215\u221A\u221D-\u2220\u2223\u2225\u2227-\u222C\u222E\u2234-\u2237\u223C-\u223D\u2248\u224C\u2252\u2260-\u2261\u2264-\u2267\u226A-\u226B\u226E-\u226F\u2282-\u2283\u2286-\u2287\u2295\u2299\u22A5\u22BF\u2312\u2460-\u24B5\u24D0-\u24E9\u2500-\u254B\u2550-\u2574\u2581-\u258F\u2592-\u2595\u25A0-\u25A1\u25A3-\u25A9\u25B2-\u25B3\u25B6-\u25B7\u25BC-\u25BD\u25C0-\u25C1\u25C6-\u25C8\u25CB\u25CE-\u25D1\u25E2-\u25E5\u25EF\u2605-\u2606\u2609\u260E-\u260F\u261C\u261E\u2640\u2642\u2660-\u2661\u2663-\u2665\u2667-\u266A\u266C-\u266D\u266F\u2C00-\u2C2E\u2C30-\u2C5E\u2C60-\u2C6F\u2C71-\u2C7D\u2C80-\u2CE4\u2D00-\u2D25\u2D30-\u2D65\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u3000-\u3003\u3005-\u3017\u301D-\u301F\u3021-\u3029\u3031-\u3035\u3038-\u303C\u3041-\u3096\u309B-\u309F\u30A1-\u30FF\u3105-\u312D\u3131-\u318E\u31A0-\u31B7\u31F0-\u321C\u3220-\u3229\u3231-\u3232\u3239\u3260-\u327B\u327F\u32A3-\u32A8\u3303\u330D\u3314\u3318\u3322-\u3323\u3326-\u3327\u332B\u3336\u333B\u3349-\u334A\u334D\u3351\u3357\u337B-\u337E\u3380-\u3384\u3388-\u33CA\u33CD-\u33D3\u33D5-\u33D6\u33D8\u33DB-\u33DD\u3400-\u4DB5\u4E00-\u9FC3\uA000-\uA48C\uA500-\uA60C\uA610-\uA61F\uA62A-\uA62B\uA640-\uA65F\uA662-\uA66E\uA680-\uA697\uA722-\uA787\uA78B-\uA78C\uA7FB-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA90A-\uA925\uA930-\uA946\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAC00-\uD7A3\uE000-\uF848\uF900-\uFA2D\uFA30-\uFA6A\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40-\uFB41\uFB43-\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE30-\uFE31\uFE33-\uFE44\uFE49-\uFE52\uFE54-\uFE57\uFE59-\uFE66\uFE68-\uFE6B\uFE70-\uFE74\uFE76-\uFEFC\uFF01-\uFF5E\uFF61-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC\uFFE0-\uFFE6";
-	str_namedRanges          += "\\p{M}";
+	str_namedRanges          += str_marks;
 	
 	var	str_namedSheetsRange  = "\u0001-\u0026\u0028-\u0029\u002B-\u002D\u003B-\u003E\u0040\u005E\u0060\u007B-\u007F\u0082\u0084\u008B\u0092\u0095\u0098\u009B\u00A0\u00A6\u00A9\u00AB-\u00AC\u00AE\u00BB\u0378-\u0379\u037E-\u0383\u0387\u038B\u038D\u03A2\u0524-\u0530\u0557-\u0558\u055A-\u0560\u0588-\u0590\u05BE\u05C0\u05C3\u05C6\u05C8-\u05CF\u05EB-\u05EF\u05F3-\u05FF\u0604-\u0605\u0609-\u060A\u060C-\u060D\u061B-\u061E\u0620\u065F\u066A-\u066D\u06D4\u0700-\u070E\u074B-\u074C\u07B2-\u07BF\u07F7-\u07F9\u07FB-\u0900\u093A-\u093B\u094E-\u094F\u0955-\u0957\u0964-\u0965\u0970\u0973-\u097A\u0980\u0984\u098D-\u098E\u0991-\u0992\u09A9\u09B1\u09B3-\u09B5\u09BA-\u09BB\u09C5-\u09C6\u09C9-\u09CA\u09CF-\u09D6\u09D8-\u09DB\u09DE\u09E4-\u09E5\u09FB-\u0A00\u0A04\u0A0B-\u0A0E\u0A11-\u0A12\u0A29\u0A31\u0A34\u0A37\u0A3A-\u0A3B\u0A3D\u0A43-\u0A46\u0A49-\u0A4A\u0A4E-\u0A50\u0A52-\u0A58\u0A5D\u0A5F-\u0A65\u0A76-\u0A80\u0A84\u0A8E\u0A92\u0AA9\u0AB1\u0AB4\u0ABA-\u0ABB\u0AC6\u0ACA\u0ACE-\u0ACF\u0AD1-\u0ADF\u0AE4-\u0AE5\u0AF0\u0AF2-\u0B00\u0B04\u0B0D-\u0B0E\u0B11-\u0B12\u0B29\u0B31\u0B34\u0B3A-\u0B3B\u0B45-\u0B46\u0B49-\u0B4A\u0B4E-\u0B55\u0B58-\u0B5B\u0B5E\u0B64-\u0B65\u0B72-\u0B81\u0B84\u0B8B-\u0B8D\u0B91\u0B96-\u0B98\u0B9B\u0B9D\u0BA0-\u0BA2\u0BA5-\u0BA7\u0BAB-\u0BAD\u0BBA-\u0BBD\u0BC3-\u0BC5\u0BC9\u0BCE-\u0BCF\u0BD1-\u0BD6\u0BD8-\u0BE5\u0BFB-\u0C00\u0C04\u0C0D\u0C11\u0C29\u0C34\u0C3A-\u0C3C\u0C45\u0C49\u0C4E-\u0C54\u0C57\u0C5A-\u0C5F\u0C64-\u0C65\u0C70-\u0C77\u0C80-\u0C81\u0C84\u0C8D\u0C91\u0CA9\u0CB4\u0CBA-\u0CBB\u0CC5\u0CC9\u0CCE-\u0CD4\u0CD7-\u0CDD\u0CDF\u0CE4-\u0CE5\u0CF0\u0CF3-\u0D01\u0D04\u0D0D\u0D11\u0D29\u0D3A-\u0D3C\u0D45\u0D49\u0D4E-\u0D56\u0D58-\u0D5F\u0D64-\u0D65\u0D76-\u0D78\u0D80-\u0D81\u0D84\u0D97-\u0D99\u0DB2\u0DBC\u0DBE-\u0DBF\u0DC7-\u0DC9\u0DCB-\u0DCE\u0DD5\u0DD7\u0DE0-\u0DF1\u0DF4-\u0E00\u0E3B-\u0E3E\u0E4F\u0E5A-\u0E80\u0E83\u0E85-\u0E86\u0E89\u0E8B-\u0E8C\u0E8E-\u0E93\u0E98\u0EA0\u0EA4\u0EA6\u0EA8-\u0EA9\u0EAC\u0EBA\u0EBE-\u0EBF\u0EC5\u0EC7\u0ECE-\u0ECF\u0EDA-\u0EDB\u0EDE-\u0EFF\u0F04-\u0F12\u0F3A-\u0F3D\u0F48\u0F6D-\u0F70\u0F85\u0F8C-\u0F8F\u0F98\u0FBD\u0FCD\u0FD0-\u0FFF\u104A-\u104F\u109A-\u109D\u10C6-\u10CF\u10FB\u10FD-\u10FF\u115A-\u115E\u11A3-\u11A7\u11FA-\u11FF\u1249\u124E-\u124F\u1257\u1259\u125E-\u125F\u1289\u128E-\u128F\u12B1\u12B6-\u12B7\u12BF\u12C1\u12C6-\u12C7\u12D7\u1311\u1316-\u1317\u135B-\u135E\u1361-\u1368\u137D-\u137F\u139A-\u139F\u13F5-\u1400\u166D-\u166E\u1677-\u167F\u169B-\u169F\u16EB-\u16ED\u16F1-\u16FF\u170D\u1715-\u171F\u1735-\u173F\u1754-\u175F\u176D\u1771\u1774-\u177F\u17D4-\u17D6\u17D8-\u17DA\u17DE-\u17DF\u17EA-\u17EF\u17FA-\u180A\u180F\u181A-\u181F\u1878-\u187F\u18AB-\u18FF\u191D-\u191F\u192C-\u192F\u193C-\u193F\u1941-\u1945\u196E-\u196F\u1975-\u197F\u19AA-\u19AF\u19CA-\u19CF\u19DA-\u19DF\u1A1C-\u1AFF\u1B4C-\u1B4F\u1B5A-\u1B60\u1B7D-\u1B7F\u1BAB-\u1BAD\u1BBA-\u1BFF\u1C38-\u1C3F\u1C4A-\u1C4C\u1C7E-\u1CFF\u1DE7-\u1DFD\u1F16-\u1F17\u1F1E-\u1F1F\u1F46-\u1F47\u1F4E-\u1F4F\u1F58\u1F5A\u1F5C\u1F5E\u1F7E-\u1F7F\u1FB5\u1FC5\u1FD4-\u1FD5\u1FDC\u1FF0-\u1FF1\u1FF5\u1FFF\u200e\u2011-\u2012\u2017\u2019-\u201B\u201E-\u201F\u2022-\u2024\u2031\u2034\u2036-\u203A\u203C-\u2043\u2045-\u2051\u2053-\u205E\u2065-\u2069\u2072-\u2073\u207D-\u207E\u208D-\u208F\u2095-\u209F\u20B6-\u20CF\u20F1-\u20FF\u2150-\u2152\u2189-\u218F\u2329-\u232A\u23E8-\u23FF\u2427-\u243F\u244B-\u245F\u269E-\u269F\u26BD-\u26BF\u26C4-\u2700\u2705\u270A-\u270B\u2728\u274C\u274E\u2753-\u2755\u2757\u275F-\u2760\u2768-\u2775\u2795-\u2797\u27B0\u27BF\u27C5-\u27C6\u27CB\u27CD-\u27CF\u27E6-\u27EF\u2983-\u2998\u29D8-\u29DB\u29FC-\u29FD\u2B4D-\u2B4F\u2B55-\u2BFF\u2C2F\u2C5F\u2C70\u2C7E-\u2C7F\u2CEB-\u2CFC\u2CFE-\u2CFF\u2D26-\u2D2F\u2D66-\u2D6E\u2D70-\u2D7F\u2D97-\u2D9F\u2DA7\u2DAF\u2DB7\u2DBF\u2DC7\u2DCF\u2DD7\u2DDF\u2E00-\u2E2E\u2E30-\u2E7F\u2E9A\u2EF4-\u2EFF\u2FD6-\u2FEF\u2FFC-\u2FFF\u3018-\u301C\u3030\u303D\u3040\u3097-\u3098\u30A0\u3100-\u3104\u312E-\u3130\u318F\u31B8-\u31BF\u31E4-\u31EF\u321F\u3244-\u324F\u32FF\u4DB6-\u4DBF\u9FC4-\u9FFF\uA48D-\uA48F\uA4C7-\uA4FF\uA60D-\uA60F\uA62C-\uA63F\uA660-\uA661\uA673-\uA67B\uA67E\uA698-\uA6FF\uA78D-\uA7FA\uA82C-\uA83F\uA874-\uA87F\uA8C5-\uA8CF\uA8DA-\uA8FF\uA92F\uA954-\uA9FF\uAA37-\uAA3F\uAA4E-\uAA4F\uAA5A-\uABFF\uD7A4-\uD7FF\uFA2E-\uFA2F\uFA6B-\uFA6F\uFADA-\uFAFF\uFB07-\uFB12\uFB18-\uFB1C\uFB37\uFB3D\uFB3F\uFB42\uFB45\uFBB2-\uFBD2\uFD3E-\uFD4F\uFD90-\uFD91\uFDC8-\uFDEF\uFDFE-\uFDFF\uFE10-\uFE1F\uFE27-\uFE2F\uFE32\uFE45-\uFE48\uFE53\uFE58\uFE67\uFE6C-\uFE6F\uFE75\uFEFD-\uFEFE\uFF00\uFF5F-\uFF60\uFFBF-\uFFC1\uFFC8-\uFFC9\uFFD0-\uFFD1\uFFD8-\uFFD9\uFFDD-\uFFDF\uFFE7\uFFEF-\uFFF8\uFFFE-\uFFFF",
 		rx_operators          = /^ *[-+*\/^&%<=>:] */,
-		rg                    = new XRegExp("^((?:_xlfn.)?[\\p{L}\\d._]+ *)[-+*/^&%<=>:;\\(\\)]"),
-		//TODO для правки ввода формулы SUM(A1:B1.) - меняю rgRange/rgRangeR1C1 ,
-		// есть ещё символы, на которые ругается ms подобным образом - ~@#(мы тоже ругаемся, но не выделяем диапазон перед данными символами).
-		// для проверки нужно ввести в ячейку SUM(A1:B1@)
+		rg                    = new RegExp("^((?:_xlfn.)?[" + str_letters + "\\d._]+ *)[-+*/^&%<=>:;\\(\\)]"),
+		// TODO to fix the entry of the formula SUM(A1:B1.) - change rgRange/rgRangeR1C1 ,
+		// there are also characters that ms complains about in a similar way - ~@#(we complain too, but do not select the range before these characters).
+		// to check, enter SUM(A1:B1@) in a cell
 		rgRange               = /^(\$?[A-Za-z]+\$?\d+:\$?[A-Za-z]+\$?\d+)(?:[-+*\/^&%<=>: ;),.]|$)/,
 		rgRangeR1C1           = /^(([Rr]{1}(\[)?(-?\d*)(\])?)([Cc]{1}(\[)?(-?\d*)(\])?):([Rr]{1}(\[)?(-?\d*)(\])?)([Cc]{1}(\[)?(-?\d*)(\])?))([-+*\/^&%<=>: ;),.]|$)/,
 		rgCols                = /^(\$?[A-Za-z]+:\$?[A-Za-z]+)(?:[-+*\/^&%<=>: ;),]|$)/,
@@ -2887,10 +2804,10 @@
 		rx_ref                = /^ *(\$?[A-Za-z]{1,3}\$?(\d{1,7}))([-+*\/^&%<=>: ;),]|$)/,
 		rx_refAll             = /^(\$?[A-Za-z]+\$?(\d+))([-+*\/^&%<=>: ;),]|$)/,
 		rx_refR1C1            = /^(([Rr]{1}(\[)?(-?\d*)(\])?)([Cc]{1}(\[)?(-?\d*)(\])?))([-+*\/^&%<=>: ;),]|$)/,
-		rx_ref3D_non_quoted   = new XRegExp("^(?<name_from>[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*)(:(?<name_to>[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*))?!", "i"),
-		rx_ref3D_quoted       = new XRegExp("^'(?<name_from>(?:''|[^\\[\\]'\\/*?:])*)(?::(?<name_to>(?:''|[^\\[\\]'\\/*?:])*))?'!"),
-		rx_ref3D_non_quoted_2 = new XRegExp("^(?<name_from>[" + str_namedRanges + "\\d][" + str_namedRanges + "\\d.]*)(:(?<name_to>[" + str_namedRanges + "\\d][" + str_namedRanges + "\\d.]*))?!", "i"),
-		rx_ref3D              = new XRegExp("^(?<name_from>[^:]+)(:(?<name_to>[^:]+))?!"),
+		rx_ref3D_non_quoted   = new RegExp("^(?<name_from>[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*)(:(?<name_to>[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*))?!", "i"),
+		rx_ref3D_quoted       = new RegExp("^'(?<name_from>(?:''|[^\\[\\]'\\/*?:])*)(?::(?<name_to>(?:''|[^\\[\\]'\\/*?:])*))?'!"),
+		rx_ref3D_non_quoted_2 = new RegExp("^(?<name_from>[" + str_namedRanges + "\\d][" + str_namedRanges + "\\d.]*)(:(?<name_to>[" + str_namedRanges + "\\d][" + str_namedRanges + "\\d.]*))?!", "i"),
+		rx_ref3D              = new RegExp("^(?<name_from>[^:]+)(:(?<name_to>[^:]+))?!"),
 		rx_ref_external       = /^(\[{1}(\d*)\]{1})/,
 		rx_ref_external2      = /^(\[{1}(\d*)\]{1})/,
 		rx_number             = /^ *[+-]?\d*(\d|\.)\d*([eE][+-]?\d+)?/,
@@ -2910,26 +2827,28 @@
 		rx_space              = /\s/,
 		rx_intersect          = /^ +/,
 		rg_str_allLang        = /[A-Za-z\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0345\u0370-\u0374\u0376\u0377\u037A-\u037D\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u0527\u0531-\u0556\u0559\u0561-\u0587\u05B0-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u05D0-\u05EA\u05F0-\u05F2\u0610-\u061A\u0620-\u0657\u0659-\u065F\u066E-\u06D3\u06D5-\u06DC\u06E1-\u06E8\u06ED-\u06EF\u06FA-\u06FC\u06FF\u0710-\u073F\u074D-\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0817\u081A-\u082C\u0840-\u0858\u08A0\u08A2-\u08AC\u08E4-\u08E9\u08F0-\u08FE\u0900-\u093B\u093D-\u094C\u094E-\u0950\u0955-\u0963\u0971-\u0977\u0979-\u097F\u0981-\u0983\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD-\u09C4\u09C7\u09C8\u09CB\u09CC\u09CE\u09D7\u09DC\u09DD\u09DF-\u09E3\u09F0\u09F1\u0A01-\u0A03\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A3E-\u0A42\u0A47\u0A48\u0A4B\u0A4C\u0A51\u0A59-\u0A5C\u0A5E\u0A70-\u0A75\u0A81-\u0A83\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD-\u0AC5\u0AC7-\u0AC9\u0ACB\u0ACC\u0AD0\u0AE0-\u0AE3\u0B01-\u0B03\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D-\u0B44\u0B47\u0B48\u0B4B\u0B4C\u0B56\u0B57\u0B5C\u0B5D\u0B5F-\u0B63\u0B71\u0B82\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BBE-\u0BC2\u0BC6-\u0BC8\u0BCA-\u0BCC\u0BD0\u0BD7\u0C01-\u0C03\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C33\u0C35-\u0C39\u0C3D-\u0C44\u0C46-\u0C48\u0C4A-\u0C4C\u0C55\u0C56\u0C58\u0C59\u0C60-\u0C63\u0C82\u0C83\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD-\u0CC4\u0CC6-\u0CC8\u0CCA-\u0CCC\u0CD5\u0CD6\u0CDE\u0CE0-\u0CE3\u0CF1\u0CF2\u0D02\u0D03\u0D05-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D-\u0D44\u0D46-\u0D48\u0D4A-\u0D4C\u0D4E\u0D57\u0D60-\u0D63\u0D7A-\u0D7F\u0D82\u0D83\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0DCF-\u0DD4\u0DD6\u0DD8-\u0DDF\u0DF2\u0DF3\u0E01-\u0E3A\u0E40-\u0E46\u0E4D\u0E81\u0E82\u0E84\u0E87\u0E88\u0E8A\u0E8D\u0E94-\u0E97\u0E99-\u0E9F\u0EA1-\u0EA3\u0EA5\u0EA7\u0EAA\u0EAB\u0EAD-\u0EB9\u0EBB-\u0EBD\u0EC0-\u0EC4\u0EC6\u0ECD\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F71-\u0F81\u0F88-\u0F97\u0F99-\u0FBC\u1000-\u1036\u1038\u103B-\u103F\u1050-\u1062\u1065-\u1068\u106E-\u1086\u108E\u109C\u109D\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u135F\u1380-\u138F\u13A0-\u13F4\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16EE-\u16F0\u1700-\u170C\u170E-\u1713\u1720-\u1733\u1740-\u1753\u1760-\u176C\u176E-\u1770\u1772\u1773\u1780-\u17B3\u17B6-\u17C8\u17D7\u17DC\u1820-\u1877\u1880-\u18AA\u18B0-\u18F5\u1900-\u191C\u1920-\u192B\u1930-\u1938\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A1B\u1A20-\u1A5E\u1A61-\u1A74\u1AA7\u1B00-\u1B33\u1B35-\u1B43\u1B45-\u1B4B\u1B80-\u1BA9\u1BAC-\u1BAF\u1BBA-\u1BE5\u1BE7-\u1BF1\u1C00-\u1C35\u1C4D-\u1C4F\u1C5A-\u1C7D\u1CE9-\u1CEC\u1CEE-\u1CF3\u1CF5\u1CF6\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2160-\u2188\u24B6-\u24E9\u2C00-\u2C2E\u2C30-\u2C5E\u2C60-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2DE0-\u2DFF\u2E2F\u3005-\u3007\u3021-\u3029\u3031-\u3035\u3038-\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312D\u3131-\u318E\u31A0-\u31BA\u31F0-\u31FF\u3400-\u4DB5\u4E00-\u9FCC\uA000-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA674-\uA67B\uA67F-\uA697\uA69F-\uA6EF\uA717-\uA71F\uA722-\uA788\uA78B-\uA78E\uA790-\uA793\uA7A0-\uA7AA\uA7F8-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA827\uA840-\uA873\uA880-\uA8C3\uA8F2-\uA8F7\uA8FB\uA90A-\uA92A\uA930-\uA952\uA960-\uA97C\uA980-\uA9B2\uA9B4-\uA9BF\uA9CF\uAA00-\uAA36\uAA40-\uAA4D\uAA60-\uAA76\uAA7A\uAA80-\uAABE\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEF\uAAF2-\uAAF5\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uABC0-\uABEA\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]/,
-		rx_name               = new XRegExp("^(?<name>" + "[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*)([-+*\\/^&%<=>: ;/\n/),]|$)"),
+		rx_name               = new RegExp("^(?<name>" + "[" + str_namedRanges + "][" + str_namedRanges + "\\d.]*)([-+*\\/^&%<=>: ;/\n/),]|$)"),
 		rx_defName            = new test_defName(),
 		rx_protectedRangeName = new test_rx_protectedRangeName(),
 		rx_arraySeparatorsDef = /^ *[,;] */,
 		rx_numberDef          = /^ *[+-]?\d*(\d|\.)\d*([eE][+-]?\d+)?/,
 		rx_CommaDef           = /^ *[,;] */,
-		//пока не объединяю с проверкой именованных диапазонов, подумать на счёт объединения. при объединении в парсере формул проблема - мы не попадаем в isName, а далее заходим в isFunc
+		// for now it is not combined with the check of named ranges, think about combining. when combining, a problem in the formula parser - we do not get into isName, and then go into isFunc
 		rx_r1c1DefError       = /^(?!(([Rr]|[Cc]|([Rr][Cc]))(\d)))/i,
 
 		rx_ControlSymbols     = /^ *[\u0000-\u001F\u007F-\u009F] */,
 
-		emailRe               = /^(mailto:)?([a-z0-9'\._+-]+@[a-z0-9\.+-]+\.[a-z0-9]{2,4})([a-яё0-9\._%+-=\? :&]*)/i,
-		ipRe                  = /^(((https?)|(ftps?)):\/\/)?([\-\wа-яё]*:?[\-\wа-яё]*@)?(((1[0-9]{2}|2[0-4][0-9]|25[0-5]|[1-9][0-9]|[0-9])\.){3}(1[0-9]{2}|2[0-4][0-9]|25[0-5]|[1-9][0-9]|[0-9]))(:\d+)?(\/[%\-\wа-яё]*(\.[\wа-яё]{2,})?(([\wа-яё\-\.\?\\\/+@&#;:`~=%!,\(\)]*)(\.[\wа-яё]{2,})?)*)*\/?/i,
-		hostnameRe            = /^(((https?)|(ftps?)):\/\/)?([\-\wа-яё]*:?[\-\wа-яё]*@)?(([\-\wа-яё]+\.)+[\wа-яё\-]{2,}(:\d+)?(\/[%\-\wа-яё]*(\.[\wа-яё]{2,})?(([\wа-яё\-\.\?\\\/+@&#;:`'~=%!,\(\)]*)(\.[\wа-яё]{2,})?)*)*\/?)/i,
-		localRe               = /^(((https?)|(ftps?)):\/\/)([\-\wа-яё]*:?[\-\wа-яё]*@)?(([\-\wа-яё]+)(:\d+)?(\/[%\-\wа-яё]*(\.[\wа-яё]{2,})?(([\wа-яё\-\.\?\\\/+@&#;:`'~=%!,\(\)]*)(\.[\wа-яё]{2,})?)*)*\/?)/i,
+		emailRe               = /^(mailto:)?([a-z0-9'\._+-]+@[a-z0-9\.+-]+\.[a-z0-9]{2,4})([a-\u044f\u04510-9\._%+-=\? :&]*)/i,
+		ipRe                  = /^(((https?)|(ftps?)):\/\/)?([\-\w\u0430-\u044f\u0451]*:?[\-\w\u0430-\u044f\u0451]*@)?(((1[0-9]{2}|2[0-4][0-9]|25[0-5]|[1-9][0-9]|[0-9])\.){3}(1[0-9]{2}|2[0-4][0-9]|25[0-5]|[1-9][0-9]|[0-9]))(:\d+)?(\/[%\-\w\u0430-\u044f\u0451]*(\.[\w\u0430-\u044f\u0451]{2,})?(([\w\u0430-\u044f\u0451\-\.\?\\\/+@&#;:`~=%!,\(\)]*)(\.[\w\u0430-\u044f\u0451]{2,})?)*)*\/?/i,
+		hostnameRe            = /^(((https?)|(ftps?)):\/\/)?([\-\w\u0430-\u044f\u0451]*:?[\-\w\u0430-\u044f\u0451]*@)?(([\-\w\u0430-\u044f\u0451]+\.)+[\w\u0430-\u044f\u0451\-]{2,}(:\d+)?(\/[%\-\w\u0430-\u044f\u0451]*(\.[\w\u0430-\u044f\u0451]{2,})?(([\w\u0430-\u044f\u0451\-\.\?\\\/+@&#;:`'~=%!,\(\)]*)(\.[\w\u0430-\u044f\u0451]{2,})?)*)*\/?)/i,
+		localRe               = /^(((https?)|(ftps?)):\/\/)([\-\w\u0430-\u044f\u0451]*:?[\-\w\u0430-\u044f\u0451]*@)?(([\-\w\u0430-\u044f\u0451]+)(:\d+)?(\/[%\-\w\u0430-\u044f\u0451]*(\.[\w\u0430-\u044f\u0451]{2,})?(([\w\u0430-\u044f\u0451\-\.\?\\\/+@&#;:`'~=%!,\(\)]*)(\.[\w\u0430-\u044f\u0451]{2,})?)*)*\/?)/i,
 		fileRe                = /^((file):\/\/)[^'`"%^{}<>].*/i,//reserved symbols from word 2010
 		rx_allowedProtocols      = /(^((https?|ftps?|file|tessa|joplin|smb):\/\/)|(mailto:)).*/i,
 
 		rx_table              = build_rx_table(null),
-		rx_table_local        = build_rx_table(null);
+		rx_table_local        = build_rx_table(null),
+		// fieldName[itemName], each either simple or 'quoted'
+		rx_pivotRaw           = new RegExp("^([" + str_letters + "_][" + str_letters + str_numbers + "_]*|'.+?'(?!'))\\[([" + str_letters + str_numbers + "_]+|'.+?'(?!'))\\]");
 
 
 	function parseExternalLink(url) {
@@ -3000,10 +2919,10 @@
 		}
 
 		let secondPartOfString = string.slice(1);
-		let defname = XRegExp.exec(secondPartOfString, rx_name);
+		let defname = rx_name.exec(secondPartOfString);
 
-		if (defname && defname["name"]) {
-			defname = defname["name"];
+		if (defname && defname.groups.name) {
+			defname = defname.groups.name;
 		}
 
 		if (!defname || !AscCommon.rx_defName.test(defname)) {
@@ -3033,9 +2952,9 @@
 
 		let defname = null;
 		if (secondPartOfString && !parserHelp.isArea(secondPartOfString, 0) && !parserHelp.isRef(secondPartOfString, 0)) {
-			defname = XRegExp.exec(secondPartOfString, rx_name);
-			if (defname && defname["name"]) {
-				defname = defname["name"];
+			defname = rx_name.exec(secondPartOfString);
+			if (defname && defname.groups.name) {
+				defname = defname.groups.name;
 			}
 		}
 
@@ -3064,16 +2983,7 @@
 		if(!url.startsWith("file:")) {
 			return false;
 		}
-		if (true || AscBrowser.isIE) {
-			return url.strongMatch(fileRe);
-		}
-		try {
-			//https://stackoverflow.com/a/43467144
-			new URL(url);
-		} catch (err) {
-			return false;
-		}
-		return true;
+		return url.strongMatch(fileRe);
 	}
 	function getUrlType(url)
 	{
@@ -3108,7 +3018,7 @@
 	}
 
 	/**
-	 * вспомогательный объект для парсинга формул и проверки строки по регуляркам указанным выше.
+	 * helper object for parsing formulas and checking a string against the regular expressions specified above.
 	 * @constructor
 	 */
 	function parserHelper()
@@ -3140,7 +3050,7 @@
 	};
 	parserHelper.prototype.isOperator = function (formula, start_pos)
 	{
-		// ToDo нужно ли это?
+		// ToDo is this needed?
 		if (this instanceof parserHelper)
 		{
 			this._reset();
@@ -3491,21 +3401,21 @@
 			this._reset();
 		}
 
-		//проверям на [0-9] - в таком виде мы получаем ссылки при открытии.
+		// we check for [0-9] - this is the form in which we get references when opening.
 		var subSTR = formula.substring(start_pos);
-		var external = XRegExp.exec(subSTR, rx_ref_external);
+		var external = rx_ref_external.exec(subSTR);
 		var externalLength = 0;
 		if (external && external[2]) {
 			externalLength = external[0].length;
 			subSTR = formula.substring(start_pos + externalLength);
 			external = external[2];
 		} else {
-			//1. при вводе в ячейку
-			//проверям на наличие ссылки при вводе 'C:\Users\[test.xlsx]Sheet1'!$A$1 (с обратным слэшем тоже нужно распознать) / 'https://test.net/[test.xlsx]Sheet1'!$A$1
-			//необходимо вычленить имя файла и путь к нему, затем проверить путь
-			//если путь указан, то ссылка должна быть в одинарных кавычках, если указан просто название файла в [] - в мс это означает, что данный файл открыт, при его закрытии путь проставляется
-			//пока не реализовываем с открытыми файлами, работаем только с путями
-			//также ссылки типа [] + ! + Defname должны обрабатываться аналогично как [] + SheetName + ! + Defname
+			// 1. when entering into a cell
+			// check for a reference when entering 'C:\Users\[test.xlsx]Sheet1'!$A$1 (the backslash must be recognized too) / 'https://test.net/[test.xlsx]Sheet1'!$A$1
+			// we need to extract the file name and the path to it, then check the path
+			// if a path is specified, the reference must be in single quotes; if just the file name is specified in [] - in ms this means the file is open, and when it is closed the path is filled in
+			// for now we do not implement it with open files, we work only with paths
+			// also references like [] + ! + Defname must be handled the same as [] + SheetName + ! + Defname
 			external = parseExternalLink(subSTR);
 			if (external) {
 				if (external.name && (external.name.indexOf("[") !== -1)) {
@@ -3542,10 +3452,10 @@
 			return [true, null, null, external, shortLink];
 		}
 
-		let match = XRegExp.exec(subSTR, rx_ref3D_quoted) || XRegExp.exec(subSTR, rx_ref3D_non_quoted);
+		let match = rx_ref3D_quoted.exec(subSTR) || rx_ref3D_non_quoted.exec(subSTR);
 		
 		if(!match && support_digital_start) {
-			match = XRegExp.exec(subSTR, rx_ref3D_non_quoted_2);
+			match = rx_ref3D_non_quoted_2.exec(subSTR);
 		}
 
 		if (match != null)
@@ -3560,7 +3470,8 @@
 				currentFileDefname = defname ? defname : null;
 			}
 
-			return [true, match["name_from"] ? match["name_from"].replace(/''/g, "'") : null, match["name_to"] ? match["name_to"].replace(/''/g, "'") : null, external, null, currentFileDefname];
+			const groups = match.groups;
+			return [true, groups.name_from ? groups.name_from.replace(/''/g, "'") : null, groups.name_to ? groups.name_to.replace(/''/g, "'") : null, external, null, currentFileDefname];
 		}
 		return [false, null, null, external, externalLength];
 	};
@@ -3775,11 +3686,11 @@
 		}
 
 		var subSTR = formula.substring(start_pos),
-			match  = XRegExp.exec(subSTR, rx_name);
+			match  = rx_name.exec(subSTR);
 
 		if (match != null)
 		{
-			var name = match["name"];
+			var name = match.groups.name;
 			if (name && 0 !== name.length && name.toUpperCase() !== cBoolLocal.t && name.toUpperCase() !== cBoolLocal.f)
 			{
 				this.pCurrPos += name.length;
@@ -3940,9 +3851,11 @@
 			}
 		}
 
-		const match = XRegExp.exec(subSTR, local ? rx_table_local : rx_table);
+		const match = (local ? rx_table_local : rx_table).exec(subSTR);
 
-		if (match != null && match["tableName"]) {
+		if (match != null && match.groups.tableName) {
+			// callers read the named groups directly from the match
+			Object.assign(match, match.groups);
 			let colNameToInsert = match["columnName1"] ? match["columnName1"] : "";
 			this.operand_str = tableIntersection ? "[" + colNameToInsert + "]" : match[0];
 			this.pCurrPos += tableIntersection ? colNameToInsert.length + 2 : match[0].length;
@@ -3961,7 +3874,7 @@
 		const fullPatterns = [];
 		for (let i = 0; i < opt_namesList[0].length; i += 1) {
 			for (let j = 0; j < opt_namesList[1].length; j += 1) {
-				fullPatterns.push('^(' + XRegExp.escape(opt_namesList[0][i]) + ')\\s*\\[\\s*(' + XRegExp.escape(opt_namesList[1][j]) + ')\\s*\\]');
+				fullPatterns.push('^(' + escapeRegExp(opt_namesList[0][i]) + ')\\s*\\[\\s*(' + escapeRegExp(opt_namesList[1][j]) + ')\\s*\\]');
 			}
 		}
 		const fullRegs = fullPatterns.map(function(pattern) {
@@ -3976,7 +3889,7 @@
 			}
 		}
 		const shortPatterns = opt_namesList[1].map(function(name) {
-			return '^(' + XRegExp.escape(name) + ')(?:\\W|$)';
+			return '^(' + escapeRegExp(name) + ')(?:\\W|$)';
 		});
 		const shortRegs = shortPatterns.map(function(pattern) {
 			return new RegExp(pattern, 'i');
@@ -3998,17 +3911,7 @@
 			this._reset();
 		}
 		const subSTR = formula.substring(start_pos);
-		const reg = XRegExp.build('(?x) ^({{fieldName}})\\[({{itemName}})\\]', {
-			'fieldName': XRegExp.build('{{simple}}|{{quotes}}', {
-				'simple': '[\\p{L}_][\\p{L}\\p{N}_]*',
-				'quotes': "\\'.+?\\'(?!\\')",
-			}),
-			'itemName': XRegExp.build('{{simple}}|{{quotes}}', {
-				'simple': '[\\p{L}\\p{N}_]+',
-				'quotes': "\\'.+?\\'(?!\\')",
-			})
-		});
-		const match = reg.exec(subSTR);
+		const match = rx_pivotRaw.exec(subSTR);
 		if (match !== null && match[1] && match[2]) {
 			this.operand_str = match[0];
 			this.pCurrPos += match[0].length;
@@ -4016,16 +3919,16 @@
 		}
 		return false;
 	};
-// Парсим ссылку на диапазон в листе
+// Parse a reference to a range in a sheet
 	parserHelper.prototype.parse3DRef = function (formula)
 	{
-		// Сначала получаем лист
+		// First get the sheet
 		var is3DRefResult = this.is3DRef(formula, 0);
 		if (is3DRefResult && true === is3DRefResult[0])
 		{
-			// Имя листа в ссылке
+			// Sheet name in the reference
 			var sheetName = is3DRefResult[1];
-			// Ищем начало range
+			// Look for the start of the range
 			var indexStartRange = null !== this.pCurrPos ? this.pCurrPos : formula.indexOf("!") + 1;
 			if (this.isArea(formula, indexStartRange) || this.isRef(formula, indexStartRange))
 			{
@@ -4035,10 +3938,10 @@
 					return null;
 			}
 		}
-		// Возвращаем ошибку
+		// Return an error
 		return null;
 	};
-// Возвращает ссылку на диапазон с листом (название листа экранируется)
+// Returns a reference to a range with the sheet (the sheet name is escaped)
 	parserHelper.prototype.get3DRef = function (sheet, range)
 	{
 		sheet = sheet.split(":");
@@ -4055,7 +3958,7 @@
 			return "'" + (wsFrom !== wsTo ? wsFrom + ":" + wsTo : wsFrom) + "'!" + range;
 		}
 	};
-// Возвращает экранируемое название листа
+// Returns the escaped sheet name
 	parserHelper.prototype.getEscapeSheetName = function (sheet, shortLink)
 	{
 		if (shortLink) {
@@ -4063,8 +3966,28 @@
 		}
 		return rx_test_ws_name.test(sheet) ? sheet : "'" + sheet.replace(/'/g, "''") + "'";
 	};
+
+	// a union of references splits at commas outside single quotes: a sheet name may hold a comma ('' inside a name toggles twice)
+	parserHelper.prototype.splitRefs = function (ref)
+	{
+		const res = [];
+		let inQuotes = false, start = 0;
+		for (let i = 0; i < ref.length; i++)
+		{
+			const c = ref[i];
+			if (c === "'")
+				inQuotes = !inQuotes;
+			else if (c === "," && !inQuotes)
+			{
+				res.push(ref.slice(start, i));
+				start = i + 1;
+			}
+		}
+		res.push(ref.slice(start));
+		return res;
+	};
 	/**
-	 * Проверяем ссылку на валидность для диаграммы или автофильтра
+	 * Check the reference for validity for a chart or autofilter
 	 * @param {AscCommonExcel.Workbook} model
 	 * @param {AscCommonExcel.WorkbookView} wb
 	 * @param {Asc.c_oAscSelectionDialogType} dialogType
@@ -4181,7 +4104,7 @@
 			}
 			else if (cDialogType.FormatTable === dialogType)
 			{
-				// ToDo убрать эту проверку, заменить на более грамотную после правки функции _searchFilters
+				// ToDo remove this check, replace with a more proper one after fixing the _searchFilters function
 				if (true === wb.getWorksheet().model.autoFilters.isRangeIntersectionTableOrFilter(range)) {
 					return Asc.c_oAscError.ID.AutoFilterDataRangeError;
 				} else if (wb.getWorksheet().intersectionFormulaArray(range, true, true, true)) {
@@ -4192,7 +4115,7 @@
 			}
 			else if (cDialogType.FormatTableChangeRange === dialogType)
 			{
-				// ToDo убрать эту проверку, заменить на более грамотную после правки функции _searchFilters
+				// ToDo remove this check, replace with a more proper one after fixing the _searchFilters function
 				checkChangeRange = wb.getWorksheet().af_checkChangeRange(range);
 				if (null !== checkChangeRange)
 					return checkChangeRange;
@@ -4475,23 +4398,6 @@
 						httpRequest.overrideMimeType(dataType);
 					}
 				}
-				else if (window.ActiveXObject)
-				{ // IE
-					try
-					{
-						httpRequest = new ActiveXObject("Msxml2.XMLHTTP");
-					}
-					catch (e)
-					{
-						try
-						{
-							httpRequest = new ActiveXObject("Microsoft.XMLHTTP");
-						}
-						catch (e)
-						{
-						}
-					}
-				}
 
 				httpRequest.onreadystatechange = function ()
 				{
@@ -4557,8 +4463,8 @@
 		this.m_sUserId = null;
 		this.m_bLoad = true;
 		this.m_bRead = false;
-		this.m_nIdCounterLoad = 0; // Счетчик Id для загрузки
-		this.m_nIdCounterEdit = 0; // Счетчик Id для работы
+		this.m_nIdCounterLoad = 0; // Id counter for loading
+		this.m_nIdCounterEdit = 0; // Id counter for working
 
 		this.m_nOFormLoadCounter = 0;
 		this.m_nOFormEditCounter = 0;
@@ -4601,8 +4507,8 @@
 	{
 		this.m_sUserId = null;
 		this.m_bLoad = true;
-		this.m_nIdCounterLoad = 0; // Счетчик Id для загрузки
-		this.m_nIdCounterEdit = 0; // Счетчик Id для работы
+		this.m_nIdCounterLoad = 0; // Id counter for loading
+		this.m_nIdCounterEdit = 0; // Id counter for working
 
 		this.m_nOFormLoadCounter = 0;
 		this.m_nOFormEditCounter = 0;
@@ -4650,7 +4556,7 @@
 		var oLogicDocument = oApi && oApi.WordControl && oApi.WordControl.m_oLogicDocument;
 		if (false != Redraw && oLogicDocument)
 		{
-			// TODO: переделать перерисовку тут
+			// TODO: redo the redraw here
 			var oDrawingDocument = oLogicDocument.DrawingDocument;
 			oDrawingDocument.ClearCachePages();
 			oDrawingDocument.FirePaint();
@@ -4663,8 +4569,8 @@
                     oDrawingDocument.Notes_OnRecalculate(oLogicDocument.CurPage, oCurSlide.NotesWidth, oCurSlide.getNotesHeight());
 				}
 			}
-			// TODO: Обновлять интерфейс нужно, потому что мы можем стоять изначально в незалоченном объекте, а тут он
-			//       может быть залочен.
+			// TODO: The interface needs to be updated, because we may initially be standing in an unlocked object, and here it
+			//       may be locked.
 			var oRevisionsStack = oApi.asc_GetRevisionsChangesStack();
 			var arrParagraphs = [];
 			for (var nIndex = 0, nCount = oRevisionsStack.length; nIndex < nCount; ++nIndex)
@@ -4791,11 +4697,11 @@
 
 	function CContentChangesElement(Type, Pos, Count, Data)
 	{
-		this.m_nType = Type;  // Тип изменений (удаление или добавление)
-		this.m_nCount = Count; // Количество добавленных/удаленных элементов
-		this.m_pData = Data;  // Связанные с данным изменением данные из истории
+		this.m_nType = Type;  // Type of changes (deletion or addition)
+		this.m_nCount = Count; // Number of added/deleted elements
+		this.m_pData = Data;  // Data from the history related to this change
 
-		// Разбиваем сложное действие на простейшие
+		// Split the complex action into the simplest ones
 		this.m_aPositions = this.Make_ArrayOfSimpleActions(Type, Pos, Count);
 	}
 
@@ -4871,8 +4777,8 @@
 				{
 					if (AscCommon.contentchanges_Remove === this.m_nType)
 					{
-						// Мы попали в позицию, удаленную другим пользователем
-						// Если наше действие удаляем тоже самое место, то помечаем, что удалять ничего не нужно
+						// We landed in a position deleted by another user
+						// If our action deletes the same place, we mark that nothing needs to be deleted
 						if (!checkPos)
 							this.m_aPositions[Index] = false;
 						
@@ -4890,7 +4796,7 @@
 	};
 	CContentChangesElement.prototype.Make_ArrayOfSimpleActions = function (Type, Pos, Count)
 	{
-		// Разбиваем действие на простейшие
+		// Split the action into the simplest ones
 		var Positions = [];
 		if (contentchanges_Add === Type)
 		{
@@ -4908,17 +4814,17 @@
 
 
 	/**
-	 * Корректируем заданное значение в миллиметрах к ближайшему целому значению в твипсах
-	 * @param mm - заданное значение в миллиметрах
-	 * @returns {number} - получаем новое значение в миллиметрах, являющееся целым значением в твипсах
+	 * Adjust the given value in millimeters to the nearest integer value in twips
+	 * @param mm - given value in millimeters
+	 * @returns {number} - we get a new value in millimeters that is an integer value in twips
 	 */
 	function CorrectMMToTwips(mm)
 	{
 		return (((mm * 20 * 72 / 25.4) + 0.5) | 0) * 25.4 / 20 / 72;
 	}
 	/**
-	 * Получаем значение в миллиметрах заданного количества твипсов
-	 * @param nTwips[=1] - значение в твипсах
+	 * Get the value in millimeters of the given number of twips
+	 * @param nTwips[=1] - value in twips
 	 * @returns {number}
 	 */
 	function TwipsToMM(nTwips)
@@ -4927,8 +4833,8 @@
 	}
 
 	/**
-	 * Конвертируем миллиметры в ближайшее целое значение твипсов
-	 * @param mm - значение в миллиметрах
+	 * Convert millimeters to the nearest integer number of twips
+	 * @param mm - value in millimeters
 	 * @param [mode=0]
 	 * @returns {number}
 	 */
@@ -4943,7 +4849,7 @@
 	}
 
 	/**
-	 * Конвертируем число из римской системы исчисления в обычное десятичное число
+	 * Convert a number from the Roman numeral system to an ordinary decimal number
 	 * @param sRoman {string}
 	 * @returns {number}
 	 */
@@ -4984,7 +4890,7 @@
 	}
 
 	/**
-	 * Конвертируем нумерацию {a b ... z aa bb ... zz aaa bbb ... zzz ...} в число
+	 * Convert the numbering {a b ... z aa bb ... zz aaa bbb ... zzz ...} to a number
 	 * @param sLetters
 	 */
 	function LatinNumberingToInt(sLetters)
@@ -8150,7 +8056,7 @@
 	function IntToLetter(nValue, nFormat)
 	{
 		var sResult = '';
-		// Формат: a,..,z,aa,..,zz,aaa,...,zzz,...
+		// Format: a,..,z,aa,..,zz,aaa,...,zzz,...
 		nValue = repeatNumberingLvl(nValue, 780);
 		var Num = nValue - 1;
 
@@ -8172,14 +8078,14 @@
 	function IntToRussian(nValue, nFormat)
 	{
 		var sResult = '';
-		// Формат: а,..,я,аа,..,яя,ааа,...,яяя,...
+		// Format: а,..,я,аа,..,яя,ааа,...,яяя,...
 		nValue = repeatNumberingLvl(nValue, 870);
 		var Num = nValue - 1;
 
 		var Count = (Num - Num % 29) / 29;
 		var Ost   = Num % 29;
 
-		// Буквы й, ъ, ь - не участвуют
+		// The letters й, ъ, ь - do not take part
 		if (Ost > 25)
 			Ost += 3;
 		else if (Ost > 24)
@@ -8205,7 +8111,7 @@
 		nValue = repeatNumberingLvl(nValue, 32767);
 		var Num = nValue;
 
-		// Переводим число Num в римскую систему исчисления
+		// Convert the number Num to the Roman numeral system
 		var Rims;
 
 		if (Asc.c_oAscNumberingFormat.LowerRoman === nFormat)
@@ -10412,7 +10318,7 @@
 	}
 
 	/**
-	 * Переводим числовое значение в строку с заданным форматом нумерации
+	 * Convert a numeric value to a string with the given numbering format
 	 * @param nValue {number}
 	 * @param nFormat {Asc.c_oAscNumberingFormat}
 	 * @param [oPr] {Object}
@@ -10767,7 +10673,7 @@
 	}
 
 	/**
-	 * Корректируем значение размера шрифта к допустимому
+	 * Adjust the font size value to an allowed one
 	 * @param {number} nFontSize
 	 * @param {boolean} isCeil
 	 */
@@ -10776,7 +10682,7 @@
 		return isCeil ? Math.ceil(nFontSize * 2) / 2 : Math.floor(nFontSize * 2) / 2;
 	}
 
-	// Non-breaking-space сюда не добавлять!
+	// Do not add Non-breaking-space here!
 	var c_oAscSpaces = [];
 	c_oAscSpaces[0x000A] = 1;
 	c_oAscSpaces[0x0020] = 1;
@@ -10787,7 +10693,7 @@
 	c_oAscSpaces[0xFEFF] = 1;
 
 	/**
-	 * Проверяем является ли заданный юникод пробелом
+	 * Check whether the given unicode is a space
 	 * @param nUnicode {number}
 	 * @returns {boolean}
 	 */
@@ -10797,7 +10703,7 @@
 	}
 
 	/**
-	 * Переводим числовое значение в Hex строку
+	 * Convert a numeric value to a Hex string
 	 * @param nValue
 	 * @returns {string}
 	 */
@@ -10811,7 +10717,7 @@
 		return sRes;
 	}
 	/**
-	 * Переводим числовое значение в Hex строку
+	 * Convert a numeric value to a Hex string
 	 * @param nValue
 	 * @returns {string}
 	 */
@@ -10820,7 +10726,7 @@
 		return nValue.toString(16).padStart(8, "0").toUpperCase();
 	}
 	/**
-	 * Переводим числовое значение в Hex строку
+	 * Convert a numeric value to a Hex string
 	 * @param nValue
 	 * @returns {string}
 	 */
@@ -10833,7 +10739,7 @@
 		}
 	}
 	/**
-	 * Переводим числовое значение в Hex строку
+	 * Convert a numeric value to a Hex string
 	 * @param nValue
 	 * @returns {string}
 	 */
@@ -10842,7 +10748,7 @@
 		return nValue.toString(16).padStart(4, "0").toUpperCase();
 	}
 	/**
-	 * Переводим числовое значение в Hex строку
+	 * Convert a numeric value to a Hex string
 	 * @param nValue
 	 * @returns {string}
 	 */
@@ -10855,7 +10761,7 @@
 		}
 	}
 	/**
-	 * Переводим числовое значение в Hex строку
+	 * Convert a numeric value to a Hex string
 	 * @param nValue
 	 * @returns {string}
 	 */
@@ -10865,7 +10771,7 @@
 	}
 
 	/**
-	 * Проверяем является ли заданный юникод цифрой
+	 * Check whether the given unicode is a digit
 	 * @param nUnicode {number}
 	 * @returns {boolean}
 	 */
@@ -10875,7 +10781,7 @@
 	}
 
 	/**
-	 * Проверяем является ли заданный юникод буквой
+	 * Check whether the given unicode is a letter
 	 * @param nUnicode {number}
 	 * @returns {boolean}
 	 */
@@ -10905,7 +10811,7 @@
 	}
 
 	/**
-	 * Присутствует ли символ заданного шрифта в шрифте ASCW3
+	 * Whether the character of the given font is present in the ASCW3 font
 	 * @param sFontFamily
 	 * @param nUnicode
 	 * @returns {boolean}
@@ -10921,12 +10827,12 @@
 	
 	function ExecuteNoHistory(f, oLogicDocument, oThis, args)
 	{
-		// TODO: Заменить на нормальное обращение Asc.editor.getLogicDocument
+		// TODO: Replace with a proper call to Asc.editor.getLogicDocument
 		if (!oLogicDocument && editor && editor.WordControl)
 			oLogicDocument = editor.WordControl.m_oLogicDocument;
 		
 		
-		// TODO: Надо перевести все редакторы на StartNoHistoryMode/EndNoHistoryMode
+		// TODO: All editors need to be switched to StartNoHistoryMode/EndNoHistoryMode
 		let oState = null, isTableId = false;
 		if (oLogicDocument && oLogicDocument.IsDocumentEditor && oLogicDocument.IsDocumentEditor())
 		{
@@ -11062,7 +10968,7 @@
 		};
 	}
 	/**
-	 * Функция сравнивает две строки (они могут быть не заданы)
+	 * The function compares two strings (they may be unset)
 	 * @param s1 {?string}
 	 * @param s2 {?string}
 	 * @returns {-1 | 0 | 1}
@@ -11114,7 +11020,7 @@
 	}
 
 	/**
-	 * Проверяем поддержку заданного функционала
+	 * Check support of the given functionality
 	 * @param type
 	 * @returns {boolean}
 	 */
@@ -11124,7 +11030,7 @@
 	}
 
 	/**
-	 * Проверяем поддержку всего функционала, связанного с oform
+	 * Check support of all the functionality related to oform
 	 * @returns {boolean}
 	 */
 	function IsSupportOFormFeature()
@@ -11173,12 +11079,10 @@
 
 		return -1 === isDark ? res.Light : true === isDark || 1 === isDark ? res.Dark : res.Normal;
 	}
-	function setUserColorById(userId, light, dark)
+	function setUserColorById(userId, color)
 	{
-		g_oUserColorById[userId] = {
-			Light : new CColor(light.r, light.g, light.b, 255),
-			Dark : new CColor(dark.r, dark.g, dark.b, 255),
-		};
+		let nColor = typeof color === "number" ? color : ((color.r & 0xFF) << 16) | ((color.g & 0xFF) << 8) | (color.b & 0xFF);
+		g_oUserColorById[userId] = new CUserCacheColor(nColor);
 	}
 	function getUserColorById(userId, userName, isDark, isNumericValue)
 	{
@@ -11504,7 +11408,7 @@
 		if (color.rgb && !color.theme) {
 			var nIndex = GetDefaultIndexByRGBA(color.getR(), color.getG(), color.getB(), 255);
 			if (-1 === nIndex) {
-				//TODO проверить rgb
+				// TODO check rgb
 				var hex = IntToHex(color.getRgb()).toUpperCase();
 				if (hex.length === 4) {
 					hex = "00" + hex;
@@ -11655,7 +11559,7 @@
 	}
 
 	function loadPathBoolean(onSuccess, onError) {
-		loadScript('../../../../sdkjs/common/Drawings/Format/path-boolean-min.js', onSuccess, onError);
+		loadScript('../../../../sdkjs/common/Drawings/Format/path-boolean.js', onSuccess, onError);
 	}
 
 	function getAltGr(e)
@@ -11800,9 +11704,9 @@
 		return nStartIndex_;
 	}
 
-	// Данный список шрифтов используется совместно с настройкой BalanceSingleByteDoubleByteWidth
-	// если список будет изменяться, то проверить работу этой настройки с новыми шрифтами, если работать не будет, тогда
-	// надо будет иметь два разных списка
+	// This list of fonts is used together with the BalanceSingleByteDoubleByteWidth setting
+	// if the list changes, check how this setting works with the new fonts; if it does not work, then
+	// two different lists will be needed
 	const EAST_ASIA_FONTS = [
 		"MingLiU", "PMingLiU", "MingLiU_HKSCS-ExtB", "MingLiU-ExtB",
 		"SimSun", "NSimSun", "SimSun-ExtA", "SimSun-ExtB",
@@ -11814,7 +11718,7 @@
 		"Dotum", "Gulim", "Malgun Gothic"
 	];
 	
-	// Символы, на которых работает <w:rFonts w:hint="eastAsia"/>
+	// Characters on which <w:rFonts w:hint="eastAsia"/> works
 	function isAmbiguousCharacter(codePoint)
 	{
 		return (0x00D7 === codePoint
@@ -11906,6 +11810,39 @@
 			|| (0x18800 <= value && value <= 0x18AFF)
 			|| (0xA000 <= value && value <= 0xA48F)
 			|| (0xA490 <= value && value <= 0xA4CF));
+	}
+	/**
+	 * En and em dashes, which separate words in the word count of LibreOffice (its default "additional separators").
+	 * The word count uses this only with its option dashSeparatesWords.
+	 * @param {number} codePoint
+	 * @returns {boolean}
+	 */
+	function isWordSeparatorDash(codePoint)
+	{
+		return (0x2013 === codePoint || 0x2014 === codePoint);
+	}
+	/**
+	 * Chinese and Japanese characters, their punctuation and full-width forms are each a word of their own, as in the word
+	 * count of LibreOffice for text in Chinese or Japanese (also full-width Latin letters and digits, and the ideographic
+	 * full stop). Korean (Hangul, also enclosed Hangul) is separated by spaces like other scripts, as LibreOffice counts
+	 * text in Korean.
+	 * @param {number} codePoint
+	 * @returns {boolean}
+	 */
+	function isCJWordChar(codePoint)
+	{
+		return ((0x2E80 <= codePoint && codePoint <= 0x2FDF)    // radicals
+			|| (0x3001 <= codePoint && codePoint <= 0x303F)     // punctuation, 0x3000 is a space
+			|| (0x3040 <= codePoint && codePoint <= 0x312F)     // Hiragana, Katakana, Bopomofo
+			|| (0x3190 <= codePoint && codePoint <= 0x31FF)     // Kanbun, strokes, Katakana extensions
+			|| (0x3220 <= codePoint && codePoint <= 0x325F)     // parenthesised and circled ideographs, circled numbers
+			|| (0x3280 <= codePoint && codePoint <= 0x4DBF)     // circled ideographs and Katakana, compatibility, extension A
+			|| (0x4E00 <= codePoint && codePoint <= 0x9FFF)     // unified ideographs
+			|| (0xF900 <= codePoint && codePoint <= 0xFAFF)     // compatibility ideographs
+			|| (0xFE30 <= codePoint && codePoint <= 0xFE4F)     // compatibility forms
+			|| (0xFF01 <= codePoint && codePoint <= 0xFF9F)     // full-width forms and half-width Katakana
+			|| (0xFFE0 <= codePoint && codePoint <= 0xFFEE)     // full-width signs
+			|| (0x20000 <= codePoint && codePoint <= 0x3FFFF)); // ideographs, extensions B and later
 	}
 	
 	function isEastAsianPunctuation(value)
@@ -12386,7 +12323,7 @@
         this.cryptoMode = 0; // start crypto mode
 		this.isFrameEditor = false;
 
-        this.isExistDecryptedChanges = false; // был ли хоть один запрос на расшифровку данных (были ли чужие изменения)
+        this.isExistDecryptedChanges = false; // whether there was at least one request to decrypt data (whether there were other users' changes)
 
         this.cryptoPrefix = (window["AscDesktopEditor"] && window["AscDesktopEditor"]["GetEncryptedHeader"]) ? window["AscDesktopEditor"]["GetEncryptedHeader"]() : "ENCRYPTED;";
         this.cryptoPrefixLen = this.cryptoPrefix.length;
@@ -12542,14 +12479,14 @@
                 return;
 
             if (undefined !== type && ((1 != this.arrData.length) || !this.isChangesHandled))
-            	return; // вызовется на коллбэке
+            	return; // will be called in the callback
 
 			if (undefined !== type && -1 != this.nextChangesTimeoutId)
 			{
-				// вызвали send, когда данные на receiveChanges были удалены - и запустился nextChanges
-				// но так как он сделан на таймере - то просто он не успел отработать.
-				// тут запускаем единственное изменение - это и есть как бы next.
-				// убиваем таймер
+				// send was called when the data on receiveChanges had been deleted - and nextChanges started
+				// but since it is done on a timer - it simply did not manage to run.
+				// here we run the single change - this is, so to speak, the next.
+				// kill the timer
 
 				clearTimeout(this.nextChangesTimeoutId);
 				this.nextChangesTimeoutId = -1;
@@ -12621,7 +12558,7 @@
 					{
 						if (this.cryptoPrefix == data[i].substr(0, this.cryptoPrefixLen))
 						{
-							// дописываем extension
+							// append the extension
                             data[i] = this.cryptoPrefix + obj.options.ext[i] + ";" + data[i].substr(this.cryptoPrefixLen);
 						}
 					}
@@ -12922,7 +12859,11 @@
 	};
 	CTranslateManager.prototype.getValue = function(key)
 	{
-		return this.mapTranslate.hasOwnProperty(key) ? this.mapTranslate[key] : key;
+		if (this.mapTranslate.hasOwnProperty(key)) {
+			var value = this.mapTranslate[key];
+			return (typeof value === 'string' && value.length > 0) ? value : key;
+		}
+		return key;
 	};
 
 
@@ -13080,7 +13021,7 @@
 			var VBeginX = parseInt(X);
 			var VEndX = CurrentVector[VBeginX];
 
-			if (VBeginX !== VEndX || VX[VBeginX] === undefined) // добавляем точку, только если она не существует, а ненулевой вектор всегда
+			if (VBeginX !== VEndX || VX[VBeginX] === undefined) // add the point only if it does not exist, and a non-zero vector always
 			{
 				VX[VBeginX] = VEndX;
 			}
@@ -13171,10 +13112,10 @@
 				maxY = CurBeginY;
 			}
 
-			var bInterSection = !((maxY <= BeginY && maxY <= EndY) || (minY >= BeginY && minY >= EndY )), // нач или конечная точка нах-ся внутри данного отрезка
-				bDirection = (CurBeginY - CurEndY) * (BeginY - EndY) < 0; // векторы противоположно направленны
+			var bInterSection = !((maxY <= BeginY && maxY <= EndY) || (minY >= BeginY && minY >= EndY )), // the start or end point is inside this segment
+				bDirection = (CurBeginY - CurEndY) * (BeginY - EndY) < 0; // the vectors are oppositely directed
 
-			if (bInterSection && bDirection) // если направления векторов совпало, значит один Bounds нах-ся в другом, ничего не делаем, такого быть не должно
+			if (bInterSection && bDirection) // if the directions of the vectors coincide, then one Bounds is inside the other, we do nothing, this should not happen
 			{
 
 				VectorsY[X][CurBeginY] = EndY;
@@ -13239,12 +13180,12 @@
 							{
 								break;
 							}
-							else if (y2 == undefined) // такой ситуации не должно произойти, если произошла, значит есть ошибка в алгоритме => не отрисовываем путь
+							else if (y2 == undefined) // this situation should not occur; if it did, there is a bug in the algorithm => we do not draw the path
 							{
 								return [];
 							}
 
-							VectorsY[x][y1] = -1;  // выставляем -1 => чтобы не добавить повторно путь с данными точками + проверка на возвращение в стартовую точку
+							VectorsY[x][y1] = -1;  // set -1 => so as not to add the path with these points again + check for returning to the start point
 
 							SignDownUp = y1 > y2 ? 1 : -1;
 							X = x + SignDownUp * shift;
@@ -13259,19 +13200,19 @@
 							{
 								break;
 							}
-							else if (x2 == undefined) // такой ситуации не должно произойти, если произошла, значит есть ошибка в алгоритме => не отрисовываем путь
+							else if (x2 == undefined) // this situation should not occur; if it did, there is a bug in the algorithm => we do not draw the path
 							{
 								return [];
 							}
 
-							VectorsX[y][x1] = -1; // выставляем -1 => чтобы не добавить повторно путь с данными точками + проверка на возвращение в стартовую точку
+							VectorsX[y][x1] = -1; // set -1 => so as not to add the path with these points again + check for returning to the start point
 
 							SignRightLeft = x1 > x2 ? 1 : -1;
 							Y = y - SignRightLeft * shift;
 
 							Polygon.PushPoint(X, Y);
 
-							if (y < minY) // направление обхода
+							if (y < minY) // traversal direction
 							{
 								minY = y;
 								Direction = x1 > x2 ? 1 : -1;
@@ -13359,7 +13300,7 @@
 		var Points = oPath.Points;
 		var nCount = Points.length;
 
-		// берем предпоследнюю точку, т.к. последняя совпадает с первой
+		// take the second-to-last point, since the last one coincides with the first
 		var PrevX = Points[nCount - 2].X, PrevY = Points[nCount - 2].Y;
 		var x, y;
 		var eps = 0.0001;
@@ -13704,7 +13645,7 @@
 			{
 				if (_newW != 2 && _newH != 2)
 				{
-					// просто очищаем
+					// just clear
 					this.HtmlElement.width = _newW;
 				}
 			}
@@ -13761,7 +13702,7 @@
 		{
 			if (_oldW == _newW && _oldH == _newH)
 			{
-				// просто очищаем
+				// just clear
 				this.HtmlElement.width = _newW;
 			}
 			else
@@ -13821,7 +13762,7 @@
 	};
 	CDrawingCollaborativeTargetBase.prototype.Update = function()
 	{
-		// 1) создаем новый элемент, если еще его не было
+		// 1) create a new element, if there was none yet
 		if (this.HtmlElement == null)
 		{
 			this.CreateElement();
@@ -13831,13 +13772,13 @@
 		{
 			return;
 		}
-		// 2) определяем размер
+		// 2) determine the size
 		this.CalculateSizeAndPos();
 
 		if (AscCommon.CollaborativeEditing)
 			AscCommon.CollaborativeEditing.Update_ForeignCursorLabelPosition(this.Id, this.HtmlElementX, this.HtmlElementY, this.Color);
 
-		// 3) добавить, если нужно
+		// 3) add, if needed
 		var oParentElement = this.GetParentElement();
 		if(oParentElement && oParentElement !== this.HtmlParent)
 		{
@@ -14146,15 +14087,6 @@
 		return null;
 	};
 
-	//------------------------------------------------------------fill polyfill--------------------------------------------
-	if (!Object.values) {
-		Object.values = function (obj) {
-			return Object.keys(obj).map(function (e) {
-				return obj[e];
-			});
-		}
-	}
-	
 	/**
 	 * @param {string} text
 	 * @param {Asc.asc_CTextOptions} options
@@ -14634,9 +14566,9 @@
 
 	function _getIntegerByDivide(val)
 	{
-		// поддерживаем scale, который
-		// 1) рациональное число
-		// 2) знаменатель несократимой дроби <= 10 (поддерживаем проценты кратные 1/10, 1/9, ... 1/2)
+		// we support scale, which is
+		// 1) a rational number
+		// 2) the denominator of the irreducible fraction is <= 10 (we support percentages that are multiples of 1/10, 1/9, ... 1/2)
 		var test = val;
 		for (var i = 0; i < 10; i++)
 		{
@@ -14690,29 +14622,7 @@
 			return;
 		}
 
-		
-		var rect;
-		if (!AscBrowser.isIE)
-			rect = AscCommon.UI.getBoundingClientRect(element);
-		else {
-			function getCanvasBoundingClientRect(canvas) {
-				const offsetLeft	= canvas.offsetLeft;
-				const offsetTop		= canvas.offsetTop;
-				const offsetWidth	= canvas.offsetWidth;
-				const offsetHeight	= canvas.offsetHeight;
-			
-				return {
-					top:	offsetTop,
-					right:	offsetLeft + offsetWidth,
-					bottom:	offsetTop + offsetHeight,
-					left:	offsetLeft,
-					width:	offsetWidth,
-					height:	offsetHeight,
-				};
-			}
-
-			rect = getCanvasBoundingClientRect(element);
-		}
+		var rect = AscCommon.UI.getBoundingClientRect(element);
 
 		var isCorrectRect = (rect.width === 0 && rect.height === 0) ? false : true;
 		if (is_wait_correction || !isCorrectRect)
@@ -14747,7 +14657,7 @@
 		var new_width = 0;
 		var new_height = 0;
 
-		// в мозилле баг. включаем особую ветку
+		// there is a bug in mozilla. we enable a special branch
 		if (!AscCommon.AscBrowser.isMozilla)
 		{
 			new_width = Math.round(scale * rect.right) - Math.round(scale * rect.left);
@@ -15405,7 +15315,7 @@
 
 				return points;
 			}
-			// никогда сюда не зайдем
+			// we will never get here
 			return points;
 		}
 
@@ -15486,13 +15396,13 @@
 
 			return points;
 		}
-		// никогда сюда не зайдем
+		// we will never get here
 		return points;
 	}
 
 	function getNormalPoint(x0, y0, angle, x1, y1) {
-		// точка - пересечение прямой, проходящей через точку (x0, y0) под углом angle и
-		// перпендикуляра к первой прямой, проведенной из точки (x1, y1)
+		// the point is the intersection of the line passing through the point (x0, y0) at the angle angle and
+		// the perpendicular to the first line drawn from the point (x1, y1)
 		let ex1 = Math.cos(angle);
 		let ey1 = Math.sin(angle);
 
@@ -15718,6 +15628,8 @@
 	window["AscCommon"].ByteToHex = ByteToHex;
 	window["AscCommon"].IsDigit = IsDigit;
 	window["AscCommon"].IsLetter = IsLetter;
+	window["AscCommon"].str_letters = str_letters;
+	window["AscCommon"].str_numbers = str_numbers;
 	window["AscCommon"].IsPunctuation = window["AscCommon"]['IsPunctuation'] = IsPunctuation;
 	window["AscCommon"].CorrectFontSize = CorrectFontSize;
 	window["AscCommon"].IsAscFontSupport = IsAscFontSupport;
@@ -15744,6 +15656,8 @@
 	window["AscCommon"].getIndexColorSchemeInArray = getIndexColorSchemeInArray;
 	window["AscCommon"].isAmbiguousCharacter = isAmbiguousCharacter;
 	window["AscCommon"].isEastAsianScript = isEastAsianScript;
+	window["AscCommon"].isWordSeparatorDash = isWordSeparatorDash;
+	window["AscCommon"].isCJWordChar = isCJWordChar;
 	window["AscCommon"].isEastAsianPunctuation = isEastAsianPunctuation;
 	window["AscCommon"].isHangul = IsHangul;
 	window["AscCommon"].IsEastAsianFont = IsEastAsianFont;
@@ -15884,7 +15798,7 @@ window["asc_initAdvancedOptions"] = function(_code, _file_hash, _docInfo, csv_da
     {
     	if (window["AscDesktopEditor"] && (0 !== window["AscDesktopEditor"]["CryptoMode"]) && !_editor.isLoadFullApi)
 		{
-            // ждем инициализации
+            // wait for initialization
             _editor.asc_initAdvancedOptions_params = [];
             _editor.asc_initAdvancedOptions_params.push(_code);
             _editor.asc_initAdvancedOptions_params.push(_file_hash);
@@ -16148,7 +16062,7 @@ window["NativeFileOpen_error"] = function(error, _file_hash, _docInfo)
 
         if (window["AscDesktopEditor"] && (0 !== window["AscDesktopEditor"]["CryptoMode"]) && !_api.isLoadFullApi)
         {
-            // ждем инициализации
+            // wait for initialization
             _api.asc_initAdvancedOptions_params = [];
             _api.asc_initAdvancedOptions_params.push(90);
             _api.asc_initAdvancedOptions_params.push(_file_hash);
@@ -16186,7 +16100,7 @@ window["AscDesktopEditor_Save"] = function()
     var _editor = window.Asc.editor ? window.Asc.editor : window.editor;
     if (!_editor.asc_Save(false))
     {
-    	// сейва не будет. сами посылаем callback
+    	// there will be no save. we send the callback ourselves
         window["AscDesktopEditor"]["OnSave"]();
     }
 };

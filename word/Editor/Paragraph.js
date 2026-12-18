@@ -1,34 +1,49 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
-// TODO: Надо избавиться от ParaEnd внутри ParaRun, а сам ParaEnd держать также как и ParaNumbering, как параметр
-//       внутри самого класса Paragraph
+// TODO: We need to get rid of ParaEnd inside ParaRun, and keep ParaEnd itself the same way as ParaNumbering, as a parameter
+//       inside the Paragraph class itself
 
-// TODO: Избавиться от функций Internal_GetStartPos, Internal_GetEndPos, Clear_CollaborativeMarks
+// TODO: Get rid of the functions Internal_GetStartPos, Internal_GetEndPos, Clear_CollaborativeMarks
 
 // Import
 var c_oAscLineDrawingRule = AscCommon.c_oAscLineDrawingRule;
@@ -50,7 +65,7 @@ var REVIEW_COLOR = new AscCommon.CColor(255, 0, 0, 255);
 var REVIEW_NUMBERING_COLOR = new AscCommon.CColor(27, 156, 171, 255);
 
 /**
- * Класс Paragraph
+ * Paragraph class
  * @constructor
  * @extends {CDocumentContentElementBase}
  */
@@ -60,27 +75,27 @@ function Paragraph(Parent, bFromPresentation)
 
     this.CompiledPr =
     {
-        Pr         : null,  // Скомпилированный (окончательный стиль параграфа)
-        NeedRecalc : true   // Нужно ли пересчитать скомпилированный стиль
+        Pr         : null,  // Compiled (final paragraph style)
+        NeedRecalc : true   // Whether the compiled style needs to be recalculated
     };
     this.Pr = new CParaPr();
 
-    // Рассчитанное положение рамки (CCalculatedFrame | null)
+    // Calculated frame position (CCalculatedFrame | null)
     this.CalculatedFrame = null;
 
-    // Данный TextPr будет относится только к символу конца параграфа
+    // This TextPr will apply only to the paragraph end character
     this.TextPr = new ParaTextPr();
     this.TextPr.Parent = this;
 
-    // Настройки секции
-    this.SectPr = undefined; // undefined или AscWord.SectPr
+    // Section settings
+    this.SectPr = undefined; // undefined or AscWord.SectPr
 
     this.Bounds = new CDocumentBounds(0, 0, 0, 0);
 
     this.RecalcInfo = new CParaRecalcInfo();
 
-    this.Pages = []; // Массив страниц (CParaPage)
-    this.Lines = []; // Массив строк (CParaLine)
+    this.Pages = []; // Array of pages (CParaPage)
+    this.Lines = []; // Array of lines (CParaLine)
 
 	this.EndInfo = new CParagraphPageEndInfo();
 
@@ -106,14 +121,14 @@ function Paragraph(Parent, bFromPresentation)
     this.LogicDocument   = null;
     this.bFromDocument   = !(true === bFromPresentation);
 	
-    this.ApplyToAll = false; // Специальный параметр, используемый в ячейках таблицы.
-    // True, если ячейка попадает в выделение по ячейкам.
+    this.ApplyToAll = false; // Special parameter used in table cells.
+    // True if the cell falls into the cell selection.
 
-    this.Lock = new AscCommon.CLock(); // Зажат ли данный параграф другим пользователем
+    this.Lock = new AscCommon.CLock(); // Whether this paragraph is locked by another user
 
-	// TODO: Когда у g_oIdCounter будет тоже проверка на TurnOff заменить здесь
-	// Когда пользователь сидит 1, мы не лочим параграф на добавлении, т.к. лок не отсылается на сервер в такой
-	// ситуации, а лочим при любом первом действии с параграфом
+	// TODO: When g_oIdCounter also gets a TurnOff check, replace here
+	// When there is 1 user, we do not lock the paragraph on adding, since the lock is not sent to the server in such a
+	// situation, but lock on any first action with the paragraph
 	if (this.bFromDocument
 		&& false === AscCommon.g_oIdCounter.m_bLoad
 		&& true === AscCommon.History.Is_On()
@@ -124,11 +139,11 @@ function Paragraph(Parent, bFromPresentation)
 		AscCommon.CollaborativeEditing.Add_Unlock2(this);
 	}
 
-    this.DeleteCommentOnRemove    = true; // Удаляем ли комменты в функциях Internal_Content_Remove
+    this.DeleteCommentOnRemove    = true; // Whether we delete comments in the Internal_Content_Remove functions
 
-    this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+    this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/deleting elements)
 
-    // Свойства необходимые для презентаций
+    // Properties needed for presentations
     this.PresentationPr =
     {
         Level  : 0,
@@ -149,7 +164,7 @@ function Paragraph(Parent, bFromPresentation)
 
     this.Content = [];
 	
-	// Добавляем в контент элемент "конец параграфа"
+	// Add the "paragraph end" element to the content
 	let endRun = new AscWord.CRun();
 	endRun.SetParagraph(this);
 	endRun.SetParent(this);
@@ -160,11 +175,11 @@ function Paragraph(Parent, bFromPresentation)
 
     this.CollPrChange = false;
 
-	// На загрузке мы не должны генерить ID, иначе они будут разные у разных пользователей
+	// On loading we must not generate IDs, otherwise they will differ between users
 	this.ParaId = !AscCommon.g_oIdCounter.IsLoad() ? AscCommon.CreateDurableId() : undefined;
 	this.TextId = undefined;
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
     if(bFromPresentation === true && AscCommon.History.Is_On())
     {
@@ -230,7 +245,7 @@ Paragraph.prototype.SetPr = function(paraPr)
 	return this.SetDirectParaPr(paraPr);
 };
 /**
- * Устанавливаем прямые настройки параграфа целиком
+ * Set the direct settings of the paragraph as a whole
  * @param oParaPr {CParaPr}
  */
 Paragraph.prototype.SetDirectParaPr = function(oParaPr)
@@ -257,13 +272,13 @@ Paragraph.prototype.SetDirectParaPr = function(oParaPr)
 	}
 };
 /**
- * Устанавливаем прямые настройки для текста
+ * Set the direct settings for the text
  * @param oTextPr {CTextPr}
  */
 Paragraph.prototype.SetDirectTextPr = function(oTextPr)
 {
-	// TODO: Пока мы пробегаемся только по верхним элементам параграфа (без поиска в глубину), т.к. данная функция используется
-	//       только для новых параграфов
+	// TODO: For now we go through only the top-level elements of the paragraph (without depth-first search), since this function is used
+	//       only for new paragraphs
 
 	for (var nIndex = 0, nCount = this.Content.length; nIndex < nCount; ++nIndex)
 	{
@@ -272,7 +287,7 @@ Paragraph.prototype.SetDirectTextPr = function(oTextPr)
 		{
 			oRun.Set_Pr(oTextPr.Copy());
 
-			// TODO: Передалать ParaEnd
+			// TODO: Rework ParaEnd
 			if (nIndex === nCount - 1)
 			{
 				this.TextPr.Set_Value(oTextPr.Copy());
@@ -292,7 +307,7 @@ Paragraph.prototype.Copy = function(Parent, DrawingDocument, oPr)
 
 	oPr.Paragraph = Para;
 
-	// Копируем настройки
+	// Copy the settings
 	Para.Set_Pr(this.Pr.Copy(true, oPr));
 
 	if (this.LogicDocument && null !== this.LogicDocument.CopyNumberingMap && undefined !== Para.Pr.NumPr && undefined !== Para.Pr.NumPr.NumId)
@@ -304,10 +319,10 @@ Paragraph.prototype.Copy = function(Parent, DrawingDocument, oPr)
 
 	Para.TextPr.Set_Value(this.TextPr.Value.Copy(undefined, oPr));
 
-	// Удаляем содержимое нового параграфа
+	// Delete the content of the new paragraph
 	Para.Internal_Content_Remove2(0, Para.Content.length);
 
-	// Копируем содержимое параграфа
+	// Copy the content of the paragraph
 	var Count = this.Content.length;
 	var arrMoveMarks = [];
 	for (var Index = 0; Index < Count; Index++)
@@ -345,8 +360,8 @@ Paragraph.prototype.Copy = function(Parent, DrawingDocument, oPr)
 		}
 	}
 
-	// TODO: Как только переделаем para_End, переделать тут
-	// Поскольку в ране не копируется элемент para_End добавим его здесь отдельно
+	// TODO: Once we rework para_End, rework here
+	// Since the para_End element is not copied in the run, add it here separately
 
 	var EndRun = new ParaRun(Para);
 	EndRun.Add_ToContent(0, new AscWord.CRunParagraphMark());
@@ -366,7 +381,7 @@ Paragraph.prototype.Copy = function(Parent, DrawingDocument, oPr)
 		oPr.Comparison.checkCopyParaRun(EndRun, this.GetParaEndRun());
 	}
 
-	// Добавляем секцию в конце
+	// Add the section at the end
 	if (undefined !== this.SectPr)
 	{
 		var oLogicDocument = this.SectPr.LogicDocument;
@@ -390,15 +405,15 @@ Paragraph.prototype.Copy2 = function(Parent)
 {
 	var Para = new AscWord.Paragraph(Parent, true);
 
-	// Копируем настройки
+	// Copy the settings
 	Para.Set_Pr(this.Pr.Copy());
 
 	Para.TextPr.Set_Value(this.TextPr.Value.Copy());
 
-	// Удаляем содержимое нового параграфа
+	// Delete the content of the new paragraph
 	Para.Internal_Content_Remove2(0, Para.Content.length);
 
-	// Копируем содержимое параграфа
+	// Copy the content of the paragraph
 	var Count = this.Content.length;
 	for (var Index = 0; Index < Count; Index++)
 	{
@@ -428,7 +443,7 @@ Paragraph.prototype.createDuplicateForSmartArt = function(Parent, oPr)
 	return Para;
 };
 /**
- * Получаем настройки прямые настройки текста для начала параграфа
+ * Get the direct text settings for the beginning of the paragraph
  * @returns {CTextPr}
  */
 Paragraph.prototype.GetFirstRunPr = function()
@@ -487,7 +502,7 @@ Paragraph.prototype.Get_FirstTextPr2 = function()
     return this.Get_CompiledPr2(false).TextPr;
 };
 /**
- * Получаем самый первый ран в параграфе
+ * Get the very first run in the paragraph
  * @returns {?ParaRun}
  */
 Paragraph.prototype.GetFirstRun = function()
@@ -796,8 +811,8 @@ Paragraph.prototype.Reset = function(X, Y, XLimit, YLimit, PageNum, ColumnNum, C
 	this.ColumnsCount = ColumnsCount ? ColumnsCount : 1;
 	this.SectionNum   = sectionIndex ? sectionIndex : 0;
 	
-	// При первом пересчете параграфа this.Parent.RecalcInfo.Can_RecalcObject() всегда будет true, а вот при повторных
-	// уже нет Кроме случая, когда параграф меняет свое местоположение на страницах и колонках
+	// On the first recalculation of the paragraph this.Parent.RecalcInfo.Can_RecalcObject() will always be true, but on repeated ones
+	// it will not, except when the paragraph changes its location across pages and columns
 	if (true === this.Parent.RecalcInfo.Can_RecalcObject() || ColumnNumOld !== this.ColumnNum || PageNumOld !== this.PageNum)
 	{
 		this.private_RecalculateColumnLimits();
@@ -817,11 +832,11 @@ Paragraph.prototype.private_RecalculateColumnLimits = function()
 
 	if (this.bFromDocument && this.LogicDocument && this.LogicDocument.GetCompatibilityMode() <= AscCommon.document_compatibility_mode_Word14)
 	{
-		// Тут работает не совсем так как в MSWord версии 14 и раньше. Мы берем первые текстовые настройки и по ним
-		// оцениваем высоту первой строки. В MSWord идет расчет первой строки и берутся ее точные параметры.
-		// Временно отказался от такой схемы, чтобы не нагружать расчет лишними действиями, которые придется делать
-		// каждый раз ради вырожденной ситуации. В подавляющем большинстве случаев текущий вариант даст такой же
-		// результат как и в Ворде.
+		// Here it does not work quite like in MSWord version 14 and earlier. We take the first text settings and use them
+		// to estimate the height of the first line. MSWord calculates the first line and takes its exact parameters.
+		// Temporarily abandoned such a scheme, so as not to burden the calculation with extra actions that would have to be done
+		// every time for the sake of a degenerate situation. In the overwhelming majority of cases the current variant gives the same
+		// result as in Word.
 
 		var oParaPr      = this.Get_CompiledPr2(false).ParaPr;
 		var oFirstTextPr = this.Get_FirstTextPr();
@@ -829,7 +844,7 @@ Paragraph.prototype.private_RecalculateColumnLimits = function()
 		g_oTextMeasurer.SetFontSlot(AscWord.fontslot_ASCII);
 		YLimit = Y + g_oTextMeasurer.GetHeight() + oParaPr.Spacing.Before + oParaPr.Spacing.After;
 
-		// Эти значения нужны для правильного рассчета положения картинок, смотри баг #34392
+		// These values are needed for the correct calculation of picture positions, see bug #34392
 		var Ranges = this.Parent.CheckRange(X, Y, XLimit, YLimit, Y, YLimit, X, XLimit, this.PageNum, true);
 		if (Ranges.length > 0)
 		{
@@ -843,7 +858,7 @@ Paragraph.prototype.private_RecalculateColumnLimits = function()
 			else
 				this.X_ColumnEnd = XLimit;
 
-			// Ситуация, когда из-за обтекания строчка съезжает вниз целиком
+			// The situation when, because of wrapping, the line moves down as a whole
 			if (this.X_ColumnStart > this.X_ColumnEnd)
 			{
 				this.X_ColumnStart = X;
@@ -853,14 +868,14 @@ Paragraph.prototype.private_RecalculateColumnLimits = function()
 	}
 };
 /**
- * Копируем свойства параграфа
+ * Copy the paragraph properties
  */
 Paragraph.prototype.CopyPr = function(OtherParagraph)
 {
 	return this.CopyPr_Open(OtherParagraph);
 };
 /**
- * Копируем свойства параграфа при открытии и копировании
+ * Copy the paragraph properties when opening and copying
  */
 Paragraph.prototype.CopyPr_Open = function(OtherParagraph)
 {
@@ -875,8 +890,8 @@ Paragraph.prototype.CopyPr_Open = function(OtherParagraph)
 	{
 		OtherParagraph.SetNumPr(NumPr.NumId, NumPr.Lvl);
 	}
-	// Копируем прямые настройки параграфа в конце, потому что, например, нумерация может
-	// их изменить.
+	// Copy the direct settings of the paragraph at the end, because, for example, numbering may
+	// change them.
 	var oOldPr        = OtherParagraph.Pr;
 	OtherParagraph.Pr = this.Pr.Copy(true);
 	AscCommon.History.Add(new CChangesParagraphPr(OtherParagraph, oOldPr, OtherParagraph.Pr));
@@ -885,12 +900,12 @@ Paragraph.prototype.CopyPr_Open = function(OtherParagraph)
 	if (this.bFromDocument)
 		OtherParagraph.Style_Add(this.Style_Get(), true);
 
-	// TODO: Другой параграф, как правило новый, поэтому можно использовать функцию Apply, но на самом деле надо
-	//       переделать на нормальную функцию Set_Pr.
+	// TODO: The other paragraph is, as a rule, new, so the Apply function can be used, but actually this needs to be
+	//       reworked into a proper Set_Pr function.
 	OtherParagraph.TextPr.Apply_TextPr(this.TextPr.Value);
 };
 /**
- * Обновляем позиции курсора и селекта во время добавления элементов
+ * Update the cursor and selection positions while adding elements
  * @param nPosition {number}
  * @param [nCount=1] {number}
  */
@@ -921,7 +936,7 @@ Paragraph.prototype.private_UpdateSelectionPosOnAdd = function(nPosition, nCount
 	this.CurPos.ContentPos  = Math.max(0, Math.min(this.Content.length - 1, this.CurPos.ContentPos));
 };
 /**
- * Обновляем позиции курсора и селекта во время удаления элементов
+ * Update the cursor and selection positions while deleting elements
  * @param nPosition {number}
  * @param nCount {number}
  */
@@ -985,7 +1000,7 @@ Paragraph.prototype.private_UpdateSelectionPosOnRemove = function(nPosition, nCo
 	this.CurPos.ContentPos  = Math.max(0, Math.min(this.Content.length - 1, this.CurPos.ContentPos));
 };
 /**
- * Добавляем элемент в содержимое параграфа. (Здесь передвигаются все позиции
+ * Add an element to the paragraph content. (Here all positions are shifted
  * CurPos.ContentPos, Selection.StartPos, Selection.EndPos)
  */
 Paragraph.prototype.Internal_Content_Add = function(Pos, Item)
@@ -997,7 +1012,7 @@ Paragraph.prototype.Internal_Content_Add = function(Pos, Item)
 	this.UpdateDocumentOutline();
 	this.private_UpdateSelectionPosOnAdd(Pos, 1);
 
-	// Обновляем позиции в NearestPos
+	// Update the positions in NearestPos
 	var NearPosLen = this.NearPosArray.length;
 	for (var Index = 0; Index < NearPosLen; Index++)
 	{
@@ -1008,7 +1023,7 @@ Paragraph.prototype.Internal_Content_Add = function(Pos, Item)
 			ParaContentPos.Data[0]++;
 	}
 
-	// Обновляем позиции в SearchResults
+	// Update the positions in SearchResults
 	for (var Id in this.SearchResults)
 	{
 		var ContentPos = this.SearchResults[Id].StartPos;
@@ -1051,7 +1066,7 @@ Paragraph.prototype.RemoveFromContent = function(nPos, nCount)
 	return this.Internal_Content_Remove2(nPos, nCount);
 };
 /**
- * Добавляем несколько элементов в конец параграфа
+ * Add several elements to the end of the paragraph
  */
 Paragraph.prototype.ConcatContent = function(arrItems)
 {
@@ -1086,10 +1101,10 @@ Paragraph.prototype.ConcatContent = function(arrItems)
 
 	this.CheckParaEnd();
 
-	// Обновлять позиции в NearestPos не надо, потому что мы добавляем новые элементы в конец массива
+	// There is no need to update the positions in NearestPos, because we add new elements to the end of the array
 };
 /**
- * Удаляем элемент из содержимого параграфа. (Здесь передвигаются все позиции
+ * Delete an element from the paragraph content. (Here all positions are shifted
  * CurPos.ContentPos, Selection.StartPos, Selection.EndPos)
  */
 Paragraph.prototype.Internal_Content_Remove = function(Pos)
@@ -1106,7 +1121,7 @@ Paragraph.prototype.Internal_Content_Remove = function(Pos)
 	this.UpdateDocumentOutline();
 	this.private_UpdateSelectionPosOnRemove(Pos, 1);
 
-	// Обновляем позиции в NearestPos
+	// Update the positions in NearestPos
 	var NearPosLen = this.NearPosArray.length;
 	for (var Index = 0; Index < NearPosLen; Index++)
 	{
@@ -1117,7 +1132,7 @@ Paragraph.prototype.Internal_Content_Remove = function(Pos)
 			ParaContentPos.Data[0]--;
 	}
 
-	// Обновляем позиции в SearchResults
+	// Update the positions in SearchResults
 	for (var Id in this.SearchResults)
 	{
 		var ContentPos = this.SearchResults[Id].StartPos;
@@ -1131,14 +1146,14 @@ Paragraph.prototype.Internal_Content_Remove = function(Pos)
 			ContentPos.Data[0]--;
 	}
 
-	// Удаляем комментарий, если это необходимо
+	// Delete the comment if necessary
 	if (true === this.DeleteCommentOnRemove && para_Comment === Item.Type && this.LogicDocument)
 		this.LogicDocument.RemoveComment(Item.CommentId, true, false);
 
 	this.OnContentChange();
 };
 /**
- * Удаляем несколько элементов
+ * Delete several elements
  */
 Paragraph.prototype.Internal_Content_Remove2 = function(Pos, Count)
 {
@@ -1200,7 +1215,7 @@ Paragraph.prototype.Internal_Content_Remove2 = function(Pos, Count)
 	else if (this.CurPos.ContentPos > Pos)
 		this.CurPos.ContentPos = Pos;
 
-	// Обновляем позиции в NearestPos
+	// Update the positions in NearestPos
 	var NearPosLen = this.NearPosArray.length;
 	for (var Index = 0; Index < NearPosLen; Index++)
 	{
@@ -1213,12 +1228,12 @@ Paragraph.prototype.Internal_Content_Remove2 = function(Pos, Count)
 			ParaContentPos.Data[0] = Math.max(0, Pos);
 	}
 
-	// Обновляем позиции в SearchResults
+	// Update the positions in SearchResults
 	for (var Id in this.SearchResults)
 	{
 		var ContentPos = this.SearchResults[Id].StartPos;
 
-		// TODO: Ситуации Pos + Count > ContentPos.Data[0] > Pos быть не должно
+		// TODO: The situation Pos + Count > ContentPos.Data[0] > Pos must not occur
 		if (ContentPos.Data[0] > Pos + Count)
 			ContentPos.Data[0] -= Count;
 		else if (ContentPos.Data[0] > Pos)
@@ -1235,7 +1250,7 @@ Paragraph.prototype.Internal_Content_Remove2 = function(Pos, Count)
 	this.Content.splice(Pos, Count);
 	this.private_UpdateSelectionPosOnRemove(Pos, Count);
 
-	// Комментарии удаляем после, чтобы не нарушить позиции
+	// We delete comments afterwards, so as not to break the positions
 	if(this.LogicDocument)
 	{
 		var CountCommentsToDelete = CommentsToDelete.length;
@@ -1248,7 +1263,7 @@ Paragraph.prototype.Internal_Content_Remove2 = function(Pos, Count)
 	this.OnContentChange();
 };
 /**
- * Очищаем полностью параграф (включая последний ран)
+ * Clear the paragraph completely (including the last run)
  */
 Paragraph.prototype.ClearContent = function()
 {
@@ -1300,7 +1315,7 @@ Paragraph.prototype.ClearContent = function()
 
 	this.Content = [];
 
-	// Комментарии удаляем после, чтобы не нарушить позиции
+	// We delete comments afterwards, so as not to break the positions
 	if(this.LogicDocument)
 	{
 		for (var nIndex = 0, nCount = arrCommentsToDelete.length; nIndex < nCount; ++nIndex)
@@ -1341,12 +1356,12 @@ Paragraph.prototype.Refresh_ContentChanges = function()
 	this.m_oContentChanges.Refresh();
 };
 /**
- * Получаем текущую позицию внутри параграфа
+ * Get the current position inside the paragraph
  * @returns {CParaPos}
  */
 Paragraph.prototype.GetCurrentParaPos = function(align)
 {
-	// Сначала определим строку и отрезок
+	// First determine the line and the segment
 	var ParaPos = this.Content[this.CurPos.ContentPos].GetCurrentParaPos(align);
 
 	if (-1 !== this.CurPos.Line)
@@ -1388,11 +1403,11 @@ Paragraph.prototype.Get_PageByLine = function(LineIndex)
 };
 Paragraph.prototype.Get_ParaPosByContentPos = function(ContentPos)
 {
-	// Сначала определим строку и отрезок
+	// First determine the line and the segment
 	var ParaPos = this.Content[ContentPos.Get(0)].Get_ParaPosByContentPos(ContentPos, 1);
 	var CurLine = ParaPos.Line;
 
-	// Определим страницу
+	// Determine the page
 	var PagesCount = this.Pages.length;
 	for (var CurPage = PagesCount - 1; CurPage >= 0; CurPage--)
 	{
@@ -1407,7 +1422,7 @@ Paragraph.prototype.Get_ParaPosByContentPos = function(ContentPos)
 	return ParaPos;
 };
 /**
- * Функция для перевода позиции внутри параграфа в специальную позицию используемую в ApiRange
+ * Function for converting a position inside the paragraph into a special position used in ApiRange
  * @param {AscWord.CParagraphContentPos} oContentPos
  * @return {number}
  */
@@ -1461,7 +1476,7 @@ Paragraph.prototype.Check_Range_OnlyMath = function(CurRange, CurLine)
 	return Checker.Math;
 };
 /**
- * Проверяем является ли элемент в заданной позиции неинлайновой формулой
+ * Check whether the element at the given position is a non-inline formula
  * @param {number} nMathPos
  * @return {boolean}
  */
@@ -1473,9 +1488,9 @@ Paragraph.prototype.CheckMathPara = function(nMathPos)
 	return this.CheckNotInlineObject(nMathPos);
 };
 /**
- * Проверяем является ли объект в заданной позиции не инлайновой
+ * Check whether the object at the given position is non-inline
  * @param {number} nMathPos
- * @param {number | undefined} nDirection направление в котором нужно проверить, если не задано, то проверяем в обоих
+ * @param {number | undefined} nDirection the direction in which to check, if not set, then we check in both
  * @return {boolean}
  */
 Paragraph.prototype.CheckNotInlineObject = function(nMathPos, nDirection)
@@ -1491,7 +1506,7 @@ Paragraph.prototype.CheckNotInlineObject = function(nMathPos, nDirection)
 				break;
 		}
 
-		// Нумерация привязанная к формуле делает ее inline.
+		// Numbering attached to a formula makes it inline.
 		if (!oChecker.IsStop())
 		{
 			if (this.bFromDocument)
@@ -1558,8 +1573,8 @@ Paragraph.prototype.RecalculateEndInfo = function(isFast, isForce)
 	AscWord.ParagraphStatePool.release(prsi);
 };
 /**
- * Данная функция вызывается, когда с данным элементом, и с элементами до него не произошло никаких изменений и мы
- * просто актуализируем EndInfo.RecalcId
+ * This function is called when no changes have happened to this element or to the elements before it and we
+ * just update EndInfo.RecalcId
  */
 Paragraph.prototype.UpdateEndInfoRecalcId = function()
 {
@@ -1575,7 +1590,7 @@ Paragraph.prototype.GetEndInfo = function()
 };
 Paragraph.prototype.GetEndInfoByPage = function(CurPage)
 {
-	// Здесь может приходить отрицательное значение
+	// A negative value may come here
 	if (CurPage < 0)
 		return this.Parent ? this.Parent.GetPrevElementEndInfo(this) : null;
 	else
@@ -1624,7 +1639,7 @@ Paragraph.prototype.Recalculate_Drawing_AddPageBreak = function(CurLine, CurPage
 {
 	if (true === RemoveDrawings)
 	{
-		// Мы должны из соответствующих FlowObjects удалить все Flow-объекты, идущие до этого места в параграфе
+		// We must delete from the corresponding FlowObjects all the Flow objects that come before this place in the paragraph
 		for (var TempPage = 0; TempPage <= CurPage; TempPage++)
 		{
 			var DrawingsLen = this.Pages[TempPage].Drawings.length;
@@ -1644,12 +1659,12 @@ Paragraph.prototype.Recalculate_Drawing_AddPageBreak = function(CurLine, CurPage
 		this.Lines[-1] = new CParaLine(0);
 };
 /**
- * Проверяем есть ли в параграфе встроенные PageBreak
+ * Check whether there are embedded PageBreaks in the paragraph
  * @return {bool}
  */
 Paragraph.prototype.Check_PageBreak = function()
 {
-	//TODO: возможно стоит данную проверку проводить во время добавления/удаления элементов из параграфа
+	// TODO: perhaps this check should be done while adding/deleting elements from the paragraph
 	var Count = this.Content.length;
 	for (var Pos = 0; Pos < Count; Pos++)
 	{
@@ -1660,15 +1675,15 @@ Paragraph.prototype.Check_PageBreak = function()
 	return false;
 };
 /**
- * Проверяем нужно ли разрывать страницу после заданного PageBreak элемента
+ * Check whether the page needs to be broken after the given PageBreak element
  * @param oPageBreakItem {AscWord.CRunBreak}
  * @returns {boolean}
  */
 Paragraph.prototype.CheckSplitPageOnPageBreak = function(oPageBreakItem)
 {
-	// Последний параграф с разрывом страницы не проверяем. Так делает Word.
-	// Учитываем разрыв страницы/колонки, только если мы находимся в главной части документа, либо
-	// во вложенной в нее SdtContent (вложение может быть многоуровневым)
+	// We do not check the last paragraph with a page break. Word does the same.
+	// We take the page/column break into account only if we are in the main part of the document, or
+	// in a SdtContent nested in it (the nesting may be multilevel)
 	var oParent = this.Parent;
 	while (oParent instanceof CDocumentContent && oParent.IsBlockLevelSdtContent())
 		oParent = oParent.GetParent().GetParent();
@@ -1686,7 +1701,7 @@ Paragraph.prototype.CheckSplitPageOnPageBreak = function(oPageBreakItem)
 	return false;
 };
 /**
- * Пересчитываем заданную позицию элемента или текущую позицию курсора.
+ * Recalculate the given element position or the current cursor position.
  */
 Paragraph.prototype.Internal_Recalculate_CurPos = function(updateCurPos, updateTarget, returnTarget)
 {
@@ -1716,7 +1731,7 @@ Paragraph.prototype.Internal_Recalculate_CurPos = function(updateCurPos, updateT
 	var CurRange = LinePos.Range;
 	var CurPage  = LinePos.Page;
 
-	// Если в текущей позиции явно указана строка
+	// If a line is explicitly specified in the current position
 	if (-1 !== this.CurPos.Line)
 	{
 		CurLine  = this.CurPos.Line;
@@ -1787,9 +1802,9 @@ Paragraph.prototype.Internal_Recalculate_CurPos = function(updateCurPos, updateT
 		let absPage = this.GetAbsolutePage(CurPage);
 		let pdfForm = this.Parent && this.Parent.ParentPDF ? this.Parent.ParentPDF : null;
 		
-		// TODO: Убрать данную заглушку
-		// загрушка для обновления target (курсора)
-		// т.к. у любой формы у объекта CDocumentContent page == 0
+		// TODO: Remove this stub
+		// stub for updating target (the cursor)
+		// since for any form the CDocumentContent object has page == 0
 		if (pdfForm)
 			absPage = pdfForm.GetPage();
 		
@@ -1842,7 +1857,7 @@ Paragraph.prototype.Internal_Recalculate_CurPos = function(updateCurPos, updateT
 	return result;
 };
 /**
- * Проверяем не пустые ли границы
+ * Check whether the borders are empty
  */
 Paragraph.prototype.Internal_Is_NullBorders = function(Borders)
 {
@@ -1877,14 +1892,14 @@ Paragraph.prototype.IsSingleRangeOnLine = function(nCurLine, nCurRange)
 	return false;
 };
 /**
- * Получаем текущие текстовые настройки нумерации
+ * Get the current text settings of the numbering
  * @returns {CTextPr}
  */
 Paragraph.prototype.GetNumberingTextPr = function()
 {
 	let numTextPr = this.Get_CompiledPr2(false).TextPr.Copy();
 	
-	// Word не рисует подчеркивание у символа списка, если оно пришло из настроек для символа параграфа
+	// Word does not draw an underline on the list symbol if it came from the paragraph mark settings
 	let _underline = numTextPr.Underline;
 
 	let paraMarkTextPr = this.TextPr.Value;
@@ -1911,7 +1926,7 @@ Paragraph.prototype.GetNumberingTextPr = function()
 	let numLvl = num.GetLvl(numPr.Lvl);
 	numTextPr.Merge(numLvl.GetTextPr());
 
-	// TODO: Пока возвращаем всегда шрифт лежащий в Ascii, в будущем надо будет это переделать
+	// TODO: For now we always return the font lying in Ascii, in the future this will need to be reworked
 	if (undefined !== numTextPr.RFonts && null !== numTextPr.RFonts)
 	{
 		numTextPr.ReplaceThemeFonts(this.GetTheme().themeElements.fontScheme);
@@ -1926,7 +1941,7 @@ Paragraph.prototype.GetNumberingTextPr = function()
 	return numTextPr;
 };
 /**
- * Получаем рассчитанное значение нумерации для данного параграфа
+ * Get the calculated numbering value for this paragraph
  * @returns {string}
  */
 Paragraph.prototype.GetNumberingText = function(bWithoutLvlText)
@@ -1934,8 +1949,8 @@ Paragraph.prototype.GetNumberingText = function(bWithoutLvlText)
 	var oParent = this.GetParent();
 	var oNumPr  = this.GetNumPr();
 	
-	// При копировании иногда неправильно проставляется родительский класс, поэтому проверяем не только наличие
-	// родительского класса и что данный параграф в нем присутсвует
+	// On copying the parent class is sometimes set incorrectly, so we check not only for the presence of
+	// the parent class but also that this paragraph is present in it
 	if (!oNumPr || !oParent || -1 === this.GetIndex())
 		return "";
 
@@ -1944,7 +1959,7 @@ Paragraph.prototype.GetNumberingText = function(bWithoutLvlText)
 	return oNumbering.GetText(oNumPr.NumId, oNumPr.Lvl, oNumInfo, bWithoutLvlText, this.GetNumberingTextPr().Lang);
 };
 /**
- * Получаем рассчитанное значение нумерации для данного параграфа вместе с суффиксом
+ * Get the calculated numbering value for this paragraph together with the suffix
  * @returns {string}
  */
 Paragraph.prototype.GetNumberingTextWithSuffix = function(pr)
@@ -1965,7 +1980,7 @@ Paragraph.prototype.GetNumberingTextWithSuffix = function(pr)
 	return numText;
 };
 /**
- * Есть ли у параграфа нумерованная нумерация
+ * Whether the paragraph has numbered numbering
  * @returns {boolean}
  */
 Paragraph.prototype.IsNumberedNumbering = function()
@@ -1984,7 +1999,7 @@ Paragraph.prototype.IsNumberedNumbering = function()
 	return oLvl.IsNumbered();
 };
 /**
- * Есть ли у параграфа маркированная нумерация
+ * Whether the paragraph has bulleted numbering
  * @returns {boolean}
  */
 Paragraph.prototype.IsBulletedNumbering = function()
@@ -2003,7 +2018,7 @@ Paragraph.prototype.IsBulletedNumbering = function()
 	return oLvl.IsBulleted();
 };
 /**
- * Пустой ли заданный отрезок
+ * Whether the given segment is empty
  * @param nCurLine {number}
  * @param nCurRange {number}
  * @returns {boolean}
@@ -2086,7 +2101,7 @@ Paragraph.prototype.GetTextOnLine = function(nCurLine)
 	return sResult;
 };
 /**
- * Получаем текст на заданной строке, если строка не задана, то получаем текст на текущей строке
+ * Get the text on the given line; if the line is not set, then get the text on the current line
  * @param {number} line
  */
 Paragraph.prototype.getTextOnLine = function(line)
@@ -2160,7 +2175,7 @@ Paragraph.prototype.GetStartPosXY = function()
 		return null;
 	
 	let state = this.SaveSelectionState();
-	this.Set_ParaContentPos(curPos, false, -1, -1, true); // Обязательно корректируем позицию
+	this.Set_ParaContentPos(curPos, false, -1, -1, true); // Be sure to correct the position
 	let result = this.GetCalculatedCurPosXY();
 	this.LoadSelectionState(state);
 	return result;
@@ -2198,7 +2213,7 @@ Paragraph.prototype.RecalculateMinMaxContentWidth = function(isRotated)
 	{
 		ParaPr = this.Get_CompiledPr().ParaPr;
 
-		// Последний пустой параграф не идет в учет
+		// The last empty paragraph is not counted
 		if (null === this.Get_DocumentNext() && true === this.Is_Empty())
 			return {Min : 0, Max : 0};
 
@@ -2206,7 +2221,7 @@ Paragraph.prototype.RecalculateMinMaxContentWidth = function(isRotated)
 		return {Min : Min, Max : Min};
 	}
 
-	// добавляем 0.001, чтобы избавиться от погрешностей
+	// add 0.001 to get rid of error margins
 	return {
 		Min : ( MinMax.nMinWidth > 0 ? MinMax.nMinWidth + 0.001 : 0 ),
 		Max : ( MinMax.nMaxWidth > 0 ? MinMax.nMaxWidth + 0.001 : 0 )
@@ -2223,31 +2238,31 @@ Paragraph.prototype.Draw = function(CurPage, pGraphics)
 	let drawState = AscWord.ParagraphStatePool.getDrawState();
 	drawState.init(this, pGraphics);
 
-	// 1 часть отрисовки :
-	//    Рисуем слева от параграфа знак, если данный параграф зажат другим пользователем
+	// Drawing part 1:
+	//    Draw a sign to the left of the paragraph if this paragraph is locked by another user
 	this.Internal_Draw_1(CurPage, pGraphics, Pr);
 
-	// 2 часть отрисовки :
-	//    Добавляем специальный символ слева от параграфа, для параграфов, у которых стоит хотя бы
-	//    одна из настроек: не разрывать абзац(KeepLines), не отрывать от следующего(KeepNext),
-	//    начать с новой страницы(PageBreakBefore)
+	// Drawing part 2:
+	//    Add a special symbol to the left of the paragraph, for paragraphs that have at least
+	//    one of the settings: keep lines together (KeepLines), keep with next (KeepNext),
+	//    page break before (PageBreakBefore)
 	this.Internal_Draw_2(CurPage, pGraphics, Pr);
 
-	// 3 часть отрисовки :
-	//    Рисуем заливку параграфа и различные выделения текста (highlight, поиск, совместное редактирование).
-	//    Кроме этого рисуем боковые линии обводки параграфа.
+	// Drawing part 3:
+	//    Draw the paragraph fill and various text highlights (highlight, search, co-editing).
+	//    In addition, draw the side lines of the paragraph border.
 	this.drawRunHighlight(CurPage, pGraphics, Pr, drawState);
 
-	// 4 часть отрисовки :
-	//    Рисуем сами элементы параграфа
+	// Drawing part 4:
+	//    Draw the paragraph elements themselves
 	this.drawRunContentElements(CurPage, pGraphics, drawState);
 
-	// 5 часть отрисовки :
-	//    Рисуем различные подчеркивания и зачеркивания.
+	// Drawing part 5:
+	//    Draw various underlines and strikethroughs.
 	this.drawRunContentLines(CurPage, pGraphics, drawState);
 
-	// 6 часть отрисовки :
-	//    Рисуем верхнюю, нижнюю и промежуточную границы
+	// Drawing part 6:
+	//    Draw the top, bottom and intermediate borders
 	this.Internal_Draw_6(CurPage, pGraphics, Pr);
 	
 	pGraphics.End_Command();
@@ -2258,7 +2273,7 @@ Paragraph.prototype.Internal_Draw_1 = function(CurPage, pGraphics, Pr)
 {
 	if (this.bFromDocument && pGraphics.isSupportEditFeatures())
 	{
-		// Если данный параграф зажат другим пользователем, рисуем соответствующий знак
+		// If this paragraph is locked by another user, draw the corresponding sign
 		if (AscCommon.c_oAscLockTypes.kLockTypeNone != this.Lock.Get_Type() && this.LogicDocument && !this.LogicDocument.IsViewModeInReview())
 		{
 			if (( CurPage > 0 || false === this.IsStartFromNewPage() || null === this.Get_DocumentPrev() ))
@@ -2272,7 +2287,7 @@ Paragraph.prototype.Internal_Draw_1 = function(CurPage, pGraphics, Pr)
 			}
 		}
 
-		// Если данный параграф был изменен другим пользователем, тогда рисуем знак
+		// If this paragraph was changed by another user, then draw a sign
 		var oColor = this.private_GetCollPrChange();
 		if (false !== oColor)
 		{
@@ -2287,7 +2302,7 @@ Paragraph.prototype.Internal_Draw_1 = function(CurPage, pGraphics, Pr)
 			}
 		}
 
-		// Если данный параграф был изменен в режиме рецензирования, тогда рисуем специальный знак
+		// If this paragraph was changed in track changes mode, then draw a special sign
 		if (true === this.Pr.HavePrChange())
 		{
 			if (( CurPage > 0 || false === this.IsStartFromNewPage() || null === this.Get_DocumentPrev() ))
@@ -2363,10 +2378,10 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 	var EndLine   = _Page.EndLine;
 
 	//------------------------------------------------------------------------------------------------------------------
-	// Рисуем подсветку Fixed форм. Рисуем отдельно, т.к. заливка делается для внешней формы
+	// Draw the highlight of Fixed forms. We draw it separately, since the fill is done for the outer form
 	//------------------------------------------------------------------------------------------------------------------
 
-	// TODO: Сейчас здесь используется функция Draw_HighLights, хотя нам нужно пробежаться и найти все fixed form
+	// TODO: Right now the Draw_HighLights function is used here, although we need to go through and find all fixed forms
 	let fixedForms = [];
 	PDSH.SetCollectFixedForms(true);
 	for (let curLine = StartLine; curLine <= EndLine; ++curLine)
@@ -2494,9 +2509,9 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			var StartPos = _Range.StartPos;
 			var EndPos   = _Range.EndPos;
 
-			// Сначала проанализируем данную строку: в массивы aHigh, aColl, aFind
-			// сохраним позиции начала и конца продолжительных одинаковых настроек
-			// выделения, совместного редактирования и поиска соответственно.
+			// First we analyze the given line: into the arrays aHigh, aColl, aFind
+			// we save the start and end positions of long runs of identical settings of
+			// highlight, co-editing and search respectively.
 
 			PDSH.beginRange(CurRange, X, _Range.Spaces);
 			for (var Pos = StartPos; Pos <= EndPos; Pos++)
@@ -2507,7 +2522,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			PDSH.endRange();
 
 			//----------------------------------------------------------------------------------------------------------
-			// Заливка параграфа
+			// Paragraph fill
 			//----------------------------------------------------------------------------------------------------------
 			let paraPr = Pr.ParaPr;
 			var oShdColor = paraPr.Shd.IsNil() ? null : paraPr.Shd.GetSimpleColor(this.GetTheme(), this.GetColorMap());
@@ -2523,9 +2538,9 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 
 				if (0 === CurLine)
 				{
-					// Закрашиваем фон до параграфа, только если данный параграф не является первым
-					// на странице, предыдущий параграф тоже имеет не пустой фон и у текущего и предыдущего
-					// параграфов совпадают правая и левая границы фонов.
+					// We fill the background before the paragraph only if this paragraph is not the first
+					// on the page, the previous paragraph also has a non-empty background and the current and previous
+					// paragraphs have matching right and left background borders.
 
 					let prevEl = this.Get_DocumentPrev();
 					let prevPr = null;
@@ -2541,11 +2556,11 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 						prevRight = prevPr.Bidi ? Math.min(prevPr.Ind.Left, prevPr.Ind.Left + prevPr.Ind.FirstLine) : prevPr.Ind.Right;
 					}
 
-					// Если данный параграф находится в группе параграфов с одинаковыми границами(с хотябы одной
-					// непустой), и он не первый, тогда закрашиваем вместе с расстоянием до параграфа
+					// If this paragraph is in a group of paragraphs with identical borders (with at least one
+					// non-empty), and it is not the first, then we fill together with the spacing before the paragraph
 					if (true === paraPr.Brd.First)
 					{
-						// Если следующий элемент таблица, тогда prevPr = null
+						// If the next element is a table, then prevPr = null
 						if (!prevEl
 							|| this.IsStartFromNewPage()
 							|| !prevPr
@@ -2563,9 +2578,9 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 
 				if (this.Lines.length - 1 === CurLine)
 				{
-					// Закрашиваем фон после параграфа, только если данный параграф не является последним,
-					// на странице, следующий параграф тоже имеет не пустой фон и у текущего и следующего
-					// параграфов совпадают правая и левая границы фонов.
+					// We fill the background after the paragraph only if this paragraph is not the last
+					// on the page, the next paragraph also has a non-empty background and the current and next
+					// paragraphs have matching right and left background borders.
 
 					let nextEl = this.Get_DocumentNext();
 					let nextPr = null;
@@ -2585,11 +2600,11 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 					{
 						TempBottom = this.Lines[CurLine].Y + this.Lines[CurLine].Metrics.Descent + this.Lines[CurLine].Metrics.LineGap;
 					}
-					// Если данный параграф находится в группе параграфов с одинаковыми границами(с хотябы одной
-					// непустой), и он не последний, тогда закрашиваем вместе с расстоянием после параграфа
+					// If this paragraph is in a group of paragraphs with identical borders (with at least one
+					// non-empty), and it is not the last, then we fill together with the spacing after the paragraph
 					else if (true === paraPr.Brd.Last)
 					{
-						// Если следующий элемент таблица, тогда nextPr = null
+						// If the next element is a table, then nextPr = null
 						if (!nextEl
 							|| nextEl.IsStartFromNewPage()
 							|| !nextPr
@@ -2642,7 +2657,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			}
 
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем подсветку InlineSdt
+			// Draw the InlineSdt highlight
 			//----------------------------------------------------------------------------------------------------------
 			var isFormShd = false;
 			var oInlineSdt, isForm, oFormShd;
@@ -2756,7 +2771,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 				}
 			}
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем заливку текста
+			// Draw the text fill
 			//----------------------------------------------------------------------------------------------------------
 
 			pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, this.Lines[CurLine], CurLine, AscFormat.CLineStructure_DrawType_Backgrounds);
@@ -2776,7 +2791,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			}
 
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем выделение текста
+			// Draw the text highlight
 			//----------------------------------------------------------------------------------------------------------
 			var aMMFields = PDSH.MMFields;
 			var Element   = pGraphics.isPdf() ? null : aMMFields.Get_Next();
@@ -2787,7 +2802,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			}
 
 			//----------------------------------------------------------------------------------------------------------
-			// Заливка сложных полей
+			// Fill of complex fields
 			//----------------------------------------------------------------------------------------------------------
 			var aCFields = PDSH.CFields;
 			var Element  = pGraphics.isPdf() ? null : aCFields.Get_Next();
@@ -2798,7 +2813,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			}
 			pGraphics.End_Command();
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем выделение текста
+			// Draw the text highlight
 			//----------------------------------------------------------------------------------------------------------
 			pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, this.Lines[CurLine], CurLine, AscFormat.CLineStructure_DrawType_Highlights);
 
@@ -2825,7 +2840,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			pGraphics.End_Command();
 			pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, this.Lines[CurLine], CurLine, AscFormat.CLineStructure_DrawType_Backgrounds);
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем выделение разрешенных областей
+			// Draw the highlight of allowed areas
 			//----------------------------------------------------------------------------------------------------------
 			if (!pGraphics.isPrintMode && !pGraphics.isPdf())
 			{
@@ -2845,7 +2860,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 				}
 			}
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем комментарии
+			// Draw comments
 			//----------------------------------------------------------------------------------------------------------
 			var aComm                 = PDSH.Comm;
 			Element                   = pGraphics.isPdf() ? null : aComm.Get_Next();
@@ -2865,7 +2880,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			pGraphics.End_Command();
 
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем выделение совместного редактирования
+			// Draw the co-editing highlight
 			//----------------------------------------------------------------------------------------------------------
 			var aColl = PDSH.Coll;
 			Element   = aColl.Get_Next();
@@ -2876,7 +2891,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			}
 
 			//----------------------------------------------------------------------------------------------------------
-			// Рисуем выделение поиска
+			// Draw the search highlight
 			//----------------------------------------------------------------------------------------------------------
 			var aFind = PDSH.Find;
 			Element   = aFind.Get_Next();
@@ -2887,7 +2902,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 			}
 
 			//----------------------------------------------------------------------------------------------------------
-			// Для экспорта в PDF
+			// For export to PDF
 			//----------------------------------------------------------------------------------------------------------
 			if (pGraphics && pGraphics.AddHyperlink && pGraphics.AddLink)
 			{
@@ -3009,7 +3024,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
 		pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, this.Lines[CurLine], CurLine, AscFormat.CLineStructure_DrawType_Borders);
 
 		//----------------------------------------------------------------------------------------------------------
-		// Рисуем боковые линии границы параграфа
+		// Draw the side lines of the paragraph border
 		//----------------------------------------------------------------------------------------------------------
 		if (true === bDrawBorders && ( ( this.Pages.length - 1 === CurPage ) || ( CurLine < this.Pages[CurPage + 1].FirstLine ) ))
 		{
@@ -3170,9 +3185,9 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 
 		PDSL.resetLine(CurLine, Baseline, UnderlineOffset, lineY0, lineY1);
 
-		// Сначала проанализируем данную строку: в массивы aStrikeout, aDStrikeout, aUnderline
-		// aSpelling сохраним позиции начала и конца продолжительных одинаковых настроек зачеркивания,
-		// двойного зачеркивания, подчеркивания и подчеркивания орфографии.
+		// First we analyze the given line: into the arrays aStrikeout, aDStrikeout, aUnderline
+		// aSpelling we save the start and end positions of long runs of identical settings of strikethrough,
+		// double strikethrough, underline and spelling underline.
 
 		var RangesCount = Line.Ranges.length;
 		for (var CurRange = 0; CurRange < RangesCount; CurRange++)
@@ -3185,7 +3200,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 			var StartPos = Range.StartPos;
 			var EndPos   = Range.EndPos;
 
-			// TODO: Нумерация подчеркивается и зачеркивается в Draw_Elements, неплохо бы сюда перенести
+			// TODO: The numbering is underlined and struck through in Draw_Elements, it would be good to move it here
 			if (this.Numbering.checkRange(CurRange, CurLine) && !this.isRtlDirection())
 				PDSL.X += this.Numbering.WidthVisible;
 
@@ -3210,7 +3225,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 		var aDUnderline = PDSL.DUnderline;
 		var aFormBorder = PDSL.FormBorder;
 
-		// Рисуем зачеркивание
+		// Draw the strikethrough
 		pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, Line, CurLine, AscFormat.CLineStructure_DrawType_Strikeouts);
 		var Element = aStrikeout.Get_Next();
 		while (null != Element)
@@ -3230,7 +3245,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 		}
 		pGraphics.End_Command();
 
-		// Рисуем двойное зачеркивание
+		// Draw the double strikethrough
 		pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, Line, CurLine, AscFormat.CLineStructure_DrawType_DStrikeouts);
 		Element = aDStrikeout.Get_Next();
 		while (null != Element)
@@ -3250,7 +3265,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 		}
 		pGraphics.End_Command();
 
-		// Рисуем подчеркивание
+		// Draw the underline
 		pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, Line, CurLine, AscFormat.CLineStructure_DrawType_Underlines);
 		aUnderline.Correct_w_ForUnderline();
 		Element = aUnderline.Get_Next();
@@ -3293,7 +3308,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 		pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, Line, CurLine, AscFormat.CLineStructure_DrawType_Foregrounds)
 		if (drawRunPrReview)
 		{
-			// Рисуем красный рект вокруг измененных ранов
+			// Draw a red rect around the changed runs
 			var arrRunReviewRectsLine = [];
 			Element                   = aRunReview.Get_NextForward();
 			while (null !== Element)
@@ -3325,7 +3340,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 			if (arrRunReviewRectsLine.length > 0)
 				arrRunReviewRects.push(arrRunReviewRectsLine);
 
-			// Рисуем рект вокруг измененных ранов (измененных другим пользователем)
+			// Draw a rect around the changed runs (changed by another user)
 			Element = aCollChange.Get_Next();
 			while (null !== Element)
 			{
@@ -3333,7 +3348,7 @@ Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState
 				pGraphics.AddSmartRect(Element.x0, Page.Y + Line.Top, Element.x1 - Element.x0, Line.Bottom - Line.Top, 0);
 				Element = aCollChange.Get_Next();
 			}
-            // Рисуем подчеркивание орфографии
+            // Draw the spelling underline
             if (this.IsSpellingUse() && !(pGraphics.IsThumbnail === true || pGraphics.IsDemonstrationMode === true || AscCommon.IsShapeToImageConverter))
             {
 				let drawingDocument = this.getDrawingDocument();
@@ -3672,7 +3687,7 @@ Paragraph.prototype.Internal_Draw_6 = function(CurPage, pGraphics, Pr)
 	}
 };
 /**
- * Проверяем является ли данная страница параграфа пустой страницей с разрывом колонки или страницы.
+ * Check whether this page of the paragraph is an empty page with a column or page break.
  */
 Paragraph.prototype.private_IsEmptyPageWithBreak = function(CurPage)
 {
@@ -3689,7 +3704,7 @@ Paragraph.prototype.private_IsEmptyPageWithBreak = function(CurPage)
 	return !!(Info & paralineinfo_Empty && Info & paralineinfo_BreakPage);
 };
 /**
- * Получаем пересечение двух ректов
+ * Get the intersection of two rects
  * @param {CDocumentBounds} bounds1
  * @param {CDocumentBounds} bounds2
  * @returns {CDocumentBounds}
@@ -3712,7 +3727,7 @@ Paragraph.prototype.private_IntersectBounds = function(bounds1, bounds2)
 	return result;
 };
 /**
- * Функция отрисовки нумерации строк
+ * Function for drawing line numbering
  */
 Paragraph.prototype.private_DrawLineNumber = function(X, Y, oContext, nLineNumber, Theme, ColorMap, nCurPage, nCurLine)
 {
@@ -3878,7 +3893,7 @@ Paragraph.prototype.Shift = function(CurPage, Dx, Dy)
 	for (var CurLine = StartLine; CurLine <= EndLine; CurLine++)
 		this.Lines[CurLine].Shift(Dx, Dy);
 
-	// Пробегаемся по всем картинкам на данной странице и обновляем координаты
+	// Go through all the pictures on this page and update the coordinates
 	for (var CurLine = StartLine; CurLine <= EndLine; CurLine++)
 	{
 		var Line        = this.Lines[CurLine];
@@ -3899,13 +3914,13 @@ Paragraph.prototype.Shift = function(CurPage, Dx, Dy)
 	}
 };
 /**
- * Удаляем элементы параграфа
- * @param nCount - количество удаляемых элементов, > 0 удаляем элементы после курсора, < 0 удаляем элементы до курсора
- * @param isRemoveWholeElement {boolean} true: удаляем элементы целиком, false - Удаляем содержимое элементов (если нужно содержимое заменяется PlaceHolder)
+ * Delete the paragraph elements
+ * @param nCount - number of elements to delete, > 0 delete the elements after the cursor, < 0 delete the elements before the cursor
+ * @param isRemoveWholeElement {boolean} true: delete the elements entirely, false - Delete the content of the elements (if needed the content is replaced by a PlaceHolder)
  * @param bRemoveOnlySelection
- * @param bOnAddText - удаление происходит на добавлении текста
- * @param isWord - удаление по словам (работает только при отсутсвии селекта)
- * @returns {boolean} Если возвращается false, то значит ничего нельзя удалить в заданном направлении
+ * @param bOnAddText - the deletion happens on adding text
+ * @param isWord - deletion by words (works only when there is no selection)
+ * @returns {boolean} If false is returned, it means nothing can be deleted in the given direction
  */
 Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlySelection, bOnAddText, isWord)
 {
@@ -3924,12 +3939,12 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 			EndPos   = Temp;
 		}
 
-		// Сразу проверим последний элемент на попадание ParaEnd в селект
+		// Right away check whether ParaEnd of the last element is in the selection
 		if (EndPos === this.Content.length - 1 && true === this.Content[EndPos].Selection_CheckParaEnd())
 		{
 			Result = false;
 
-			// Если в данном параграфе было окончание секции, тогда удаляем его
+			// If there was a section end in this paragraph, then delete it
 			this.Set_SectionPr(undefined);
 		}
 
@@ -3964,9 +3979,9 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 				
 				if (StartPos < this.Content.length && oldElement === this.Content[StartPos])
 				{
-					// TODO: Как только избавимся от para_End переделать здесь
-					// Последние 2 элемента не удаляем (один для para_End, второй для всего остального)
-					// Пустой контент контрол сам себя удаляет внутри функции Remove
+					// TODO: Once we get rid of para_End, rework here
+					// We do not delete the last 2 elements (one for para_End, the other for everything else)
+					// An empty content control deletes itself inside the Remove function
 					if (StartPos < this.Content.length - 2
 						&& true === this.Content[StartPos].Is_Empty()
 						&& true !== this.Content[StartPos].Is_CheckingNearestPos()
@@ -3997,7 +4012,7 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 				}
 				else
 				{
-					// Если элемент был удален или перемещен, то основываемся на перемещении позиции селекта
+					// If the element was deleted or moved, we rely on the shift of the selection position
 					this.CurPos.ContentPos = this.Selection.StartPos;
 				}
 				
@@ -4006,8 +4021,8 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 					&& this.Content[this.CurPos.ContentPos].IsSelectionUse()
 					&& !this.GetPlaceHolderObject())
 				{
-					// TODO: Используем данные функции для сброса селекта, по-хорошему надо сделать для
-					//       этого отдельные методы
+					// TODO: We use these functions to reset the selection; ideally separate methods should be made for
+					//       this
 					if (Direction < 0)
 						this.MoveCursorLeft(false, false);
 					else
@@ -4017,7 +4032,7 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 		}
 		else
 		{
-			// Комментарии удаляем потом отдельно, чтобы не путались метки селекта
+			// We delete comments later, separately, so that the selection marks do not get mixed up
 			var CommentsToDelete = {};
 			for (var Pos = StartPos; Pos <= EndPos; Pos++)
 			{
@@ -4057,8 +4072,8 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 			{
 				this.Content[EndPos].Remove(nCount, bOnAddText);
 
-				// TODO: Как только избавимся от para_End переделать здесь
-				// Последние 2 элемента не удаляем (один для para_End, второй для всего остального)
+				// TODO: Once we get rid of para_End, rework here
+				// We do not delete the last 2 elements (one for para_End, the other for everything else)
 				if (EndPos < this.Content.length - 2 && true === this.Content[EndPos].Is_Empty() && true !== this.Content[EndPos].Is_CheckingNearestPos())
 				{
 					this.RemoveFromContent(EndPos, 1);
@@ -4111,7 +4126,7 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 			{
 				this.Content[StartPos].Remove(nCount, bOnAddText);
 
-				// Всегда держим Run с ParaEnd и Run для ввода текста
+				// We always keep a Run with ParaEnd and a Run for text input
 				if (StartPos <= this.Content.length - 2
 					&& this.Content.length > 2
 					&& true === this.Content[StartPos].Is_Empty()
@@ -4132,7 +4147,7 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 				let _startPos = this.Selection.StartPos < this.Selection.EndPos ? this.Selection.StartPos : this.Selection.EndPos;
 				let _endPos   = this.Selection.StartPos < this.Selection.EndPos ? this.Selection.EndPos : this.Selection.StartPos;
 				
-				// TODO: Используем данные функции для сброса селекта, по-хорошему надо сделать для этого отдельные методы
+				// TODO: We use these functions to reset the selection; ideally separate methods should be made for this
 				if (Direction < 0)
 				{
 					if (this.Content[_startPos].IsSelectionUse())
@@ -4240,8 +4255,8 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 			else
 				this.Content[ContentPos].MoveCursorToStartPos();
 			
-			// Если после перемещения в следующий элемент появился селект, то мы останавливаем удаление,
-			// чтобы пользователь видел, что он удаляет
+			// If a selection appeared after moving to the next element, then we stop the deletion,
+			// so that the user sees what he is deleting
 			if (this.Content[ContentPos].IsSelectionUse())
 			{
 				Result = true;
@@ -4259,8 +4274,8 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 				this.Selection.Start    = false;
 				this.Selection.Flag     = selectionflag_Common;
 
-				// TODO: Это плохой код, внутри классов должен выставляться селект целиком
-				//       надо посмотреть для чего это было сделано
+				// TODO: This is bad code, the selection should be set as a whole inside the classes
+				//       we need to look at why this was done
 
 				//this.Selection.StartPos = ContentPos;
 				//this.Selection.EndPos   = ContentPos;
@@ -4269,14 +4284,14 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 				return true;
 			}
 
-			// TODO: В режиме рецензии элементы не удаляются, а позиция меняется прямо в ранах
-			//       Возможно стоит пересмотреть подход в выставлении позиции в данной функции, чтобы
-			//       не делать таких заглушек
+			// TODO: In track changes mode elements are not deleted, and the position changes right in the runs
+			//       Perhaps the approach to setting the position in this function should be reconsidered, so as
+			//       not to make such stubs
 			let logicDocument = this.GetLogicDocument();
 			if (!logicDocument || !logicDocument.IsTrackRevisions())
 			{
-				// TODO: Как только избавимся от para_End переделать здесь
-				// Последние 2 элемента не удаляем (один для para_End, второй для всего остального)
+				// TODO: Once we get rid of para_End, rework here
+				// We do not delete the last 2 elements (one for para_End, the other for everything else)
 				
 				if (logicDocument
 					&& logicDocument.IsDocumentEditor()
@@ -4315,19 +4330,19 @@ Paragraph.prototype.Remove = function(nCount, isRemoveWholeElement, bRemoveOnlyS
 
 		if (Direction < 0 && false === Result)
 		{
-			// Мы стоим в начале параграфа и пытаемся удалить элемент влево. Действуем следующим образом:
-			// 1. Если у нас параграф с нумерацией.
-			//    1.1 Если нумерация нулевого уровня, тогда удаляем нумерацию, но при этом сохраняем
-			//        значения отступов так как это делается в Word. (аналогично работаем с нумерацией в
-			//        презентациях)
-			//    1.2 Если нумерация не нулевого уровня, тогда уменьшаем уровень.
-			// 2. Если у нас отступ первой строки ненулевой, тогда:
-			//    2.1 Если он положительный делаем его нулевым.
-			//    2.2 Если он отрицательный сдвигаем левый отступ на значение отступа первой строки,
-			//        а сам отступ первой строки делаем нулевым.
-			// 3. Если у нас ненулевой левый отступ, делаем его нулевым
-			// 4. Если ничего из предыдущего не случается, тогда говорим родительскому классу, что удаление
-			//    не было выполнено.
+			// We are standing at the beginning of the paragraph and trying to delete an element to the left. We act as follows:
+			// 1. If we have a paragraph with numbering.
+			//    1.1 If the numbering is of level zero, then we delete the numbering, but keep
+			//        the indent values, as is done in Word. (We work with numbering in
+			//        presentations similarly)
+			//    1.2 If the numbering is not of level zero, then we decrease the level.
+			// 2. If we have a non-zero first line indent, then:
+			//    2.1 If it is positive, we make it zero.
+			//    2.2 If it is negative, we shift the left indent by the value of the first line indent,
+			//        and make the first line indent itself zero.
+			// 3. If we have a non-zero left indent, we make it zero
+			// 4. If none of the above happens, then we tell the parent class that the deletion
+			//    was not performed.
 
 			Result = true;
 
@@ -4396,14 +4411,14 @@ Paragraph.prototype.RemoveParaEnd = function()
 	{
 		var Element = this.Content[CurPos];
 
-		// Предполагаем, что para_End лежит только в ране, который лежит только на самом верхнем уровне
+		// We assume that para_End lies only in a run that lies only at the very top level
 		if (para_Run === Element.Type && true === Element.RemoveParaEnd())
 			return;
 	}
 };
 /**
- * TODO: От этой функции надо избавиться
- * Ищем первый элемент, при промотке вперед
+ * TODO: This function needs to be got rid of
+ * Look for the first element when scanning forward
  */
 Paragraph.prototype.Internal_FindForward = function(CurPos, arrId)
 {
@@ -4438,8 +4453,8 @@ Paragraph.prototype.Internal_FindForward = function(CurPos, arrId)
 	return {LetterPos : LetterPos, Found : bFound, Type : Type};
 };
 /**
- * TODO: От этой функции надо избавиться
- * Ищем первый элемент, при промотке назад
+ * TODO: This function needs to be got rid of
+ * Look for the first element when scanning backward
  *
  */
 Paragraph.prototype.Internal_FindBackward = function(CurPos, arrId)
@@ -4495,21 +4510,21 @@ Paragraph.prototype.Internal_CalculateTextPr = function(LetterPos, StartPr)
 		Pr = this.Get_CompiledPr2(false);
 	}
 
-	// Выствляем начальные настройки текста у данного параграфа
+	// Set the initial text settings of this paragraph
 	var TextPr = Pr.TextPr.Copy();
 
-	// Ищем ближайший TextPr
+	// Look for the nearest TextPr
 	if (LetterPos < 0)
 		return TextPr;
 
-	// Ищем предыдущие записи с изменением текстовых свойств
+	// Look for previous records with a change of text properties
 	var Pos = this.Internal_FindBackward(LetterPos, [para_TextPr]);
 
 	if (true === Pos.Found)
 	{
 		var CurTextPr = this.Content[Pos.LetterPos].Value;
 
-		// Копируем настройки из символьного стиля
+		// Copy the settings from the character style
 		if (undefined != CurTextPr.RStyle)
 		{
 			var Styles      = this.Parent.Get_Styles();
@@ -4517,11 +4532,11 @@ Paragraph.prototype.Internal_CalculateTextPr = function(LetterPos, StartPr)
 			TextPr.Merge(StyleTextPr);
 		}
 
-		// Копируем прямые настройки
+		// Copy the direct settings
 		TextPr.Merge(CurTextPr);
 	}
 
-	// TODO: Пока возвращаем всегда шрифт лежащий в Ascii, в будущем надо будет это переделать
+	// TODO: For now we always return the font lying in Ascii, in the future this will need to be reworked
 	if (undefined !== TextPr.RFonts && null !== TextPr.RFonts)
 	{
 		TextPr.ReplaceThemeFonts(this.GetTheme().themeElements.fontScheme);
@@ -4539,18 +4554,18 @@ Paragraph.prototype.Internal_GetLang = function(LetterPos)
 {
 	var Lang = this.Get_CompiledPr2(false).TextPr.Lang.Copy();
 
-	// Ищем ближайший TextPr
+	// Look for the nearest TextPr
 	if (LetterPos < 0)
 		return Lang;
 
-	// Ищем предыдущие записи с изменением текстовых свойств
+	// Look for previous records with a change of text properties
 	var Pos = this.Internal_FindBackward(LetterPos, [para_TextPr]);
 
 	if (true === Pos.Found)
 	{
 		var CurTextPr = this.Content[Pos.LetterPos].Value;
 
-		// Копируем настройки из символьного стиля
+		// Copy the settings from the character style
 		if (undefined != CurTextPr.RStyle)
 		{
 			var Styles      = this.Parent.Get_Styles();
@@ -4558,7 +4573,7 @@ Paragraph.prototype.Internal_GetLang = function(LetterPos)
 			Lang.Merge(StyleTextPr.Lang);
 		}
 
-		// Копируем прямые настройки
+		// Copy the direct settings
 		Lang.Merge(CurTextPr.Lang);
 	}
 
@@ -4568,11 +4583,11 @@ Paragraph.prototype.Internal_GetTextPr = function(LetterPos)
 {
 	var TextPr = new CTextPr();
 
-	// Ищем ближайший TextPr
+	// Look for the nearest TextPr
 	if (LetterPos < 0)
 		return TextPr;
 
-	// Ищем предыдущие записи с изменением текстовых свойств
+	// Look for previous records with a change of text properties
 	var Pos = this.Internal_FindBackward(LetterPos, [para_TextPr]);
 
 	if (true === Pos.Found)
@@ -4580,12 +4595,12 @@ Paragraph.prototype.Internal_GetTextPr = function(LetterPos)
 		var CurTextPr = this.Content[Pos.LetterPos].Value;
 		TextPr.Merge(CurTextPr);
 	}
-	// Если ничего не нашли, то TextPr будет пустым, что тоже нормально
+	// If nothing was found, then TextPr will be empty, which is also fine
 
 	return TextPr;
 };
 /**
- * Добавляем новый элемент к содержимому параграфа (на текущую позицию)
+ * Add a new element to the paragraph content (at the current position)
  */
 Paragraph.prototype.Add = function(Item)
 {
@@ -4617,7 +4632,7 @@ Paragraph.prototype.Add = function(Item)
 		default:
 		{
 			
-			// Элементы данного типа добавляем во внутренний элемент
+			// Elements of this type are added into the inner element
 			this.Content[this.CurPos.ContentPos].Add(Item);
 
 			break;
@@ -4643,7 +4658,7 @@ Paragraph.prototype.Add = function(Item)
 
 			if (true === this.ApplyToAll)
 			{
-				// Применяем настройки ко всем элементам параграфа
+				// Apply the settings to all elements of the paragraph
 				var ContentLen = this.Content.length;
 
 				for (var CurPos = 0; CurPos < ContentLen; CurPos++)
@@ -4651,7 +4666,7 @@ Paragraph.prototype.Add = function(Item)
 					this.Content[CurPos].Apply_TextPr(TextPr, undefined, true);
 				}
 
-				// Выставляем настройки для символа параграфа
+				// Set the settings for the paragraph mark
 				this.TextPr.Apply_TextPr(TextPr);
 			}
 			else
@@ -4664,25 +4679,25 @@ Paragraph.prototype.Add = function(Item)
 				{
 					var CurParaPos = this.Get_ParaContentPos(false, false);
 
-					// Сначала посмотрим на элемент слева и справа(текущий)
+					// First look at the element to the left and to the right (current)
 					var SearchLPos = new CParagraphSearchPos();
 					this.Get_LeftPos(SearchLPos, CurParaPos);
 
 					var RItem = this.Get_RunElementByPos(CurParaPos);
 					var LItem = ( false === SearchLPos.Found ? null : this.Get_RunElementByPos(SearchLPos.Pos) );
 
-					// 1. Если мы находимся в конце параграфа, тогда применяем заданную настройку к знаку параграфа
-					//    и добавляем пустой ран с заданными настройками.
-					// 2. Если мы находимся в середине слова (справа и слева текстовый элемент, причем оба не
-					//    пунктуация), тогда меняем настройки для данного слова.
-					// 3. Во всех остальных случаях вставляем пустой ран с заданными настройкми и переносим курсор
-					//    в этот ран, чтобы при последующем наборе текст отрисовывался с нужными настройками.
+					// 1. If we are at the end of the paragraph, then we apply the given setting to the paragraph mark
+					//    and add an empty run with the given settings.
+					// 2. If we are in the middle of a word (a text element on both the right and the left, and both are not
+					//    punctuation), then we change the settings for this word.
+					// 3. In all other cases we insert an empty run with the given settings and move the cursor
+					//    into this run, so that on subsequent typing the text is drawn with the needed settings.
 
 					if (null === RItem || para_End === RItem.Type)
 					{
 						this.Apply_TextPr(TextPr);
 
-						// Если параграф с нумерацией, тогда к символу конца параграфа не применяем стиль
+						// If the paragraph has numbering, then we do not apply the style to the paragraph end character
 						if (undefined === this.GetNumPr())
 							this.TextPr.Apply_TextPr(TextPr);
 					}
@@ -4697,17 +4712,17 @@ Paragraph.prototype.Add = function(Item)
 						this.Get_WordStartPos(SearchSPos, CurParaPos);
 						this.Get_WordEndPos(SearchEPos, CurParaPos);
 
-						// Такого быть не должно, т.к. мы уже проверили, что справа и слева точно есть текст
+						// This must not happen, since we have already checked that there is definitely text both on the right and on the left
 						if (true !== SearchSPos.Found || true !== SearchEPos.Found)
 							return;
 
-						// Выставим временно селект от начала и до конца слова
+						// Temporarily set the selection from the beginning to the end of the word
 						this.Selection.Use = true;
 						this.Set_SelectionContentPos(SearchSPos.Pos, SearchEPos.Pos);
 
 						this.Apply_TextPr(TextPr);
 
-						// Убираем селект
+						// Remove the selection
 						this.RemoveSelection();
 
 						this.RefreshContentPositions(arrParaPos);
@@ -4727,10 +4742,10 @@ Paragraph.prototype.Add = function(Item)
 			var ContentPos = this.Get_ParaContentPos(false, false);
 			var CurPos     = ContentPos.Get(0);
 
-			// Ран формула делит на части, а в остальные элементы формула добавляется целиком.
+			// A run splits the formula into parts, while into the other elements the formula is added as a whole.
 			if (para_Run === this.Content[CurPos].Type)
 			{
-				// Разделяем текущий элемент (возвращается правая часть)
+				// Split the current element (the right part is returned)
 				var NewElement = this.Content[CurPos].Split(ContentPos, 1);
 
 				if (null !== NewElement)
@@ -4772,10 +4787,10 @@ Paragraph.prototype.Add = function(Item)
 			var ContentPos = this.Get_ParaContentPos(false, false);
 			var CurPos     = ContentPos.Get(0);
 
-			// Формулу и ран поле делит на части, в остальные элементы добавляется целиком.
+			// A field splits the formula and the run into parts, into the other elements it is added as a whole.
 			if (para_Run === this.Content[CurPos].Type || para_Math === this.Content[CurPos].Type)
 			{
-				// Разделяем текущий элемент (возвращается правая часть)
+				// Split the current element (the right part is returned)
 				var NewElement = this.Content[CurPos].Split(ContentPos, 1);
 
 				if (null !== NewElement)
@@ -4783,7 +4798,7 @@ Paragraph.prototype.Add = function(Item)
 
 				this.Internal_Content_Add(CurPos + 1, Item);
 
-				// Перемещаем в начало следующейго элемента
+				// Move to the beginning of the next element
 				this.CurPos.ContentPos = CurPos + 2;
 				this.Content[this.CurPos.ContentPos].MoveCursorToStartPos(false);
 			}
@@ -4836,8 +4851,8 @@ Paragraph.prototype.Add = function(Item)
 	}
 };
 /**
- * Данная функция вызывается, когда уже точно известно, что у нас либо выделение начинается с начала параграфа, либо мы
- * стоим курсором в начале параграфа
+ * This function is called when it is already definitely known that either the selection starts from the beginning of the paragraph, or we
+ * have the cursor at the beginning of the paragraph
  * @param bShift
  */
 Paragraph.prototype.Add_Tab = function(bShift)
@@ -4971,7 +4986,7 @@ Paragraph.prototype.Add_Tab = function(bShift)
 	}
 };
 /**
- * Расширяем параграф до позиции X
+ * Extend the paragraph to position X
  */
 Paragraph.prototype.extendLastLineToPos = function(_X)
 {
@@ -5075,7 +5090,7 @@ Paragraph.prototype.IncDec_FontSize = function(bIncrease)
 {
 	if (true === this.ApplyToAll)
 	{
-		// Применяем настройки ко всем элементам параграфа
+		// Apply the settings to all elements of the paragraph
 		var ContentLen = this.Content.length;
 
 		for (var CurPos = 0; CurPos < ContentLen; CurPos++)
@@ -5094,23 +5109,23 @@ Paragraph.prototype.IncDec_FontSize = function(bIncrease)
 			var CurParaPos = this.Get_ParaContentPos(false, false);
 			var CurPos     = CurParaPos.Get(0);
 
-			// Сначала посмотрим на элемент слева и справа(текущий)
+			// First look at the element to the left and to the right (current)
 			var SearchLPos = new CParagraphSearchPos();
 			this.Get_LeftPos(SearchLPos, CurParaPos);
 
 			var RItem = this.Get_RunElementByPos(CurParaPos);
 			var LItem = ( false === SearchLPos.Found ? null : this.Get_RunElementByPos(SearchLPos.Pos) );
 
-			// 1. Если мы находимся в конце параграфа, тогда применяем заданную настройку к знаку параграфа
-			//    и добавляем пустой ран с заданными настройками.
-			// 2. Если мы находимся в середине слова (справа и слева текстовый элемент, причем оба не пунктуация),
-			//    тогда меняем настройки для данного слова.
-			// 3. Во всех остальных случаях вставляем пустой ран с заданными настройкми и переносим курсор в этот
-			//    ран, чтобы при последующем наборе текст отрисовывался с нужными настройками.
+			// 1. If we are at the end of the paragraph, then we apply the given setting to the paragraph mark
+			//    and add an empty run with the given settings.
+			// 2. If we are in the middle of a word (a text element on both the right and the left, and both are not punctuation),
+			//    then we change the settings for this word.
+			// 3. In all other cases we insert an empty run with the given settings and move the cursor into this
+			//    run, so that on subsequent typing the text is drawn with the needed settings.
 
 			if (null === RItem || para_End === RItem.Type)
 			{
-				// Изменение настройки для символа параграфа делается внутри
+				// The change of the paragraph mark setting is done inside
 				this.Apply_TextPr(undefined, bIncrease, false);
 			}
 			else if (null !== RItem && null !== LItem && para_Text === RItem.Type && para_Text === LItem.Type && false === RItem.IsPunctuation() && false === LItem.IsPunctuation())
@@ -5124,17 +5139,17 @@ Paragraph.prototype.IncDec_FontSize = function(bIncrease)
 				this.Get_WordStartPos(SearchSPos, CurParaPos);
 				this.Get_WordEndPos(SearchEPos, CurParaPos);
 
-				// Такого быть не должно, т.к. мы уже проверили, что справа и слева точно есть текст
+				// This must not happen, since we have already checked that there is definitely text both on the right and on the left
 				if (true !== SearchSPos.Found || true !== SearchEPos.Found)
 					return;
 
-				// Выставим временно селект от начала и до конца слова
+				// Temporarily set the selection from the beginning to the end of the word
 				this.Selection.Use = true;
 				this.Set_SelectionContentPos(SearchSPos.Pos, SearchEPos.Pos);
 
 				this.Apply_TextPr(undefined, bIncrease, false);
 
-				// Убираем селект
+				// Remove the selection
 				this.RemoveSelection();
 
 				this.RefreshContentPositions(arrParaPos);
@@ -5193,11 +5208,11 @@ Paragraph.prototype.Shift_NumberingLvl = function(bShift)
 				AscCommon.History.Add(new CChangesParagraphIndFirst(this, this.Pr.Ind.FirstLine, undefined));
 				AscCommon.History.Add(new CChangesParagraphIndLeft(this, this.Pr.Ind.Left, undefined));
 
-				// При добавлении списка в параграф, удаляем все собственные сдвиги
+				// When adding a list to a paragraph, delete all its own shifts
 				this.Pr.Ind.FirstLine = undefined;
 				this.Pr.Ind.Left      = undefined;
 
-				// Надо пересчитать конечный стиль
+				// The final style needs to be recalculated
 				this.CompiledPr.NeedRecalc = true;
 
 				this.private_UpdateTrackRevisionOnChangeParaPr(true);
@@ -5298,7 +5313,7 @@ Paragraph.prototype.Increase_Level = function(bIncrease)
 		{
 			var NewParaPr = this.Pr.Copy();
 			NewParaPr.DefaultRunPr.FontSize += DeltaFontSize;
-			this.Set_Pr(NewParaPr);//Todo: сделать отдельный метод для выставления DefaultRunPr
+			this.Set_Pr(NewParaPr);// Todo: make a separate method for setting DefaultRunPr
 		}
 		if (AscFormat.isRealNumber(this.TextPr.FontSize))
 		{
@@ -5374,8 +5389,8 @@ Paragraph.prototype.IncreaseDecreaseIndent = function(bIncrease)
 	this.Set_PresentationLevel(NewPresLvl);
 };
 /**
- * Корректируем позицию курсора: Если курсор находится в начале какого-либо рана, тогда мы его двигаем в конец
- * предыдущего рана
+ * Correct the cursor position: If the cursor is at the beginning of some run, then we move it to the end of the
+ * previous run
  */
 Paragraph.prototype.Correct_ContentPos = function(CorrectEndLinePos)
 {
@@ -5385,12 +5400,12 @@ Paragraph.prototype.Correct_ContentPos = function(CorrectEndLinePos)
 	var Count  = this.Content.length;
 	var CurPos = this.CurPos.ContentPos;
 
-	// Если курсор попадает на конец строки, тогда мы его переносим в начало следующей
+	// If the cursor lands at the end of a line, then we move it to the beginning of the next one
 	if (true === CorrectEndLinePos && true === this.Content[CurPos].Cursor_Is_End())
 	{
 		var _CurPos = CurPos + 1;
 
-		// Пропускаем пустые раны
+		// Skip empty runs
 		while (_CurPos < Count && true === this.Content[_CurPos].Is_Empty({SkipAnchor : true}))
 			_CurPos++;
 
@@ -5417,8 +5432,8 @@ Paragraph.prototype.Correct_ContentPos2 = function()
 	var Count  = this.Content.length;
 	var CurPos = Math.min(Math.max(0, this.CurPos.ContentPos), Count - 1);
 
-	// Может так случиться, что текущий элемент окажется непригодным для расположения курсора, тогда мы ищем ближайший
-	// пригодный
+	// It may happen that the current element turns out to be unsuitable for placing the cursor, then we look for the nearest
+	// suitable one
 	while (CurPos > 0 && false === this.Content[CurPos].IsCursorPlaceable())
 	{
 		CurPos--;
@@ -5431,7 +5446,7 @@ Paragraph.prototype.Correct_ContentPos2 = function()
 		this.Content[CurPos].MoveCursorToStartPos(false);
 	}
 
-	// Если курсор находится в начале или конце гиперссылки, тогда выводим его из гиперссылки
+	// If the cursor is at the beginning or end of a hyperlink, then we move it out of the hyperlink
 	while (CurPos > 0 && para_Run !== this.Content[CurPos].Type && para_Math !== this.Content[CurPos].Type && para_Field !== this.Content[CurPos].Type && para_InlineLevelSdt !== this.Content[CurPos].Type && true === this.Content[CurPos].Cursor_Is_Start())
 	{
 		if (false === this.Content[CurPos - 1].IsCursorPlaceable())
@@ -5600,7 +5615,7 @@ Paragraph.prototype.Set_SelectionContentPos = function(StartContentPos, EndConte
 	this.Selection.StartPos = StartPos;
 	this.Selection.EndPos   = EndPos;
 
-	// Удалим отметки о старом селекте
+	// Remove the marks of the old selection
 	if (OldStartPos < StartPos && OldStartPos < EndPos)
 	{
 		var TempStart = Math.max(0, OldStartPos);
@@ -5646,10 +5661,10 @@ Paragraph.prototype.Set_SelectionContentPos = function(StartContentPos, EndConte
 				this.Content[CurPos].SelectAll(1);
 		}
 
-		// TODO: Реализовать выделение гиперссылки целиком (само выделение тут сделано, но непонятно как
-		//       дальше обрабатывать Shift + влево/вправо)
+		// TODO: Implement selecting the hyperlink as a whole (the selection itself is done here, but it is unclear how to
+		//       handle Shift + left/right further)
 
-		// Делаем как в Word: гиперссылка выделяется целиком, если выделение выходит за пределы гиперссылки
+		// Do as in Word: the hyperlink is selected as a whole if the selection goes beyond the hyperlink
 		//            if ( para_Hyperlink === this.Content[StartPos].Type && true !==
 		// this.Content[StartPos].IsSelectionEmpty(true) ) this.Content[StartPos].SelectAll( StartPos > EndPos ? -1 :
 		// 1 );  if ( para_Hyperlink === this.Content[EndPos].Type && true !==
@@ -5659,14 +5674,14 @@ Paragraph.prototype.Set_SelectionContentPos = function(StartContentPos, EndConte
 
 	if (false !== CorrectAnchor)
 	{
-		// Дополнительная проверка. Если у нас визуально выделен весь параграф (т.е. весь текст и знак параграфа
-		// обязательно!), тогда выделяем весь параграф целиком, чтобы в селект попадали и все привязанные объекты.
-		// Но если у нас выделен параграф не целиком, тогда мы снимаем выделение с привязанных объектов, стоящих в
-		// начале параграфа.
+		// An additional check. If the whole paragraph is visually selected (i.e. all the text and the paragraph mark
+		// necessarily!), then we select the whole paragraph entirely, so that all attached objects also fall into the selection.
+		// But if the paragraph is not selected entirely, then we deselect the attached objects located at
+		// the beginning of the paragraph.
 
 		if (true === this.Selection_CheckParaEnd())
 		{
-			// Эта ветка нужна для выделения плавающих объектов, стоящих в начале параграфа, когда параграф выделен весь
+			// This branch is needed for selecting the floating objects located at the beginning of the paragraph, when the whole paragraph is selected
 
 			var bNeedSelectAll = true;
 			var StartPos       = Math.min(this.Selection.StartPos, this.Selection.EndPos);
@@ -5695,10 +5710,10 @@ Paragraph.prototype.Set_SelectionContentPos = function(StartContentPos, EndConte
 		else if (true !== this.IsSelectionEmpty(true)
 			&& ((1 === Direction && true === this.Selection.StartManually) || (1 !== Direction && true === this.Selection.EndManually)))
 		{
-			// Эта ветка нужна для снятия выделения с плавающих объектов, стоящих в начале параграфа, когда параграф
-			// выделен не весь. Заметим, что это ветка имеет смысл, только при direction = 1, поэтому выделен весь
-			// параграф или нет, проверяется попаданием para_End в селект. Кроме того, ничего не делаем с селектом,
-			// если он пустой.
+			// This branch is needed for deselecting the floating objects located at the beginning of the paragraph, when the paragraph
+			// is not selected entirely. Note that this branch makes sense only when direction = 1, so whether the whole
+			// paragraph is selected or not is checked by whether para_End falls into the selection. In addition, we do nothing with the selection
+			// if it is empty.
 
 			var bNeedCorrectLeftPos = true;
 			var _StartPos           = Math.min(StartPos, EndPos);
@@ -5761,8 +5776,8 @@ Paragraph.prototype.SetSelectionLineRangePos = function(isStart, line, range)
 	}
 };
 /**
- * Устанавливаем позиции селекта внутри данного параграфа
- * NB: Данная функция не стартует селект в параграфе, а лишь выставляет его границы!!!
+ * Set the selection positions inside this paragraph
+ * NB: This function does not start a selection in the paragraph, it only sets its bounds!!!
  * @param oStartPos {AscWord.CParagraphContentPos}
  * @param oEndPos {AscWord.CParagraphContentPos}
  * @param [isCorrectAnchor=true] {boolean}
@@ -5772,8 +5787,8 @@ Paragraph.prototype.SetSelectionContentPos = function(oStartPos, oEndPos, isCorr
 	return this.Set_SelectionContentPos(oStartPos, oEndPos, isCorrectAnchor);
 };
 /**
- * Устанавливаем стартовую позицию селекта внутри данного параграфа
- * NB: Данная функция не стартует селект в параграфе, а лишь выставляет его стартовую границу
+ * Set the start position of the selection inside this paragraph
+ * NB: This function does not start a selection in the paragraph, it only sets its start bound
  * @param startPos {AscWord.CParagraphContentPos}
  */
 Paragraph.prototype.SetSelectionStartContentPos = function(startPos)
@@ -5781,8 +5796,8 @@ Paragraph.prototype.SetSelectionStartContentPos = function(startPos)
 	return this.SetSelectionContentPos(startPos, this.Get_ParaContentPos(true, false, false), false);
 };
 /**
- * Устанавливаем конечную позицию селекта внутри данного параграфа
- * NB: Данная функция не стартует селект в параграфе, а лишь выставляет его конечную границу
+ * Set the end position of the selection inside this paragraph
+ * NB: This function does not start a selection in the paragraph, it only sets its end bound
  * @param endPos {AscWord.CParagraphContentPos}
  */
 Paragraph.prototype.SetSelectionEndContentPos = function(endPos)
@@ -5948,7 +5963,7 @@ Paragraph.prototype.MoveCursorLeft = function(AddToSelect, Word)
 			var oPlaceHolderObject = this.GetPlaceHolderObject();
 			var oPresentationField = this.GetPresentationField();
 
-			// Иногда нужно скоректировать позицию, например в формулах
+			// Sometimes the position needs to be corrected, for example in formulas
 			var CorrectedStartPos = this.Get_ParaContentPos(true, true, true);
 			var CorrectedEndPos   = this.Get_ParaContentPos(true, false, true);
 
@@ -6006,7 +6021,7 @@ Paragraph.prototype.MoveCursorLeft = function(AddToSelect, Word)
 		{
 			if (true === SearchPos.Found)
 			{
-				// Селекта еще нет, добавляем с текущей позиции
+				// There is no selection yet, add it from the current position
 				this.Selection.Use = true;
 				this.Set_SelectionContentPos(ContentPos, SearchPos.Pos);
 			}
@@ -6029,7 +6044,7 @@ Paragraph.prototype.MoveCursorLeft = function(AddToSelect, Word)
 		}
 	}
 
-	// Обновляем текущую позицию X,Y. Если есть селект, тогда обновляем по концу селекта
+	// Update the current X,Y position. If there is a selection, then update by the end of the selection
 	if (true === this.Selection.Use)
 	{
 		this.updateSelectionLineInfo();
@@ -6063,7 +6078,7 @@ Paragraph.prototype.MoveCursorRight = function(AddToSelect, Word)
 
 		if (true !== AddToSelect)
 		{
-			// Проверим, попал ли конец параграфа в выделение
+			// Check whether the end of the paragraph fell into the selection
 			if (true === this.Selection_CheckParaEnd())
 			{
 				this.RemoveSelection();
@@ -6075,7 +6090,7 @@ Paragraph.prototype.MoveCursorRight = function(AddToSelect, Word)
 				var oPlaceHolderObject = this.GetPlaceHolderObject();
 				var oPresentationField = this.GetPresentationField();
 
-				// Иногда нужно скоректировать позицию, например в формулах
+				// Sometimes the position needs to be corrected, for example in formulas
 				var CorrectedStartPos = this.Get_ParaContentPos(true, true, true);
 				var CorrectedEndPos   = this.Get_ParaContentPos(true, false, true);
 
@@ -6134,7 +6149,7 @@ Paragraph.prototype.MoveCursorRight = function(AddToSelect, Word)
 		{
 			if (true === SearchPos.Found)
 			{
-				// Селекта еще нет, добавляем с текущей позиции
+				// There is no selection yet, add it from the current position
 				this.Selection.Use = true;
 				this.Set_SelectionContentPos(ContentPos, SearchPos.Pos);
 			}
@@ -6201,7 +6216,7 @@ Paragraph.prototype.MoveCursorToXY = function(X, Y, bLine, bDontChangeRealPos, C
 	}
 };
 /**
- * Находим позицию заданного элемента. (Данной функцией лучше пользоваться, когда параграф рассчитан)
+ * Find the position of the given element. (It is better to use this function when the paragraph is calculated)
  * @returns {null | AscWord.CParagraphContentPos}
  */
 Paragraph.prototype.Get_PosByElement = function(Class)
@@ -6211,7 +6226,7 @@ Paragraph.prototype.Get_PosByElement = function(Class)
 
 	var ContentPos = new AscWord.CParagraphContentPos();
 
-	// Сначала попробуем определить местоположение по данным рассчета
+	// First try to determine the location from the calculation data
 	var CurRange = Class.StartRange;
 	var CurLine  = Class.StartLine;
 
@@ -6233,8 +6248,8 @@ Paragraph.prototype.Get_PosByElement = function(Class)
 		}
 	}
 
-	// Если мы дошли до сюда, значит мы так и не нашли заданный класс. Попробуем его найти с помощью
-	// поиска по всему параграфу, а не по заданному отрезку
+	// If we got here, it means we never found the given class. Let us try to find it using
+	// a search through the whole paragraph, and not in the given segment
 
 	var ContentLen = this.Content.length;
 	for (var CurPos = 0; CurPos < ContentLen; CurPos++)
@@ -6254,7 +6269,7 @@ Paragraph.prototype.GetPosByElement = function(oClass)
 	return this.Get_PosByElement(oClass);
 };
 /**
- * Получаем список классов по заданной позиции
+ * Get the list of classes by the given position
  */
 Paragraph.prototype.Get_ClassesByPos = function(ContentPos)
 {
@@ -6279,17 +6294,17 @@ Paragraph.prototype.GetClassByPos = function(oContentPos)
 	return null;
 };
 /**
- * Получаем по заданной позиции элемент текста
+ * Get the text element by the given position
  */
 Paragraph.prototype.Get_RunElementByPos = function(ContentPos)
 {
 	var CurPos     = ContentPos.Get(0);
 	var ContentLen = this.Content.length;
 
-	// Сначала ищем в текущем элементе
+	// First look in the current element
 	var Element = this.Content[CurPos].Get_RunElementByPos(ContentPos, 1);
 
-	// Если заданная позиция была последней в текущем элементе, то ищем в следующем
+	// If the given position was the last one in the current element, then we look in the next
 	while (null === Element)
 	{
 		CurPos++;
@@ -6326,7 +6341,7 @@ Paragraph.prototype.Get_LeftPos = function(SearchPos, ContentPos)
 
 	if (CurPos >= 0 && this.Content[CurPos + 1].IsStopCursorOnEntryExit())
 	{
-		// При выходе из формулы встаем в конец рана
+		// When leaving a formula we stand at the end of the run
 		SearchPos.Pos.Update(CurPos, Depth);
 		this.Content[CurPos].Get_EndPos(false, SearchPos.Pos, Depth + 1);
 		SearchPos.Found = true;
@@ -6347,7 +6362,7 @@ Paragraph.prototype.Get_LeftPos = function(SearchPos, ContentPos)
 	return false;
 };
 /**
- * В отличие от обычной функции, здесь мы проверяем корректность позиции курсора
+ * Unlike the ordinary function, here we check the correctness of the cursor position
  */
 Paragraph.prototype.GetCursorLeftPos = function(oSearchPos, oContentPos)
 {
@@ -6380,7 +6395,7 @@ Paragraph.prototype.Get_RightPos = function(SearchPos, ContentPos, StepEnd)
 	var Count = this.Content.length;
 	if (CurPos < Count && this.Content[CurPos - 1].IsStopCursorOnEntryExit())
 	{
-		// При выходе из формулы встаем в конец рана
+		// When leaving a formula we stand at the end of the run
 		SearchPos.Pos.Update(CurPos, Depth);
 		this.Content[CurPos].Get_StartPos(SearchPos.Pos, Depth + 1);
 		SearchPos.Found = true;
@@ -6401,7 +6416,7 @@ Paragraph.prototype.Get_RightPos = function(SearchPos, ContentPos, StepEnd)
 	return false;
 };
 /**
- * В отличие от обычной функции, здесь мы проверяем корректность позиции курсора
+ * Unlike the ordinary function, here we check the correctness of the cursor position
  */
 Paragraph.prototype.GetCursorRightPos = function(oSearchPos, oContentPos, isStepEnd)
 {
@@ -6558,7 +6573,7 @@ Paragraph.prototype.Get_EndRangePos = function(ContentPos)
 	SearchPos.Line  = CurLine;
 	SearchPos.Range = CurRange;
 
-	// Ищем в данном отрезке
+	// Look in the given segment
 	for (var CurPos = StartPos; CurPos <= EndPos; CurPos++)
 	{
 		var Item = this.Content[CurPos];
@@ -6594,7 +6609,7 @@ Paragraph.prototype.Get_StartRangePos = function(ContentPos)
 	SearchPos.Line  = CurLine;
 	SearchPos.Range = CurRange;
 
-	// Ищем в данном отрезке
+	// Look in the given segment
 	for (var CurPos = EndPos; CurPos >= StartPos; CurPos--)
 	{
 		var Item = this.Content[CurPos];
@@ -6692,7 +6707,7 @@ Paragraph.prototype.GetCursorPlaceablePos = function(paraPos)
 	return paraPos;
 };
 /**
- * Получаем начальную позицию в параграфе
+ * Get the start position in the paragraph
  * @returns {AscWord.CParagraphContentPos}
  */
 Paragraph.prototype.GetStartPos = function()
@@ -6736,7 +6751,7 @@ Paragraph.prototype.GetEndPos = function(isBehindEnd)
 	return this.Get_EndPos(isBehindEnd);
 };
 /**
- * Составляем список элементов рана, идущих после заданной позиции
+ * Compose a list of run elements that come after the given position
  * @param oRunElements {CParagraphRunElements}
  */
 Paragraph.prototype.GetNextRunElements = function(oRunElements)
@@ -6764,7 +6779,7 @@ Paragraph.prototype.GetNextRunElements = function(oRunElements)
 	}
 };
 /**
- * Составляем список элементов рана, идущих до заданной позиции
+ * Compose a list of run elements that come before the given position
  * @param oRunElements {CParagraphRunElements}
  */
 Paragraph.prototype.GetPrevRunElements = function(oRunElements)
@@ -6789,7 +6804,7 @@ Paragraph.prototype.GetPrevRunElements = function(oRunElements)
 	}
 };
 /**
- * Получаем следующий за курсором элемент рана
+ * Get the run element following the cursor
  * @param {AscWord.CParagraphContentPos} [oParaPos=undefined]
  * @returns {?AscWord.CRunElementBase}
  */
@@ -6808,7 +6823,7 @@ Paragraph.prototype.GetNextRunElement = function(oParaPos)
 	return oRunElements.Elements[0];
 };
 /**
- * Получаем идущий до курсора элемент рана
+ * Get the run element preceding the cursor
  * @param {AscWord.CParagraphContentPos} [oParaPos=undefined]
  * @returns {?AscWord.CRunElementBase}
  */
@@ -6827,7 +6842,7 @@ Paragraph.prototype.GetPrevRunElement = function(oParaPos)
 	return oRunElements.Elements[0];
 };
 /**
- * Удаляем элемент рана в заданной позиции
+ * Delete the run element at the given position
  * @param {AscWord.CParagraphContentPos} oParaPos
  * @returns {boolean}
  */
@@ -6851,7 +6866,7 @@ Paragraph.prototype.RemoveRunElement = function(oParaPos)
 	return false;
 };
 /**
- * Получаем либо текущую формулу, либо формулу, находяющуюся слева или справа от курсора
+ * Get either the current formula, or the formula located to the left or right of the cursor
  * @returns {ParaMath|null}
  */
 Paragraph.prototype.getAdjacentMath = function()
@@ -6898,7 +6913,7 @@ Paragraph.prototype.MoveCursorUp = function(AddToSelect)
 			{
 				EndPos = this.Get_StartPos();
 
-				// Переходим в предыдущий элемент документа
+				// Move to the previous element of the document
 				Result = false;
 			}
 			else
@@ -6920,7 +6935,7 @@ Paragraph.prototype.MoveCursorUp = function(AddToSelect)
 			var CurLine  = LinePos.Line;
 			var CurRange = LinePos.Range;
 
-			// Пересчитаем координату точки TopPos
+			// Recalculate the coordinate of the TopPos point
 			this.Set_ParaContentPos(TopPos, false, CurLine, CurRange);
 
 			this.Internal_Recalculate_CurPos(true, false, false);
@@ -6953,7 +6968,7 @@ Paragraph.prototype.MoveCursorUp = function(AddToSelect)
 			{
 				EndPos = this.Get_StartPos();
 
-				// Переходим в предыдущий элемент документа
+				// Move to the previous element of the document
 				Result = false;
 			}
 			else
@@ -6969,8 +6984,8 @@ Paragraph.prototype.MoveCursorUp = function(AddToSelect)
 		{
 			if (0 == CurLine)
 			{
-				// Возвращяем значение false, это означает, что надо перейти в
-				// предыдущий элемент контента документа.
+				// Return the value false, this means that we need to move to the
+				// previous element of the document content.
 				return false;
 			}
 			else
@@ -6999,7 +7014,7 @@ Paragraph.prototype.MoveCursorDown = function(AddToSelect)
 			{
 				EndPos = this.Get_EndPos(true);
 
-				// Переходим в предыдущий элемент документа
+				// Move to the previous element of the document
 				Result = false;
 			}
 			else
@@ -7021,7 +7036,7 @@ Paragraph.prototype.MoveCursorDown = function(AddToSelect)
 			var CurLine  = LinePos.Line;
 			var CurRange = LinePos.Range;
 
-			// Пересчитаем координату BottomPos
+			// Recalculate the coordinate of BottomPos
 			this.Set_ParaContentPos(BottomPos, false, CurLine, CurRange);
 
 			this.Internal_Recalculate_CurPos(true, false, false);
@@ -7054,7 +7069,7 @@ Paragraph.prototype.MoveCursorDown = function(AddToSelect)
 			{
 				EndPos = this.Get_EndPos(true);
 
-				// Переходим в предыдущий элемент документа
+				// Move to the previous element of the document
 				Result = false;
 			}
 			else
@@ -7070,8 +7085,8 @@ Paragraph.prototype.MoveCursorDown = function(AddToSelect)
 		{
 			if (this.Lines.length - 1 == CurLine)
 			{
-				// Возвращяем значение false, это означает, что надо перейти в
-				// предыдущий элемент контента документа.
+				// Return the value false, this means that we need to move to the
+				// previous element of the document content.
 				return false;
 			}
 			else
@@ -7152,7 +7167,7 @@ Paragraph.prototype.MoveCursorToEndOfLine = function(addToSelect)
 		}
 	}
 	
-	// Текущую позицию выставляем на конец селекта
+	// Set the current position to the end of the selection
 	if (this.IsSelectionUse())
 		this.Set_ParaContentPos(this.getSelectionEndPos(), false, this.Selection.EndLine, this.Selection.EndRange);
 	
@@ -7230,7 +7245,7 @@ Paragraph.prototype.MoveCursorToStartOfLine = function(addToSelect)
 		}
 	}
 	
-	// Обновляем текущую позицию X,Y. Если есть селект, тогда обновляем по концу селекта
+	// Update the current X,Y position. If there is a selection, then update by the end of the selection
 	if (this.IsSelectionUse())
 		this.Set_ParaContentPos(this.getSelectionEndPos(), false, this.Selection.EndLine, this.Selection.EndRange);
 	
@@ -7358,7 +7373,7 @@ Paragraph.prototype.MoveCursorUpToLastRow = function(X, Y, AddToSelect)
 	this.CurPos.RealX = X;
 	this.CurPos.RealY = Y;
 
-	// Перемещаем курсор в последнюю строку, с позицией, самой близкой по X
+	// Move the cursor to the last line, to the position closest by X
 	this.MoveCursorToXY(X, this.Lines.length - 1, true, true, this.Pages.length - 1);
 
 	if (true === AddToSelect)
@@ -7379,7 +7394,7 @@ Paragraph.prototype.MoveCursorDownToFirstRow = function(X, Y, AddToSelect)
 	this.CurPos.RealX = X;
 	this.CurPos.RealY = Y;
 
-	// Перемещаем курсор в первую строку, с позицией, самой близкой по X
+	// Move the cursor to the first line, to the position closest by X
 	this.MoveCursorToXY(X, 0, true, true, 0);
 
 	if (true === AddToSelect)
@@ -7449,7 +7464,7 @@ Paragraph.prototype.IsSelectedOnlyParagraphMark = function()
 	return (this.Selection_CheckParaEnd() && this.IsSelectionEmpty(false));
 };
 /**
- * Функция определяет начальную позицию курсора в параграфе
+ * The function determines the start position of the cursor in the paragraph
  */
 Paragraph.prototype.Internal_GetStartPos = function()
 {
@@ -7460,7 +7475,7 @@ Paragraph.prototype.Internal_GetStartPos = function()
 	return 0;
 };
 /**
- * Функция определяет конечную позицию в параграфе
+ * The function determines the end position in the paragraph
  */
 Paragraph.prototype.Internal_GetEndPos = function()
 {
@@ -7483,7 +7498,7 @@ Paragraph.prototype.CanCorrectContent = function()
 	return (this.CorrectContentFlag <= 0 && this.NearPosArray.length <= 0);
 };
 /**
- * Корректируем содержимое параграфа
+ * Correct the paragraph content
  */
 Paragraph.prototype.CorrectContent = function(startPos, endPos, preserveEmptyElements)
 {
@@ -7500,15 +7515,15 @@ Paragraph.prototype.Correct_Content = function(_StartPos, _EndPos, preserveEmpty
 	if (!this.CanCorrectContent())
 		return;
 
-	// Если у нас сейчас в данном параграфе используется ссылка на позицию, тогда мы не корректируем контент, чтобы
-	// не удалить место, на которое идет ссылка.
+	// If a reference to a position is currently used in this paragraph, then we do not correct the content, so as
+	// not to delete the place that the reference points to.
 	if (this.NearPosArray.length >= 1)
 		return;
 
-	// В данной функции мы корректируем содержимое параграфа:
-	// 1. Спаренные пустые раны мы удаляем (удаляем 1 ран)
-	// 2. Удаляем пустые гиперссылки, пустые формулы, пустые поля
-	// 3. Добавляем пустой ран в место, где нет рана (например, между двумя идущими подряд гиперссылками)
+	// In this function we correct the paragraph content:
+	// 1. Paired empty runs are deleted (1 run is deleted)
+	// 2. Delete empty hyperlinks, empty formulas, empty fields
+	// 3. Add an empty run in a place where there is no run (for example, between two consecutive hyperlinks)
 
 	var StartPos = ( undefined === _StartPos || null === _StartPos ? 0 : Math.max(_StartPos - 1, 0) );
 	var EndPos   = ( undefined === _EndPos || null === _EndPos ? this.Content.length - 1 : Math.min(_EndPos + 1, this.Content.length - 1) );
@@ -7541,7 +7556,7 @@ Paragraph.prototype.Correct_Content = function(_StartPos, _EndPos, preserveEmpty
 			if (CurPos === this.Content.length - 1 || para_Run !== this.Content[CurPos + 1].Type || CurPos === this.Content.length - 2)
 				this.Internal_Content_Add(CurPos + 1, new AscWord.Run());
 
-			// Для начального элемента проверим еще и предыдущий
+			// For the starting element we also check the previous one
 			if (StartPos === CurPos && ( 0 === CurPos || para_Run !== this.Content[CurPos - 1].Type  ))
 				this.Internal_Content_Add(CurPos, new AscWord.Run());
 		}
@@ -7549,14 +7564,14 @@ Paragraph.prototype.Correct_Content = function(_StartPos, _EndPos, preserveEmpty
 		{
 			if (true !== preserveEmptyElements)
 			{
-				// TODO (Para_End): Предпоследний элемент мы не проверяем, т.к. на ран с Para_End мы не ориентируемся
+				// TODO (Para_End): We do not check the second-to-last element, since we do not rely on the run with Para_End
 				if (true === CurElement.Is_Empty() && (0 < CurPos || para_Run !== this.Content[CurPos].Type) && CurPos < this.Content.length - 2 && para_Run === this.Content[CurPos + 1].Type)
 					this.Internal_Content_Remove(CurPos);
 			}
 		}
 	}
 
-	// Проверим, чтобы предпоследний элемент был Run
+	// Check that the second-to-last element is a Run
 	if (1 === this.Content.length || para_Run !== this.Content[this.Content.length - 2].Type)
 	{
 		let run = new AscWord.Run();
@@ -7568,9 +7583,9 @@ Paragraph.prototype.Correct_Content = function(_StartPos, _EndPos, preserveEmpty
 };
 Paragraph.prototype.Apply_TextPr = function(TextPr, IncFontSize)
 {
-	// Данная функция работает по следующему принципу: если задано выделение, тогда применяем настройки к
-	// выделенной части, а если выделения нет, тогда в текущее положение вставляем пустой ран с заданными настройками
-	// и переносим курсор в данный ран.
+	// This function works on the following principle: if a selection is set, then we apply the settings to
+	// the selected part, and if there is no selection, then at the current position we insert an empty run with the given settings
+	// and move the cursor into this run.
 
 	if (true === this.Selection.Use)
 	{
@@ -7670,11 +7685,11 @@ Paragraph.prototype.Apply_TextPr = function(TextPr, IncFontSize)
 			}
 			else
 			{
-				// TODO: Как только перенесем историю изменений TextPr в сам класс CTextPr, переделать тут
+				// TODO: Once we move the TextPr change history into the CTextPr class itself, rework here
 				this.TextPr.IncreaseDecreaseFontSize(IncFontSize);
 			}
 
-			// TODO (ParaEnd): Переделать
+			// TODO (ParaEnd): Rework
 			var LastElement = this.Content[this.Content.length - 1];
 			if (para_Run === LastElement.Type)
 				LastElement.Set_Pr(this.TextPr.Value.Copy());
@@ -7682,7 +7697,7 @@ Paragraph.prototype.Apply_TextPr = function(TextPr, IncFontSize)
 	}
 };
 /**
- * Применяем текстовые настройки к выделенной части параграфа
+ * Apply the text settings to the selected part of the paragraph
  * @param {CTextPr} oTextPr
  * @param {boolean | undefined} isIncFontSize
  */
@@ -7692,15 +7707,15 @@ Paragraph.prototype.ApplyTextPr = function(oTextPr, isIncFontSize)
 };
 Paragraph.prototype.Internal_ReplaceRun = function(Pos, NewRuns)
 {
-	// По логике, можно удалить Run, стоящий в позиции Pos и добавить все раны, которые не null в массиве NewRuns.
-	// Но, согласно работе ParaRun.Apply_TextPr, в массиве всегда идет ровно 3 рана (возможно null). Второй ран
-	// всегда не null. Первый не null ран и есть ран, идущий в позиции Pos.
+	// Logically, we can delete the Run located at position Pos and add all runs that are not null in the NewRuns array.
+	// But, according to how ParaRun.Apply_TextPr works, the array always contains exactly 3 runs (possibly null). The second run
+	// is always not null. The first non-null run is the run located at position Pos.
 
 	var LRun = NewRuns[0];
 	var CRun = NewRuns[1];
 	var RRun = NewRuns[2];
 
-	// CRun - всегда не null
+	// CRun is always not null
 	var CenterRunPos = Pos;
 
 	var OldSelectionStartPos = this.Selection.StartPos;
@@ -7714,7 +7729,7 @@ Paragraph.prototype.Internal_ReplaceRun = function(Pos, NewRuns)
 	}
 	else
 	{
-		// Если LRun - null, значит CRun - это и есть тот ран который стоит уже в позиции Pos
+		// If LRun is null, it means CRun is the very run that is already at position Pos
 	}
 
 	if (null !== RRun)
@@ -7759,7 +7774,7 @@ Paragraph.prototype.Internal_ReplaceRun = function(Pos, NewRuns)
 		}
 		else
 		{
-			// TODO: Тут надо бы выяснить направление селекта
+			// TODO: Here we should find out the direction of the selection
 			this.Selection.StartPos = Pos;
 
 			if (null !== LRun && null !== RRun)
@@ -7804,7 +7819,7 @@ Paragraph.prototype.CheckHyperlink = function(X, Y, CurPage)
 	return oInfo.GetHyperlink();
 };
 /**
- * Добавляем гиперссылку
+ * Add a hyperlink
  * @param {CHyperlinkProperty} HyperProps
  * @returns {?ParaHyperlink}
  */
@@ -7814,10 +7829,10 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 
 	if (true === this.Selection.Use)
 	{
-		// Создаем гиперссылку
+		// Create a hyperlink
 		Hyperlink = new ParaHyperlink();
 
-		// Заполняем гиперссылку полями
+		// Fill the hyperlink with fields
 		if (undefined !== HyperProps.Anchor && null !== HyperProps.Anchor)
 		{
 			Hyperlink.SetAnchor(HyperProps.Anchor);
@@ -7832,7 +7847,7 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 		if (undefined != HyperProps.ToolTip && null != HyperProps.ToolTip)
 			Hyperlink.SetToolTip(HyperProps.ToolTip);
 
-		// Разделяем содержимое по меткам селекта
+		// Split the content by the selection marks
 		var StartContentPos = this.Get_ParaContentPos(true, true);
 		var EndContentPos   = this.Get_ParaContentPos(true, false);
 
@@ -7843,8 +7858,8 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 			EndContentPos   = Temp;
 		}
 
-		// Если у нас попадает комментарий в данную область, тогда удалим его.
-		// TODO: Переделать здесь, когда комментарии смогут лежать во всех классах (например в Hyperlink)
+		// If a comment falls into this area, then delete it.
+		// TODO: Rework here when comments can lie in all classes (for example in Hyperlink)
 
 		var StartPos = StartContentPos.Get(0);
 		var EndPos   = EndContentPos.Get(0);
@@ -7865,7 +7880,7 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 			}
 		}
 
-		// Еще раз обновим метки
+		// Update the marks once more
 		StartContentPos = this.Get_ParaContentPos(true, true);
 		EndContentPos   = this.Get_ParaContentPos(true, false);
 
@@ -7879,7 +7894,7 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 		StartPos = StartContentPos.Get(0);
 		EndPos   = EndContentPos.Get(0);
 
-		// TODO: Как только избавимся от ParaEnd, здесь надо будет переделать.
+		// TODO: Once we get rid of ParaEnd, this will need to be reworked here.
 		if (this.Content.length - 1 === EndPos && true === this.Selection_CheckParaEnd())
 		{
 			EndContentPos = this.Get_EndPos(false);
@@ -7918,7 +7933,7 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 		Hyperlink.MoveCursorToStartPos();
 		Hyperlink.SelectAll();
 
-		// Выставляем специальную текстовую настройку
+		// Set a special text setting
 		var TextPr       = new CTextPr();
 		TextPr.Color     = null;
 		TextPr.Underline = null;
@@ -7932,8 +7947,8 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 		}
 		Hyperlink.Apply_TextPr(TextPr, undefined, false);
 
-		// Если мы находимся в режиме рецензирования, то пробегаемся по всему содержимому гиперссылки и
-		// проставляем, что все раны новые.
+		// If we are in track changes mode, then we go through the whole content of the hyperlink and
+		// mark that all runs are new.
 		if (this.LogicDocument && true === this.LogicDocument.IsTrackRevisions())
 			Hyperlink.SetReviewType(reviewtype_Add, true);
 	}
@@ -7946,10 +7961,10 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 		if (undefined !== HyperProps.TextPr && null !== HyperProps.TextPr)
 			TextPr = HyperProps.TextPr;
 
-		// Создаем гиперссылку
+		// Create a hyperlink
 		Hyperlink = new ParaHyperlink();
 
-		// Заполняем гиперссылку полями
+		// Fill the hyperlink with fields
 		if (undefined !== HyperProps.Anchor && null !== HyperProps.Anchor)
 		{
 			Hyperlink.SetAnchor(HyperProps.Anchor);
@@ -7964,13 +7979,13 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 		if (undefined != HyperProps.ToolTip && null != HyperProps.ToolTip)
 			Hyperlink.SetToolTip(HyperProps.ToolTip);
 
-		// Создаем текстовый ран в гиперссылке
+		// Create a text run in the hyperlink
 		var HyperRun = new ParaRun(this);
 
-		// Добавляем ран в гиперссылку
+		// Add the run to the hyperlink
 		Hyperlink.Add_ToContent(0, HyperRun, false);
 
-		// Задаем текстовые настройки рана (те, которые шли в текущей позиции + стиль гиперссылки)
+		// Set the text settings of the run (those that were in the current position + the hyperlink style)
 		if (this.bFromDocument)
 		{
 			var Styles = editor.WordControl.m_oLogicDocument.Get_Styles();
@@ -7988,19 +8003,19 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 				HyperRun.Set_Unifill(AscFormat.CreateUniFillSchemeColorWidthTint(11, 0));
 		}
 
-		// Заполняем ран гиперссылки текстом
+		// Fill the hyperlink run with text
 		HyperRun.AddText(HyperProps.Text);
 
-		// Разделяем текущий элемент (возвращается правая часть)
+		// Split the current element (the right part is returned)
 		var NewElement = this.Content[CurPos].Split(ContentPos, 1);
 
 		if (null !== NewElement)
 			this.Internal_Content_Add(CurPos + 1, NewElement);
 
-		// Добавляем гиперссылку в содержимое параграфа
+		// Add the hyperlink to the paragraph content
 		this.Internal_Content_Add(CurPos + 1, Hyperlink);
 
-		// Перемещаем кусор в конец гиперссылки
+		// Move the cursor to the end of the hyperlink
 		this.CurPos.ContentPos = CurPos + 1;
 		Hyperlink.MoveCursorToEndPos(false);
 	}
@@ -8009,7 +8024,7 @@ Paragraph.prototype.AddHyperlink = function(HyperProps)
 	return Hyperlink;
 };
 /**
- * Изменяем гиперссылку
+ * Change the hyperlink
  * @param {CHyperlinkProperty} HyperProps
  * @returns {boolean}
  */
@@ -8073,16 +8088,16 @@ Paragraph.prototype.ModifyHyperlink = function(HyperProps)
 		{
 			var TextPr = Hyperlink.Get_TextPr();
 
-			// Удаляем все что было в гиперссылке
+			// Delete everything that was in the hyperlink
 			Hyperlink.Remove_FromContent(0, Hyperlink.Content.length);
 
-			// Создаем текстовый ран в гиперссылке
+			// Create a text run in the hyperlink
 			var HyperRun = new ParaRun(this);
 
-			// Добавляем ран в гиперссылку
+			// Add the run to the hyperlink
 			Hyperlink.Add_ToContent(0, HyperRun, false);
 
-			// Задаем текстовые настройки рана (те, которые шли в текущей позиции + стиль гиперссылки)
+			// Set the text settings of the run (those that were in the current position + the hyperlink style)
 			if (this.bFromDocument)
 			{
 				var Styles = editor.WordControl.m_oLogicDocument.Get_Styles();
@@ -8100,10 +8115,10 @@ Paragraph.prototype.ModifyHyperlink = function(HyperProps)
 			}
 
 
-			// Заполняем ран гиперссылки текстом
+			// Fill the hyperlink run with text
 			HyperRun.AddText(HyperProps.Text);
 
-			// Перемещаем кусор в конец гиперссылки
+			// Move the cursor to the end of the hyperlink
 
 			if (true === this.Selection.Use)
 			{
@@ -8128,7 +8143,7 @@ Paragraph.prototype.ModifyHyperlink = function(HyperProps)
 };
 Paragraph.prototype.RemoveHyperlink = function()
 {
-	// Сначала найдем гиперссылку, которую нужно удалить
+	// First find the hyperlink that needs to be deleted
 	var HyperPos = -1;
 
 	if (true === this.Selection.Use)
@@ -8207,11 +8222,11 @@ Paragraph.prototype.CanAddHyperlink = function(bCheckInHyperlink)
 	{
 		if (true === this.Selection.Use)
 		{
-			// Если у нас в выделение попадает начало или конец гиперссылки, или конец параграфа, или
-			// у нас все выделение находится внутри гиперссылки, тогда мы не можем добавить новую. Во
-			// всех остальных случаях разрешаем добавить.
-			// Также, если начало или конец выделения попадает в элемент, который нельзя разделить, тогда мы тоже
-			// запрещаем добавление гиперссылки.
+			// If the start or end of a hyperlink, or the end of the paragraph, falls into the selection, or
+			// the whole selection is inside a hyperlink, then we cannot add a new one. In
+			// all other cases we allow adding.
+			// Also, if the start or end of the selection falls into an element that cannot be split, then we also
+			// forbid adding a hyperlink.
 
 			var StartPos = this.Selection.StartPos;
 			var EndPos   = this.Selection.EndPos;
@@ -8224,7 +8239,7 @@ Paragraph.prototype.CanAddHyperlink = function(bCheckInHyperlink)
 			if (false === this.Content[StartPos].CanSplit() || false === this.Content[EndPos].CanSplit())
 				return false;
 
-			// Проверяем не находимся ли мы внутри гиперссылки
+			// Check whether we are inside a hyperlink
 			for (var CurPos = StartPos; CurPos <= EndPos; CurPos++)
 			{
 				var Element = this.Content[CurPos];
@@ -8236,11 +8251,11 @@ Paragraph.prototype.CanAddHyperlink = function(bCheckInHyperlink)
 		}
 		else
 		{
-			// Если мы в элементе, который нельзя делить, тогда не разрешаем добавлять гиперссылку
+			// If we are in an element that cannot be split, then we do not allow adding a hyperlink
 			if (false === this.Content[this.CurPos.ContentPos].CanSplit())
 				return false;
 
-			// Внутри гиперссылки мы не можем задать ниперссылку
+			// Inside a hyperlink we cannot set a hyperlink
 			var CurType = this.Content[this.CurPos.ContentPos].Type;
 			if (para_Hyperlink === CurType || para_Math === CurType)
 				return false;
@@ -8252,10 +8267,10 @@ Paragraph.prototype.CanAddHyperlink = function(bCheckInHyperlink)
 	{
 		if (true === this.Selection.Use)
 		{
-			// Если у нас в выделение попадает несколько гиперссылок или конец параграфа, тогда
-			// возвращаем false, во всех остальных случаях true
-			// Также, если начало или конец выделения попадает в элемент, который нельзя разделить, тогда мы тоже
-			// запрещаем добавление гиперссылки.
+			// If several hyperlinks or the end of the paragraph fall into the selection, then
+			// return false, in all other cases true
+			// Also, if the start or end of the selection falls into an element that cannot be split, then we also
+			// forbid adding a hyperlink.
 
 			var StartPos = this.Selection.StartPos;
 			var EndPos   = this.Selection.EndPos;
@@ -8283,11 +8298,11 @@ Paragraph.prototype.CanAddHyperlink = function(bCheckInHyperlink)
 		}
 		else
 		{
-			// Если мы в элементе, который нельзя делить, тогда не разрешаем добавлять гиперссылку
+			// If we are in an element that cannot be split, then we do not allow adding a hyperlink
 			if (false === this.Content[this.CurPos.ContentPos].CanSplit())
 				return false;
 
-			// Внутри гиперссылки мы не можем задать ниперссылку
+			// Inside a hyperlink we cannot set a hyperlink
 			var CurType = this.Content[this.CurPos.ContentPos].Type;
 			if (para_Math === CurType)
 				return false;
@@ -8310,9 +8325,9 @@ Paragraph.prototype.Selection_SetStart = function(X, Y, CurPage, bTableBorder)
 	if (true === this.Selection.Use)
 		this.RemoveSelection();
 	
-	// Найдем позицию в контенте, в которую мы попали
-	// Если мы начинаем селект внутри параграфа (не выходя за знак конца абзаца), то даем выделять знак абзаца,
-	// в противном случае, не выделяем знак конца абзаца
+	// Find the position in the content that we hit
+	// If we start the selection inside the paragraph (without going beyond the paragraph end mark), then we allow selecting the paragraph mark,
+	// otherwise, we do not select the paragraph end mark
 	var SearchPosXY  = this.getSearchPosByXY(X, Y, CurPage, false, true);
 	var SearchPosXY2 = this.getSearchPosByXY(X, Y, CurPage, false, false);
 	
@@ -8366,8 +8381,8 @@ Paragraph.prototype.Selection_SetStart = function(X, Y, CurPage, bTableBorder)
 	}
 };
 /**
- * Данная функция может использоваться как при движении, так и при окончательном выставлении селекта.
- * Если bEnd = true, тогда это конец селекта.
+ * This function can be used both while moving and when finally setting the selection.
+ * If bEnd = true, then this is the end of the selection.
  */
 Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTableBorder)
 {
@@ -8377,7 +8392,7 @@ Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTabl
 	
 	let logicDocument = this.GetLogicDocument();
 
-	// В сносках нельзя делать ExtendToPos, смотри замечание в CFootnotesController.prototype.EndSelection
+	// In footnotes ExtendToPos cannot be done, see the note in CFootnotesController.prototype.EndSelection
 	if (!isFixedForm
 		&& this.bFromDocument
 		&& logicDocument
@@ -8390,13 +8405,13 @@ Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTabl
 		&& MouseEvent.ClickCount >= 2)
 		return this.Parent.Extend_ToPos(X, Y);
 
-	// Обновляем позицию курсора
+	// Update the cursor position
 	this.CurPos.RealX = X;
 	this.CurPos.RealY = Y;
 
 	this.Selection.EndManually = true;
 	
-	// Найдем позицию в контенте, в которую мы попали (для селекта ищем и за знаком параграфа, для курсора только перед)
+	// Find the position in the content that we hit (for a selection we search beyond the paragraph mark too, for the cursor only before it)
 	var SearchPosXY  = this.getSearchPosByXY(X, Y, CurPage, false, !this.Selection.StartBehindEnd, true);
 	var SearchPosXY2 = this.getSearchPosByXY(X, Y, CurPage, false, false, true);
 	
@@ -8408,7 +8423,7 @@ Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTabl
 	if (logicDocument && logicDocument.IsWordSelection())
 		pos = this.getClosestWordPos(pos, SearchPosXY2.getLine(), SearchPosXY2.getRange());
 	
-	// Выставим в полученном месте текущую позицию курсора
+	// Set the current cursor position at the found place
 	if (!logicDocument || !logicDocument.IsWordSelection())
 		this.Set_ParaContentPos(pos2, true, SearchPosXY2.getLine(), SearchPosXY2.getRange());
 
@@ -8417,7 +8432,7 @@ Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTabl
 		&& this.extendLastLineToXY(X, Y, CurPage, MouseEvent))
 		return;
 	
-	// Выставляем селект
+	// Set the selection
 	this.Set_SelectionContentPos(startPos, pos, true, this.Selection.StartLine, this.Selection.StartRange, SearchPosXY2.getLine(), SearchPosXY2.getRange());
 	
 	if (logicDocument && logicDocument.IsWordSelection())
@@ -8470,13 +8485,13 @@ Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTabl
 			
 			if (1 >= MouseEvent.ClickCount)
 			{
-				// Убираем селект. Позицию курсора можно не выставлять, т.к. она у нас установлена на конец селекта
+				// Remove the selection. The cursor position need not be set, since it is already set to the end of the selection
 				if (this.Selection.Flag !== selectionflag_Numbering && this.Selection.Flag !== selectionflag_NumberingCur)
 					this.RemoveSelection();
 			}
 			else if (0 == ClickCounter)
 			{
-				// Выделяем слово, в котором находимся
+				// Select the word we are in
 				var SearchPosS = new CParagraphSearchPos();
 				var SearchPosE = new CParagraphSearchPos();
 				
@@ -8520,7 +8535,7 @@ Paragraph.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent, bTabl
 				}
 				else
 				{
-					// Выделяем весь параграф целиком
+					// Select the entire paragraph
 					this.SelectAll(1);
 				}
 			}
@@ -8723,9 +8738,9 @@ Paragraph.prototype.CheckSmartParagraphSelection = function()
 	if (0 === startPos.Compare(endPos))
 		return;
 	
-	// TODO: Надо заменить на функции GetPrevVisibleElement/GetNextVisibleElement
-	//       потому что MathEquation, в которой ничего не заполнено, ничего и не возвращает
-	//       хотя сама по себе уже является визуальным объектом
+	// TODO: Need to replace with the functions GetPrevVisibleElement/GetNextVisibleElement
+	//       because an empty MathEquation returns nothing
+	//       although it is already a visual object by itself
 	
 	let runElements = new CParagraphRunElements(startPos, 1, null, true);
 	runElements.SetSkipMath(false);
@@ -8835,7 +8850,7 @@ Paragraph.prototype.DrawSelectionOnPage = function(CurPage, clipInfo)
 	{
 		case selectionflag_Common:
 		{
-			// Делаем подсветку
+			// Apply the highlight
 			var StartPos = this.Selection.StartPos;
 			var EndPos   = this.Selection.EndPos;
 
@@ -8875,7 +8890,7 @@ Paragraph.prototype.DrawSelectionOnPage = function(CurPage, clipInfo)
 					let rangeStart = range.StartPos;
 					let rangeEnd   = range.EndPos;
 					
-					// Если пересечение пустое с селектом, тогда пропускаем данный отрезок
+					// If the intersection with the selection is empty, then skip this segment
 					if (selectionStart > rangeEnd || selectionEnd < rangeStart)
 						continue;
 					
@@ -9021,8 +9036,8 @@ Paragraph.prototype.DrawSelectionOnPage = function(CurPage, clipInfo)
 	}
 };
 /**
- * Выделяем слово, в котором стоит селект
- * @returns {boolean} возвращаем, выделено ли слово
+ * Select the word where the selection is
+ * @returns {boolean} return whether a word is selected
  */
 Paragraph.prototype.SelectCurrentWord = function()
 {
@@ -9044,7 +9059,7 @@ Paragraph.prototype._SelectCurrentWord = function()
 {
 	var oCurPos = this.Get_ParaContentPos(false, false)
 	
-	// Выделяем слово, в котором находимся
+	// Select the word we are in
 	var SearchPosS = new CParagraphSearchPos();
 	var SearchPosE = new CParagraphSearchPos();
 	
@@ -9087,9 +9102,9 @@ Paragraph.prototype.CheckPosInSelection = function(X, Y, CurPage, NearPos)
 	}
 };
 /**
- * Проверяем попадание заданной позиции в селект. Сравнение стартовой и конечной позиций с заданной не совпадает
- * с работой данной функии, например в формулах.
- * @param ContentPos Заданная позиция в параграфе.
+ * Check whether the given position is inside the selection. Comparing the start and end positions with the given one differs
+ * from how this function works, for example in formulas.
+ * @param ContentPos The given position in the paragraph.
  */
 Paragraph.prototype.Selection_CheckParaContentPos = function(ContentPos)
 {
@@ -9143,7 +9158,7 @@ Paragraph.prototype.Selection_CalculateTextPr = function()
 				EndPos--;
 		}
 
-		// Рассчитаем стиль в начале селекта
+		// Calculate the style at the start of the selection
 		var TextPr_start = this.Internal_CalculateTextPr(StartPos);
 		var TextPr_vis   = TextPr_start;
 
@@ -9152,7 +9167,7 @@ Paragraph.prototype.Selection_CalculateTextPr = function()
 			var Item = this.Content[Pos];
 			if (para_TextPr == Item.Type && Pos < this.Content.length - 1 && para_TextPr != this.Content[Pos + 1].Type)
 			{
-				// Рассчитываем настройки в данной позиции
+				// Calculate the settings at this position
 				var TextPr_cur = this.Internal_CalculateTextPr(Pos);
 				TextPr_vis     = TextPr_vis.Compare(TextPr_cur);
 			}
@@ -9187,7 +9202,7 @@ Paragraph.prototype.SetSelectionUse = function(isUse)
 		this.RemoveSelection();
 };
 /**
- * Выставляем начало/конец селекта в начало/конец параграфа
+ * Set the start/end of the selection to the start/end of the paragraph
  */
 Paragraph.prototype.SetSelectionToBeginEnd = function(isSelectionStart, isStartPos)
 {
@@ -9445,7 +9460,7 @@ Paragraph.prototype.GetSelectionAnchorPos = function()
 	var X0 = this.X, X1 = this.XLimit, Y = this.Y, Page = this.GetAbsolutePage(0);
 	if (true === this.ApplyToAll)
 	{
-		// Ничего не делаем
+		// Do nothing
 	}
 	else if (true === this.Selection.Use)
 	{
@@ -9491,7 +9506,7 @@ Paragraph.prototype.GetSelectionAnchorPos = function()
 				var RStartPos = range.StartPos;
 				var REndPos   = range.EndPos;
 
-				// Если пересечение пустое с селектом, тогда пропускаем данный отрезок
+				// If the intersection with the selection is empty, then skip this segment
 				if (StartPos > REndPos || EndPos < RStartPos)
 					continue;
 
@@ -9537,7 +9552,7 @@ Paragraph.prototype.GetSelectionAnchorPos = function()
 	}
 	else
 	{
-		// Текущая точка
+		// Current point
 		X0   = this.CurPos.X;
 		X1   = this.CurPos.X;
 		Y    = this.CurPos.Y;
@@ -9547,7 +9562,7 @@ Paragraph.prototype.GetSelectionAnchorPos = function()
 	return {X0 : X0, X1 : X1, Y : Y, Page : Page};
 };
 /**
- * Возвращаем выделенный текст
+ * Return the selected text
  */
 Paragraph.prototype.GetSelectedText = function(bClearText, oPr)
 {
@@ -9694,11 +9709,11 @@ Paragraph.prototype.GetSelectedContent = function(oSelectedContent)
 		{
 			oPara = new AscWord.Paragraph(this.Parent, !this.bFromDocument);
 
-			// Копируем настройки
+			// Copy the settings
 			oPara.Set_Pr(this.Pr.Copy(true));
 			oPara.TextPr.Set_Value(this.TextPr.Value.Copy());
 
-			// Копируем содержимое параграфа
+			// Copy the paragraph content
 			for (var Pos = nStartPos, nParaPos = 0; Pos <= nEndPos; Pos++)
 			{
 				var Item = this.Content[Pos];
@@ -9725,7 +9740,7 @@ Paragraph.prototype.GetSelectedContent = function(oSelectedContent)
 				}
 			}
 
-			// Добавляем секцию в конце
+			// Add a section at the end
 			if (undefined !== this.SectPr)
 			{
 				var SectPr = new AscWord.SectPr(this.SectPr.LogicDocument);
@@ -9767,7 +9782,7 @@ Paragraph.prototype.GetRunElementByXY = function(x, y, curPage)
 	return this.Get_RunElementByPos(contentPos);
 };
 /**
- * Задаем сохраненное значение нумерации для данного параграфа (используется при печати выделенного фрагмента)
+ * Set the saved numbering value for this paragraph (used when printing the selected fragment)
  * @param arrNumInfo
  * @param arrPrevNumInfo
  */
@@ -9779,7 +9794,7 @@ Paragraph.prototype.SaveNumberingValues = function(arrNumInfo, arrPrevNumInfo)
 	};
 };
 /**
- * Получаем сохраненное значение нумерации для заданного параграфа (используется при печати выделенного фрагмента)
+ * Get the saved numbering value for the given paragraph (used when printing the selected fragment)
  * @returns {{NumInfo: *, PrevNumInfo: *}|*}
  */
 Paragraph.prototype.GetSavedNumberingValues = function()
@@ -9824,7 +9839,7 @@ Paragraph.prototype.GetCalculatedTextPr = function()
 				EndPos   = this.Selection.StartPos;
 			}
 
-			// TODO: Как только избавимся от para_End переделать здесь.
+			// TODO: Rework this as soon as we get rid of para_End.
 
 			if (StartPos === EndPos && this.Content.length - 1 === EndPos)
 			{
@@ -9840,8 +9855,8 @@ Paragraph.prototype.GetCalculatedTextPr = function()
 					bCheckParaEnd = true;
 				}
 
-				// Сначала пропускаем все пустые элементы. После этой операции мы можем попасть в элемент, в котором
-				// нельзя находиться курсору, поэтому ищем в обратном направлении первый подходящий элемент.
+				// First skip all empty elements. After this operation we may end up in an element in which
+				// the cursor cannot be, so we search backward for the first suitable element.
 				var OldStartPos = StartPos;
 				while (true === this.Content[StartPos].IsSelectionEmpty() && StartPos < EndPos)
 					StartPos++;
@@ -9855,8 +9870,8 @@ Paragraph.prototype.GetCalculatedTextPr = function()
 				else
 					TextPr = this.Content[StartPos].Get_CompiledTextPr(true);
 
-				// Если все-так так сложилось, что мы находимся в элементе без настроек, тогда берем настройки для
-				// символа конца параграфа.
+				// If it so happens that we are in an element without settings, then we take the settings for
+				// the paragraph end character.
 				if (null === TextPr)
 				{
 					TextPr = this.Get_CompiledPr2(false).TextPr.Copy();
@@ -9896,7 +9911,7 @@ Paragraph.prototype.GetCalculatedTextPr = function()
 	if (!TextPr)
 		TextPr = this.TextPr.GetCompiledPr();
 
-	// TODO: Пока возвращаем всегда шрифт лежащий в Ascii, в будущем надо будет это переделать
+	// TODO: For now we always return the font from Ascii, this will need to be reworked in the future
 	if (undefined !== TextPr.RFonts && null !== TextPr.RFonts)
 	{
 		TextPr.ReplaceThemeFonts(this.GetTheme().themeElements.fontScheme);
@@ -9921,14 +9936,14 @@ Paragraph.prototype.GetCalculatedParaPr = function()
 	if (undefined !== ParaPr.OutlineLvl && undefined === this.Pr.OutlineLvl)
 		ParaPr.OutlineLvlStyle = true;
 
-	// Вопреки спецификации, если у рамки задан параметр H и не задан HRule, мы должны считать его не Auto, а AtLeast
+	// Contrary to the specification, if the frame has the H parameter set and HRule not set, we must treat it as AtLeast, not Auto
 	if (ParaPr.FramePr && undefined !== ParaPr.FramePr.H && undefined === ParaPr.FramePr.HRule)
 		ParaPr.FramePr.HRule = Asc.linerule_AtLeast;
 
 	return ParaPr;
 };
 /**
- * Проверяем пустой ли параграф
+ * Check whether the paragraph is empty
  */
 Paragraph.prototype.Is_Empty = function(Props)
 {
@@ -9957,7 +9972,7 @@ Paragraph.prototype.Is_Empty = function(Props)
 	return true;
 };
 /**
- * Проверяем, попали ли мы в текст
+ * Check whether we hit the text
  */
 Paragraph.prototype.IsInText = function(X, Y, CurPage)
 {
@@ -10052,7 +10067,7 @@ Paragraph.prototype.SetCurrentPos = function(nPos)
 	this.CurPos.ContentPos = Math.max(0, Math.min(this.Content.length - 1, nPos));
 };
 /**
- * Проверяем пустой ли селект
+ * Check whether the selection is empty
  */
 Paragraph.prototype.IsSelectionEmpty = function(bCheckHidden)
 {
@@ -10104,10 +10119,10 @@ Paragraph.prototype.Remove_StartTabs = function(TabsCounter)
 	return true;
 };
 /**
- * Применяем заданную нумерацию к данному параграфу (учитываем отступы, количество табов в начале параграфа и т.д.)
+ * Apply the given numbering to this paragraph (taking into account indents, the number of tabs at the start of the paragraph, etc.)
  * @param sNumId {string}
  * @param nLvl {number} 0..8
- * @param checkIndents {boolean} - Подбирать ли уровень по отступам
+ * @param checkIndents {boolean} - Whether to choose the level by indents
  */
 Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 {
@@ -10117,20 +10132,20 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 	var SelectionUse       = this.IsSelectionUse();
 	var SelectedOneElement = this.Parent.IsSelectedSingleElement();
 
-	// Когда выделено больше 1 параграфа, нумерация не добавляется к пустым параграфам без нумерации
+	// When more than 1 paragraph is selected, numbering is not added to empty paragraphs without numbering
 	if (true === SelectionUse && true !== SelectedOneElement && true === this.Is_Empty() && !this.GetNumPr())
 		return;
 
 	this.RemoveNumPr();
 
-	// Рассчитаем количество табов, идущих в начале параграфа
+	// Calculate the number of tabs at the start of the paragraph
 	var TabsCounter = new CParagraphTabsCounter();
 	this.Get_StartTabsCount(TabsCounter);
 
 	var TabsCount = TabsCounter.Count;
 	var TabsPos   = TabsCounter.Pos;
 
-	// Рассчитаем левую границу и сдвиг первой строки с учетом начальных табов
+	// Calculate the left border and the first line shift, taking the leading tabs into account
 	var X = ParaPr.Ind.Left + ParaPr.Ind.FirstLine;
 	if (TabsCount > 0 && ParaPr.Ind.FirstLine < 0)
 	{
@@ -10141,7 +10156,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 	var ParaTabsCount = ParaPr.Tabs.Get_Count();
 	while (TabsCount)
 	{
-		// Ищем ближайший таб
+		// Look for the nearest tab
 
 		var TabFound = false;
 		for (var TabIndex = 0; TabIndex < ParaTabsCount; TabIndex++)
@@ -10156,7 +10171,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 			}
 		}
 
-		// Ищем по дефолтовому сдвигу
+		// Look by the default shift
 		if (false === TabFound)
 		{
 			var NewX = 0;
@@ -10174,12 +10189,12 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 
 	this.private_AddPrChange();
 
-	// Если у параграфа не было никакой нумерации изначально
+	// If the paragraph had no numbering originally
 	if (undefined === NumPr_old)
 	{
 		if ((true === SelectedOneElement || false === SelectionUse) && undefined !== nLvl && null !== nLvl)
 		{
-			// Проверим сначала предыдущий элемент, если у него точно такая же нумерация, тогда копируем его сдвиги
+			// First check the previous element, if it has exactly the same numbering, then copy its shifts
 			var Prev          = this.Get_DocumentPrev();
 			var PrevNumbering = ( null != Prev ? (type_Paragraph === Prev.GetType() ? Prev.GetNumPr() : undefined) : undefined );
 			if (undefined != PrevNumbering && sNumId === PrevNumbering.NumId && nLvl === PrevNumbering.Lvl)
@@ -10189,13 +10204,13 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 				AscCommon.History.Add(new CChangesParagraphIndFirst(this, this.Pr.Ind.FirstLine, NewFirstLine));
 				AscCommon.History.Add(new CChangesParagraphIndLeft(this, this.Pr.Ind.Left, NewLeft));
 
-				// При добавлении списка в параграф, удаляем все собственные сдвиги
+				// When adding a list to a paragraph, delete all its own shifts
 				this.Pr.Ind.FirstLine = NewFirstLine;
 				this.Pr.Ind.Left      = NewLeft;
 			}
 			else
 			{
-				// Выставляем заданную нумерацию и сдвиги. Сдвиг делаем на ближайшую остановку стандартного таба
+				// Set the given numbering and shifts. The shift is made to the nearest standard tab stop
 
 				var oNumParaPr = oNum.GetLvl(nLvl).GetParaPr();
 				if (undefined != oNumParaPr.Ind && undefined != oNumParaPr.Ind.Left)
@@ -10206,7 +10221,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 					AscCommon.History.Add(new CChangesParagraphIndFirst(this, this.Pr.Ind.FirstLine, undefined));
 					AscCommon.History.Add(new CChangesParagraphIndLeft(this, this.Pr.Ind.Left, undefined));
 
-					// При добавлении списка в параграф, удаляем все собственные сдвиги
+					// When adding a list to a paragraph, delete all its own shifts
 					this.Pr.Ind.FirstLine = undefined;
 					this.Pr.Ind.Left      = undefined;
 				}
@@ -10219,7 +10234,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 		}
 		else
 		{
-			// Если выделено несколько параграфов, тогда уже по сдвигу X определяем уровень данной нумерации
+			// If several paragraphs are selected, then determine the level of this numbering by the X shift
 
 			var LvlFound  = -1;
 			if (false !== checkIndents)
@@ -10251,7 +10266,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 				AscCommon.History.Add(new CChangesParagraphIndFirst(this, this.Pr.Ind.FirstLine, undefined));
 				AscCommon.History.Add(new CChangesParagraphIndLeft(this, this.Pr.Ind.Left, undefined));
 
-				// При добавлении списка в параграф, удаляем все собственные сдвиги
+				// When adding a list to a paragraph, delete all its own shifts
 				this.Pr.Ind.FirstLine = undefined;
 				this.Pr.Ind.Left      = undefined;
 			}
@@ -10262,7 +10277,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 			this.private_RefreshNumbering(this.Pr.NumPr);
 		}
 
-		// Удалим все табы идущие в начале параграфа
+		// Delete all tabs at the start of the paragraph
 		TabsCounter.Count = TabsCount;
 		this.Remove_StartTabs(TabsCounter);
 	}
@@ -10271,7 +10286,7 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 		if (undefined === nLvl || null === nLvl)
 			nLvl = NumPr_old.Lvl;
 		
-		// просто меняем список, так чтобы он не двигался
+		// simply change the list so that it does not move
 		this.Pr.NumPr = new AscWord.NumPr(sNumId, nLvl);
 
 		AscCommon.History.Add(new CChangesParagraphNumbering(this, NumPr_old, this.Pr.NumPr));
@@ -10288,22 +10303,22 @@ Paragraph.prototype.ApplyNumPr = function(sNumId, nLvl, checkIndents)
 		this.Pr.Ind.Left      = Left;
 	}
 
-	// Если у параграфа выставлен стиль, тогда не меняем его, если нет, тогда выставляем стандартный
-	// стиль для параграфа с нумерацией.
+	// If the paragraph has a style set, then do not change it, if not, then set the standard
+	// style for a paragraph with numbering.
 	if (undefined === this.Style_Get())
 	{
 		if (this.bFromDocument)
 			this.Style_Add(this.Parent.Get_Styles().Get_Default_ParaList());
 	}
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	this.UpdateDocumentOutline();
 };
 /**
- * Добавляем нумерацию к данному параграфу, не делая никаких дополнительных действий
- * @param sNumId {?string} Если undefined или null, тогда убираем нумерацию
+ * Add numbering to this paragraph without doing any additional actions
+ * @param sNumId {?string} If undefined or null, then remove the numbering
  * @param nLvl {number} 0..8
  */
 Paragraph.prototype.SetNumPr = function(sNumId, nLvl)
@@ -10349,7 +10364,7 @@ Paragraph.prototype.SetNumPr = function(sNumId, nLvl)
 	}
 };
 /**
- * Изменяем уровень нумерации
+ * Change the numbering level
  * @param isIncrease {boolean}
  */
 Paragraph.prototype.IndDecNumberingLevel = function(isIncrease)
@@ -10386,7 +10401,7 @@ Paragraph.prototype.IndDecNumberingLevel = function(isIncrease)
 	this.Set_Ind({Left : undefined, Right : this.Pr.Ind.Right, FirstLine : undefined}, true);
 };
 /**
- * Получаем настройку нумерации у данного параграфа, если она есть
+ * Get the numbering setting of this paragraph, if there is one
  * @returns {?AscWord.NumPr}
  */
 Paragraph.prototype.GetNumPr = function()
@@ -10398,12 +10413,12 @@ Paragraph.prototype.GetNumPr = function()
 	return undefined;
 };
 /**
- * Удаляем нумерацию с учетом того, что она может быть задана в стиле
+ * Remove the numbering, taking into account that it may be set in the style
  */
 Paragraph.prototype.RemoveNumPr = function()
 {
-	// Если у нас была задана нумерации в стиле, тогда чтобы ее отменить(не удаляя нумерацию в стиле)
-	// мы проставляем NumPr с NumId undefined
+	// If numbering was set in the style, then to cancel it (without deleting the numbering in the style)
+	// we set NumPr with NumId undefined
 	var OldNumPr = this.GetNumPr();
 	var NewNumPr = undefined;
 	if (undefined != this.CompiledPr.Pr.ParaPr.StyleNumPr)
@@ -10423,9 +10438,9 @@ Paragraph.prototype.RemoveNumPr = function()
 
 	if (undefined != this.Pr.Ind && undefined != OldNumPr)
 	{
-		// При удалении нумерации из параграфа, если отступ первой строки > 0, тогда
-		// увеличиваем левый отступ параграфа, а первую сторку  делаем 0, а если отступ
-		// первой строки < 0, тогда просто делаем оступ первой строки 0.
+		// When removing numbering from a paragraph, if the first line indent is > 0, then
+		// increase the left indent of the paragraph and make the first line 0, and if the indent of
+		// the first line is < 0, then just make the first line indent 0.
 
 		if (undefined === this.Pr.Ind.FirstLine || Math.abs(this.Pr.Ind.FirstLine) < 0.001)
 		{
@@ -10467,20 +10482,20 @@ Paragraph.prototype.RemoveNumPr = function()
 		}
 	}
 
-	// При удалении проверяем стиль. Если данный стиль является стилем по умолчанию
-	// для параграфов с нумерацией, тогда удаляем запись и о стиле.
+	// On removal, check the style. If this style is the default style
+	// for paragraphs with numbering, then also remove the style entry.
 	var StyleId    = this.Style_Get();
 	var NumStyleId = this.LogicDocument ? this.LogicDocument.Get_Styles().Get_Default_ParaList() : null;
 	if (StyleId === NumStyleId)
 		this.Style_Remove();
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	this.UpdateDocumentOutline();
 };
 /**
- * Проверяем есть ли у данного параграфа нумерация
+ * Check whether this paragraph has numbering
  * @returns {boolean}
  */
 Paragraph.prototype.HaveNumbering = function()
@@ -10488,7 +10503,7 @@ Paragraph.prototype.HaveNumbering = function()
 	return (!!this.GetNumPr());
 };
 /**
- * Получаем скомпилированные текстовые настройки для символа нумерации
+ * Get the compiled text settings for the numbering character
  * @returns {?CTextPr}
  */
 Paragraph.prototype.GetNumberingCompiledPr = function()
@@ -10506,7 +10521,7 @@ Paragraph.prototype.GetNumberingCompiledPr = function()
 	return oTextPr;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с нумерацией параграфов в презентациях
+// Functions for working with paragraph numbering in presentations
 //----------------------------------------------------------------------------------------------------------------------
 Paragraph.prototype.Add_PresentationNumbering = function(Bullet)
 {
@@ -10538,12 +10553,12 @@ Paragraph.prototype.Add_PresentationNumbering = function(Bullet)
 
 		if (NewType === UndefType)
 		{
-			if (NewType === AscFormat.numbering_presentationnumfrmt_Char || NewType === AscFormat.numbering_presentationnumfrmt_Blip)//буллеты
+			if (NewType === AscFormat.numbering_presentationnumfrmt_Char || NewType === AscFormat.numbering_presentationnumfrmt_Blip)// bullets
 			{
 				var oUndefPresentationBullet = oUndefParaPr.Bullet.getPresentationBullet(oTheme, oColorMap);
 				var oNewPresentationBullet   = oBullet2.getPresentationBullet(oTheme, oColorMap);
 				if (oUndefPresentationBullet.m_sChar && oUndefPresentationBullet.m_sChar === oNewPresentationBullet.m_sChar ||
-					oUndefPresentationBullet.m_sSrc && oUndefPresentationBullet.m_sSrc === oNewPresentationBullet.m_sSrc)//символы или id изображений совпали. ничего выставлять не надо.
+					oUndefPresentationBullet.m_sSrc && oUndefPresentationBullet.m_sSrc === oNewPresentationBullet.m_sSrc)// the characters or image ids matched. nothing needs to be set.
 				{
 					this.Pr.Bullet = _OldBullet;
 					this.Set_Bullet(undefined);
@@ -10562,19 +10577,19 @@ Paragraph.prototype.Add_PresentationNumbering = function(Bullet)
 							oBullet2.bulletColor = _OldBullet.bulletColor.createDuplicate();
 						}
 					}
-					this.Set_Bullet(oBullet2.createDuplicate());//тип совпал, но не совпали символы. выставляем Bullet.
-																// Indent в данном случае не выставляем как это делает
+					this.Set_Bullet(oBullet2.createDuplicate());// the type matched, but the characters did not. set Bullet.
+																// Indent is not set in this case, as it is done by
 																// PowerPoint.
 				}
 			}
-			else //нумерация или отсутствие нумерации
+			else // numbering or absence of numbering
 			{
 				this.Pr.Bullet = _OldBullet;
 				this.Set_Bullet(undefined);
 			}
 			this.Set_Ind({Left : undefined, FirstLine : undefined}, true);
 		}
-		else//тип не совпал. выставляем буллет, а также проверим нужно ли выставлять Indent.
+		else// the type did not match. set the bullet, and also check whether Indent needs to be set.
 		{
 			this.Pr.Bullet = _OldBullet;
 			this.CompiledPr.NeedRecalc = true;
@@ -10688,7 +10703,7 @@ Paragraph.prototype.GetBulletNum = function()
 		{
 			var PrevLevel = Prev.PresentationPr.Level;
 			var PrevBullet = Prev.Get_PresentationNumbering();
-			// Если предыдущий параграф более низкого уровня, тогда его не учитываем
+			// If the previous paragraph is of a lower level, then it is not taken into account
 			if (Level < PrevLevel)
 			{
 				Prev = Prev.Prev;
@@ -10728,8 +10743,8 @@ Paragraph.prototype.IsEmptyWithBullet = function()
 };
 //----------------------------------------------------------------------------------------------------------------------
 /**
- * Формируем конечные свойства параграфа на основе стиля, возможной нумерации и прямых настроек.
- * Также учитываем настройки предыдущего и последующего параграфов.
+ * Form the final paragraph properties based on the style, possible numbering and direct settings.
+ * Also take into account the settings of the previous and next paragraphs.
  */
 Paragraph.prototype.Get_CompiledPr = function()
 {
@@ -10737,10 +10752,10 @@ Paragraph.prototype.Get_CompiledPr = function()
 	if (!this.Parent)
 		return Pr;
 
-	// При формировании конечных настроек параграфа, нужно учитывать предыдущий и последующий
-	// параграфы. Например, для формирования интервала между параграфами.
-	// max(Prev.After, Cur.Before) - реальное значение расстояния между параграфами.
-	// Поэтому Prev.After = Prev.After (значение не меняем), а вот Cur.Before = max(Prev.After, Cur.Before) - Prev.After
+	// When forming the final paragraph settings, the previous and next paragraphs must be taken into account.
+	// paragraphs. For example, to form the spacing between paragraphs.
+	// max(Prev.After, Cur.Before) - the real value of the distance between paragraphs.
+	// Therefore Prev.After = Prev.After (we do not change the value), and Cur.Before = max(Prev.After, Cur.Before) - Prev.After
 
 	var StyleId = this.Style_Get();
 	var NumPr   = this.GetNumPr();
@@ -10752,9 +10767,9 @@ Paragraph.prototype.Get_CompiledPr = function()
 	var oPrevParagraph = this.GetPrevParagraph();
 	var oNextParagraph = this.GetNextParagraph();
 
-	// Предыдущий и последующий параграфы - это не обязательно именно предыдущий и последующий. Если данный параграф
-	// находится в рамке, тогда надо искать предыдущий и последующий только в текущей рамке, а если мы вне рамки, тогда
-	// надо пропускать все параграфы находящиеся в рамке.
+	// The previous and next paragraphs are not necessarily exactly the previous and next ones. If this paragraph
+	// is in a frame, then the previous and next must be searched only within the current frame, and if we are outside a frame, then
+	// all paragraphs located in a frame must be skipped.
 	if (undefined !== FramePr)
 	{
 		if (null === PrevEl || type_Paragraph !== PrevEl.GetType())
@@ -10833,7 +10848,19 @@ Paragraph.prototype.Get_CompiledPr = function()
 				&& Prev_NumPr.NumId === NumPr.NumId))
 				Prev_After = 0;
 
-			Pr.ParaPr.Spacing.Before = Math.max(Prev_After, Cur_Before) - Prev_After;
+			// w:doNotUseHTMLParagraphAutoSpacing: space after of the previous paragraph and space before
+			// of this one add up instead of collapsing to the larger of the two. If either side uses automatic
+			// spacing, keep the larger of the two: Word uses 5 pt for automatic spacing under this setting, the
+			// editor 14 pt, so adding up would give 28 pt where Word gives 10 pt
+			let oLogicDocument = this.GetLogicDocument();
+			if (oLogicDocument
+				&& oLogicDocument.IsDocumentEditor()
+				&& oLogicDocument.GetDocumentSettings().DoNotUseHTMLParagraphAutoSpacing
+				&& true !== Prev_AfterAuto
+				&& true !== Cur_BeforeAuto)
+				Pr.ParaPr.Spacing.Before = Cur_Before;
+			else
+				Pr.ParaPr.Spacing.Before = Math.max(Prev_After, Cur_Before) - Prev_After;
 		}
 	}
 	else if (null === PrevEl)
@@ -11004,8 +11031,8 @@ Paragraph.prototype.Recalc_CompiledPr = function()
 	this.CompiledPr.NeedRecalc = true;
 };
 /**
- * Сообщаем, что нужно пересчитать скомпилированные настройки параграфа
- * @param {boolean} isForce - пересчитать прямо сейчас без дополнительных проверок
+ * Report that the compiled paragraph settings need to be recalculated
+ * @param {boolean} isForce - recalculate right now without additional checks
  */
 Paragraph.prototype.RecalcCompiledPr = function(isForce)
 {
@@ -11026,8 +11053,8 @@ Paragraph.prototype.Recalc_RunsCompiledPr = function()
 	}
 };
 /**
- * Формируем конечные свойства параграфа на основе стиля, возможной нумерации и прямых настроек.
- * Без пересчета расстояния между параграфами.
+ * Form the final paragraph properties based on the style, possible numbering and direct settings.
+ * Without recalculating the spacing between paragraphs.
  */
 Paragraph.prototype.Get_CompiledPr2 = function(bCopy)
 {
@@ -11037,7 +11064,7 @@ Paragraph.prototype.Get_CompiledPr2 = function(bCopy)
 		return this.CompiledPr.Pr;
 	else
 	{
-		// Отдаем копию объекта, чтобы никто не поменял извне настройки скомпилированного стиля
+		// Return a copy of the object so that nobody changes the compiled style settings from outside
 		var Pr    = {};
 		Pr.TextPr = this.CompiledPr.Pr.TextPr.Copy();
 		Pr.ParaPr = this.CompiledPr.Pr.ParaPr.Copy();
@@ -11087,7 +11114,7 @@ Paragraph.prototype.private_CompileParaPr = function(isForce)
 	}
 };
 /**
- * Формируем конечные свойства параграфа на основе стиля, возможной нумерации и прямых настроек.
+ * Form the final paragraph properties based on the style, possible numbering and direct settings.
  */
 Paragraph.prototype.Internal_CompileParaPr2 = function()
 {
@@ -11099,12 +11126,12 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 		var ShapeStyle = this.Parent.Get_ShapeStyleForPara();
 		var StyleId    = this.Style_Get();
 
-		// Считываем свойства для текущего стиля
+		// Read the properties for the current style
 		var Pr = Styles.Get_Pr(StyleId, styletype_Paragraph, TableStyle, ShapeStyle);
 
 		Pr.ParaPr.CheckBorderSpaces();
 
-		// Если в стиле была задана нумерация сохраним это в специальном поле
+		// If numbering was set in the style, save this in a special field
 		if (undefined != Pr.ParaPr.NumPr)
 			Pr.ParaPr.StyleNumPr = Pr.ParaPr.NumPr.Copy();
 
@@ -11129,7 +11156,7 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 			}
 			else if (this.Pr.NumPr.IsZero())
 			{
-				// Нулевую нумерацию воспринимаем, как отмену нумерации по иерархии
+				// Zero numbering is treated as cancelling numbering by hierarchy
 				Lvl             = -1;
 				Pr.ParaPr.NumPr = undefined;
 
@@ -11143,7 +11170,7 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 
 			let _styleId = StyleId;
 			
-			// MSWord не следует спецификации, и не ищет номер уровня по стилю
+			// MSWord does not follow the specification, and does not look for the level number by style
 			// Lvl = oNum.GetLvlByStyle(_StyleId);
 			let _Lvl = Pr.ParaPr.NumPr.Lvl ? Pr.ParaPr.NumPr.Lvl : 0;
 
@@ -11183,7 +11210,7 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 
 		Pr.ParaPr.StyleTabs = ( undefined != Pr.ParaPr.Tabs ? Pr.ParaPr.Tabs.Copy() : new CParaTabs() );
 
-		// Копируем прямые настройки параграфа.
+		// Copy the direct paragraph settings.
 		Pr.ParaPr.Merge(this.Pr);
 
 		if (this.IsInFixedForm())
@@ -11262,9 +11289,9 @@ Paragraph.prototype.getCompiledPrFromStyle = function()
 	return styleManager.Get_Pr(styleId, styletype_Paragraph, tableStyle, shapeStyle);
 };
 /**
- * Сообщаем параграфу, что ему надо будет пересчитать скомпилированный стиль
- * (Такое может случится, если у данного параграфа есть нумерация или задан стиль,
- * которые меняются каким-то внешним образом)
+ * Tell the paragraph that it will need to recalculate the compiled style
+ * (This can happen if this paragraph has numbering or a style set,
+ * which are changed in some external way)
  */
 Paragraph.prototype.Recalc_CompileParaPr = function()
 {
@@ -11323,8 +11350,8 @@ Paragraph.prototype.GetDirectTextPr = function()
 	return TextPr;
 };
 /**
- * Получаем прямые настройки параграфа
- * @param [isCopy=true] копировать ли настройки
+ * Get the direct paragraph settings
+ * @param [isCopy=true] whether to copy the settings
  * @returns {CParaPr}
  */
 Paragraph.prototype.GetDirectParaPr = function(isCopy)
@@ -11344,7 +11371,7 @@ Paragraph.prototype.PasteFormatting = function(oData)
 		return;
 	let oTextPr = oData.TextPr;
 	let oParaPr = oData.ParaPr;
-	// Применяем текстовые настройки всегда
+	// Always apply the text settings
 	if (oTextPr)
 	{
 		var oParaTextPr = new ParaTextPr();
@@ -11352,7 +11379,7 @@ Paragraph.prototype.PasteFormatting = function(oData)
 		this.Add(oParaTextPr);
 	}
 
-	// Применяем настройки параграфа
+	// Apply the paragraph settings
 	if (oParaPr)
 	{
 		this.Set_ContextualSpacing(oParaPr.ContextualSpacing);
@@ -11425,27 +11452,27 @@ Paragraph.prototype.Style_Add = function(Id, bDoNotDeleteProps)
 
 	var oDefParaId = this.LogicDocument ? this.LogicDocument.Get_Styles().Get_Default_Paragraph() : null;
 
-	// Надо пересчитать конечный стиль самого параграфа и всех текстовых блоков
+	// Need to recalculate the final style of the paragraph itself and of all text blocks
 	this.CompiledPr.NeedRecalc = true;
 	this.Recalc_RunsCompiledPr();
 
-	// Если стиль является стилем по умолчанию для параграфа, тогда не надо его записывать.
+	// If the style is the default style for a paragraph, then it does not need to be written.
 	if (Id !== oDefParaId && undefined !== Id)
 		this.SetPStyle(Id);
 
 	if (true === bDoNotDeleteProps)
 		return;
 
-	// TODO: По мере добавления элементов в стили параграфа и текста добавить их обработку здесь.
+	// TODO: As elements are added to the paragraph and text styles, add their handling here.
 
-	// При выставлении стиля свойства буквицы(рамки) всегда сбрасываются
+	// When a style is set, the drop cap (frame) properties are always reset
 	if (undefined !== this.Get_FramePr())
 	{
 		this.Set_FramePr(undefined, true);
 		this.Clear_TextFormatting();
 	}
 
-	// Не удаляем форматирование, при добавлении списка к данному параграфу
+	// Do not remove formatting when adding a list to this paragraph
 	var DefNumId = this.LogicDocument ? this.LogicDocument.Get_Styles().Get_Default_ParaList() : null;
 	if (Id !== DefNumId)
 	{
@@ -11468,7 +11495,7 @@ Paragraph.prototype.Style_Add = function(Id, bDoNotDeleteProps)
 	}
 };
 /**
- * Добавление стиля в параграф при открытии и копировании
+ * Adding a style to a paragraph on opening and copying
  */
 Paragraph.prototype.SetPStyle = function(styleId)
 {
@@ -11499,18 +11526,18 @@ Paragraph.prototype.Style_Remove = function()
 		this.private_RefreshNumbering();
 	}
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.Recalc_RunsCompiledPr();
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 };
 /**
- * Проверяем находится ли курсор в конце параграфа
+ * Check whether the cursor is at the end of the paragraph
  */
 Paragraph.prototype.IsCursorAtEnd = function(_ContentPos)
 {
-	// Просто попробуем переместится вправо от текущего положения, если мы не можем, значит
-	// мы стоим в конце параграфа.
+	// Just try to move right from the current position, if we cannot, it means
+	// we are standing at the end of the paragraph.
 
 	var ContentPos = ( undefined === _ContentPos ? this.Get_ParaContentPos(false, false) : _ContentPos );
 	var SearchPos  = new CParagraphSearchPos();
@@ -11523,12 +11550,12 @@ Paragraph.prototype.IsCursorAtEnd = function(_ContentPos)
 		return true;
 };
 /**
- * Проверяем находится ли курсор в начале параграфа
+ * Check whether the cursor is at the start of the paragraph
  */
 Paragraph.prototype.IsCursorAtBegin = function(_ContentPos, bCheckAnchors)
 {
-	// Просто попробуем переместится вправо от текущего положения, если мы не можем, значит
-	// мы стоим в конце параграфа.
+	// Just try to move right from the current position, if we cannot, it means
+	// we are standing at the end of the paragraph.
 
 	var ContentPos = ( undefined === _ContentPos ? this.Get_ParaContentPos(false, false) : _ContentPos );
 	var SearchPos  = new CParagraphSearchPos();
@@ -11543,7 +11570,7 @@ Paragraph.prototype.IsCursorAtBegin = function(_ContentPos, bCheckAnchors)
 		return true;
 };
 /**
- * Проверим, начинается ли выделение с начала параграфа
+ * Check whether the selection starts at the start of the paragraph
  */
 Paragraph.prototype.IsSelectionFromStart = function(bCheckAnchors)
 {
@@ -11561,7 +11588,7 @@ Paragraph.prototype.IsSelectionFromStart = function(bCheckAnchors)
 	return false;
 };
 /**
- * Очищение форматирования параграфа
+ * Clearing the paragraph formatting
  */
 Paragraph.prototype.Clear_Formatting = function()
 {
@@ -11618,7 +11645,7 @@ Paragraph.prototype.Clear_Formatting = function()
 	{
 		this.Set_Bullet(undefined);
 	}
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 };
 Paragraph.prototype.Clear_TextFormatting = function(bHighlight)
@@ -11663,7 +11690,7 @@ Paragraph.prototype.Set_Ind = function(Ind, bDeleteUndefined)
 		this.Pr.Ind.Right = Ind.Right;
 	}
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 };
@@ -11678,9 +11705,9 @@ Paragraph.prototype.Set_Spacing = function(Spacing, bDeleteUndefined)
 
 		if (undefined !== Spacing.Line)
 		{
-			// TODO: Здесь делается корректировка значения, потому что при работе с буквицей могут возникать значения,
-			//       которые неправильно записываются в файл, т.к. в docx это значение имеет тип Twips. Надо бы такую
-			//       корректировку вынести в отдельную функцию и добавить ко всем параметрам.
+			// TODO: A correction of the value is made here, because when working with a drop cap, values may appear
+			//       that are written incorrectly to the file, since in docx this value has the Twips type. Such a
+			//       correction should be moved to a separate function and added to all parameters.
 			if ((undefined !== Spacing.LineRule && Spacing.LineRule !== linerule_Auto)
 				|| (undefined === Spacing.LineRule && (linerule_Exact === this.Pr.Spacing.LineRule || linerule_AtLeast === this.Pr.Spacing.LineRule)))
 				LineValue = AscCommon.CorrectMMToTwips(((Spacing.Line / 25.4 * 72 * 20) | 0) * 25.4 / 20 / 72);
@@ -11752,7 +11779,7 @@ Paragraph.prototype.Set_Spacing = function(Spacing, bDeleteUndefined)
 		this.Pr.Spacing.AfterLines = Spacing.AfterLines;
 	}
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 };
@@ -11765,7 +11792,7 @@ Paragraph.prototype.Set_Align = function(Align)
 		AscCommon.History.Add(new CChangesParagraphAlign(this, this.Pr.Jc, Align));
 		this.Pr.Jc = Align;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 
@@ -11786,7 +11813,7 @@ Paragraph.prototype.Set_DefaultTabSize = function(TabSize)
 		AscCommon.History.Add(new CChangesParagraphDefaultTabSize(this, this.Pr.DefaultTab, TabSize));
 		this.Pr.DefaultTab = TabSize;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 
@@ -11851,7 +11878,7 @@ Paragraph.prototype.Set_Shd = function(_Shd, bDeleteUndefined)
 		}
 	}
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 };
@@ -11865,7 +11892,7 @@ Paragraph.prototype.Set_Tabs = function(Tabs)
 		{
 			var StyleTabs = this.Get_CompiledPr2(false).ParaPr.StyleTabs;
 
-			// 1. Ищем табы, которые уже есть в стиле (такие добавлять не надо)
+			// 1. Look for the tabs that are already in the style (such ones do not need to be added)
 			for (var Index = 0; Index < Tabs.Tabs.length; Index++)
 			{
 				var Value = StyleTabs.Get_Value(Tabs.Tabs[Index].Pos);
@@ -11873,7 +11900,7 @@ Paragraph.prototype.Set_Tabs = function(Tabs)
 					_Tabs.Add(Tabs.Tabs[Index]);
 			}
 
-			// 2. Ищем табы в стиле, которые нужно отменить
+			// 2. Look for the tabs in the style that need to be cancelled
 			for (var Index = 0; Index < StyleTabs.Tabs.length; Index++)
 			{
 				var Value = _Tabs.Get_Value(StyleTabs.Tabs[Index].Pos);
@@ -11886,7 +11913,7 @@ Paragraph.prototype.Set_Tabs = function(Tabs)
 		AscCommon.History.Add(new CChangesParagraphTabs(this, this.Pr.Tabs, _Tabs));
 		this.Pr.Tabs = _Tabs;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	}
@@ -11899,7 +11926,7 @@ Paragraph.prototype.Set_ContextualSpacing = function(Value)
 		AscCommon.History.Add(new CChangesParagraphContextualSpacing(this, this.Pr.ContextualSpacing, Value));
 		this.Pr.ContextualSpacing = Value;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	}
@@ -11912,7 +11939,7 @@ Paragraph.prototype.Set_PageBreakBefore = function(Value)
 		AscCommon.History.Add(new CChangesParagraphPageBreakBefore(this, this.Pr.PageBreakBefore, Value));
 		this.Pr.PageBreakBefore = Value;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	}
@@ -11925,7 +11952,7 @@ Paragraph.prototype.Set_KeepLines = function(Value)
 		AscCommon.History.Add(new CChangesParagraphKeepLines(this, this.Pr.KeepLines, Value));
 		this.Pr.KeepLines = Value;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	}
@@ -11938,7 +11965,7 @@ Paragraph.prototype.Set_KeepNext = function(Value)
 		AscCommon.History.Add(new CChangesParagraphKeepNext(this, this.Pr.KeepNext, Value));
 		this.Pr.KeepNext = Value;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	}
@@ -11955,7 +11982,7 @@ Paragraph.prototype.Set_WidowControl = function(Value)
 		AscCommon.History.Add(new CChangesParagraphWidowControl(this, this.Pr.WidowControl, Value));
 		this.Pr.WidowControl = Value;
 
-		// Надо пересчитать конечный стиль
+		// Need to recalculate the final style
 		this.CompiledPr.NeedRecalc = true;
 		this.private_UpdateTrackRevisionOnChangeParaPr(true);
 	}
@@ -12060,7 +12087,7 @@ Paragraph.prototype.Set_Borders = function(Borders)
 		this.Pr.Brd.Left = NewBorder;
 	}
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 };
@@ -12092,7 +12119,7 @@ Paragraph.prototype.Set_Border = function(Border, HistoryType)
 
 	this.private_AddPrChange();
 
-	// Надо пересчитать конечный стиль
+	// Need to recalculate the final style
 	this.CompiledPr.NeedRecalc = true;
 	this.private_UpdateTrackRevisionOnChangeParaPr(true);
 };
@@ -12117,7 +12144,7 @@ Paragraph.prototype.SetOutlineLvl = function(nLvl)
 };
 Paragraph.prototype.GetOutlineLvl = function()
 {
-	// TODO: Заглушка со стилями заголовков тут временная
+	// TODO: The stub with heading styles here is temporary
 	var ParaPr  = this.Get_CompiledPr2(false).ParaPr;
 	if(this.LogicDocument)
 	{
@@ -12147,12 +12174,12 @@ Paragraph.prototype.IsSuppressLineNumbers = function()
 	return this.Get_CompiledPr2(false).ParaPr.SuppressLineNumbers;
 };
 /**
- * Проверяем начинается ли текущий параграф с новой страницы.
+ * Check whether the current paragraph starts on a new page.
  */
 Paragraph.prototype.IsStartFromNewPage = function()
 {
-	// TODO: пока здесь стоит простая проверка. В будущем надо будет данную проверку улучшить.
-	//       Например, сейчас не учитывается случай, когда в начале параграфа стоит PageBreak.
+	// TODO: For now there is a simple check here. In the future this check will need to be improved.
+	//       For example, currently the case when a PageBreak is at the start of the paragraph is not taken into account.
 
 	if ((this.Pages.length > 1 && this.Pages[0].FirstLine === this.Pages[1].FirstLine) || (1 === this.Pages.length && -1 === this.Pages[0].EndLine) || (null === this.Get_DocumentPrev()))
 		return true;
@@ -12172,7 +12199,7 @@ Paragraph.prototype.IsFirstOnDocumentPage = function()
 	return this.Parent.IsFirstOnDocumentPage(relPage);
 };
 /**
- * Возвращаем ран в котором лежит данный объект
+ * Return the run that contains this object
  */
 Paragraph.prototype.Get_DrawingObjectRun = function(Id)
 {
@@ -12224,7 +12251,7 @@ Paragraph.prototype.Internal_CorrectAnchorPos = function(Result, Drawing)
 	if (!this.IsRecalculated())
 		return;
 
-	// Поправляем позицию
+	// Fix the position
 	var RelH = Drawing.PositionH.RelativeFrom;
 	var RelV = Drawing.PositionV.RelativeFrom;
 
@@ -12249,20 +12276,20 @@ Paragraph.prototype.Internal_CorrectAnchorPos = function(Result, Drawing)
 
 	if (Asc.c_oAscRelativeFromH.Character === RelH)
 	{
-		// Ничего не делаем
+		// Do nothing
 	}
 	else if (c_oAscRelativeFromV.Line === RelV)
 	{
-		// Ничего не делаем, пусть ссылка будет в позиции, которая записана в NearPos
+		// Do nothing, let the reference stay at the position that is written in NearPos
 	}
 	else if (0 === Result.Internal.Page)
 	{
-		// Перемещаем ссылку в начало параграфа
+		// Move the reference to the start of the paragraph
 		Result.ContentPos = this.Get_StartPos();
 	}
 };
 /**
- * Получем ближающую возможную позицию курсора
+ * Get the nearest possible cursor position
  */
 Paragraph.prototype.Get_NearestPos = function(CurPage, X, Y, bAnchor, Drawing)
 {
@@ -12277,7 +12304,7 @@ Paragraph.prototype.Get_NearestPos = function(CurPage, X, Y, bAnchor, Drawing)
 
 	var Result = this.Internal_Recalculate_CurPos(false, false, true);
 
-	// Сохраняем параграф и найденное место в параграфе
+	// Save the paragraph and the found place in the paragraph
 	Result.ContentPos = ContentPos;
 	Result.SearchPos  = searchPosXY.getPos();
 	Result.Paragraph  = this;
@@ -12292,7 +12319,7 @@ Paragraph.prototype.Get_NearestPos = function(CurPage, X, Y, bAnchor, Drawing)
 };
 Paragraph.prototype.private_CorrectNearestPos = function(ContentPos, Anchor, Drawing)
 {
-	// Не разрешаем вставлять и привязывать любые объекты к формуле
+	// Do not allow inserting and anchoring any objects to a formula
 	if (undefined !== Drawing && null !== Drawing)
 	{
 		var CurPos = ContentPos.Get(0);
@@ -12318,8 +12345,8 @@ Paragraph.prototype.private_CorrectNearestPos = function(ContentPos, Anchor, Dra
 			}
 		}
 		
-		// TODO: Пока сделаем так, чтобы картинка перемещался в заданный параграф. По-хорошему нужно найти ближайшую
-		//  позицию за пределами формы или другого запрещенного элемента
+		// TODO: For now let us make the picture move to the given paragraph. Ideally we should find the nearest
+		//  position outside the form or another forbidden element
 		let classes = this.GetClassesByPos(ContentPos);
 		for (let index = 0; index < classes.length; ++index)
 		{
@@ -12361,7 +12388,7 @@ Paragraph.prototype.Clear_NearestPosArray = function()
 
 		var ArrayLen2 = ParaNearPos.Classes.length;
 
-		// 0 элемент это сам класс Paragraph, массив в нем очищаем в данной функции в конце
+		// Element 0 is the Paragraph class itself, the array in it is cleared at the end of this function
 		for (var Pos2 = 1; Pos2 < ArrayLen2; Pos2++)
 		{
 			var Class          = ParaNearPos.Classes[Pos2];
@@ -12508,8 +12535,8 @@ Paragraph.prototype.Get_AnchorPos = function(Drawing)
 
 	var ParaPos = this.Get_ParaPosByContentPos(ContentPos);
 
-	// Можем не бояться изменить положение курсора, т.к. данная функция работает, только когда у нас идет
-	// выделение автофигуры, а значит курсора нет на экране.
+	// We need not be afraid of changing the cursor position, since this function works only when
+	// an autoshape is selected, which means there is no cursor on the screen.
 
 	this.Set_ParaContentPos(ContentPos, false, -1, -1);
 
@@ -12524,7 +12551,7 @@ Paragraph.prototype.Get_AnchorPos = function(Drawing)
 };
 Paragraph.prototype.IsContentOnFirstPage = function()
 {
-	// Если параграф сразу переносится на новую страницу, тогда это значение обычно -1
+	// If the paragraph moves to a new page immediately, then this value is usually -1
 	if (this.Pages[0].EndLine < 0)
 		return false;
 
@@ -12532,13 +12559,13 @@ Paragraph.prototype.IsContentOnFirstPage = function()
 };
 Paragraph.prototype.GetAbsoluteCurrentPage = function()
 {
-	// Обновляем позицию
+	// Update the position
 	this.Internal_Recalculate_CurPos(true, false, false);
 	return this.GetAbsolutePage(this.CurPos.PagesPos);
 };
 Paragraph.prototype.GetRelativeCurrentPage = function()
 {
-	// Обновляем позицию
+	// Update the position
 	this.Internal_Recalculate_CurPos(true, false, false);
 	return this.GetRelativePage(this.CurPos.PagesPos);
 };
@@ -12620,7 +12647,7 @@ Paragraph.prototype.UpdateCursorType = function(X, Y, CurPage)
 	MMData.X_abs       = Coords.X;
 	MMData.Y_abs       = Coords.Y;
 
-	// TODO: Поиск гиперссылок и сносок нужно переделать через работу с SelectedElementsInfo
+	// TODO: The search for hyperlinks and footnotes needs to be redone through SelectedElementsInfo
 	var oInfo = new CSelectedElementsInfo();
 
 	var oContentPos = this.getSearchPosByXY(X, Y, CurPage, false, false).getPos();
@@ -12681,6 +12708,8 @@ Paragraph.prototype.UpdateCursorType = function(X, Y, CurPage)
 		drawingDocument.SetCursorType("pointer", MMData);
 	else if (this.LogicDocument && this.LogicDocument.IsDocumentEditor() && this.LogicDocument.IsFillingOFormMode())
 		drawingDocument.SetCursorType("default", MMData);
+	else if (IsVerticalTextTransform(this.Get_ParentTextTransform()))
+		drawingDocument.SetCursorType("vertical-text", MMData);
 	else
 		drawingDocument.SetCursorType("text", MMData);
 
@@ -12734,11 +12763,11 @@ Paragraph.prototype.Document_CreateFontMap = function(FontMap)
 };
 Paragraph.prototype.Document_CreateFontCharMap = function(FontCharMap)
 {
-	// TODO: Данная функция устарела и не используется
+	// TODO: This function is obsolete and is not used
 };
 Paragraph.prototype.Document_Get_AllFontNames = function(AllFonts)
 {
-	// Смотрим на знак конца параграфа
+	// Look at the paragraph end mark
 	this.TextPr.Value.Document_Get_AllFontNames(AllFonts);
 	if(this.Pr.Bullet)
 	{
@@ -12756,7 +12785,7 @@ Paragraph.prototype.Document_Get_AllFontNames = function(AllFonts)
 	}
 };
 /**
- * Обновляем линейку
+ * Update the ruler
  */
 Paragraph.prototype.Document_UpdateRulersState = function()
 {
@@ -12778,7 +12807,7 @@ Paragraph.prototype.Document_UpdateRulersState = function()
 	}
 };
 /**
- * Пока мы здесь проверяем только, находимся ли мы внутри гиперссылки
+ * For now here we only check whether we are inside a hyperlink
  */
 Paragraph.prototype.Document_UpdateInterfaceState = function()
 {
@@ -12984,17 +13013,17 @@ Paragraph.prototype.CollectSelectedReviewChanges = function(oTrackManager)
 	}
 };
 /**
- * Функция, которую нужно вызвать перед удалением данного элемента
+ * A function that must be called before deleting this element
  */
 Paragraph.prototype.PreDelete = function()
 {
 	if (this.isPreventedPreDelete())
 		return;
 	
-	// Поскольку данный элемент удаляется, поэтому надо удалить все записи о
-	// inline объектах в родительском классе, используемых в данном параграфе.
-	// Кроме этого, если тут начинались или заканчивались комметарии, то их тоже
-	// удаляем.
+	// Since this element is being deleted, all records about
+	// inline objects in the parent class that are used in this paragraph must be deleted.
+	// In addition, if comments started or ended here, they are also
+	// deleted.
 
 	let logicDocument = this.GetLogicDocument();
 	for (var Index = 0; Index < this.Content.length; Index++)
@@ -13020,13 +13049,13 @@ Paragraph.prototype.PreDelete = function()
 
 	if (undefined !== this.Get_SectionPr() && this.LogicDocument)
 	{
-		// Чтобы при удалении параграфа с секцией автоматически запускался правильно пересчет секции, и правильно
-		// пересчитывалось на Undo/Redo.
+		// So that when deleting a paragraph with a section, the section recalculation is started correctly, and
+		// it is recalculated correctly on Undo/Redo.
 		this.Set_SectionPr(undefined);
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Дополнительные функции
+// Additional functions
 //----------------------------------------------------------------------------------------------------------------------
 Paragraph.prototype.Document_SetThisElementCurrent = function(bUpdateStates)
 {
@@ -13061,7 +13090,7 @@ Paragraph.prototype.Is_Inline = function()
 	{
 		return true;
 	}
-	// Пустой элемент с разрывом секции мы считаем Inline параграфом.
+	// An empty element with a section break is considered an Inline paragraph.
 	var PrevElement = this.Get_DocumentPrev();
 	if (true === this.Is_Empty() && undefined !== this.Get_SectionPr() && null !== PrevElement && (type_Paragraph !== PrevElement.Get_Type() || undefined === PrevElement.Get_SectionPr()))
 		return true;
@@ -13109,10 +13138,10 @@ Paragraph.prototype.Set_FramePr = function(FramePr, bDelete)
 
 	var FrameParas = this.Internal_Get_FrameParagraphs();
 
-	// Тут FramePr- объект класса из api.js asc_CParagraphFrame
+	// Here FramePr is an object of the asc_CParagraphFrame class from api.js
 	if (true === FramePr.FromDropCapMenu && 1 === FrameParas.length)
 	{
-		// Здесь мы смотрим только на количество строк, шрифт, тип и горизонтальный отступ от текста
+		// Here we look only at the number of lines, the font, the type and the horizontal indent from the text
 		var NewFramePr = FramePr_old ? FramePr_old.Copy() : new CFramePr();
 
 		if (undefined != FramePr.DropCap)
@@ -13178,7 +13207,7 @@ Paragraph.prototype.Set_FramePr = function(FramePr, bDelete)
 		if (undefined != FramePr.VSpace)
 			NewFramePr.VSpace = FramePr.VSpace;
 
-		// Потому что undefined - нормальное значение (и W всегда заполняется в интерфейсе)
+		// Because undefined is a normal value (and W is always filled in in the interface)
 		NewFramePr.W = FramePr.W;
 
 		if (undefined != FramePr.X)
@@ -13516,7 +13545,7 @@ Paragraph.prototype.IsDropCap = function()
 	return (oFramePr && oFramePr.DropCap);
 };
 /**
- * Можно ли добавлять буквицу
+ * Whether a drop cap can be added
  * @returns {boolean}
  */
 Paragraph.prototype.CanAddDropCap = function()
@@ -13544,9 +13573,9 @@ Paragraph.prototype.Get_TextForDropCap = function(DropCapText, UseContentPos, Co
 };
 Paragraph.prototype.Split_DropCap = function(NewParagraph)
 {
-	// Если есть выделение, тогда мы проверяем элементы, идущие до конца выделения, если есть что-то кроме текста
-	// тогда мы добавляем в буквицу только первый текстовый элемент, иначе добавляем все от начала параграфа и до
-	// конца выделения, кроме этого в буквицу добавляем все табы идущие в начале.
+	// If there is a selection, then we check the elements up to the end of the selection; if there is anything other than text,
+	// then we add only the first text element to the drop cap, otherwise we add everything from the start of the paragraph to
+	// the end of the selection; in addition, we add all tabs at the start to the drop cap.
 
 	var DropCapText = new CParagraphGetDropCapText();
 	if (true == this.Selection.Use && this.Parent.IsSelectedSingleElement())
@@ -13596,7 +13625,7 @@ Paragraph.prototype.Split_DropCap = function(NewParagraph)
 	return null;
 };
 /**
- * Выделяем первый символьный элемент в параграфе, если он есть
+ * Select the first character element in the paragraph, if there is one
  * @returns {boolean}
  */
 Paragraph.prototype.SelectFirstLetter = function()
@@ -13620,7 +13649,7 @@ Paragraph.prototype.SelectFirstLetter = function()
 	return false;
 };
 /**
- * Проверяем можно ли добавлять буквицу с заданным выделением
+ * Check whether a drop cap can be added with the given selection
  * @returns {boolean}
  */
 Paragraph.prototype.CheckSelectionForDropCap = function()
@@ -13645,7 +13674,7 @@ Paragraph.prototype.Update_DropCapByLines = function(TextPr, Count, LineH, LineT
 	if (null === TextPr)
 		return;
 
-	// Мы должны сделать так, чтобы высота данного параграфа была точно Count * LineH
+	// We must make the height of this paragraph exactly Count * LineH
 	this.Set_Spacing({Before : Before, After : 0, LineRule : linerule_Exact, Line : Count * LineH - 0.001}, false);
 
 	var FontSize = 72;
@@ -13706,7 +13735,7 @@ Paragraph.prototype.Update_DropCapByLines = function(TextPr, Count, LineH, LineT
 };
 Paragraph.prototype.Update_DropCapByHeight = function(_Height)
 {
-	// Ищем следующий параграф, к которому относится буквица
+	// Look for the next paragraph to which the drop cap belongs
 	var AnchorPara = this.Get_FrameAnchorPara();
 	if (null === AnchorPara || AnchorPara.Lines.length <= 0)
 		return 1;
@@ -13720,7 +13749,7 @@ Paragraph.prototype.Update_DropCapByHeight = function(_Height)
 
 	this.Set_Spacing({LineRule : linerule_Exact, Line : Height}, false);
 
-	// Посчитаем количество строк
+	// Count the number of lines
 	var LinesCount = Math.ceil(Height / LineH);
 
 	var TextPr = this.Internal_CalculateTextPr(this.Internal_GetStartPos());
@@ -13797,10 +13826,10 @@ Paragraph.prototype.Get_FrameAnchorPara = function()
 	return Next;
 };
 /**
- * Разделяем данный параграф, возвращаем правую часть
- * @param {Paragraph} [newParagraph=undefined] Если не задан, тогда мы создаем новый
+ * Split this paragraph, return the right part
+ * @param {Paragraph} [newParagraph=undefined] If not set, then we create a new one
  * @param {AscWord.CParagraphContentPos} [contentPos=undefined]
- * @param {boolean} [isNoDuplicate=false] специальный режим для Split, смотри функцию SplitNoDuplicate
+ * @param {boolean} [isNoDuplicate=false] special mode for Split, see the SplitNoDuplicate function
  * @returns {Paragraph}
  */
 Paragraph.prototype.Split = function(newParagraph, contentPos, isNoDuplicate)
@@ -13820,14 +13849,14 @@ Paragraph.prototype.Split = function(newParagraph, contentPos, isNoDuplicate)
 	
 	newParagraph = this.SplitContent(newParagraph, true, contentPos, isNoDuplicate);
 	
-	// Копируем все настройки в новый параграф. Делаем это после того как определили контент параграфов.
-	// У нового параграфа настройки конца параграфа делаем, как у старого (происходит в функции CopyPr), а у старого
-	// меняем их на настройки текущего рана.
+	// Copy all settings to the new paragraph. We do this after the content of the paragraphs has been determined.
+	// For the new paragraph the paragraph end settings are made as in the old one (this happens in the CopyPr function), and for the old one
+	// we change them to the settings of the current run.
 	this.CopyPr(newParagraph);
 	this.TextPr.Clear_Style();
 	this.TextPr.Apply_TextPr(textPr);
 
-	// Если на данном параграфе заканчивалась секция, тогда переносим конец секции на новый параграф
+	// If a section ended on this paragraph, then move the section end to the new paragraph
 	var SectPr = this.Get_SectionPr();
 	if (undefined !== SectPr)
 	{
@@ -13841,11 +13870,11 @@ Paragraph.prototype.Split = function(newParagraph, contentPos, isNoDuplicate)
 	return newParagraph;
 };
 /**
- * Разделяем содержимое данного параграфа, перенося заданную часть в новый параграф
- * @param {Paragraph} [newParagraph=undefined] Если не задан, тогда мы создаем новый
- * @param {boolean} [after=true] true - все, что после позиции переносим в новый параграф, false - все, что до позиции
+ * Split the content of this paragraph, moving the given part to a new paragraph
+ * @param {Paragraph} [newParagraph=undefined] If not set, then we create a new one
+ * @param {boolean} [after=true] true - everything after the position is moved to the new paragraph, false - everything before the position
  * @param {AscWord.CParagraphContentPos} [contentPos=undefined]
- * @param {boolean} [isNoDuplicate=false] специальный режим для Split, смотри функцию SplitNoDuplicate
+ * @param {boolean} [isNoDuplicate=false] special mode for Split, see the SplitNoDuplicate function
  * @returns {Paragraph}
  */
 Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isNoDuplicate)
@@ -13856,7 +13885,7 @@ Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isN
 	newParagraph.DeleteCommentOnRemove = false;
 	this.DeleteCommentOnRemove          = false;
 	
-	// Обнулим селект и курсор
+	// Reset the selection and the cursor
 	this.RemoveSelection();
 	newParagraph.RemoveSelection();
 	
@@ -13915,17 +13944,17 @@ Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isN
 	}
 	else
 	{
-		// Теперь делим наш параграф на три части:
-		// 1. До элемента с номером nCurPos включительно (оставляем эту часть в исходном параграфе)
-		// 2. После элемента с номером nCurPos (добавляем эту часть в новый параграф)
-		// 3. Новый элемент, полученный после разделения элемента с номером nCurPos, который мы
-		//    добавляем в начало нового параграфа.
+		// Now we split our paragraph into three parts:
+		// 1. Up to and including the element with number nCurPos (we leave this part in the original paragraph)
+		// 2. After the element with number nCurPos (we add this part to the new paragraph)
+		// 3. The new element obtained after splitting the element with number nCurPos, which we
+		//    add to the start of the new paragraph.
 		
 		let newContent = [];
 		if (after)
 		{
-			// Разделяем текущий элемент (возвращается правая, отделившаяся часть, если она null, тогда заменяем
-			// ее на пустой ран с заданными настройками).
+			// Split the current element (the right, separated part is returned; if it is null, then we replace
+			// it with an empty run with the given settings).
 			var NewElement = this.Content[nCurPos].Split(contentPos, 1);
 			
 			if (null === NewElement)
@@ -13944,13 +13973,13 @@ Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isN
 			this.Content[nCurPos].RemoveSelection();
 			this.Content[nCurPos].Set_ParaContentPos(contentPos, 1);
 			
-			// Отключаем preDelete, чтобы не чистилось внутреннее содержимое, т.к. мы переносим элементы, а не удаляем их
+			// Disable preDelete so that the internal content is not cleared, since we are moving the elements, not deleting them
 			let _t = this;
 			AscCommon.executeNoPreDelete(function()
 			{
-				// Специальная заглушка для строгого редактирования. Т.е. мы даем добавлять параграф, когда курсор находится
-				// в начале параграфа, то не нужно делить текущий раз из-за текщих колизий в совместке. (Если проблема
-				// с обновлением изменений при разделении рана будет решена, то можно будет назад объединить этот код)
+				// A special stub for strict editing. I.e. we allow adding a paragraph when the cursor is
+				// at the start of the paragraph, so the current run need not be split because of current collisions in co-editing. (If the problem
+				// with updating changes when splitting a run is solved, then this code can be merged back)
 				if (_t.Content[nCurPos].IsCursorAtBegin())
 				{
 					if (nCurPos > 0)
@@ -13965,8 +13994,8 @@ Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isN
 				}
 				else
 				{
-					// Разделяем текущий элемент (возвращается правая, отделившаяся часть, если она null, тогда заменяем
-					// ее на пустой ран с заданными настройками).
+					// Split the current element (the right, separated part is returned; if it is null, then we replace
+					// it with an empty run with the given settings).
 					var NewElement = _t.Content[nCurPos].Split(contentPos, 1);
 					
 					if (null === NewElement)
@@ -13984,7 +14013,7 @@ Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isN
 		
 		this.CheckParaEnd();
 		
-		// Очищаем новый параграф и добавляем в него Right элемент и NewContent
+		// Clear the new paragraph and add the Right element and NewContent to it
 		newParagraph.Internal_Content_Remove2(0, newParagraph.Content.length);
 		newParagraph.ConcatContent(newContent);
 		newParagraph.CorrectContent();
@@ -14005,7 +14034,7 @@ Paragraph.prototype.SplitContent = function(newParagraph, after, contentPos, isN
 	return newParagraph;
 };
 /**
- * Присоединяем контент параграфа Para к текущему параграфу
+ * Attach the content of paragraph Para to the current paragraph
  * @param Para {Paragraph}
  * @param [isUseConcatedStyle=false] {boolean}
  */
@@ -14018,13 +14047,13 @@ Paragraph.prototype.Concat = function(Para, isUseConcatedStyle)
 	for (let iField = 0, nFields = complexFields.length; iField < nFields; ++iField)
 		complexFields[iField].StartCharsUpdate();
 
-	// Если в параграфе Para были точки NearPos, за которыми нужно следить перенесем их в этот параграф
+	// If paragraph Para had NearPos points that need to be tracked, move them to this paragraph
 	var NearPosCount = Para.NearPosArray.length;
 	for (var Pos = 0; Pos < NearPosCount; Pos++)
 	{
 		var ParaNearPos = Para.NearPosArray[Pos];
 
-		// Подменяем ссылки на параграф (вложенные ссылки менять не надо, т.к. мы добавляем объекты целиком)
+		// Replace the references to the paragraph (nested references need not be replaced, since we add the objects as a whole)
 		ParaNearPos.Classes[0]        = this;
 		ParaNearPos.NearPos.Paragraph = this;
 		ParaNearPos.NearPos.ContentPos.Data[0] += this.Content.length;
@@ -14034,13 +14063,13 @@ Paragraph.prototype.Concat = function(Para, isUseConcatedStyle)
 
 	this.ConcatContent(Para.Content);
 
-	// Класс нужно почистить, чтобы сообщить внутренним классам, что они больше не используются
+	// The class needs to be cleaned up to tell the internal classes that they are no longer used
 	Para.ClearContent();
 
-	// Если на данном параграфе оканчивалась секция, тогда удаляем эту секцию
+	// If a section ended on this paragraph, then delete this section
 	this.Set_SectionPr(undefined);
 
-	// Если на втором параграфе оканчивалась секция, тогда переносим конец секции на данный параграф
+	// If a section ended on the second paragraph, then move the section end to this paragraph
 	var SectPr = Para.Get_SectionPr();
 	if (undefined !== SectPr)
 	{
@@ -14058,12 +14087,12 @@ Paragraph.prototype.Concat = function(Para, isUseConcatedStyle)
 		Para.CopyPr(this);
 };
 /**
- * Присоединяем содержимое параграфа oPara до содержимого текущего параграфа
+ * Attach the content of paragraph oPara before the content of the current paragraph
  * @param oPara {Paragraph}
- * @param nSelection {number} -1 - выделяем левую часть
- *                             1 - выделяем правую часть
- *                             0 - ставим курсор в место разделения
- *                             null | undefined - ничего не делаем
+ * @param nSelection {number} -1 - select the left part
+ *                             1 - select the right part
+ *                             0 - put the cursor at the split place
+ *                             null | undefined - do nothing
  */
 Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 {
@@ -14074,10 +14103,10 @@ Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 	for (let iField = 0, nFields = complexFields.length; iField < nFields; ++iField)
 		complexFields[iField].StartCharsUpdate();
 
-	// Убираем метку конца параграфа у добавляемого параграфа
+	// Remove the paragraph end mark from the paragraph being added
 	oPara.RemoveParaEnd();
 
-	// Подправим позиции для NearPos в текущем параграфе
+	// Adjust the positions for NearPos in the current paragraph
 	for (let nPos = 0, nCount = this.NearPosArray.length; nPos < nCount; ++nPos)
 	{
 		var oParaNearPos = this.NearPosArray[nPos];
@@ -14085,7 +14114,7 @@ Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 		oParaNearPos.NearPos.ContentPos.Data[0] += oPara.Content.length;
 	}
 
-	// Если в параграфе oPara были точки NearPos, за которыми нужно следить перенесем их в этот параграф
+	// If paragraph oPara had NearPos points that need to be tracked, move them to this paragraph
 	for (let nPos = 0, nCount = oPara.NearPosArray.length; nPos < nCount; ++nPos)
 	{
 		var oParaNearPos = oPara.NearPosArray[nPos];
@@ -14101,10 +14130,10 @@ Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 		this.AddToContent(nPos, oPara.Content[nPos].Copy(false, {CopyReviewPr : true}));
 	}
 
-	// Класс нужно почистить, чтобы сообщить внутренним классам, что они больше не используются
+	// The class needs to be cleaned up to tell the internal classes that they are no longer used
 	oPara.ClearContent();
 
-	// Если на данном параграфе оканчивалась секция, тогда удаляем эту секцию
+	// If a section ended on this paragraph, then delete this section
 	oPara.Set_SectionPr(undefined);
 
 	this.DeleteCommentOnRemove = true;
@@ -14148,7 +14177,7 @@ Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 		complexFields[iField].FinishCharsUpdate();
 };
 /**
- * Копируем настройки параграфа и последние текстовые настройки в новый параграф
+ * Copy the paragraph settings and the last text settings to the new paragraph
  */
 Paragraph.prototype.Continue = function(NewParagraph)
 {
@@ -14173,8 +14202,8 @@ Paragraph.prototype.Continue = function(NewParagraph)
 			TextPr = this.Get_TextPr(this.Get_ParaContentPos(false, false)).Copy();
 		}
 
-		// 1. Выделение не продолжаем
-		// 2. Стиль сноски не продолжаем
+		// 1. We do not continue the selection
+		// 2. We do not continue the footnote style
 		TextPr.HighLight = highlight_None;
 
 		var oStyles;
@@ -14187,12 +14216,12 @@ Paragraph.prototype.Continue = function(NewParagraph)
 		}
 	}
 
-	// Копируем настройки параграфа
-	// У нового параграфа настройки конца параграфа делаем, как у старого (происходит в функции CopyPr), а у старого
-	// меняем их на настройки текущего рана.
+	// Copy the paragraph settings
+	// For the new paragraph the paragraph end settings are made as in the old one (this happens in the CopyPr function), and for the old one
+	// we change them to the settings of the current run.
 	this.CopyPr(NewParagraph);
 
-	// Если в параграфе есть нумерация, то Word не копирует настройки последнего рана на конец параграфа
+	// If the paragraph has numbering, then Word does not copy the settings of the last run to the paragraph end
 	if (!this.HaveNumbering() && !this.Lock.Is_Locked())
 	{
 		this.TextPr.Clear_Style();
@@ -14203,9 +14232,9 @@ Paragraph.prototype.Continue = function(NewParagraph)
 	NewParagraph.Correct_Content();
 	NewParagraph.MoveCursorToStartPos(false);
 
-	// Выставляем настройки у всех ранов
-	// TODO: Вообще рана тут 2, 1 который только что создали, второй с para_End. как избавимся от второго тут
-	// переделать.
+	// Set the settings for all runs
+	// TODO: Actually there are 2 runs here, 1 that we just created, the second with para_End. Once we get rid of the second one, rework
+	// this here.
 	for (var Pos = 0, Count = NewParagraph.Content.length; Pos < Count; Pos++)
 	{
 		if (para_Run === NewParagraph.Content[Pos].Type)
@@ -14214,13 +14243,13 @@ Paragraph.prototype.Continue = function(NewParagraph)
 
 };
 /**
- * Особенность и отличие данного сплита от обычного, в том, что мы не пытаемся
- * сделать дубликаты разделенных элементов (кроме рана), вместо этого мы оставляем сам элемент слева, а в правую часть
- * выносим его разделенные внутренние элементы.
- * Например, при разделении InlineLevelSdt мы не получаем 2 скопированных контрола, один начальный мы оставляем слева,
- * а справа будет его разделенное содержимое. При таком сплите элементы типа контролов, полей, гиперссылок и т.д. не
- * будут сдублированны.
- * NB: В функции нет отслеживания меток типа комментариев и сложных полей, поэтому при разделении это нужно иметь ввиду
+ * The peculiarity and difference of this split from the ordinary one is that we do not try to
+ * make duplicates of the split elements (except the run), instead we leave the element itself on the left, and move its split inner elements
+ * to the right part.
+ * For example, when splitting an InlineLevelSdt we do not get 2 copied controls, we leave the starting one on the left,
+ * and on the right there will be its split content. With such a split, elements such as controls, fields, hyperlinks, etc. will not
+ * be duplicated.
+ * NB: The function does not track marks such as comments and complex fields, so this must be kept in mind when splitting
  * @param {AscWord.CParagraphContentPos} oContentPos
  * @param {Paragraph} [oNewParagraph=undefined]
  * @returns {Paragraph}
@@ -14230,7 +14259,7 @@ Paragraph.prototype.SplitNoDuplicate = function(oContentPos, oNewParagraph)
 	return this.Split(oNewParagraph, oContentPos, true);
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //----------------------------------------------------------------------------------------------------------------------
 Paragraph.prototype.GetSelectionState = function()
 {
@@ -14379,8 +14408,8 @@ Paragraph.prototype.Refresh_RecalcData = function(Data)
 					}
 				}
 
-				// TODO: Когда пересчет заголовков таблицы будет переделан на нормальную схему, без копирования
-				// нужно будет убрать эту заглушку
+				// TODO: When the recalculation of table headers is redone into a proper scheme, without copying,
+				// this stub will need to be removed
 				if (this.Parent.IsTableHeader())
 					bNeedRecalc = true;
 			}
@@ -14391,11 +14420,11 @@ Paragraph.prototype.Refresh_RecalcData = function(Data)
 			let logicDocument = this.GetLogicDocument();
 			if (logicDocument instanceof AscWord.Document)
 			{
-				// TODO: Когда удаляется параграф, мы удаляем в нем секцию. И параграф уже нигде не лежит,
-				//       и положение секции уже не определить. По-хорошему нужно пройтись по расчитанным страницам,
-				//       найти удаленную секцию, и начать расчет с начальной точки секции (либо в секцию записать
-				//       расчетную информацию о том, где располагалась секция). Сейчас в данной ситуации
-				//       мы рассчитываем документ с самого начала
+				// TODO: When a paragraph is deleted, we delete the section in it. And the paragraph no longer lies anywhere,
+				//       and the position of the section can no longer be determined. Ideally we should walk through the calculated pages,
+				//       find the deleted section, and start the calculation from the starting point of the section (or write into the section
+				//       the calculated information about where the section was located). Currently in this situation
+				//       we recalculate the document from the very beginning
 				
 				let documentSections = logicDocument.GetSections();
 				let sectionIndex     = documentSections.GetIndexByElement(this);
@@ -14427,7 +14456,7 @@ Paragraph.prototype.Refresh_RecalcData = function(Data)
 		if (0 === CurPage && null != Prev && type_Paragraph === Prev.GetType() && true === Prev.Get_CompiledPr2(false).ParaPr.KeepNext)
 			Prev.Refresh_RecalcData2(Prev.Pages.length - 1);
 
-		// Сообщаем родительскому классу, что изменения произошли в элементе с номером this.Index и на странице
+		// Tell the parent class that changes occurred in the element with number this.Index and on the page
 		// this.PageNum
 		return this.Refresh_RecalcData2(CurPage);
 	}
@@ -14437,12 +14466,12 @@ Paragraph.prototype.Refresh_RecalcData2 = function(CurPage)
 	if (!CurPage)
 		CurPage = 0;
 
-	// Если Index < 0, значит данный элемент еще не был добавлен в родительский класс
+	// If Index < 0, it means this element has not yet been added to the parent class
 	if (this.Index >= 0)
 		this.Parent.Refresh_RecalcData2(this.Index, this.GetRelativePage(CurPage));
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для совместного редактирования
+// Functions for co-editing
 //----------------------------------------------------------------------------------------------------------------------
 Paragraph.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -14451,8 +14480,8 @@ Paragraph.prototype.Write_ToBinary2 = function(Writer)
 	// String2   : Id
 	// Variable  : ParaPr
 	// String2   : Id TextPr
-	// Long      : количество элементов
-	// Array of String2 : массив с Id элементами
+	// Long      : number of elements
+	// Array of String2 : array with the element Ids
 	// Flags     : 0 - bFromDocument, 1 - paraId -> Long, 2 - textId -> Long
 
 	Writer.WriteString2("" + this.Id);
@@ -14513,8 +14542,8 @@ Paragraph.prototype.Read_FromBinary2 = function(Reader)
 	// String2   : Id
 	// Variable  : ParaPr
 	// String2   : Id TextPr
-	// Long      : количество элементов
-	// Array of String2 : массив с Id элементами
+	// Long      : number of elements
+	// Array of String2 : array with the element Ids
 	// Flags     : 0 - bFromDocument, 1 - paraId -> Long, 2 - textId -> Long
 
 	this.Id = Reader.GetString2();
@@ -14606,7 +14635,7 @@ Paragraph.prototype.Set_SelectionState2 = function(ParaState)
 		this.Set_SelectionContentPos(ParaState.Selection.StartPos, ParaState.Selection.EndPos)
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с комментариями
+// Functions for working with comments
 //----------------------------------------------------------------------------------------------------------------------
 Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 {
@@ -14621,7 +14650,7 @@ Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 
 			var EndPos = EndContentPos.Get(0);
 
-			// Любые другие элементы мы целиком включаем в комментарий
+			// Any other elements we include in the comment entirely
 			if (para_Run === this.Content[EndPos].Type)
 			{
 				var NewElement = this.Content[EndPos].Split(EndContentPos, 1);
@@ -14642,7 +14671,7 @@ Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 
 			var StartPos = StartContentPos.Get(0);
 
-			// Любые другие элементы мы целиком включаем в комментарий
+			// Any other elements we include in the comment entirely
 			if (para_Run === this.Content[StartPos].Type)
 			{
 				var NewElement = this.Content[StartPos].Split(StartContentPos, 1);
@@ -14679,7 +14708,7 @@ Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 
 				var EndPos = EndContentPos.Get(0);
 
-				// Любые другие элементы мы целиком включаем в комментарий
+				// Any other elements we include in the comment entirely
 				if (para_Run === this.Content[EndPos].Type)
 				{
 					var NewElement = this.Content[EndPos].Split(EndContentPos, 1);
@@ -14699,7 +14728,7 @@ Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 
 				var StartPos = StartContentPos.Get(0);
 
-				// Любые другие элементы мы целиком включаем в комментарий
+				// Any other elements we include in the comment entirely
 				if (para_Run === this.Content[StartPos].Type)
 				{
 					var NewElement = this.Content[StartPos].Split(StartContentPos, 1);
@@ -14731,7 +14760,7 @@ Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 
 				var EndPos = ContentPos.Get(0);
 
-				// Любые другие элементы мы целиком включаем в комментарий
+				// Any other elements we include in the comment entirely
 				if (para_Run === this.Content[EndPos].Type)
 				{
 					var NewElement = this.Content[EndPos].Split(ContentPos, 1);
@@ -14750,7 +14779,7 @@ Paragraph.prototype.AddComment = function(Comment, bStart, bEnd)
 
 				var StartPos = ContentPos.Get(0);
 
-				// Любые другие элементы мы целиком включаем в комментарий
+				// Any other elements we include in the comment entirely
 				if (para_Run === this.Content[StartPos].Type)
 				{
 					var NewElement = this.Content[StartPos].Split(ContentPos, 1);
@@ -15012,9 +15041,9 @@ Paragraph.prototype.RequestSpellCheck = function()
 	}
 };
 /**
- * Производим проверку орфографии.
- * @param isForceFullCheck {boolean} принуждаем параграф проверить целиком, даже если он большой
- * @return {boolean} true - проверка прошла до конца, false - параграф слишком большой и за один раз проверка не выполнилась
+ * Perform the spell check.
+ * @param isForceFullCheck {boolean} force the paragraph to be checked entirely, even if it is large
+ * @return {boolean} true - the check went through to the end, false - the paragraph is too large and the check was not completed in one go
  */
 Paragraph.prototype.ContinueSpellCheck = function(isForceFullCheck)
 {
@@ -15032,8 +15061,8 @@ Paragraph.prototype.ContinueSpellCheck = function(isForceFullCheck)
 
 	this.private_CheckDropCapForSpellCheck();
 
-	// Возможна ситуация, когда новых слов для проверки нет, но перерисовать нужно,
-	// т.к. одно из старых было удалено, либо стало текущим, и нам нужно убрать подчеркивание
+	// A situation is possible when there are no new words to check, but a redraw is needed,
+	// since one of the old ones was deleted or became the current one, and we need to remove the underline
 	if (!this.SpellChecker.Check(oLogicDocument.GetRecalcId()))
 		this.ReDraw();
 
@@ -15118,16 +15147,16 @@ Paragraph.prototype.ReplaceMisspelledWord = function(Word, oElement)
 	if (Element.GetPrefix() && Element.GetPrefix() === Word.charCodeAt(0))
 		Word = Word.substr(1);
 
-	// Сначала вставим новое слово
+	// First insert the new word
 	var startRun = Element.GetStartRun();
 	var inRunPos = Element.GetStartInRunPos();
 	startRun.AddText(Word, inRunPos);
 
-	// Удалим старое слово
+	// Delete the old word
 	var StartPos = Element.GetStartPos();
 	var EndPos   = Element.GetEndPos();
 
-	// Если комментарии попадают в текст, тогда сначала их надо отдельно удалить
+	// If comments fall into the text, then they must first be deleted separately
 	var CommentsToDelete = {};
 	var EPos             = EndPos.Get(0);
 	var SPos             = StartPos.Get(0);
@@ -15197,7 +15226,7 @@ Paragraph.prototype.Search = function(oSearchEngine, nType)
 };
 Paragraph.prototype.GetSearchElementId = function(bNext, bCurrent)
 {
-	// Определим позицию, начиная с которой мы будем искать ближайший найденный элемент
+	// Determine the position from which we will search for the nearest found element
 	var ContentPos = null;
 
 	if ( true === bCurrent )
@@ -15230,7 +15259,7 @@ Paragraph.prototype.GetSearchElementId = function(bNext, bCurrent)
 			ContentPos = this.Get_EndPos( false );
 	}
 
-	// Производим поиск ближайшего элемента
+	// Search for the nearest element
 	if ( true === bNext )
 	{
 		var StartPos = ContentPos.Get(0);
@@ -15407,15 +15436,15 @@ Paragraph.prototype.Set_SectionPr = function(sectPr, update)
 	if (false !== update)
 		this.UpdateSectionInfo(oldSectPr, true);
 	
-	// TODO: Когда избавимся от ParaEnd переделать тут
+	// TODO: Once we get rid of ParaEnd, rework here
 	let paraEndRun = this.GetParaEndRun();
 	if (paraEndRun)
 		paraEndRun.RecalcMeasure();
 };
 /**
- * Обновляем информацию о заданной секции
- * @param prevSectPr {AscWord.SectPr} - Если не задано, значит добавляется новая секция
- * @param checkHdrFtr {boolean} - Проверять ли колонтитулы при удалении секции
+ * Update the information about the given section
+ * @param prevSectPr {AscWord.SectPr} - If not set, it means a new section is being added
+ * @param checkHdrFtr {boolean} - Whether to check headers/footers when deleting a section
  */
 Paragraph.prototype.UpdateSectionInfo = function(prevSectPr, checkHdrFtr)
 {
@@ -15473,7 +15502,7 @@ Paragraph.prototype.GetLastRangeVisibleBounds = function()
 			break;
 	}
 
-	// Определяем позицию и высоту строки
+	// Determine the position and height of the line
 	var Y      = this.Pages[CurPage].Y + this.Lines[CurLine].Top;
 	var H      = this.Lines[CurLine].Bottom - this.Lines[CurLine].Top;
 	var X      = this.Lines[CurLine].Ranges[CurRange].XVisible;
@@ -15558,8 +15587,8 @@ Paragraph.prototype.private_CorrectCurPosRangeLine = function()
     if (-1 !== this.CurPos.Line)
         return;
 
-    // В данной функции мы подбираем для курсора подходящие физическое расположение, если логическое расположение
-    // предполагает несколько физических позиций (например начало/конец строки или попадание между обтеканием).
+    // In this function we pick a suitable physical location for the cursor, if the logical location
+    // implies several physical positions (for example the start/end of a line or falling between wrappings).
     var ParaCurPos = this.Get_ParaContentPos(false, false);
 
     var Ranges = this.Get_RangesByPos(ParaCurPos);
@@ -15585,10 +15614,10 @@ Paragraph.prototype.private_CorrectCurPosRangeLine = function()
     }
 };
 /**
- * Получаем массив отрезков, в которые попадает заданная позиция. Их может быть больше 1, например,
- * на месте разрыва строки.
- * @param ContentPos - заданная позиция
- * @returns массив отрезков
+ * Get the array of segments into which the given position falls. There may be more than 1, for example,
+ * at the place of a line break.
+ * @param ContentPos - the given position
+ * @returns array of segments
  */
 Paragraph.prototype.Get_RangesByPos = function(ContentPos)
 {
@@ -15600,9 +15629,9 @@ Paragraph.prototype.Get_RangesByPos = function(ContentPos)
     return Run.Get_RangesByPos(ContentPos.Get(ContentPos.Depth - 1));
 };
 /**
- * Получаем элемент по заданной позиции
- * @param ContentPos - заданная позиция
- * @returns ссылка на элемент
+ * Get the element at the given position
+ * @param ContentPos - the given position
+ * @returns reference to the element
  */
 Paragraph.prototype.Get_ElementByPos = function(ContentPos)
 {
@@ -15620,7 +15649,7 @@ Paragraph.prototype.private_RecalculateTextMetrics = function(TextMetrics)
 {
     for (var Index = 0, Count = this.Content.length; Index < Count; Index++)
     {
-        // TODO: Пока данная функция реализована только в ранах, ее надо реализовать во всех остальных классах
+        // TODO: For now this function is implemented only in runs, it needs to be implemented in all other classes
         if (this.Content[Index].Recalculate_Measure2)
             this.Content[Index].Recalculate_Measure2(TextMetrics);
     }
@@ -15673,8 +15702,8 @@ Paragraph.prototype.StartSelectionFromCurPos = function()
 	this.Set_SelectionContentPos(ContentPos, ContentPos);
 };
 /**
- *  Возвращается объект AscWord.CParagraphContentPos по заданому Id ParaDrawing, если объект
- *  не найдет, вернется null.
+ *  Returns an AscWord.CParagraphContentPos object by the given ParaDrawing Id, if the object
+ *  is not found, null is returned.
  */
 Paragraph.prototype.GetPosByDrawing = function(Id)
 {
@@ -15702,7 +15731,7 @@ Paragraph.prototype.GetPosByDrawing = function(Id)
 };
 Paragraph.prototype.GetStyleFromFormatting = function()
 {
-    // Получим настройки первого рана попавшего в выделение
+    // Get the settings of the first run that fell into the selection
     var TextPr = null;
     var CurPos = 0;
     if (true === this.Selection.Use)
@@ -15722,14 +15751,14 @@ Paragraph.prototype.GetStyleFromFormatting = function()
     }
     TextPr = this.Content[CurPos].Get_FirstTextPr();
 
-    // В стиль не добавляется HighLight
+    // HighLight is not added to the style
     if (undefined !== TextPr.HighLight)
     {
         TextPr = TextPr.Copy();
         TextPr.HighLight = undefined;
     }
 
-    // Мы создаем стиль параграфа и стиль рана, линкуем их и возвращаем стиль параграфа.
+    // We create a paragraph style and a run style, link them and return the paragraph style.
     var oParaStyle = new asc_CStyle();
     oParaStyle.put_Type(styletype_Paragraph);
     oParaStyle.fill_ParaPr(this.Pr);
@@ -15764,7 +15793,7 @@ Paragraph.prototype.GetStyleFromFormatting = function()
             oRunStyle.put_Next(oRNextStyle.Get_Name());
     }
 
-    // Линкуем стили
+    // Link the styles
     oParaStyle.put_Link(oRunStyle);
     oRunStyle.put_Link(oParaStyle);
 
@@ -15800,7 +15829,7 @@ Paragraph.prototype.GetPrChangeNumPr = function()
 		var oTableStyle = this.Parent.Get_TableStyleForPara();
 		var oShapeStyle = this.Parent.Get_ShapeStyleForPara();
 
-		// Считываем свойства для текущего стиля
+		// Read the properties for the current style
 		var oPr = oStyles.Get_Pr(this.Pr.PrChange.PStyle, styletype_Paragraph, oTableStyle, oShapeStyle);
 
 		if (oPr.ParaPr.NumPr)
@@ -15936,7 +15965,7 @@ Paragraph.prototype.SetReviewTypeWithInfo = function(nType, oInfo)
 	this.GetParaEndRun().SetReviewTypeWithInfo(nType, oInfo);
 };
 /**
- * Возвращаем ран, в котором лежит знак конца параграфа
+ * Return the run that contains the paragraph end mark
  * @returns {ParaRun}
  */
 Paragraph.prototype.GetParaEndRun = function()
@@ -15951,7 +15980,7 @@ Paragraph.prototype.IsTrackRevisions = function()
     return false;
 };
 /**
- * Получаем секцию, в которой лежит заданный параграф
+ * Get the section that contains the given paragraph
  * @returns  {?AscWord.SectPr}
  */
 Paragraph.prototype.GetDocumentSectPr = function()
@@ -16101,7 +16130,7 @@ Paragraph.prototype.AcceptRevisionChanges = function(Type, bAll)
             EndPos   = this.Content.length - 1;
         }
 
-        // TODO: Как переделаем ParaEnd переделать здесь
+        // TODO: Once we rework ParaEnd, rework here
         if (EndPos >= this.Content.length - 1)
         {
             EndPos = this.Content.length - 2;
@@ -16123,7 +16152,7 @@ Paragraph.prototype.AcceptRevisionChanges = function(Type, bAll)
 			}
 		}
 
-		// Начинаем с конца, потому что при выполнении данной функции, количество элементов может изменяться
+		// We start from the end, because while this function runs, the number of elements may change
         for (var nCurPos = EndPos; nCurPos >= StartPos; --nCurPos)
 		{
 			var oItem = this.Content[nCurPos];
@@ -16176,7 +16205,7 @@ Paragraph.prototype.RejectRevisionChanges = function(Type, bAll)
 			EndPos   = this.Content.length - 1;
 		}
 
-		// TODO: Как переделаем ParaEnd переделать здесь
+		// TODO: Once we rework ParaEnd, rework here
 		if (EndPos >= this.Content.length - 1)
 		{
 			EndPos = this.Content.length - 2;
@@ -16190,7 +16219,7 @@ Paragraph.prototype.RejectRevisionChanges = function(Type, bAll)
 			oParaEndRun.RemoveTrackMoveMarks(oTrackManager);
 		}
 
-		// Начинаем с конца, потому что при выполнении данной фунцкции, количество элементов может изменяться
+		// We start from the end, because while this function runs, the number of elements may change
 		for (var nCurPos = EndPos; nCurPos >= StartPos; --nCurPos)
 		{
 			var oItem = this.Content[nCurPos];
@@ -16323,7 +16352,7 @@ Paragraph.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -16344,7 +16373,7 @@ Paragraph.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -16458,12 +16487,12 @@ Paragraph.prototype.SetContentPosition = function(DocPos, Depth, Flag)
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
 
-    // TODO: Как только разберемся с ParaEnd, исправить здесь.
+    // TODO: Once we sort out ParaEnd, fix here.
     if (Pos === this.Content.length - 1 && this.Content.length > 1)
 	{
 		Pos     = this.Content.length - 2;
@@ -16615,7 +16644,7 @@ Paragraph.prototype.Set_ParaPropsForVerticalTextInCell = function(isVerticalText
     }
 };
 /**
- * Проверяем можно ли объединить границы двух параграфов с заданными настройками paraPr1, paraPr2
+ * Check whether the borders of two paragraphs with the given settings paraPr1, paraPr2 can be merged
  * @param paraPr1 {AscWord.CParaPr}
  * @param paraPr2 {AscWord.CParaPr}
  * @return {boolean}
@@ -16628,7 +16657,7 @@ Paragraph.prototype.private_CompareBorderSettings = function(paraPr1, paraPr2)
 	let l_2 = paraPr2.Bidi ? paraPr2.Ind.Right : Math.min(paraPr2.Ind.Left, paraPr2.Ind.Left + paraPr2.Ind.FirstLine);
 	let r_2 = paraPr2.Bidi ? Math.min(paraPr2.Ind.Left, paraPr2.Ind.Left + paraPr2.Ind.FirstLine) : paraPr2.Ind.Right;
 
-	// Почему то Word не сравнивает границы между параграфами.
+	// For some reason Word does not compare the borders between paragraphs.
 	return (Math.abs(l_1 - l_2) < AscWord.EPSILON
 		&& Math.abs(r_1 - r_2) < AscWord.EPSILON
 		&& paraPr1.Brd.Top.Compare(paraPr2.Brd.Top)
@@ -16690,8 +16719,8 @@ Paragraph.prototype.GotoFootnoteRef = function(isNext, isCurrent, isStepFootnote
 			nPos = this.Content.length - 1;
 	}
 
-	// Этот флаг нужен для случая, когда курсором стоим в конце рана, а в начале следующего как раз есть ссылка на
-	// сноску и тогда нам нужно искать следущую сноску
+	// This flag is needed for the case when the cursor is at the end of a run, and at the start of the next one there is a reference to a
+	// footnote, and then we need to search for the next footnote
 	var isStepOver = !isCurrent;
 	if (true === isNext)
 	{
@@ -16763,7 +16792,7 @@ Paragraph.prototype.CheckFootnote = function(X, Y, CurPage)
 	}
 	else if (this.Lines[CurLine].Info & paralineinfo_Notes)
 	{
-		// TODO Endnotes: добавить обработку концевых сносок
+		// TODO Endnotes: add handling of endnotes
 
 		var arrFootnoteRefs = this.private_GetFootnoteRefsInLine(CurLine);
 		var nMinDiff = 1000000000;
@@ -16806,7 +16835,7 @@ Paragraph.prototype.private_GetFootnoteRefsInLine = function(CurLine)
 };
 Paragraph.prototype.CheckParaEnd = function()
 {
-	// TODO (ParaEnd): Как избавимся от ParaEnd убрать эту проверку
+	// TODO (ParaEnd): Once we get rid of ParaEnd, remove this check
 	if (this.Content.length <= 0 || para_Run !== this.Content[this.Content.length - 1].Type || null === this.Content[this.Content.length - 1].GetParaEnd())
 	{
 		var oEndRun = new ParaRun(this);
@@ -16909,7 +16938,7 @@ Paragraph.prototype.ClearParagraphFormatting = function(isClearParaPr, isClearTe
 		var oParaTextPr = new ParaTextPr();
 		oParaTextPr.Value.Set_FromObject(new CTextPr(), true);
 
-		// Highlight и Lang не сбрасываются при очистке текстовых настроек
+		// Highlight and Lang are not reset when clearing text settings
 		oParaTextPr.Value.Lang      = undefined;
 		oParaTextPr.Value.HighLight = undefined;
 
@@ -17120,7 +17149,7 @@ Paragraph.prototype.AddContentControl = function(nContentControlType)
 			{
 				if (para_Run !== this.Content[nIndex].Type)
 				{
-					// TODO: Вывести сообщение, что в данном месте нельзя добавить Plain text content control
+					// TODO: Show a message that a Plain text content control cannot be added at this place
 					return null;
 				}
 			}
@@ -17216,8 +17245,8 @@ Paragraph.prototype.GetPermRangesByPos = function(paraPos)
 	return permRanges;
 };
 /**
- * Корректируем заданную позицию, чтобы она попала в каку-либо разрешенную область, но приэтом так, чтобы физически
- * позиция не изменилась.
+ * Correct the given position so that it falls into some allowed area, but so that the physical
+ * position does not change.
  * @param {AscWord.CParagraphContentPos} paraPos
  */
 Paragraph.prototype.CorrectPosToPermRanges = function(paraPos)
@@ -17459,7 +17488,7 @@ Paragraph.prototype.AddBookmarkForTOC = function()
 	return sName;
 };
 /**
- * Проверяем, есть ли в параграфе уже закладка для ссылки на данный параграф
+ * Check whether the paragraph already has a bookmark for a reference to this paragraph
  * @returns {string}
  */
 Paragraph.prototype.GetBookmarkRefToParagraph = function()
@@ -17899,7 +17928,7 @@ Paragraph.prototype.AddBookmarkChar = function(oBookmarkChar, isUseSelection, is
 	return true;
 };
 /**
- * Добавляем закладку привязанную к началу данного параграфа
+ * Add a bookmark attached to the start of this paragraph
  * @param {string} sBookmarkName
  */
 Paragraph.prototype.AddBookmarkAtBegin = function(sBookmarkName)
@@ -17917,7 +17946,7 @@ Paragraph.prototype.AddBookmarkAtBegin = function(sBookmarkName)
 	this.Correct_Content();
 };
 /**
- * Проверяем есть ли у нас в заданной точке сложное поле типа PAGEREF с флагом hyperlink = true
+ * Check whether at the given point we have a complex field of type PAGEREF with the hyperlink = true flag
  * @param X
  * @param Y
  * @param CurPage
@@ -17937,7 +17966,7 @@ Paragraph.prototype.CheckPageRefLink = function(X, Y, CurPage)
 	return null;
 };
 /**
- * Получаем абсолютное значение первой не пустой страницы
+ * Get the absolute value of the first non-empty page
  * @returns {number}
  */
 Paragraph.prototype.GetFirstNonEmptyPageAbsolute = function()
@@ -17956,8 +17985,8 @@ Paragraph.prototype.GetFirstNonEmptyPageAbsolute = function()
 	return this.GetAbsolutePage(nCurPage);
 };
 /**
- * Удаляем все кроме первого таба в параграфе.
- * @returns {boolean} Был ли хоть один таб
+ * Remove all tabs in the paragraph except the first one.
+ * @returns {boolean} Whether there was at least one tab
  */
 Paragraph.prototype.RemoveTabsForTOC = function()
 {
@@ -17971,7 +18000,7 @@ Paragraph.prototype.RemoveTabsForTOC = function()
 	return isTab;
 };
 /**
- * Проверяем лежит ли данный параграф в таблице
+ * Check whether this paragraph lies in a table
  * @returns {boolean}
  */
 Paragraph.prototype.IsTableCellContent = function(bReturnCell)
@@ -17982,7 +18011,7 @@ Paragraph.prototype.IsTableCellContent = function(bReturnCell)
 	return !!(this.Parent && this.Parent.IsTableCellContent());
 };
 /**
- * Проверяем является ли данный параграф последним в ячейке (возвращаем false, если параграф не лежит в таблице вообще)
+ * Check whether this paragraph is the last one in a cell (return false if the paragraph does not lie in a table at all)
  * @returns {boolean}
  */
 Paragraph.prototype.IsLastParagraphInCell = function()
@@ -17999,7 +18028,7 @@ Paragraph.prototype.IsLastParagraphInCell = function()
 	return (this === oCellContent.GetLastParagraph());
 };
 /**
- * Получаем элемент содержимого параграфа
+ * Get an element of the paragraph content
  * @param nIndex
  * @returns {?CParagraphContentBase}
  */
@@ -18011,17 +18040,17 @@ Paragraph.prototype.GetElement = function(nIndex)
 	return this.Content[nIndex];
 };
 /**
- * Получаем количество элементов содержимого параграфа
+ * Get the number of elements of the paragraph content
  * @returns {Number}
  */
 Paragraph.prototype.GetElementsCount = function()
 {
-	// TODO: (ParaEnd) Возвращаем -1, т.к. последний ParaRun используется только для знака конца параграфа
+	// TODO: (ParaEnd) We return -1, since the last ParaRun is used only for the paragraph end mark
 	return this.Content.length - 1;
 };
 /**
- * Проверяем произошло ли простое изменение параграфа, сейчас это только добавление/удаление комментариев.
- * (можно не в массиве).
+ * Check whether a simple change of the paragraph occurred, currently this is only adding/removing comments.
+ * (can be not in an array).
  * @param {[CChangesBase] | CChangesBase} arrChanges
  * @returns {boolean}
  */
@@ -18040,7 +18069,7 @@ Paragraph.prototype.IsParagraphSimpleChanges = function(arrChanges)
 	return true;
 };
 /**
- * Получаем скомпилированные настройки символа конца параграфа
+ * Get the compiled settings of the paragraph end character
  * @returns {CTextPr}
  */
 Paragraph.prototype.GetParaEndCompiledPr = function()
@@ -18080,8 +18109,8 @@ Paragraph.prototype.GetParagraph = function()
 	return this;
 };
 /**
- * Получаем номер страницы, на которой расположена нумерация
- * @param {boolean} isAbsolute возвращаем абсолютный номер страницы или нет
+ * Get the number of the page on which the numbering is located
+ * @param {boolean} isAbsolute return the absolute page number or not
  * @returns {number}
  */
 Paragraph.prototype.GetNumberingPage = function(isAbsolute)
@@ -18092,16 +18121,16 @@ Paragraph.prototype.GetNumberingPage = function(isAbsolute)
 	return isAbsolute ? this.GetAbsolutePage(this.Numbering.Page) : this.Numbering.Page;
 };
 /**
- * Получаем рассчитанное значение для нумерованного списка
- * @returns {number} -1 - либо списка нет у данного параграфа, либо данный параграф не был рассчитан
+ * Get the calculated value for the numbered list
+ * @returns {number} -1 - either this paragraph has no list, or this paragraph has not been calculated
  */
 Paragraph.prototype.GetNumberingCalculatedValue = function()
 {
 	return this.Numbering.GetCalculatedValue();
 };
 /**
- * Проверяем выделен ли сейчас какой-либо плейсхолдер, если да, то возвращаем управляющий объект
- * @param {AscWord.CParagraphContentPos} [oContentPos=undefined] - Если не задан, то проверяем по текущему селекту и курсору
+ * Check whether any placeholder is currently selected, if so, return the controlling object
+ * @param {AscWord.CParagraphContentPos} [oContentPos=undefined] - If not set, then check by the current selection and cursor
  * @returns {null | CInlineLevelSdt}
  */
 Paragraph.prototype.GetPlaceHolderObject = function(oContentPos)
@@ -18120,8 +18149,8 @@ Paragraph.prototype.GetPlaceHolderObject = function(oContentPos)
 	return null;
 };
 /**
- * Проверяем выделено ли сейчас какое-либо презентационное поле, если да, то возвращаем управляющий объект
- * @param {AscWord.CParagraphContentPos} [oContentPos=undefined] - Если не задан, то проверяем по текущему селекту и курсору
+ * Check whether any presentation field is currently selected, if so, return the controlling object
+ * @param {AscWord.CParagraphContentPos} [oContentPos=undefined] - If not set, then check by the current selection and cursor
  * @returns {null | AscCommonWord.CPresentationField}
  */
 Paragraph.prototype.GetPresentationField = function(oContentPos)
@@ -18175,7 +18204,7 @@ Paragraph.prototype.GetAllFields = function(isUseSelection, arrFields)
 	return arrFields;
 };
 /**
- * Используются ли уменьшенные по ширине пробелы между словами?
+ * Are narrowed-width spaces between words used?
  * @returns {boolean}
  */
 Paragraph.prototype.IsCondensedSpaces = function()
@@ -18199,8 +18228,8 @@ Paragraph.prototype.isAutoHyphenation = function()
 	return false;
 };
 /**
- * Получаем один следующий текстовый символ, если следующий элемент существует и он текстовый
- * @param {AscWord.CParagraphContentPos} [paraPos=undefined] Если не задано, то от текущей позиции
+ * Get one next text character, if the next element exists and is a text one
+ * @param {AscWord.CParagraphContentPos} [paraPos=undefined] If not set, then from the current position
  * @returns {string}
  */
 Paragraph.prototype.getNextCharacter = function(paraPos)
@@ -18227,7 +18256,7 @@ Paragraph.prototype.getNextCharacter = function(paraPos)
 	return result;
 };
 /**
- * Выделяем слово, около которого стоит курсор
+ * Select the word near which the cursor is
  * @returns {boolean}
  */
 Paragraph.prototype.SelectCurrentWord = function()
@@ -18239,7 +18268,7 @@ Paragraph.prototype.SelectCurrentWord = function()
 	if (!oInfo)
 		return false;
 
-	// Выставим временно селект от начала и до конца слова
+	// Temporarily set the selection from the start to the end of the word
 	this.Selection.Use = true;
 	this.Set_SelectionContentPos(oInfo.Start, oInfo.End);
 	this.Document_SetThisElementCurrent();
@@ -18247,8 +18276,8 @@ Paragraph.prototype.SelectCurrentWord = function()
 	return true;
 };
 /**
- * Получаем текущее слово (или часть текущего слова)
- * @param direction {number} -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Get the current word (or part of the current word)
+ * @param direction {number} -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @returns {string}
  */
 Paragraph.prototype.getCurrentWord = function(direction)
@@ -18293,8 +18322,8 @@ Paragraph.prototype.GetCurrentWord = function(nDirection)
 	return sText;
 };
 /**
- * Заменяем текущее слово (или часть текущего слова) на заданную строку
- * @param nDirection {number} -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Replace the current word (or part of the current word) with the given string
+ * @param nDirection {number} -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @param sReplace {string}
  * @returns {boolean}
  */
@@ -18414,8 +18443,8 @@ Paragraph.prototype.private_GetCurrentWordParaPos = function()
 	};
 };
 /**
- * Получаем текущее слово (или часть текущего слова)
- * @param nDirection {number} -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Get the current word (or part of the current word)
+ * @param nDirection {number} -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @returns {string}
  */
 Paragraph.prototype.GetCurrentSentence = function(nDirection)
@@ -18461,7 +18490,7 @@ Paragraph.prototype.GetCurrentSentence = function(nDirection)
 };
 Paragraph.prototype.private_GetCurrentSentenceParaPos = function()
 {
-	// TODO: Разобраться с рецензированным текстом, как правильно его учитывать
+	// TODO: Sort out the reviewed text, how to take it into account correctly
 	let startPos = null;
 	let endPos   = null;
 	
@@ -18501,7 +18530,7 @@ Paragraph.prototype.private_GetCurrentSentenceParaPos = function()
 	if (!endPos)
 		endPos = this.GetEndPos();
 	
-	// Пропускаем все идущие вначале нетекстовые элементы
+	// Skip all non-text elements at the start
 	this.CheckRunContent(function(run, startPosInRun, endPosInRun, paraPos)
 	{
 		for (let pos = startPosInRun; pos < endPosInRun; ++pos)
@@ -18524,8 +18553,8 @@ Paragraph.prototype.private_GetCurrentSentenceParaPos = function()
 	};
 };
 /**
- * Заменяем текущее предложение (или часть текущего предложения) на заданную строку
- * @param direction {number} -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Replace the current sentence (or part of the current sentence) with the given string
+ * @param direction {number} -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @param replaceString {string}
  * @returns {boolean}
  */
@@ -18562,7 +18591,7 @@ Paragraph.prototype.ReplaceCurrentSentence = function(direction, replaceString)
 	return this.private_ReplaceSubstring(replaceString, startPos, endPos);
 };
 /**
- * Добавляем метки переноса текста во время рецензирования
+ * Add text move marks during review
  * @param {boolean} isFrom
  * @param {boolean} isStart
  * @param {string} sMarkId
@@ -18585,7 +18614,7 @@ Paragraph.prototype.AddTrackMoveMark = function(isFrom, isStart, sMarkId)
 	var nStartPos = oStartContentPos.Get(0);
 	var nEndPos   = oEndContentPos.Get(0);
 
-	// TODO: Как только избавимся от ParaEnd, здесь надо будет переделать.
+	// TODO: Once we get rid of ParaEnd, this will need to be reworked here.
 	if (this.Content.length - 1 === nEndPos && !isStart)
 	{
 		if (true === this.Selection_CheckParaEnd())
@@ -18637,7 +18666,7 @@ Paragraph.prototype.AddTrackMoveMark = function(isFrom, isStart, sMarkId)
 	}
 };
 /**
- * Удаляем из параграфа заданный элемент, если он тут есть
+ * Remove the given element from the paragraph, if it is here
  * @param element
  */
 Paragraph.prototype.RemoveElement = function(element)
@@ -18658,8 +18687,8 @@ Paragraph.prototype.RemoveElement = function(element)
 	return false;
 };
 /**
- * Пробегаемся по все ранам с заданной функцией
- * @param fCheck - функция проверки содержимого рана
+ * Go through all runs with the given function
+ * @param fCheck - function for checking the run content
  * @param {AscWord.CParagraphContentPos} oStartPos
  * @param {AscWord.CParagraphContentPos} oEndPos
  * @param {boolean} [isCurrentPos=false]
@@ -18749,7 +18778,7 @@ Paragraph.prototype.CheckSignatureLinesOnAdd = function()
 };
 
 /**
- * Обрабатываем сложные поля данного параграфа
+ * Process the complex fields of this paragraph
  */
 Paragraph.prototype.ProcessComplexFields = function()
 {
@@ -18782,7 +18811,7 @@ Paragraph.prototype.GetStartPageForRecalculate = function(nPageAbs)
 	if (-1 === nCurPage)
 		return nPageAbs;
 
-	// Если на заданной странице 2 строки и меньше, значит расчет следует начать с предыдущей страницы
+	// If the given page has 2 lines or fewer, then the calculation should start from the previous page
 	while (this.Pages[nCurPage].EndLine - this.Pages[nCurPage].StartLine <= 1)
 	{
 		if (0 === nCurPage)
@@ -18794,9 +18823,9 @@ Paragraph.prototype.GetStartPageForRecalculate = function(nPageAbs)
 	return this.GetAbsolutePage(nCurPage);
 };
 /**
- * Проверяем попадание в селект метки переноса
+ * Check whether a move mark falls into the selection
  * @param isStart {boolean}
- * @param [isCheckTo=true] {boolean} проверять ли перенесенный текст или удаленный
+ * @param [isCheckTo=true] {boolean} whether to check the moved text or the deleted one
  * @returns {string | null}
  */
 Paragraph.prototype.CheckTrackMoveMarkInSelection = function(isStart, isCheckTo)
@@ -18920,7 +18949,7 @@ Paragraph.prototype.CheckTrackMoveMarkInSelection = function(isStart, isCheckTo)
 	return null;
 };
 /**
- * Очищаем содержимое параграфа, оставляем в нем ровно 1 пустой параграф
+ * Clear the paragraph content, leaving exactly 1 empty paragraph in it
  * @param {boolean} [isClearRun=true]
  */
 Paragraph.prototype.MakeSingleRunParagraph = function(isClearRun)
@@ -18958,7 +18987,7 @@ Paragraph.prototype.Document_Is_SelectionLocked = function(CheckType)
 		let cc = arrContentControls[nIndex];
 		if (!(cc instanceof AscWord.CInlineLevelSdt) || this !== cc.GetParagraph())
 		{
-			// Проверяем типы, при которых произойдет удаление элемента, содержащего данный контрол
+			// Check the types for which the element containing this control will be deleted
 			if (CheckType !== AscCommon.changestype_Paragraph_AddText
 				&& CheckType !== AscCommon.changestype_Remove
 				&& CheckType !== AscCommon.changestype_Delete
@@ -18975,8 +19004,8 @@ Paragraph.prototype.Document_Is_SelectionLocked = function(CheckType)
 		}
 	}
 
-	// Проверка для специального случая, когда мы переносим текст из параграфа в него самого. В такой ситуации надо
-	// проверять не только выделенную часть, но и место куда происходит вставка/перенос.
+	// A check for a special case when we move text from a paragraph into itself. In such a situation we need to
+	// check not only the selected part, but also the place where the insertion/move happens.
 	if (this.NearPosArray.length > 0)
 	{
 		var ParaState = this.GetSelectionState();
@@ -19011,14 +19040,14 @@ Paragraph.prototype.Document_Is_SelectionLocked = function(CheckType)
 		}
 		case AscCommon.changestype_Remove:
 		{
-			// Если у нас нет выделения, и курсор стоит в начале, мы должны проверить в том же порядке, в каком
-			// идут проверки при удалении в команде Internal_Remove_Backward.
+			// If we have no selection, and the cursor is at the start, we must check in the same order in which
+			// the checks go when deleting in the Internal_Remove_Backward command.
 			if ( true != this.Selection.Use && true == this.IsCursorAtBegin() )
 			{
 				var Pr = this.Get_CompiledPr2(false).ParaPr;
 				if ( undefined != this.GetNumPr() || Math.abs(Pr.Ind.FirstLine) > 0.001 || Math.abs(Pr.Ind.Left) > 0.001 )
 				{
-					// Надо проверить только текущий параграф, а это будет сделано далее
+					// Only the current paragraph needs to be checked, and that will be done further on
 				}
 				else
 				{
@@ -19027,7 +19056,7 @@ Paragraph.prototype.Document_Is_SelectionLocked = function(CheckType)
 						Prev.Lock.Check( Prev.Get_Id() );
 				}
 			}
-			// Если есть выделение, и знак параграфа попал в выделение ( и параграф выделен не целиком )
+			// If there is a selection, and the paragraph mark fell into the selection (and the paragraph is not selected entirely)
 			else if ( true === this.Selection.Use )
 			{
 				var StartPos = this.Selection.StartPos;
@@ -19054,14 +19083,14 @@ Paragraph.prototype.Document_Is_SelectionLocked = function(CheckType)
 		}
 		case AscCommon.changestype_Delete:
 		{
-			// Если у нас нет выделения, и курсор стоит в конце, мы должны проверить следующий элемент
+			// If we have no selection, and the cursor is at the end, we must check the next element
 			if ( true != this.Selection.Use && true === this.IsCursorAtEnd() )
 			{
 				var Next = this.Get_DocumentNext();
 				if ( null != Next && type_Paragraph === Next.GetType() )
 					Next.Lock.Check( Next.Get_Id() );
 			}
-			// Если есть выделение, и знак параграфа попал в выделение и параграф выделен не целиком
+			// If there is a selection, and the paragraph mark fell into the selection and the paragraph is not selected entirely
 			else if ( true === this.Selection.Use )
 			{
 				var StartPos = this.Selection.StartPos;
@@ -19102,7 +19131,7 @@ Paragraph.prototype.Document_Is_SelectionLocked = function(CheckType)
 		this.Parent.CheckContentControlEditingLock();
 };
 /**
- * Получаем NearestPos по текущей позиции
+ * Get the NearestPos by the current position
  * @return {NearestPos}
  */
 Paragraph.prototype.GetCurrentAnchorPosition = function()
@@ -19117,7 +19146,7 @@ Paragraph.prototype.GetCurrentAnchorPosition = function()
 	return oNearPos;
 };
 /**
- * Сохраняем состояние селекта
+ * Save the selection state
  * @returns {CParagraphSelectionState}
  */
 Paragraph.prototype.SaveSelectionState = function()
@@ -19147,7 +19176,7 @@ Paragraph.prototype.SaveSelectionState = function()
 	return oState;
 };
 /**
- * Загружаем состояние селекта
+ * Load the selection state
  * @param {CParagraphSelectionState} oState
  */
 Paragraph.prototype.LoadSelectionState = function(oState)
@@ -19176,7 +19205,7 @@ Paragraph.prototype.LoadSelectionState = function(oState)
 	this.CurPos.PagesPos   = oState.CurPos.PagesPos;
 };
 /**
- * Данная функция начинает отслеживать массив заданных позиций внутри параграфа
+ * This function starts tracking an array of given positions inside the paragraph
  * @param {Array} arrContentPositions
  */
 Paragraph.prototype.TrackContentPositions = function(arrContentPositions)
@@ -19186,7 +19215,7 @@ Paragraph.prototype.TrackContentPositions = function(arrContentPositions)
 		oLogicDocument.TrackDocumentPositions(arrContentPositions);
 };
 /**
- * Обновляем позицию
+ * Update the position
  * @param {Array} arrContentPositions
  */
 Paragraph.prototype.RefreshContentPositions = function(arrContentPositions)
@@ -19281,7 +19310,7 @@ Paragraph.prototype.GetLineNumbersInfo = function(isNewPage)
 	}
 };
 /**
- * Учитываем ли номера строк у данного параграфа
+ * Whether the line numbers of this paragraph are taken into account
  * @returns {boolean}
  */
 Paragraph.prototype.IsCountLineNumbers = function()
@@ -19290,7 +19319,7 @@ Paragraph.prototype.IsCountLineNumbers = function()
 	return (this.IsInline() && (!this.Get_SectionPr() || !this.IsEmpty() || (oPrev && oPrev.IsParagraph() && undefined !== oPrev.Get_SectionPr())) && !this.IsSuppressLineNumbers());
 };
 /**
- * Проверяем находится ли курсор в специальной форме
+ * Check whether the cursor is in a special form
  * @returns {boolean}
  */
 Paragraph.prototype.IsCursorInSpecialForm = function()
@@ -19405,7 +19434,7 @@ Paragraph.prototype.CheckOrAddSpaceAtStartPos = function(isAddToEmpty)
 };
 Paragraph.prototype.CheckTextShape = function()
 {
-	// TODO: Надо проверить, что все символы собраны
+	// TODO: Need to check that all characters are collected
 };
 Paragraph.prototype.IsEmptyBetweenClasses = function(class1, class2)
 {
@@ -19466,8 +19495,8 @@ Paragraph.prototype.getLayoutFontSizeCoefficient = function()
 	if (drawing)
 		return drawing.GetScaleCoefficient();
 	
-	// TODO: В MSWord в режиме readmode не скейлится размер шрифта вне таблицы, а уменьшается вместе с самой таблицой
-	//       у нас пока было решено скейлить текст в таблицах и вне таблицы одинаково
+	// TODO: In MSWord in read mode the font size outside a table is not scaled, but is reduced together with the table itself
+	//       for us it was decided for now to scale the text in tables and outside tables the same way
 	// if (this.IsTableCellContent())
 	// 	return this.getLayoutScaleCoefficient();
 	
@@ -19608,9 +19637,9 @@ AscWord.CDocumentBounds = CDocumentBounds;
 
 function CParagraphPageEndInfo()
 {
-    this.Comments      = []; // Массив незакрытых комментариев на данной странице
-	this.ComplexFields = []; // Массив незакрытых полей на данной странице
-	this.PermRanges    = []; // Массив незакрытых разрешенных областей
+    this.Comments      = []; // Array of unclosed comments on this page
+	this.ComplexFields = []; // Array of unclosed fields on this page
+	this.PermRanges    = []; // Array of unclosed permitted areas
 
     this.RunRecalcInfo = null;
 	this.RecalcId     = -1;
@@ -19695,10 +19724,10 @@ CParagraphPageEndInfo.prototype.SetRecalcId = function(recalcId)
 
 function CParaPos(Range, Line, Page, Pos)
 {
-    this.Range = Range; // Номер промежутка в строке
-    this.Line  = Line;  // Номер строки
-    this.Page  = Page;  // Номер страницы
-    this.Pos   = Pos;   // Позиция в общем массиве
+    this.Range = Range; // Number of the segment in the line
+    this.Line  = Line;  // Line number
+    this.Page  = Page;  // Page number
+    this.Pos   = Pos;   // Position in the common array
 }
 CParaPos.prototype.IsValid = function(oParagraph)
 {
@@ -19709,7 +19738,7 @@ CParaPos.prototype.IsValid = function(oParagraph)
 };
 
 
-// используется в Internal_Draw_3 и Internal_Draw_5
+// used in Internal_Draw_3 and Internal_Draw_5
 function CParaDrawingRangeLinesElement(y0, y1, x0, x1, w, r, g, b, a, Additional, Additional2)
 {
     this.y0 = y0;
@@ -19756,7 +19785,7 @@ CParaDrawingRangeLines.prototype =
         if ( Count <= 0 )
             return null;
 
-        // Соединяем, начиная с конца, чтобы проще было обрезать массив
+        // We join starting from the end, so that it is easier to trim the array
         var Element = this.Elements[Count - 1];
         Count--;
 
@@ -19906,7 +19935,7 @@ CParaDrawingRangeLines.prototype =
 
                 if ( Math.abs( PrevEl.y0 - Element.y0 ) < 0.001 && Math.abs( PrevEl.y1 - Element.y1 ) < 0.001 && Math.abs( PrevEl.x1 - Element.x0 ) < 0.001)
                 {
-                    // Сравниваем толщины линий
+                    // Compare the line thicknesses
                     if ( Element.w > PrevEl.w )
                     {
                         for ( var Index2 = 0; Index2 < CurCount; Index2++ )
@@ -19950,12 +19979,12 @@ function CParagraphCurPos()
 {
 	this.X           = 0;
 	this.Y           = 0;
-	this.ContentPos  = 0;  // Ближайшая позиция в контенте (между элементами)
+	this.ContentPos  = 0;  // The nearest position in the content (between elements)
 	this.Line        = -1;
 	this.Range       = -1;
-	this.RealX       = 0;  // позиция курсора, без учета расположения букв
-	this.RealY       = 0;  // это актуально для клавиш вверх и вниз
-	this.PagesPos    = 0;  // позиция в массиве this.Pages
+	this.RealX       = 0;  // cursor position, without taking the placement of letters into account
+	this.RealY       = 0;  // this is relevant for the up and down keys
+	this.PagesPos    = 0;  // position in the this.Pages array
 }
 
 function CParagraphSelection()
@@ -19971,8 +20000,8 @@ function CParagraphSelection()
 	this.EndLine    = -1;
 	this.EndRange   = -1;
 
-    this.StartManually  = true; // true - через Selection_SetStart, false - через Selection_SetBegEnd
-    this.EndManually    = true; // true - через Selection_SetEnd, false - через Selection_SetBegEnd
+    this.StartManually  = true; // true - via Selection_SetStart, false - via Selection_SetBegEnd
+    this.EndManually    = true; // true - via Selection_SetEnd, false - via Selection_SetBegEnd
 	this.StartBehindEnd = false;
 }
 
@@ -20020,19 +20049,19 @@ CComplexFieldStatePos.prototype.IsShowFieldCode = function()
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-// Классы для работы с курсором
+// Classes for working with the cursor
 //----------------------------------------------------------------------------------------------------------------------
 
-// Общий класс для нахождения позиции курсора слева/справа/начала и конца слова и т.д.
+// A common class for finding the cursor position to the left/right/the start and end of a word, etc.
 function CParagraphSearchPos()
 {
-    this.Pos   = new AscWord.CParagraphContentPos(); // Искомая позиция
-    this.Found = false;                              // Нашли или нет
+    this.Pos   = new AscWord.CParagraphContentPos(); // The sought position
+    this.Found = false;                              // Found or not
 
     this.Line  = -1;
     this.Range = -1;
 
-	this.Stage         = 0; // Номера этапов для поиска начала и конца слова
+	this.Stage         = 0; // Stage numbers for searching for the start and end of a word
 	this.Shift         = false;
 	this.Punctuation   = false;
 	this.First         = true;
@@ -20041,7 +20070,7 @@ function CParagraphSearchPos()
 
 	this.ForSelection = false;
 	this.CheckAnchors = false;
-	this.TrimSpaces   = false; // При поиске позиции конца слова, если false - ищем вместе с проблема, true - ищем четкое окончание слова
+	this.TrimSpaces   = false; // When searching for the position of the end of a word, if false - we search together with the spaces, true - we search for the exact end of the word
 }
 CParagraphSearchPos.prototype.Reset = function()
 {
@@ -20199,7 +20228,7 @@ CParagraphSearchPos.prototype.GetPos = function()
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-// Классы для работы с селектом
+// Classes for working with the selection
 //----------------------------------------------------------------------------------------------------------------------
 function CParagraphDrawSelectionRange()
 {
@@ -20327,9 +20356,9 @@ function CParagraphGetDropCapText()
 //
 //----------------------------------------------------------------------------------------------------------------------
 
-// TODO: Данный класс используется для разнородных объектов: ранов, полей, комментариев. Из-за этого при проверке стоит
-//       куча заглушек. Нужно сделать общий базовый и для каждого класса создать свой без заглушек. Кроме этого,
-//       работа с массивом Lines должна быть общей тут и в тех классах, где он используется
+// TODO: This class is used for heterogeneous objects: runs, fields, comments. Because of this there are
+//       a lot of stubs in the checks. We need to make a common base one and create a separate one for each class without stubs. In addition,
+//       working with the Lines array should be common here and in those classes where it is used
 function CRunRecalculateObject(StartLine, StartRange)
 {
     this.StartLine   = StartLine;
@@ -20395,7 +20424,7 @@ CRunRecalculateObject.prototype =
 
 	SaveRunContent : function(oRun, isCopy)
 	{
-		// Для Comb формы нам не нужно сохранять состояние текста, т.к. он весь должен быть независимым от положения
+		// For a Comb form we do not need to save the text state, since it must all be independent of the position
 		if (oRun.GetTextForm() && oRun.GetTextForm().IsComb())
 			return;
 
@@ -20444,11 +20473,11 @@ CRunRecalculateObject.prototype =
         var CurLine = _CurLine - this.StartLine;
         var CurRange = ( 0 === CurLine ? _CurRange - this.StartRange : _CurRange );
 
-        // Специальная заглушка для элементов типа комментария
+        // A special stub for elements such as a comment
         if ( ( 0 === this.Lines.length || 0 === this.LinesLength ) && ( 0 === OLI.Lines.length || 0 === OLI.LinesLength ) )
             return true;
 
-        // заглушка для однострочных контентов
+        // stub for single-line contents
         if(OLI.Type == para_Math_Content && OLI.bOneLine == true)
             return true;
 
@@ -20534,24 +20563,24 @@ function CParagraphRunElements(ContentPos, Count, arrTypes, isReverse)
 {
     this.ContentPos = ContentPos;
     this.Elements   = [];
-    this.Count      = Count + 1; // Добавляем 1 для проверки достижения края параграфа
+    this.Count      = Count + 1; // Add 1 to check that the edge of the paragraph has been reached
     this.Types      = arrTypes ? arrTypes : [];
     this.End        = false;
 	this.Reverse    = undefined !== isReverse ? isReverse : false;
 
-	this.BreakBadType        = false; // Заканчиваем ли поиск при нахождении неподходящих типов
-	this.BreakDifferentClass = false; // Заканчиваем ли поиск при достижении элемента, находящегося в классе отличном от this.StartClass
+	this.BreakBadType        = false; // Whether we finish the search upon finding unsuitable types
+	this.BreakDifferentClass = false; // Whether we finish the search upon reaching an element located in a class other than this.StartClass
 	this.BreakMath           = false;
-	this.SkipMath            = true;  // TODO: Временно так делаем
+	this.SkipMath            = true;  // TODO: Doing it this way temporarily
 
 	this.CurContentPos        = new AscWord.CParagraphContentPos();
 	this.SaveContentPositions = false;
 	this.ContentPositions     = [];
 
-	this.StartClass  = null;  // Родительский класс для первого рана, с которого мы начинаем проверку
+	this.StartClass  = null;  // The parent class for the first run from which we start the check
 }
 /**
- * Обновляем текущую позицию
+ * Update the current position
  * @param nPos {number}
  * @param nDepth {number}
  */
@@ -20560,7 +20589,7 @@ CParagraphRunElements.prototype.UpdatePos = function(nPos, nDepth)
 	this.CurContentPos.Update(nPos, nDepth);
 };
 /**
- * Останавливаемся на неподходящем типе
+ * Stop at an unsuitable type
  * @param {boolean} isBreak
  */
 CParagraphRunElements.prototype.SetBreakOnBadType = function(isBreak)
@@ -20583,7 +20612,7 @@ CParagraphRunElements.prototype.IsBreakOnMath = function()
 	return this.BreakMath;
 };
 /**
- * Останавливаемся при попадании в другой класс
+ * Stop upon getting into another class
  * @param isBreak
  */
 CParagraphRunElements.prototype.SetBreakOnDifferentClass = function(isBreak)
@@ -20591,7 +20620,7 @@ CParagraphRunElements.prototype.SetBreakOnDifferentClass = function(isBreak)
 	this.BreakDifferentClass = isBreak;
 };
 /**
- * Сохранять ли позиции элементов
+ * Whether to save the positions of the elements
  * @param isSave {boolean}
  */
 CParagraphRunElements.prototype.SetSaveContentPositions = function(isSave)
@@ -20599,7 +20628,7 @@ CParagraphRunElements.prototype.SetSaveContentPositions = function(isSave)
 	this.SaveContentPositions = isSave;
 };
 /**
- * Получаем массив позиций элементов
+ * Get the array of element positions
  * @returns {Array}
  */
 CParagraphRunElements.prototype.GetContentPositions = function()
@@ -20607,7 +20636,7 @@ CParagraphRunElements.prototype.GetContentPositions = function()
 	return this.ContentPositions;
 };
 /**
- * Проверяем элемент рана по типу
+ * Check the run element by type
  * @param nType
  * @returns {boolean}
  */
@@ -20625,7 +20654,7 @@ CParagraphRunElements.prototype.CheckType = function(nType)
 	return false;
 };
 /**
- * Добавляем данный элемент
+ * Add this element
  * @param oElement {AscWord.CRunElementBase}
  * @param oRun {ParaRun}
  */
@@ -20676,7 +20705,7 @@ CParagraphRunElements.prototype.private_Add = function(oElement)
 	}
 };
 /**
- * Окончен ли сбор элементов
+ * Whether the collection of elements is finished
  * @returns {boolean}
  */
 CParagraphRunElements.prototype.IsEnoughElements = function()
@@ -20684,7 +20713,7 @@ CParagraphRunElements.prototype.IsEnoughElements = function()
 	return (this.Count <= 0);
 };
 /**
- * Проверяем достигли ли мы конца параграфа
+ * Check whether we have reached the end of the paragraph
  * @returns {boolean}
  */
 CParagraphRunElements.prototype.IsEnd = function()
@@ -20692,7 +20721,7 @@ CParagraphRunElements.prototype.IsEnd = function()
 	return this.End;
 };
 /**
- * Получаем список элементов
+ * Get the list of elements
  * @returns {Array}
  */
 CParagraphRunElements.prototype.GetElements = function()
@@ -20700,7 +20729,7 @@ CParagraphRunElements.prototype.GetElements = function()
 	return this.Elements;
 };
 /**
- * Выставляем стартовый класс
+ * Set the starting class
  * @param oClass
  */
 CParagraphRunElements.prototype.SetStartClass = function(oClass)
@@ -20708,7 +20737,7 @@ CParagraphRunElements.prototype.SetStartClass = function(oClass)
 	this.StartClass = oClass;
 };
 /**
- * Проверяем класс
+ * Check the class
  * @param oClass
  */
 CParagraphRunElements.prototype.CheckClass = function(oClass)
@@ -20720,7 +20749,7 @@ CParagraphRunElements.prototype.CheckClass = function(oClass)
 	}
 };
 /**
- * Пропускаем ли математические формулы
+ * Whether we skip mathematical formulas
  * @param {boolean} isSkip
  */
 CParagraphRunElements.prototype.SetSkipMath = function(isSkip)
@@ -20753,6 +20782,10 @@ function CParagraphStatistics(Stats)
     this.Symbol  = false;
     this.Space   = false;
     this.NewWord = false;
+
+    // inside a word of a tracked insertion or deletion
+    this.AddedWord   = false;
+    this.DeletedWord = false;
 }
 
 function CParagraphMinMaxContentWidth()
@@ -20787,8 +20820,8 @@ function CParagraphRangeVisibleWidth()
 
 function CParagraphMathRangeChecker()
 {
-    this.Math   = null; // Искомый элемент
-    this.Result = true; // Если есть отличные от Math элементы, тогда false, если нет, тогда true
+    this.Math   = null; // The sought element
+    this.Result = true; // If there are elements other than Math, then false, if not, then true
 }
 
 function CParagraphMathParaChecker()
@@ -20838,7 +20871,7 @@ function CParagraphRevisionsChangesChecker(Para, RevisionsManager)
     this.ParaEndRun       = false;
     this.CheckOnlyTextPr  = 0;
 
-    // Блок информации для добавления/удаления текста
+    // Information block for adding/removing text
     this.AddRemove =
     {
         ChangeType : null,
@@ -20851,7 +20884,7 @@ function CParagraphRevisionsChangesChecker(Para, RevisionsManager)
         DateTime   : 0
     };
 
-    // Блок информации для сбора изменений настроек текста
+    // Information block for collecting text settings changes
     this.TextPr =
     {
         Pr       : null,
@@ -21077,9 +21110,51 @@ function CParagraphLineNumbersInfo(nStartLineNum)
 }
 
 //--------------------------------------------------------export----------------------------------------------------
+/**
+ * Is the text drawn with this transform closer to vertical than to horizontal (vertical table cells, text boxes
+ * with vertical text or turned by about 90 degrees)?
+ * @param {?AscCommon.CMatrix} transform
+ * @returns {boolean}
+ */
+function IsVerticalTextTransform(transform)
+{
+	// the direction of a line on screen is (sx, shy)
+	return !!(transform && Math.abs(transform.shy) > Math.abs(transform.sx));
+}
+
+/**
+ * Turns an arrow key (37-40 = left, up, right, down on screen) into the arrow key in the text drawn with this
+ * transform, so that the cursor moves the way the arrow points on screen.
+ * @param {number} keyCode
+ * @param {?AscCommon.CMatrix} transform
+ * @returns {number}
+ */
+function GetArrowKeyCodeForTransform(keyCode, transform)
+{
+	if (!transform || keyCode < 37 || keyCode > 40)
+		return keyCode;
+
+	let dX = 37 === keyCode ? -1 : (39 === keyCode ? 1 : 0);
+	let dY = 38 === keyCode ? -1 : (40 === keyCode ? 1 : 0);
+
+	// on screen, the text runs along (sx, shy) and the lines follow each other along (shx, sy)
+	let alongLine  = dX * transform.sx + dY * transform.shy;
+	let acrossLine = dX * transform.shx + dY * transform.sy;
+
+	if (Math.abs(alongLine) < 0.001 && Math.abs(acrossLine) < 0.001)
+		return keyCode;
+
+	if (Math.abs(alongLine) >= Math.abs(acrossLine))
+		return alongLine > 0 ? 39 : 37;
+	else
+		return acrossLine > 0 ? 40 : 38;
+}
+
 window['AscCommonWord'] = window['AscCommonWord'] || {};
 window['AscCommonWord'].UnknownValue = UnknownValue;
 window['AscCommonWord'].type_Paragraph = type_Paragraph;
 
 window['AscWord'].Paragraph = Paragraph;
+window['AscWord'].IsVerticalTextTransform = IsVerticalTextTransform;
+window['AscWord'].GetArrowKeyCodeForTransform = GetArrowKeyCodeForTransform;
 window['AscWord'].CParagraphSearchPos = CParagraphSearchPos;

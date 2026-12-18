@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -47,9 +62,9 @@ var Default_Font         = "Arial";
 
 var highlight_None = -1;
 
-var smallcaps_Koef = 0.8; // Коэффициент изменения размера шрифта для малых прописных букв
+var smallcaps_Koef = 0.8; // Coefficient of font size change for small caps
 
-var smallcaps_and_script_koef = AscCommon.vaKSize * smallcaps_Koef; // суммарный коэффициент, когда текст одновременно и в индексе, и написан малыми прописными
+var smallcaps_and_script_koef = AscCommon.vaKSize * smallcaps_Koef; // total coefficient when the text is simultaneously in a subscript/superscript and set in small caps
 
 var g_dKoef_pt_to_mm = 25.4 / 72;
 var g_dKoef_pc_to_mm = g_dKoef_pt_to_mm * 12;
@@ -262,14 +277,14 @@ function CStyle(Name, BasedOnId, NextId, type, bNoCreateTablePr)
 	if (true !== bNoCreateTablePr)
 		this.InitConditionalTableStyles();
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
 CStyle.prototype =
 {
 //-----------------------------------------------------------------------------------
-// Работаем с Id данного объекта
+// We work with the Id of this object
 //-----------------------------------------------------------------------------------
     GetId : function()
     {
@@ -281,7 +296,7 @@ CStyle.prototype =
         return this.GetId();
     },
 //-----------------------------------------------------------------------------------
-// Базовые функции для работы со стилем
+// Basic functions for working with a style
 //-----------------------------------------------------------------------------------
     Copy : function()
     {
@@ -2703,7 +2718,7 @@ CStyle.prototype =
 
         var TableLastRow =
         {
-            //TODO: Реализовать двойную линию
+            // TODO: Implement the double line
             TextPr: TableTextPr1
         };
 
@@ -3311,7 +3326,7 @@ CStyle.prototype =
 
         var TableLastRow =
         {
-             //TODO: Реализовать двойную линию
+             // TODO: Implement the double line
             TextPr: TableTextPr1,
             TableCellPr:
             {
@@ -5976,7 +5991,7 @@ CStyle.prototype =
         return true;
     },
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------
 	GetSelectionState : function()
     {
@@ -6035,7 +6050,7 @@ CStyle.prototype =
 
         if ( true === bNeedRecalc )
         {
-            // Сообщаем родительскому классу, что изменения произошли в элементе с номером this.Index и на странице this.PageNum
+            // Notify the parent class that the changes happened in the element with number this.Index and on the page this.PageNum
             return this.Refresh_RecalcData2();
         }
     },
@@ -6083,7 +6098,7 @@ CStyle.prototype =
 		}
 	},
 //-----------------------------------------------------------------------------------
-// Функции для совместного редактирования
+// Functions for co-editing
 //-----------------------------------------------------------------------------------
     Write_ToBinary2 : function(Writer)
     {
@@ -6421,7 +6436,7 @@ CStyle.prototype.GetParent = function()
 	return this.Parent;
 };
 /**
- * Получаем ссылку на основной класс документа
+ * Get a reference to the main document class
  * @returns {?AscWord.CDocument}
  */
 CStyle.prototype.GetLogicDocument = function()
@@ -6432,7 +6447,7 @@ CStyle.prototype.GetLogicDocument = function()
 	return this.Parent.GetLogicDocument();
 };
 /**
- * Устанавливаем стиль, от которого данный наследуется
+ * Set the style from which this one inherits
  * @param styleId
  */
 CStyle.prototype.SetBasedOn = function(styleId)
@@ -6440,7 +6455,7 @@ CStyle.prototype.SetBasedOn = function(styleId)
 	return this.Set_BasedOn(styleId);
 };
 /**
- * Получаем родительский стиль в иерархии наследования
+ * Get the parent style in the inheritance hierarchy
  * @returns {null | string}
  */
 CStyle.prototype.GetBasedOn = function()
@@ -6464,7 +6479,7 @@ CStyle.prototype.GetLink = function()
 	return this.Link;
 };
 /**
- * Устаналиваем форматный идентификатор стиля
+ * Set the format identifier of the style
  * @param styleId
  * @constructor
  */
@@ -6481,7 +6496,7 @@ CStyle.prototype.GetStyleId = function()
 	return this.StyleId;
 };
 /**
- * Выставляем текстовые настройки
+ * Set the text settings
  * @param {CTextPr | Object} oTextPr
  */
 CStyle.prototype.SetTextPr = function(oTextPr)
@@ -6489,7 +6504,7 @@ CStyle.prototype.SetTextPr = function(oTextPr)
 	this.Set_TextPr(oTextPr);
 };
 /**
- * Получаем текстовые настройки
+ * Get the text settings
  * @returns {CTextPr}
  */
 CStyle.prototype.GetTextPr = function()
@@ -6497,7 +6512,7 @@ CStyle.prototype.GetTextPr = function()
 	return this.TextPr;
 };
 /**
- * Выставляем настройки параграфа
+ * Set the paragraph settings
  * @param {CParaPr | Object} oParaPr
  */
 CStyle.prototype.SetParaPr = function(oParaPr)
@@ -6505,8 +6520,8 @@ CStyle.prototype.SetParaPr = function(oParaPr)
 	this.Set_ParaPr(oParaPr);
 };
 /**
- * Связываем данный стиль с заданной нумерацией
- * @param {string} numId Для удаления используем null
+ * Link this style with the given numbering
+ * @param {string} numId To remove, use null
  * @param {number} iLvl
  */
 CStyle.prototype.SetNumPr = function(numId, iLvl)
@@ -6521,7 +6536,7 @@ CStyle.prototype.SetNumPr = function(numId, iLvl)
 	this.SetParaPr(paraPr);
 };
 /**
- * Получаем настройки параграфа
+ * Get the paragraph settings
  * @returns {CParaPr}
  */
 CStyle.prototype.GetParaPr = function()
@@ -6529,7 +6544,7 @@ CStyle.prototype.GetParaPr = function()
 	return this.ParaPr;
 };
 /**
- * Выставляем значение приоритета данного стиля
+ * Set the priority value of this style
  * @param {number} nUiPriority
  */
 CStyle.prototype.SetUiPriority = function(nUiPriority)
@@ -6537,7 +6552,7 @@ CStyle.prototype.SetUiPriority = function(nUiPriority)
 	this.Set_UiPriority(nUiPriority);
 };
 /**
- * Получаем значение приоритета данного стиля
+ * Get the priority value of this style
  * @returns {number}
  */
 CStyle.prototype.GetUiPriority = function()
@@ -6545,7 +6560,7 @@ CStyle.prototype.GetUiPriority = function()
 	return this.uiPriority;
 };
 /**
- * Выставляем параметр примарность данного стиля
+ * Set the primary parameter of this style
  * @param {boolean} isQFormat
  */
 CStyle.prototype.SetQFormat = function(isQFormat)
@@ -6553,7 +6568,7 @@ CStyle.prototype.SetQFormat = function(isQFormat)
 	this.Set_QFormat(isQFormat);
 };
 /**
- * Получаем параметр примарности стиля
+ * Get the primary parameter of the style
  * @returns {boolean}
  */
 CStyle.prototype.GetQFormat = function()
@@ -6589,7 +6604,7 @@ CStyle.prototype.GetSemiHidden = function()
 	return this.semiHidden;
 };
 /**
- * Нужно ли показывать стиль в панели при его использовании
+ * Whether the style needs to be shown in the panel when it is used
  * @param {boolean} isUnhide
  */
 CStyle.prototype.SetUnhideWhenUsed = function(isUnhide)
@@ -6597,7 +6612,7 @@ CStyle.prototype.SetUnhideWhenUsed = function(isUnhide)
 	this.Set_UnhideWhenUsed(isUnhide);
 };
 /**
- * Нужно ли показывать стиль в панели при его использовании
+ * Whether the style needs to be shown in the panel when it is used
  * @returns {boolean}
  */
 CStyle.prototype.GetUnhideWhenUsed = function()
@@ -6621,7 +6636,7 @@ CStyle.prototype.GetType = function()
 	return this.Get_Type();
 };
 /**
- * Выставляем линкованный стиль
+ * Set the linked style
  * @param {string} sLink
  */
 CStyle.prototype.SetLink = function(sLink)
@@ -6629,7 +6644,7 @@ CStyle.prototype.SetLink = function(sLink)
 	this.Set_Link(sLink);
 };
 /**
- * Возвращаем идентефикатор линкованного стиля
+ * Return the identifier of the linked style
  * @returns {null|string}
  */
 CStyle.prototype.GetLink = function()
@@ -6641,7 +6656,7 @@ CStyle.prototype.IsEqual = function(oOtherStyle)
 	return this.Is_Equal(oOtherStyle);
 };
 /**
- * Создаем слинкованный символьный шрифт
+ * Create a linked character style
  * @param {string} sStyleName
  * @param {string} sBasedOn
  * @returns {CStyle}
@@ -6659,14 +6674,14 @@ CStyle.prototype.CreateLinkedCharacterStyle = function(sStyleName, sBasedOn)
 	return oStyle;
 };
 /**
- * Дефолтовые настройки для стиля Normal
+ * Default settings for the Normal style
  */
 CStyle.prototype.CreateNormal = function()
 {
 	this.SetQFormat(true);
 };
 /**
- * Дефолтовые настройки для стиля Default Paragraph Font
+ * Default settings for the Default Paragraph Font style
  */
 CStyle.prototype.CreateDefaultParagraphFont = function()
 {
@@ -6675,7 +6690,7 @@ CStyle.prototype.CreateDefaultParagraphFont = function()
 	this.SetUnhideWhenUsed(true);
 };
 /**
- * Дефолтовые настройки для стиля No List
+ * Default settings for the No List style
  */
 CStyle.prototype.CreateNoList = function()
 {
@@ -7014,7 +7029,7 @@ CStyle.prototype.CreateTOF = function(nType)
 	this.Set_TextPr(oTextPr);
 };
 /**
- * Конвертируем стиль в Asc.CAscStyle
+ * Convert the style to Asc.CAscStyle
  * @returns {Asc.CAscStyle}
  */
 CStyle.prototype.ToAscStyle = function()
@@ -7031,7 +7046,7 @@ CStyle.prototype.ToAscStyle = function()
 	return oAscStyle;
 };
 /**
- * Получаем текстовые настройки
+ * Get the text settings
  * @returns {CTextPr}
  */
 CStyle.prototype.GetTextPr = function()
@@ -7039,7 +7054,7 @@ CStyle.prototype.GetTextPr = function()
 	return this.TextPr;
 };
 /**
- * Получаем настройки для параграфа
+ * Get the paragraph settings
  * @returns {CParaPr}
  */
 CStyle.prototype.GetParaPr = function()
@@ -7047,7 +7062,7 @@ CStyle.prototype.GetParaPr = function()
 	return this.ParaPr;
 };
 /**
- * Показывать ли данный стиль в верхней панели
+ * Whether to show this style in the top panel
  * @param {CStyles} oStyles
  * @returns {boolean}
  */
@@ -7067,7 +7082,7 @@ CStyle.prototype.IsExpressStyle = function(oStyles)
 	return false;
 };
 /**
- * Выставляем является ли данный стиль кастомным
+ * Set whether this style is custom
  * @param {boolean} isCustom
  */
 CStyle.prototype.SetCustom = function(isCustom)
@@ -7076,7 +7091,7 @@ CStyle.prototype.SetCustom = function(isCustom)
 	this.Custom = isCustom;
 };
 /**
- * Проверяем является ли данный стиль кастомным
+ * Check whether this style is custom
  * @returns {boolean}
  */
 CStyle.prototype.IsCustom = function()
@@ -7084,7 +7099,7 @@ CStyle.prototype.IsCustom = function()
 	return this.Custom;
 };
 /**
- * Проверяем является ли данный стиль, стилем для параграфа
+ * Check whether this style is a paragraph style
  * @returns {boolean}
  */
 CStyle.prototype.IsParagraphStyle = function()
@@ -7123,7 +7138,7 @@ CStyle.prototype.IsTableStyle = function()
 	return (this.Type === styletype_Table);
 };
 /**
- * Задана ли в стиле нумерация
+ * Whether numbering is set in the style
  * @returns {boolean}
  */
 CStyle.prototype.HaveNumbering = function()
@@ -7177,7 +7192,7 @@ CStyle.prototype.wholeToTablePr = function() {
 	}
 };
 /**
- * Получаем список параграфов, использующих данный стиль, либо стиль, основанный на данном
+ * Get the list of paragraphs that use this style, or a style based on this one
  * @returns {AscWord.Paragraph[]}
  */
 CStyle.prototype.GetRelatedParagraphs = function()
@@ -7205,7 +7220,7 @@ CStyle.prototype.GetRelatedParagraphs = function()
 	return paragraphs;
 };
 /**
- * Обновляем коллекцию нумераций для параграфов, связанных с данным стилем
+ * Update the collection of numberings for the paragraphs linked to this style
  */
 CStyle.prototype.UpdateNumberingCollection = function()
 {
@@ -7221,7 +7236,7 @@ CStyle.prototype.UpdateNumberingCollection = function()
 	});
 };
 /**
- * Инициализируем условные табличные стили
+ * Initialize the conditional table styles
  */
 CStyle.prototype.InitConditionalTableStyles = function()
 {
@@ -7285,7 +7300,7 @@ function CStyles(bCreateDefault)
 			PlaceholderText   : null
 		};
 
-        // Заполняем значения по умолчанию
+        // Fill in the default values
         this.Default.ParaPr.InitDefault();
         this.Default.TextPr.InitDefault();
         this.Default.TablePr.InitDefault();
@@ -7294,17 +7309,17 @@ function CStyles(bCreateDefault)
 
         this.Style = [];
 		
-		// TODO: Сейчас почти все стили параграфа и текста заданы в AscWord.DEFAULT_STYLE_LIST
-		//       Стили таблиц нужно переделать также
+		// TODO: Now almost all paragraph and text styles are set in AscWord.DEFAULT_STYLE_LIST
+		//       Table styles must be reworked as well
 		
-		// Создаем стандартный стиль для таблиц
+		// Create the standard style for tables
 		var Style_Table = new CStyle("Normal Table", null, null, styletype_Table);
 		Style_Table.Create_NormalTable();
 		this.Default.Table = this.Add(Style_Table);
 		
         var fUF = AscCommonWord.CreateThemeUnifill;
 
-		// Создаем стиль для таблиц, который будет применяться к новым таблицам
+		// Create a style for tables that will be applied to new tables
 		var Style_TableGrid = new CStyle("Table Grid", this.Default.Table, null, styletype_Table);
 		Style_TableGrid.Create_TableGrid();
 		this.Add(Style_TableGrid);
@@ -7334,12 +7349,12 @@ function CStyles(bCreateDefault)
         this.Add(Style_Plain_Table_5);
 
         /*
-         // Создаем стандартный стиль для таблиц
+         // Create the standard style for tables
          var Style_Table = new CStyle("LightShading", this.Default.Table, null, styletype_Table );
          Style_Table.Create_Table_LightShading();
          this.Add( Style_Table );
 
-         // Создаем стандартный стиль для таблиц
+         // Create the standard style for tables
          var Style_Table = new CStyle("ColorfulListAccent6", this.Default.Table, null, styletype_Table );
          Style_Table.Create_Table_ColorfulListAccent6();
          this.Add( Style_Table );
@@ -7738,7 +7753,7 @@ function CStyles(bCreateDefault)
 		Style_Table_List_7_Accent_6.Create_Table_List_7(fUF(EThemeColor.themecolorAccent6, 0x98, null), fUF(EThemeColor.themecolorAccent6, 0x40, null), fUF(EThemeColor.themecolorLight1, null, null), fUF(EThemeColor.themecolorAccent6, 0x98, 0x95));
         this.Add( Style_Table_List_7_Accent_6 );
 
-         // Стандартные стили таблиц
+         // Standard table styles
 		var Style_Table_Lined_Accent = new CStyle("Lined - Accent", this.Default.Table, null, styletype_Table );
 		Style_Table_Lined_Accent.Create_Table_Lined(fUF(EThemeColor.themecolorText1, 0x80, null), fUF(EThemeColor.themecolorText1, 0x0D, null));
 		this.Add( Style_Table_Lined_Accent );
@@ -7842,7 +7857,7 @@ function CStyles(bCreateDefault)
 		this.Default.TOF = this.Add(oStyleTOF);
 		
 
-        // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+        // Add this class to the Id table (must be at the end of the constructor)
         AscCommon.g_oTableId.Add( this, this.Id );
     }
 	else
@@ -7878,7 +7893,7 @@ function CStyles(bCreateDefault)
 			EndnoteReference  : null
 		};
 
-		// Заполняем значения по умолчанию
+		// Fill in the default values
 		this.Default.ParaPr.InitDefault();
 		this.Default.TextPr.InitDefault();
 		this.Default.TablePr.InitDefault();
@@ -7895,7 +7910,7 @@ function CStyles(bCreateDefault)
 CStyles.prototype =
 {
 //-----------------------------------------------------------------------------------
-// Работаем с Id данного объекта
+// We work with the Id of this object
 //-----------------------------------------------------------------------------------
     GetId : function()
     {
@@ -7907,7 +7922,7 @@ CStyles.prototype =
         return this.GetId();
     },
 //-----------------------------------------------------------------------------------
-// Базовые функции для работы со стилем
+// Basic functions for working with a style
 //-----------------------------------------------------------------------------------
 	Add : function(Style)
 	{
@@ -7989,8 +8004,8 @@ CStyles.prototype =
 		this.Default.ParaPr.InitDefault();
 		this.Default.ParaPr.Merge(ParaPr);
 
-		// TODO: Пока данная функция используется только в билдере, как только будет использоваться в самом редакторе,
-		//       надо будет сделать, чтобы происходил пересчет всех стилей.
+		// TODO: For now this function is used only in the builder; as soon as it is used in the editor itself,
+		//       it will need to be made so that all styles are recalculated.
 	},
 
     Get_DefaultTextPr : function()
@@ -8005,8 +8020,8 @@ CStyles.prototype =
 		this.Default.TextPr.InitDefault();
 		this.Default.TextPr.Merge(TextPr);
 		this.OnChangeDefaultTextPr();
-		// TODO: Пока данная функция используется только в билдере, как только будет использоваться в самом редакторе,
-		//       надо будет сделать, чтобы происходил пересчет всех стилей.
+		// TODO: For now this function is used only in the builder; as soon as it is used in the editor itself,
+		//       it will need to be made so that all styles are recalculated.
 	},
 //-----------------------------------------------------------------------------------
 //
@@ -8019,7 +8034,7 @@ CStyles.prototype =
     Get_Pr : function(StyleId, Type, TableStyle, ShapeStyle)
     {
         var Pr = {TextPr : new CTextPr(), ParaPr : new CParaPr()};
-        // Сначала копируем параметры заданные в табличном стиле
+        // First copy the parameters set in the table style
         switch (Type)
         {
             case styletype_Paragraph:
@@ -8055,11 +8070,11 @@ CStyles.prototype =
                 if (undefined === StyleId || null === StyleId)
                     StyleId = this.Default.Table;
 
-                // Сначала копируем параметры по умолчанию
+                // First copy the default parameters
                 Pr.TextPr = this.Default.TextPr.Copy();
                 Pr.ParaPr = this.Default.ParaPr.Copy();
 
-                // В таблицах мы не учитываем настройки дефолтового параграфа, т.е. стиля Normal (баг 31469)
+                // In tables we do not take into account the settings of the default paragraph, i.e. the Normal style (bug 31469)
 
                 Pr.TablePr     = this.Default.TablePr.Copy();
                 Pr.TableRowPr  = this.Default.TableRowPr.Copy();
@@ -8091,14 +8106,14 @@ CStyles.prototype =
             }
         }
 
-        // Рассчитываем стиль
+        // Calculate the style
         this.Internal_Get_Pr(Pr, StyleId, Type, ( null === TableStyle && null == ShapeStyle ? true : false ), [], StyleId);
 
         if (styletype_Table === Type)
         {
-            // В таблицах мы не учитываем настройки дефолтового параграфа, т.е. стиля Normal (баг 31469)
+            // In tables we do not take into account the settings of the default paragraph, i.e. the Normal style (bug 31469)
 
-            // Соединим настройки для всей таблицы в одну общую настройку и удалим одну из них за ненадобностью
+            // Combine the settings for the whole table into one common setting and delete one of them as unnecessary
             Pr.ParaPr.Merge(Pr.TableWholeTable.ParaPr);
             Pr.TextPr.Merge(Pr.TableWholeTable.TextPr);
             Pr.TablePr.Merge(Pr.TableWholeTable.TablePr);
@@ -8173,7 +8188,7 @@ CStyles.prototype =
 
     Internal_Get_Pr : function(Pr, StyleId, Type, bUseDefault, PassedStyles, StartStyleId)
 	{
-		// Делаем проверку от зацикливания, среди уже пройденных стилей ищем текущий стриль.
+		// We check against cycling: among the styles already passed we look for the current style.
 		for (var nIndex = 0, nCount = PassedStyles.length; nIndex < nCount; nIndex++)
 		{
 			if (PassedStyles[nIndex] == StyleId)
@@ -8189,7 +8204,7 @@ CStyles.prototype =
 		{
 			if (true === bUseDefault)
 			{
-				// Копируем свойства по умолчанию для данного типа
+				// Copy the default properties for this type
 				switch (Type)
 				{
 					case styletype_Paragraph:
@@ -8243,13 +8258,13 @@ CStyles.prototype =
 
 		if (null === Style.BasedOn)
 		{
-			// TODO: Проверить нужно ли копировать стили по умолчанию для данного типа стиля, когда сам стиль задан
-			//       Для параграфа, вроде как не нужно (см. ivanova_veronica.docx стиль "Colon")
+			// TODO: Check whether the default styles for this style type need to be copied when the style itself is set
+			//       For a paragraph, it seems not needed (see ivanova_veronica.docx style "Colon")
 
-			// Копируем свойства по умолчанию для данного типа
+			// Copy the default properties for this type
 			if (true === bUseDefault)
 			{
-				// Копируем свойства по умолчанию для данного типа
+				// Copy the default properties for this type
 				switch (Type)
 				{
 					case styletype_Paragraph:
@@ -8296,11 +8311,11 @@ CStyles.prototype =
 		}
 		else
 		{
-			// Копируем свойства родительского стиля
+			// Copy the properties of the parent style
 			this.Internal_Get_Pr(Pr, Style.BasedOn, Type, false, PassedStyles, StartStyleId);
 		}
 
-		// Копируем свойства из стиля нумерации
+		// Copy the properties from the numbering style
 		var oLogicDocument = private_GetWordLogicDocument();
 		if (oLogicDocument
 			&& Style.ParaPr.NumPr
@@ -8327,15 +8342,15 @@ CStyles.prototype =
 			}
 			else
 			{
-				// Word значение 0 для NumId воспринимает как отсутствие нумерации и обнуляет левый отступ и
-				// отступ первой строки
+				// Word treats the value 0 for NumId as the absence of numbering and zeroes the left indent and
+				// the first line indent
 				Pr.ParaPr.NumPr         = undefined;
 				Pr.ParaPr.Ind.Left      = 0;
 				Pr.ParaPr.Ind.FirstLine = 0;
 			}
 		}
 
-		// Копируем свойства текущего стиля
+		// Copy the properties of the current style
 		switch (Type)
 		{
 			case styletype_Paragraph:
@@ -8401,8 +8416,8 @@ CStyles.prototype =
     {
         if (null != this.LogicDocument && undefined !== this.LogicDocument)
         {
-            // Данный стиль может быть базовым для других стилей, поэтому нам нужно пересчитать все параграфы, не только у
-            // которых выставлен данный стиль, но и у которых выставлен стиль, для которого данный будет базовым (в любом поколе��ии).
+            // This style can be a base for other styles, so we need to recalculate all the paragraphs, not only those that
+            // have this style set, but also those that have a style set for which this one will be a base (in any generation).
 
             this.LogicDocument.Add_ChangedStyle(this.private_GetAllBasedStylesId(StyleId));
         }
@@ -8412,8 +8427,8 @@ CStyles.prototype =
     {
         var arrStyles = [];
 
-        // Отдельно добавляем StyleId, т.к. данная функция вызывается и после удаления стиля из списка,
-        // но при этом в данный массив стиль должен попасть.
+        // Add StyleId separately, since this function is also called after a style is removed from the list,
+        // but the style must still get into this array.
         arrStyles.push(StyleId);
 
         for (var CurStyleId in this.Style)
@@ -8429,7 +8444,7 @@ CStyles.prototype =
             while (null != BaseId && undefined != BaseId)
             {
                 var bBreak = false;
-                // Делаем проверку от зацикливания, среди уже пройденных стилей ищем текущий стриль.
+                // We check against cycling: among the styles already passed we look for the current style.
                 for (var nIndex = 0, nCount = PassedStyles.length; nIndex < nCount; nIndex++)
                 {
                     if (PassedStyles[nIndex] == BaseId)
@@ -8463,7 +8478,7 @@ CStyles.prototype =
 
     Check_StyleNumberingOnLoad : function(Numbering)
     {
-        // TODO: Похоже Word сначала пробегается по дефолтовым стилям, типа Heading, потом по остальным.
+        // TODO: It seems Word first goes through the default styles, like Heading, then through the others.
         for (var StyleId in this.Style)
         {
             var Style = this.Style[StyleId];
@@ -8488,7 +8503,7 @@ CStyles.prototype =
         }
     },
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------
 	GetSelectionState : function()
     {
@@ -8519,7 +8534,7 @@ CStyles.prototype =
             }
 			case AscDFH.historyitem_Styles_ChangeDefaultTextPr:
 			{
-				// TODO: Нужно сделать отдельный метод для проверки по стилю рана (в том числе и дефолтовому, как здесь)
+				// TODO: A separate method is needed for checking by the run style (including the default one, as here)
 				let logicDocument = private_GetWordLogicDocument();
 				if (!logicDocument || !logicDocument.IsDocumentEditor())
 					return;
@@ -8535,7 +8550,7 @@ CStyles.prototype =
 
         if ( true === bNeedRecalc )
         {
-            // Сообщаем родительскому классу, что изменения произошли в элементе с номером this.Index и на странице this.PageNum
+            // Notify the parent class that the changes happened in the element with number this.Index and on the page this.PageNum
             return this.Refresh_RecalcData2(Data.Id);
         }
     },
@@ -8544,7 +8559,7 @@ CStyles.prototype =
     {
         if (undefined != StyleId)
         {
-            // TODO: Надо сделать механизм, чтобы данное действие не вызывалось много раз подряд, а только 1.
+            // TODO: A mechanism is needed so that this action is not called many times in a row, but only once.
             var LogicDocument = private_GetWordLogicDocument();
 			if(!LogicDocument)
 				return;
@@ -8570,7 +8585,7 @@ CStyles.prototype =
         }
     },
 //-----------------------------------------------------------------------------------
-// Функции для совместного редактирования
+// Functions for co-editing
 //-----------------------------------------------------------------------------------
 	Process_EndLoad : function(LinkData)
     {
@@ -8606,7 +8621,7 @@ CStyles.prototype =
 };
 CStyles.prototype.constructor = CStyles;
 /**
- * Получаем стиль по идентификатору
+ * Get the style by identifier
  * @param sStyleId {string}
  * @returns {?CStyle}
  */
@@ -8655,10 +8670,10 @@ CStyles.prototype.GetRelatedStyles = function(styleId)
 	return result;
 };
 /**
- * Получаем идентификатор стиля по его имени
+ * Get the style identifier by its name
  * @param {string} sName
- * @param {boolean} [isReturnParaDefault=false] Возвращать ли дефолтовый стиль для параграфа, если стиль не найден
- * @param {boolean} [isOnlyCharChecking=false] Проверять ли имя стиля только по символам
+ * @param {boolean} [isReturnParaDefault=false] Whether to return the default style for a paragraph if the style is not found
+ * @param {boolean} [isOnlyCharChecking=false] Whether to check the style name only by characters
  * @returns {?string}
  */
 CStyles.prototype.GetStyleIdByName = function(sName, isReturnParaDefault, isSimplify)
@@ -8789,8 +8804,8 @@ CStyles.prototype.Create_StyleFromInterface = function(oAscStyle, bCheckLink)
 };
 CStyles.prototype.Remove_StyleFromInterface = function(styleId)
 {
-	// Если этот стиль не один из стилей по умолчанию, тогда мы просто удаляем этот стиль
-	// и очищаем все параграфы с сылкой на этот стиль.
+	// If this style is not one of the default styles, then we just delete this style
+	// and clear all paragraphs with a reference to this style.
 
 	let style = this.Style[styleId];
 	if (!style)
@@ -8947,12 +8962,12 @@ CStyles.prototype.AddStylesFromObject = function(obj)
 	}
 };
 /**
- * Обновляем ссылки на все дефолтные стили
+ * Update the references to all the default styles
  */
 CStyles.prototype.UpdateDefaultStyleLinks = function()
 {
-	// TODO: Если данный метод будет слишком часто вызываться, то нужно переделать, чтобы реальное обновление срабатывало
-	//       при запросе к одному из дефолтовых стилей GetDefaultParagraph, например
+	// TODO: If this method is called too often, it needs to be reworked so that the real update happens
+	//       on a request for one of the default styles, GetDefaultParagraph, for example
 	
 	let localHyperlink  = AscCommon.translateManager.getValue("Hyperlink").toLowerCase().replace(/\s/g,"");
 	let localFHyperlink = AscCommon.translateManager.getValue("FollowedHyperlink").toLowerCase().replace(/\s/g,"");
@@ -9078,7 +9093,7 @@ CStyles.prototype.UpdateDefaultStyleLinks = function()
 	}
 };
 /**
- * Получаем идентификатор стиля по умолчанию для параграфов
+ * Get the identifier of the default style for paragraphs
  * @returns {string}
  */
 CStyles.prototype.GetDefaultParagraph = function()
@@ -9086,7 +9101,7 @@ CStyles.prototype.GetDefaultParagraph = function()
 	return this.Default.Paragraph;
 };
 /**
- * Получаем идентификатор стиля по умолчанию для ранов
+ * Get the identifier of the default style for runs
  * @returns {string}
  */
 CStyles.prototype.GetDefaultCharacter = function()
@@ -9179,7 +9194,7 @@ CStyles.prototype.GetHeadingLevelById = function(sId)
 	return -1;
 };
 /**
- * Получаем тип набора стилей для Table of Contents
+ * Get the type of the style set for Table of Contents
  * @returns {Asc.c_oAscTOCStylesType}
  */
 CStyles.prototype.GetTOCStylesType = function()
@@ -9272,7 +9287,7 @@ CStyles.prototype.private_CheckTOFStyle = function(nType)
 };
 
 /**
- * Переделываем стили для Table of Contents на заданную коллекцию стилей
+ * Rework the styles for Table of Contents to the given collection of styles
  * @param nType {Asc.c_oAscTOCStylesType}
  */
 CStyles.prototype.SetTOCStylesType = function(nType)
@@ -9309,7 +9324,7 @@ CStyles.prototype.SetTOFStyleType = function(nType)
 };
 
 /**
- * Получаем массив стилей в виде классов Asc.CAscStyle
+ * Get an array of styles in the form of Asc.CAscStyle classes
  * @returns {Asc.CAscStyle[]}
  */
 CStyles.prototype.GetAscStylesArray = function()
@@ -9323,7 +9338,7 @@ CStyles.prototype.GetAscStylesArray = function()
 	return arrStyles;
 };
 /**
- * Получаем ссылку на класс документа
+ * Get a reference to the document class
  * @returns {?CDocument}
  */
 CStyles.prototype.private_GetLogicDocument = function()
@@ -9399,8 +9414,8 @@ CStyles.prototype.IsValidDefaultEastAsiaFont = function()
 };
 CStyles.prototype.OnEndDocumentLoad = function(oDocument)
 {
-	// Специальная проверка плохо заданных нумераций через стиль. Когда ссылка на нумерацию в стиле есть,
-	// а обратной ссылки в нумерации на стиль - нет.
+	// A special check for badly set numberings through a style. When there is a reference to the numbering in the style,
+	// but there is no back reference from the numbering to the style.
 	this.Check_StyleNumberingOnLoad(oDocument.GetNumbering());
 
 	this.OnChangeDefaultTextPr();
@@ -9458,9 +9473,9 @@ CDocumentColor.prototype =
 
     Check_BlackAutoColor : function()
     {
-        // TODO: Коэффициенты подобраны опытным путем. В некоторых "пограничных" случаях
-        //       может быть несовпадение с Word (когда изменение на 1 одного из каналов
-        //       меняет цвет), чтобы такого не было надо более точно подобрать коэффициенты.
+        // TODO: The coefficients were selected empirically. In some "borderline" cases
+        //       there may be a mismatch with Word (when a change of 1 in one of the channels
+        //       changes the color); to avoid that, the coefficients need to be selected more accurately.
         if ( 0.5 * this.r + this.g + 0.195 * this.b < 103 )
             return false;
 
@@ -9719,8 +9734,8 @@ function CDocumentShd()
 	this.ThemeFill = undefined;
 
 	// TODO:
-	//  1. this.Color по умолчанию должен быть undefined
-	//  2. Переименовать Unifill в ThemeColor
+	//  1. this.Color by default must be undefined
+	//  2. Rename Unifill to ThemeColor
 }
 
 CDocumentShd.prototype =
@@ -9888,8 +9903,8 @@ CDocumentShd.prototype.GetSimpleColor = function(oTheme, oColorMap)
 	var oFillColor   = g_oDocumentDefaultFillColor;
 	var oStrokeColor = g_oDocumentDefaultStrokeColor;
 
-	// TODO: Пока у нас неправильно работает сохранение и открытие в DOCX, поэтому считаем, что
-	//       цвет, заданный в теме влияет на оба цвета, чтобы работало нормально в текущей схеме
+	// TODO: For now saving and opening in DOCX works incorrectly, so we assume that
+	//       the color set in the theme affects both colors, so that it works normally in the current scheme
 
 	if (undefined !== this.ThemeFill)
 	{
@@ -10107,7 +10122,7 @@ CDocumentShd.prototype.Write_ToBinary = function(Writer)
 {
 	// Byte : Value
 	//
-	// Если не Asc.c_oAscShd.Nil
+	// If not Asc.c_oAscShd.Nil
 	// Variable : Color
 
 	Writer.WriteByte(this.Value);
@@ -10169,7 +10184,7 @@ CDocumentShd.prototype.Read_FromBinary = function(Reader)
 {
 	// Byte : Value
 	//
-	// Если не Asc.c_oAscShd.Nil
+	// If not Asc.c_oAscShd.Nil
 	// Variable : Color
 
 	this.Value = Reader.GetByte();
@@ -10430,8 +10445,8 @@ function CDocumentBorder()
 	this.Color   = new CDocumentColor(0, 0, 0);
 	this.Unifill = undefined;
 	this.LineRef = undefined;
-	this.Space   = 0;                      // Это значение учитывается всегда, даже когда Value = none (поэтому важно, что по умолчанию 0)
-	this.Size    = 0.5 * g_dKoef_pt_to_mm; // Размер учитываем в зависимости от Value
+	this.Space   = 0;                      // This value is always taken into account, even when Value = none (so it is important that the default is 0)
+	this.Size    = 0.5 * g_dKoef_pt_to_mm; // The size is taken into account depending on Value
 	this.Value   = AscWord.BorderType.none;
 }
 CDocumentBorder.FromObject = function(obj)
@@ -10674,7 +10689,7 @@ CDocumentBorder.prototype.getSpaceInPoint = function(val)
 };
 CDocumentBorder.prototype.setValue = function(value)
 {
-	// Пока мы работаем только с такими типами
+	// For now we work only with such types
 	if (value === AscWord.BorderType.nil || value === AscWord.BorderType.none)
 		this.Value = AscWord.BorderType.none;
 	else
@@ -10685,7 +10700,7 @@ CDocumentBorder.prototype.getValue = function()
 	return this.Value;
 };
 /**
- * Получаем рассчитанную толщину линии в зависимости от типа.
+ * Get the calculated line thickness depending on the type.
  * @returns {number}
  */
 CDocumentBorder.prototype.GetWidth = function()
@@ -10766,7 +10781,7 @@ CTableMeasurement.prototype =
     }
 };
 /**
- * Измерение в миллиметрах?
+ * Measured in millimeters?
  * @returns {boolean}
  */
 CTableMeasurement.prototype.IsMM = function()
@@ -10774,7 +10789,7 @@ CTableMeasurement.prototype.IsMM = function()
 	return (tblwidth_Mm === this.Type);
 };
 /**
- * Измерение в процентах?
+ * Measured in percent?
  * @returns {boolean}
  */
 CTableMeasurement.prototype.IsPercent = function()
@@ -10782,7 +10797,7 @@ CTableMeasurement.prototype.IsPercent = function()
 	return (tblwidth_Pct === this.Type);
 };
 /**
- * Ширина должна быть расчитана автоматически
+ * The width must be calculated automatically
  * @returns {boolean}
  */
 CTableMeasurement.prototype.IsAuto = function()
@@ -10790,7 +10805,7 @@ CTableMeasurement.prototype.IsAuto = function()
 	return (tblwidth_Auto === this.Type);
 };
 /**
- * Получаем значение ширины в процентах или в миллиметрах
+ * Get the width value in percent or in millimeters
  * @returns {number}
  */
 CTableMeasurement.prototype.GetValue = function()
@@ -10798,7 +10813,7 @@ CTableMeasurement.prototype.GetValue = function()
 	return this.W;
 };
 /**
- * Выставляем значение ширины
+ * Set the width value
  * @param nValue {number}
  */
 CTableMeasurement.prototype.SetValue = function(nValue)
@@ -10806,8 +10821,8 @@ CTableMeasurement.prototype.SetValue = function(nValue)
 	this.W = nValue;
 };
 /**
- * Расчитываем ширину с учетом заданного типа
- * @param {number} nFullWidth - ширина родительского элемента для расчета значения процентах
+ * Calculate the width taking the given type into account
+ * @param {number} nFullWidth - width of the parent element for calculating the value in percent
  */
 CTableMeasurement.prototype.GetCalculatedValue = function(nFullWidth)
 {
@@ -12995,9 +13010,9 @@ CLang.prototype.Is_Equal = function(Lang)
 
 function CTextPr()
 {
-    this.Bold       = undefined; // Жирный текст
-    this.Italic     = undefined; // Наклонный текст
-    this.Strikeout  = undefined; // Зачеркивание
+    this.Bold       = undefined; // Bold text
+    this.Italic     = undefined; // Italic text
+    this.Strikeout  = undefined; // Strikethrough
     this.Underline  = undefined;
     this.FontFamily = undefined;
     this.FontSize   = undefined;
@@ -13005,11 +13020,11 @@ function CTextPr()
     this.VertAlign  = undefined;
     this.HighLight  = undefined; // highlight_None/Color
     this.RStyle     = undefined;
-    this.Spacing    = undefined; // Дополнительное расстояние между символвами
-    this.DStrikeout = undefined; // Двойное зачеркивание
+    this.Spacing    = undefined; // Additional spacing between characters
+    this.DStrikeout = undefined; // Double strikethrough
     this.Caps       = undefined;
     this.SmallCaps  = undefined;
-    this.Position   = undefined; // Смещение по Y
+    this.Position   = undefined; // Offset along Y
 
     this.RFonts     = new CRFonts();
     this.BoldCS     = undefined;
@@ -13340,7 +13355,7 @@ CTextPr.prototype.Merge = function(TextPr)
 	}
 };
 /**
- * Накатываем на данные настройки те, которые пришли, причем если какое-то значение null, то это поле мы делаем undefined
+ * Apply the incoming settings on top of these settings, and if some value is null, then we make that field undefined
  * @param {CTextPr} textPr
  */
 CTextPr.prototype.Apply = function(textPr)
@@ -14288,7 +14303,7 @@ CTextPr.prototype.Read_FromBinary = function(Reader)
 };
 CTextPr.prototype.Check_NeedRecalc = function()
 {
-	// Потому что в параграфе внутри Internal_recalculate_0 кэшируются ParaTextPr
+	// Because in the paragraph inside Internal_recalculate_0 ParaTextPr is cached
 	return true;
 
 	if (undefined != this.Bold)
@@ -14336,7 +14351,7 @@ CTextPr.prototype.Check_NeedRecalc = function()
 	if (undefined != this.Lang.Val)
 		return true;
 
-	// Потому что в параграфе внутри Internal_recalculate_0 кэшируются ParaTextPr
+	// Because in the paragraph inside Internal_recalculate_0 ParaTextPr is cached
 	if (undefined != this.Color)
 		return true;
 
@@ -14611,7 +14626,7 @@ CTextPr.prototype.IsEmpty = function()
 	return this.Is_Empty();
 };
 /**
- * Сравниваем данные настройки с заданными, если настройка совпала ставим undefined, если нет, то берем из текущей
+ * Compare these settings with the given ones; if a setting matched, we set undefined, if not, then we take it from the current one
  * @param oTextPr {CTextPr}
  * @returns {CTextPr}
  */
@@ -15333,7 +15348,7 @@ CParaTab.prototype.Is_Equal = function(Tab)
 };
 CParaTab.prototype.IsEqual = function(Tab)
 {
-	// TODO: Если таб точно такого же типа и в той же позиции, то неясно нужно ли проверять совпадение Tab.Leader
+	// TODO: If a tab is of exactly the same type and at the same position, it is unclear whether the Tab.Leader match needs to be checked
 	if (this.Value !== Tab.Value
 		|| this.Pos !== Tab.Pos)
 		return false;
@@ -15402,11 +15417,11 @@ CParaTabs.prototype.Merge = function(Tabs)
 			if (Math.abs(Tab.Pos - _Tab.Pos) < 0.001)
 			{
 				if (tab_Clear === _Tab.Value)
-					Flag = -2; // таб нужно удалить
+					Flag = -2; // the tab needs to be deleted
 				else if (Tab.Value !== _Tab.Value || Tab.Leader !== _Tab.Leader)
-					Flag = -3; // таб нужно заменить
+					Flag = -3; // the tab needs to be replaced
 				else
-					Flag = -1; // табы совпали, не надо новый добавлять
+					Flag = -1; // the tabs matched, no need to add a new one
 
 				break;
 			}
@@ -15484,8 +15499,8 @@ CParaTabs.prototype.Get_Value = function(Pos)
 };
 CParaTabs.prototype.Write_ToBinary = function(Writer)
 {
-	// Long : количество (если 0, удаляем элемент)
-	// Массив
+	// Long : count (if 0, remove the element)
+	// Array
 	// Byte   : Value
 	// Double : Pos
 	// Long   : Leader
@@ -15502,8 +15517,8 @@ CParaTabs.prototype.Write_ToBinary = function(Writer)
 };
 CParaTabs.prototype.Read_FromBinary = function(Reader)
 {
-	// Long : количество (если 0, удаляем элемент)
-	// Массив
+	// Long : count (if 0, remove the element)
+	// Array
 	// Byte   : Value
 	// Double : Pos
 	// Long   : Leader
@@ -15522,9 +15537,9 @@ CParaTabs.prototype.Read_FromBinary = function(Reader)
 
 function CParaInd()
 {
-    this.Left      = undefined; // Левый отступ
-    this.Right     = undefined; // Правый отступ
-    this.FirstLine = undefined; // Первая строка
+    this.Left      = undefined; // Left indent
+    this.Right     = undefined; // Right indent
+    this.FirstLine = undefined; // First line
 }
 
 CParaInd.prototype =
@@ -15734,7 +15749,7 @@ CNumPr.prototype.IsValid = function()
 	return (!this.IsZero() && undefined !== this.NumId && null !== this.NumId);
 };
 /**
- * Нулевая нумерация используется для сброса нумерации в иерархии
+ * Zero numbering is used to reset numbering in the hierarchy
  * @returns {boolean}
  */
 CNumPr.prototype.IsZero = function()
@@ -15761,7 +15776,7 @@ var wrap_Tight     = 0x06;
 
 function CFramePr()
 {
-    this.DropCap = undefined; // Является ли данный элемент буквицей
+    this.DropCap = undefined; // Whether this element is a drop cap
     this.H       = undefined;
     this.HAnchor = undefined;
     this.HRule   = undefined;
@@ -16032,8 +16047,8 @@ CFramePr.prototype.Is_Equal = function(FramePr)
 };
 CFramePr.prototype.Merge = function(oFramePr)
 {
-	// Некоторые свойства завязаны друг на друга. Если одно присутствует, то второе берется из текущего объекта
-	// (даже если оно не задано), а не по иерархии выше. H / HRule, X / XAlign, Y / YAlign
+	// Some properties are tied to each other. If one is present, then the other is taken from the current object
+	// (even if it is not set), and not from higher up the hierarchy. H / HRule, X / XAlign, Y / YAlign
 
 	if (null !== oFramePr.DropCap && undefined !== oFramePr.DropCap)
 		this.DropCap = oFramePr.DropCap;
@@ -16108,7 +16123,7 @@ CFramePr.prototype.Merge = function(oFramePr)
 	}
 };
 /**
- * Является ли рамка инлайновой
+ * Whether the frame is inline
  * @returns {boolean}
  */
 CFramePr.prototype.IsInline = function()
@@ -16126,11 +16141,11 @@ CFramePr.prototype.IsInline = function()
 function CCalculatedFrame(FramePr, L, T, W, H, L2, T2, W2, H2, PageIndex, Index, FlowCount)
 {
 	this.FramePr    = FramePr;
-	this.L          = undefined !== L ? L : 0; // Внутренний рект, по которому идет рассчет
+	this.L          = undefined !== L ? L : 0; // Inner rect used for the calculation
 	this.T          = undefined !== T ? T : 0;
 	this.W          = undefined !== W ? W : 0;
 	this.H          = undefined !== H ? H : 0;
-	this.L2         = undefined !== L2 ? L2 : 0; // Внешний рект, с учетом границ
+	this.L2         = undefined !== L2 ? L2 : 0; // Outer rect, taking the borders into account
 	this.T2         = undefined !== T2 ? T2 : 0;
 	this.W2         = undefined !== W2 ? W2 : 0;
 	this.H2         = undefined !== H2 ? H2 : 0;
@@ -16156,29 +16171,29 @@ CCalculatedFrame.prototype.GetFramePr = function()
 function CParaPr()
 {
 	this.Bidi              = undefined;
-	this.ContextualSpacing = undefined;          // Удалять ли интервал между параграфами одинакового стиля
-	this.Ind               = new CParaInd();     // Отступы
-	this.Jc                = undefined;          // Прилегание параграфа
-	this.KeepLines         = undefined;          // Неразрывный параграф
-	this.KeepNext          = undefined;          // Не разъединять со следующим параграфом
-	this.PageBreakBefore   = undefined;          // Разрыв страницы перед параграфом
-	this.Spacing           = new AscWord.ParaSpacing(); // Расстояния между строками внутри параграфа и между параграфами
-	this.Shd               = undefined;          // Заливка параграфа
+	this.ContextualSpacing = undefined;          // Whether to remove the spacing between paragraphs of the same style
+	this.Ind               = new CParaInd();     // Indents
+	this.Jc                = undefined;          // Paragraph alignment
+	this.KeepLines         = undefined;          // Keep lines together (non-breaking paragraph)
+	this.KeepNext          = undefined;          // Keep with next paragraph
+	this.PageBreakBefore   = undefined;          // Page break before the paragraph
+	this.Spacing           = new AscWord.ParaSpacing(); // Spacing between lines inside the paragraph and between paragraphs
+	this.Shd               = undefined;          // Paragraph shading
 	this.Brd               = {
-		First   : undefined,            // Является ли данный параграф первым в группе параграфов с одинаковыми краями и настройками границ
-		Last    : undefined,            // Является ли данный параграф последним в группе параграфов с одинаковыми краями и настройками границ
+		First   : undefined,            // Whether this paragraph is the first in a group of paragraphs with identical edges and border settings
+		Last    : undefined,            // Whether this paragraph is the last in a group of paragraphs with identical edges and border settings
 		Between : undefined,
 		Bottom  : undefined,
 		Left    : undefined,
 		Right   : undefined,
 		Top     : undefined
 	};
-	this.WidowControl      = undefined; // Запрет висячих строк
-	this.Tabs              = undefined; // Заданные табы
-	this.NumPr             = undefined; // Нумерация
-	this.PStyle            = undefined; // Стиль параграфа
+	this.WidowControl      = undefined; // Widow/orphan control
+	this.Tabs              = undefined; // Specified tabs
+	this.NumPr             = undefined; // Numbering
+	this.PStyle            = undefined; // Paragraph style
 	this.FramePr           = undefined;
-	this.OutlineLvl        = undefined; // Для TableOfContents
+	this.OutlineLvl        = undefined; // For TableOfContents
 	this.DefaultRunPr      = undefined;
 	this.Bullet            = undefined;
 	this.Lvl               = undefined;
@@ -16645,7 +16660,7 @@ CParaPr.prototype.SetFromObject = function(oPr)
 };
 CParaPr.prototype.Compare = function(ParaPr)
 {
-	// При сравнении добавляем 1 элемент Locked
+	// When comparing, we add 1 Locked element
 	var Result_ParaPr    = new CParaPr();
 	Result_ParaPr.Locked = false;
 	
@@ -17127,7 +17142,7 @@ CParaPr.prototype.IsEqual = function(paraPr)
 	return this.Is_Equal(paraPr);
 };
 /**
- * Сравниваем данные настройки с заданными, если настройка совпала ставим undefined, если нет, то берем из текущей
+ * Compare these settings with the given ones; if a setting matched, we set undefined, if not, then we take it from the current one
  * @param oParaPr {CParaPr}
  * @returns {CParaPr}
  */
@@ -17602,9 +17617,9 @@ CParaPr.prototype.private_CorrectBorderSpace = function(nValue)
 };
 CParaPr.prototype.CheckBorderSpaces = function()
 {
-	// MSWordHack: Специальная заглушка под MS Word
-	// В Word значение Space ограничивается 0..31пт. Судя по всему у них это значение реализуется ровно 5 битами, т.к.
-	// значение 32пт, уже воспринимается как 0, 33=1,34=2 и т.д.
+	// MSWordHack: A special stub for MS Word
+	// In Word the Space value is limited to 0..31pt. Apparently in their implementation this value is held in exactly 5 bits, since
+	// the value 32pt is already treated as 0, 33=1, 34=2 etc.
 
 	if (this.Brd.Top)
 		this.Brd.Top.Space = this.private_CorrectBorderSpace(this.Brd.Top.Space);
@@ -17803,7 +17818,7 @@ window["AscWord"].CParaInd = CParaInd;
 
 
 
-// Создаем глобальные дефолтовые стили, чтобы быстро можно было отдать дефолтовые настройки
+// Create global default styles so that the default settings can be returned quickly
 var g_oDocumentDefaultTextPr = new CTextPr();
 var g_oDocumentDefaultParaPr = new CParaPr();
 var g_oDocumentDefaultTablePr = new CTablePr();

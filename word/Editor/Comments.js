@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -32,7 +47,7 @@ function(window, undefined)
 {
 
 	/**
-	 * Класс для работы с данными комментария
+	 * Class for working with comment data
 	 * @constructor
 	 */
 function CCommentData()
@@ -48,7 +63,7 @@ function CCommentData()
     this.m_bSolved    = false;
 	this.m_nDurableId = null;
     this.m_aReplies   = [];
-    this.m_sUserData  = "";    // Пользовательские данные (этого нет в формате)
+    this.m_sUserData  = "";    // User data (this is not in the format)
 
     this.Copy = function()
     {
@@ -165,14 +180,14 @@ function CCommentData()
 		// String            : m_sProviderId
         // String            : m_sUserName
 		// String            : m_sInitials
-		// Bool              : Null ли DurableId
+		// Bool              : Whether DurableId is Null
 		// ULong             : m_nDurableId
-        // Bool              : Null ли QuoteText
-        // String            : (Если предыдущий параметр false) QuoteText
+        // Bool              : Whether QuoteText is Null
+        // String            : (If the previous parameter is false) QuoteText
         // Bool              : Solved
 		// String            : m_sUserData
-        // Long              : Количество отетов
-        // Array of Variable : Ответы
+        // Long              : Number of replies
+        // Array of Variable : Replies
 
         var Count = this.m_aReplies.length;
         Writer.WriteString2( this.m_sText );
@@ -213,12 +228,12 @@ function CCommentData()
         // String            : m_sTime
 		// String            : m_sOOTime
         // String            : m_sUserId
-        // Bool              : Null ли QuoteText
-        // String            : (Если предыдущий параметр false) QuoteText
+        // Bool              : Whether QuoteText is Null
+        // String            : (If the previous parameter is false) QuoteText
         // Bool              : Solved
 		// String            : m_sUserData
-        // Long              : Количество отетов
-        // Array of Variable : Ответы
+        // Long              : Number of replies
+        // Array of Variable : Replies
 
         this.m_sText     = Reader.GetString2();
         this.m_sTime     = Reader.GetString2();
@@ -394,11 +409,11 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
     this.InvertTransform = InvertTransform;
 }
 
-	var comment_type_Common = 1; // Комментарий к обычному тексу
-	var comment_type_HdrFtr = 2; // Комментарий к колонтитулу
+	var comment_type_Common = 1; // Comment on regular text
+	var comment_type_HdrFtr = 2; // Comment on a header/footer
 
 	/**
-	 * Класс для работы с комментарием
+	 * Class for working with a comment
 	 * @param Parent
 	 * @param Data
 	 * @constructor
@@ -415,10 +430,10 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 			Data : null
 		};
 
-		this.RangeStart = null; // Id начала комментария
-		this.RangeEnd   = null; // Id конца комментария
-		this.Reference  = null; // Id ссылки на комментарий
-		this.Position   = -1;   // Позиция комментария в общем списке
+		this.RangeStart = null; // Id of the comment start
+		this.RangeEnd   = null; // Id of the comment end
+		this.Reference  = null; // Id of the comment reference
+		this.Position   = -1;   // Position of the comment in the common list
 
 		this.m_oStartInfo = {
 			X : 0,
@@ -427,14 +442,14 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 			PageNum : 0
 		};
 
-		this.Lock = new AscCommon.CLock(); // Зажат ли комментарий другим пользователем
+		this.Lock = new AscCommon.CLock(); // Whether the comment is locked by another user
 		if (false === AscCommon.g_oIdCounter.m_bLoad)
 		{
 			this.Lock.Set_Type(AscCommon.c_oAscLockTypes.kLockTypeMine, false);
 			AscCommon.CollaborativeEditing.Add_Unlock2(this);
 		}
 
-		// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+		// Add this class to the Id table (must be at the end of the constructor)
 		AscCommon.g_oTableId.Add(this, this.Id);
 	}
 	CComment.prototype.Copy = function()
@@ -516,7 +531,7 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 
 		if (comment_type_HdrFtr === Type)
 		{
-			// Проставим начальные значения страниц (это текущий номер страницы, на котором произошло добавление комментария)
+			// Set the initial page values (this is the current page number on which the comment was added)
 			this.m_oStartInfo.PageNum = Data.Content.GetAbsoluteStartPage();
 		}
 	};
@@ -525,14 +540,14 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		return this.m_oTypeInfo;
 	};
 	//------------------------------------------------------------------------------------------------------------------
-	// Undo/Redo функции
+	// Undo/Redo functions
 	//------------------------------------------------------------------------------------------------------------------
 	CComment.prototype.Refresh_RecalcData = function(Data)
 	{
-		// Ничего не делаем (если что просто будет перерисовка)
+		// Do nothing (at most there will just be a redraw)
 	};
 	//------------------------------------------------------------------------------------------------------------------
-	// Функции для работы с совместным редактированием
+	// Functions for working with co-editing
 	//------------------------------------------------------------------------------------------------------------------
 	CComment.prototype.Get_Id = function()
 	{
@@ -546,8 +561,8 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		// Variable : Data
 		// Long     : m_oTypeInfo.Type
 		//          : m_oTypeInfo.Data
-		//    Если comment_type_HdrFtr
-		//    String : Id колонтитула
+		//    If comment_type_HdrFtr
+		//    String : Header/footer Id
 		// Long     : Flags
 		//        1 : RangeStart
 		//        2 : RangeEnd
@@ -593,8 +608,8 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		// Variable : Data
 		// Long     : m_oTypeInfo.Type
 		//          : m_oTypeInfo.Data
-		//    Если comment_type_HdrFtr
-		//    String : Id колонтитула
+		//    If comment_type_HdrFtr
+		//    String : Header/footer Id
 		// Long     : Flags
 		//        1 : RangeStart
 		//        2 : RangeEnd
@@ -680,7 +695,7 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		this.SetData(data);
 	};
 	/**
-	 * Является ли текущий пользователем автором комментария
+	 * Whether the current user is the author of the comment
 	 * @returns {boolean}
 	 */
 	CComment.prototype.IsCurrentUser = function()
@@ -715,7 +730,7 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		return this.Position;
 	};
 	/**
-	 * Получаем позицию внутри документа
+	 * Get the position within the document
 	 * returns {?Array}
 	 */
 	CComment.prototype.GetDocumentPosition = function()
@@ -735,8 +750,8 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		return null;
 	};
 	/**
-	 * Выделяем текст в границах комментария
-	 * @returns {boolean} Получилось ли выделить комментарий
+	 * Select the text within the comment bounds
+	 * @returns {boolean} Whether the comment was successfully selected
 	 */
 	CComment.prototype.SelectCommentText = function ()
 	{
@@ -769,11 +784,11 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		return false;
 	};
 	
-	// Для ситуаций, когда мы создаем сначала ParaComment и только потом Comment (например, во время открытия)
+	// For situations when we create ParaComment first and only then Comment (for example, during opening)
 	let marksToCheck = [];
 
 	/**
-	 * Класс для работы с комментариями документов
+	 * Class for working with document comments
 	 * oLogicDocument {CDocument}
 	 * @constructor
 	 */
@@ -783,12 +798,12 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 
 	this.LogicDocument = oLogicDocument;
 
-    this.m_bUse       = false; // Используются ли комментарии
-	this.m_bUseSolved = false; // Использовать ли разрешенные комментарии
+    this.m_bUse       = false; // Whether comments are used
+	this.m_bUseSolved = false; // Whether to use resolved comments
 
-    this.m_arrCommentsById = {};    // ассоциативный  массив
-    this.m_sCurrent        = null;  // текущий комментарий
-	this.m_arrComments     = [];    // Массив
+    this.m_arrCommentsById = {};    // associative array
+    this.m_sCurrent        = null;  // current comment
+	this.m_arrComments     = [];    // Array
 
     this.Pages = [];
 
@@ -863,14 +878,14 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
     };
 
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------
     this.Refresh_RecalcData = function(Data)
     {
-        // Ничего не делаем, т.к. изменение комментариев не влияет на пересчет
+        // Do nothing, since changing comments does not affect the recalculation
     };
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add( this, this.Id );
 }
 	CComments.prototype.isUse = function()
@@ -897,7 +912,7 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 		{
 			AscCommon.History.Add(new CChangesCommentsRemove(this, sId, this.m_arrCommentsById[sId]));
 
-			// Сначала удаляем комментарий из списка комментариев, чтобы данная функция не зацикливалась на вызове RemoveMarks
+			// First remove the comment from the comment list, so that this function does not loop on the RemoveMarks call
 			var oComment = this.m_arrCommentsById[sId];
 			delete this.m_arrCommentsById[sId];
 			oComment.RemoveMarks();
@@ -1190,7 +1205,7 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 			oApi.sync_ChangeCommentLogicalPosition(oChangedComments, this.GetCommentsPositionsCount());
 	};
 	/**
-	 * Получаем количество комментариев, у которых есть логическая позиция в документе
+	 * Get the number of comments that have a logical position in the document
 	 * @returns {number}
 	 */
 	CComments.prototype.GetCommentsPositionsCount = function()
@@ -1215,7 +1230,7 @@ function CCommentDrawingRect(X, Y, W, H, CommentId, InvertTransform)
 	};
 
 /**
- * Класс для элемента начала/конца комментария в параграфе
+ * Class for the comment start/end element in a paragraph
  * @constructor
  * @extends {CParagraphContentBase}
  */
@@ -1237,7 +1252,7 @@ function ParaComment(Start, Id)
     this.Lines = [];
     this.LinesLength = 0;
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -1293,7 +1308,7 @@ ParaComment.prototype.Recalculate_Range_Spaces = function(PRSA, CurLine, CurRang
 
 	if (Para && Para === AscCommon.g_oTableId.Get_ById(Para.Get_Id()))
 	{
-		// Заглушка для повторяющегося заголовка в таблицах
+		// Stub for the repeating header in tables
 		if (true === this.Start)
 			Comment.Set_StartInfo(Page, X, Y, H);
 	}
@@ -1417,7 +1432,7 @@ ParaComment.prototype.Write_ToBinary2 = function(Writer)
 	Writer.WriteLong(AscDFH.historyitem_type_CommentMark);
 
 	// String   : Id
-	// String   : Id комментария
+	// String   : Comment Id
 	// Bool     : Start
 
 	Writer.WriteString2("" + this.Id);
@@ -1450,9 +1465,9 @@ ParaComment.prototype.SetParagraph = function(paragraph)
 {
 	this.Paragraph = paragraph;
 	
-	// Сразу не проставляем связь ParaMark->Comment, т.к. во время копирования
-	// создаются копии ParaComment, которые ломают эту связь, т.к. для них
-	// еще не создан свой комментарий и они пока "привязаны" к старому
+	// We do not set the ParaMark->Comment link right away, since during copying
+	// copies of ParaComment are created, which break this link, since for them
+	// their own comment has not been created yet and they are still "attached" to the old one
 	marksToCheck.push(this);
 };
 ParaComment.prototype.IsUseInDocument = function()

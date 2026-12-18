@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -358,15 +373,15 @@ CMathPageInfo.prototype.Reset = function()
 };
 CMathPageInfo.prototype.Reset_Page = function(_Page)
 {
-    if(this.StartPage >= 0) // если нет, то только начали расчет формулы
+    if(this.StartPage >= 0) // if not, then the formula calculation has only just started
     {
         var Page = _Page - this.StartPage;
 
-        if(Page < this.WPages.length) // если нет, то только начали расчет страницы
+        if(Page < this.WPages.length) // if not, then the page calculation has only just started
         {
-            // уберем из массива информацию о страницах, начиная с текущей
-            // не делаем Reset для текущей страницы, т.к. это приведет к тому, что выставятся только параметры по умолчанию
-            // а проверка на стартовую позицию рассчитана именно на длину массива this.WPages
+            // remove the information about pages from the array, starting from the current one
+            // we do not do Reset for the current page, since that would cause only the default parameters to be set
+            // and the check for the start position is calculated specifically on the length of the this.WPages array
             this.WPages.length = Page;
         }
     }
@@ -477,11 +492,11 @@ CMathPageInfo.prototype.Is_FirstLineOnPage = function(_Line, _Page)
 {
     var bFirstLine = true;
 
-    if(this.StartPage >= 0) // если нет, то только начали расчет формулы
+    if(this.StartPage >= 0) // if not, then the formula calculation has only just started
     {
         var Page = _Page - this.StartPage;
 
-        if(Page < this.WPages.length) // если нет, то только начали расчет страницы
+        if(Page < this.WPages.length) // if not, then the page calculation has only just started
             bFirstLine = _Line == this.Get_FirstLineOnPage(_Page);
     }
 
@@ -493,9 +508,9 @@ CMathPageInfo.prototype.Get_LineState = function(_Line, _Page)
 
     return this.WPages[Page].Get_LineState(_Line - this.StartLine);
 };
-// создаем новый объект с параметрами, необходимые для рассчета линий в ф-ии ParaMath.private_UpdateXLimits
-// именно в этой функции нужно получить смещения линий (Wrap, Align)
-// это происходит до принятия ширины контента для текущей линии (функция Update_CurrentWidth) и до получения флага WordLarge (функция Set_StateWordLarge)
+// create a new object with the parameters needed to calculate the lines in the function ParaMath.private_UpdateXLimits
+// it is in this function that the line offsets (Wrap, Align) must be obtained
+// this happens before the content width for the current line is accepted (function Update_CurrentWidth) and before the WordLarge flag is obtained (function Set_StateWordLarge)
 CMathPageInfo.prototype.Add_Line = function(_Line, _Page, AlignAt)
 {
     var Page       = _Page - this.StartPage,
@@ -560,7 +575,7 @@ function ParaMath()
     this.DefaultTextPr.FontFamily = {Name  : "Cambria Math", Index : -1 };
     this.DefaultTextPr.RFonts.SetAll("Cambria Math", -1);
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -681,7 +696,7 @@ ParaMath.prototype.GetDirectTextPr = function()
 	return mathContent.GetDirectTextPr();
 };
 /**
- * Добавляем элемент в текущую позицию (с учетом возможной глубины)
+ * Add the element at the current position (taking possible depth into account)
  * @param Item
  */
 ParaMath.prototype.Add = function(Item)
@@ -696,20 +711,20 @@ ParaMath.prototype.Add = function(Item)
 	var StartPos = oSelectedContent.Start;
 	var Run = oContent.Content[StartPos];
 
-	// Мы вставляем только в Run
+	// We insert only into a Run
 	if (para_Math_Run !== Run.Type)
 		return;
 
 	var NewElement = null;
 	if (para_Text === Type)
 	{
-		// заглушка для текстовых настроек плейсхолдера
+		// stub for the text settings of the placeholder
 
 		if(oContent.bRoot == false && Run.IsPlaceholder())
 		{
 			AscCommon.executeNoRevisions(function()
 			{
-				var CtrRunPr = oContent.Get_ParentCtrRunPr(false); // ctrPrp (не копия)
+				var CtrRunPr = oContent.Get_ParentCtrRunPr(false); // ctrPrp (not a copy)
 				Run.Apply_TextPr(CtrRunPr, undefined, true);
 			}, logicDocument, this);
 		}
@@ -768,11 +783,11 @@ ParaMath.prototype.Add = function(Item)
 		if (Item.TextPr)
 			TextPr.Merge(Item.TextPr);
 		
-		// Нам нужно разделить данный Run на 2 части
+		// We need to split this Run into 2 parts
 		var RightRun = Run.Split2(Run.State.ContentPos);
 
 		oContent.Internal_Content_Add(StartPos + 1, RightRun, false);
-		// Выставляем позицию в начало этого рана
+		// Set the position to the beginning of this run
 		oContent.CurPos = StartPos + 1;
 		RightRun.MoveCursorToStartPos();
 
@@ -783,7 +798,7 @@ ParaMath.prototype.Add = function(Item)
 	if ((para_Text === Type || para_Space === Type) && null !== NewElement)
 		this.ProcessAutoCorrect(oContent, NewElement);
 
-	// Корректируем данный контент
+	// Correct this content
 	oContent.Correct_Content(true);
 };
 ParaMath.prototype.ProcessAutoCorrect = function(content, triggerElement)
@@ -803,11 +818,11 @@ ParaMath.prototype.ProcessAutoCorrect = function(content, triggerElement)
 		triggerElement.add(32);
 	}
 	
-	this.bFastRecalculate = content.bOneLine == false; // многострочный контент => можно осуществлять быстрый пересчет
+	this.bFastRecalculate = content.bOneLine == false; // multi-line content => fast recalculation is possible
 	content.Process_AutoCorrect(triggerElement);
 };
 /**
- * Добавляем элемент в конец корневого контента
+ * Add the element to the end of the root content
  * @param oElement
  */
 ParaMath.prototype.Push = function(oElement)
@@ -815,7 +830,7 @@ ParaMath.prototype.Push = function(oElement)
 	this.Root.AddToContent(this.Root.GetElementsCount(), oElement);
 };
 /**
- * Добавляем все элементы заданного ParaMath в конец текущего
+ * Add all elements of the given ParaMath to the end of the current one
  * @param oMath {ParaMath}
  */
 ParaMath.prototype.Concat = function(oMath)
@@ -830,13 +845,13 @@ ParaMath.prototype.Concat = function(oMath)
 
 ParaMath.prototype.Get_AlignToLine = function(_CurLine, _CurRange, _Page, _X, _XLimit)
 {
-    // отступ первой строки не учитывается для неинлайновых формул
+    // the first line indent is not taken into account for non-inline formulas
     var X = _X;
 
     var MathSettings = Get_WordDocumentDefaultMathSettings();
 
-    // выставим сначала Position до пересчета выравнивания для формулы
-    // для расчета смещений относительно операторов
+    // first set the Position, before recalculating the alignment for the formula
+    // for calculating the offsets relative to the operators
 
     var PosInfo = new CMathPosInfo();
 
@@ -878,8 +893,8 @@ ParaMath.prototype.Get_AlignToLine = function(_CurLine, _CurRange, _Page, _X, _X
 
     var Jc = this.Get_Align();
 
-    if(StyleLine == MATH_LINE_START || StyleLine == MATH_LINE_ALiGN_AT) // первая строка первой страницы, если строка разбивается на несколько отрезков, то это уже будет inline-формула => ф-ия Get_AlignToLine не будет вызвана
-    {                                                                   // либо строка выровнена относительно первой строки
+    if(StyleLine == MATH_LINE_START || StyleLine == MATH_LINE_ALiGN_AT) // the first line of the first page; if the line is split into several segments, it will already be an inline formula => the function Get_AlignToLine will not be called
+    {                                                                   // or the line is aligned relative to the first line
         switch(Jc)
         {
             case align_Left:    X = XStart + WrapLine; break;
@@ -894,7 +909,7 @@ ParaMath.prototype.Get_AlignToLine = function(_CurLine, _CurRange, _Page, _X, _X
     }
     else
     {
-        if(true == MathSettings.Get_WrapRight()) // флаг свидетельствует о том, что строки кроме первой и строк, выровненных относительно первой, нужно размещать окол правой границы
+        if(true == MathSettings.Get_WrapRight()) // the flag indicates that the lines other than the first and the lines aligned relative to the first must be placed near the right border
         {
             X = Math.max(XEnd - WidthLine  + WrapLine, XStart);
         }
@@ -929,7 +944,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
         var oElement = oContent.getElem(nStartPos);
         var ElementReviewType = oElement.GetReviewType();
 
-        // Если данный элемент - ран, удаляем внутри рана, если нет, тогда удаляем целиком элемент
+        // If this element is a run, delete inside the run, if not, then delete the whole element
         if (para_Math_Run === oElement.Type)
         {
             if ((true === oElement.IsPlaceholder() && !bOnAddText) && oElement.Parent.bRoot == true)
@@ -941,15 +956,15 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
             {
                 if ((Direction > 0 && oContent.Content.length - 1 === nStartPos) || (Direction < 0 && 0 === nStartPos))
                 {
-                    // Проверяем находимся ли мы на верхнем уровне
+                    // Check whether we are at the top level
                     if (oContent.bRoot)
                         return false;
 
-                    // Значит мы в каком-то элементе, тогда надо выделить данный элемент
+                    // This means we are in some element, so we need to select this element
                     oContent.ParentElement.Select_WholeElement();
 
-                    // выставляем выделение для родительского элемента
-                    // TODO нужно понять почему mathContent.Select_WholeElement() не выделяет родительский элемент
+                    // set the selection for the parent element
+                    // TODO we need to understand why mathContent.Select_WholeElement() does not select the parent element
                     this.Parent.SelectFotMath();
 
                     return true;
@@ -960,7 +975,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
                     var oNextElement = oContent.getElem(nStartPos + 1);
                     if (para_Math_Run === oNextElement.Type)
                     {
-                        // Здесь мы не проверяем результат Remove, потому что ран не должен быть пустым после
+                        // Here we do not check the result of Remove, because the run must not be empty after
                         // Correct_Content
                         oNextElement.MoveCursorToStartPos();
                         oNextElement.Remove(1);
@@ -985,7 +1000,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
                     var oPrevElement = oContent.getElem(nStartPos - 1);
                     if (para_Math_Run === oPrevElement.Type)
                     {
-                        // Здесь мы не проверяем результат Remove, потому что ран не должен быть пустым после
+                        // Here we do not check the result of Remove, because the run must not be empty after
                         // Correct_Content
                         oPrevElement.MoveCursorToEndPos();
                         oPrevElement.Remove(-1);
@@ -1012,7 +1027,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
                 {
                     oContent.CurPos = nStartPos;
                     oContent.Correct_Content();
-                    oContent.Correct_ContentPos(-1); // -1, потому что нам надо встать перед элементом, а не после
+                    oContent.Correct_ContentPos(-1); // -1, because we need to stand before the element, not after it
                 }
 
                 this.RemoveSelection();
@@ -1047,7 +1062,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
             }
             oContent.CurPos = nStartPos;
             oContent.Correct_Content();
-            oContent.Correct_ContentPos(-1); // -1, потому что нам надо встать перед элементом, а не после
+            oContent.Correct_ContentPos(-1); // -1, because we need to stand before the element, not after it
         }
     }
     else
@@ -1059,7 +1074,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
             nStartPos = nTemp;
         }
 
-        // Проверяем начальный и конечный элементы
+        // Check the start and end elements
         var oStartElement = oContent.getElem(nStartPos);
         var oEndElement = oContent.getElem(nEndPos);
 
@@ -1072,7 +1087,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
 
                 if (para_Math_Run === Element.Type && (CurPos === nEndPos || CurPos === nStartPos))
                 {
-                    // Удаление разруливается внутри рана
+                    // Deletion is resolved inside the run
                     Element.Remove(Direction);
                 }
                 else
@@ -1106,16 +1121,16 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
         }
         else
         {
-            // Если последний элемент - ран, удаляем внутри, если нет, тогда удаляем целиком элемент
+            // If the last element is a run, delete inside it, if not, then delete the whole element
             if (para_Math_Run === oEndElement.Type)
                 oEndElement.Remove(Direction);
             else
                 oContent.Remove_FromContent(nEndPos, 1);
 
-            // Удаляем все промежуточные элементы
+            // Delete all the intermediate elements
             oContent.Remove_FromContent(nStartPos + 1, nEndPos - nStartPos - 1);
 
-            // Если первый элемент - ран, удаляем внутри рана, если нет, тогда удаляем целиком элемент
+            // If the first element is a run, delete inside the run, if not, then delete the whole element
             if (para_Math_Run === oStartElement.Type)
                 oStartElement.Remove(Direction);
             else
@@ -1127,7 +1142,7 @@ ParaMath.prototype.Remove = function(Direction, bOnAddText)
         oContent.Correct_Content();
         oContent.Correct_ContentPos(Direction);
 
-		// если в контенте остался только плейсхолдер, то нам нужно выделить его
+		// if only the placeholder is left in the content, then we need to select it
 		if (oContent.IsPlaceholder())
 		{
 			oContent.SelectThisElement(1);
@@ -1148,7 +1163,7 @@ ParaMath.prototype.GetCurrentParaPos = function(align)
 
 ParaMath.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 {
-    if(ApplyToAll == true) // для ситуации, когда ApplyToAll = true, в Root формулы при этом позиции селекта не проставлены
+    if(ApplyToAll == true) // for the situation when ApplyToAll = true, while the selection positions are not set in the formula Root
     {
         this.Root.Apply_TextPr(TextPr, IncFontSize, true);
     }
@@ -1261,7 +1276,7 @@ ParaMath.prototype.Create_FontMap = function(Map)
 
 ParaMath.prototype.Get_AllFontNames = function(AllFonts)
 {
-    // выставить для всех шрифтов, к-ые используются в AllFonts true
+    // set to true for all fonts that are used in AllFonts
     AllFonts["Cambria Math"] = true;
 
     this.Root.Get_AllFontNames(AllFonts);
@@ -1359,7 +1374,7 @@ ParaMath.prototype.CheckRunContent = function(fCheck, oStartPos, oEndPos, nDepth
 };
 
 //-----------------------------------------------------------------------------------
-// Функции пересчета
+// Recalculation functions
 //-----------------------------------------------------------------------------------
 ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
@@ -1391,7 +1406,7 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
     var bStartRange  = this.Root.IsStartRange(ParaLine, ParaRange);
     var isInline     = this.IsInline();
 
-	// первый пересчет
+	// first recalculation
 	var PrevLineObject = PRS.GetMathRecalcInfoObject();
 	var bCurrentObj    = PrevLineObject == null || PrevLineObject == this;
 	var PrevObject     = bCurrentObj ? null : PrevLineObject;
@@ -1401,9 +1416,9 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
     var LDRecalcInfo  = this.Paragraph.Parent.RecalcInfo;
 
-	if (bStartRecalculate == true && bContinueRecalc == false) // первый пересчет
+	if (bStartRecalculate == true && bContinueRecalc == false) // first recalculation
 	{
-		// информация о пересчете
+		// recalculation information
 		var RPI = new CRPI();
 		RPI.MergeMathInfo(this.ParaMathRPI);
 		this.Root.PreRecalc(null, this, new CMathArgSize(), RPI);
@@ -1416,16 +1431,16 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
     else
 	{
 		// true == this.PageInfo.Is_ResetNextPage(Page)
-		/// при переходе на следующую страницу выставляем стартовые параметры для отрезка, в к-ом пересчитываем
-		// может произойти в одной из 2-х ситуаций:
-		// 1. первый раз пересчитываем формулу => для PageInfo ширины и др . параметры еще не рассчитали
-		// 2. произошли изменения на пред страницах, их пересчитали, перешли к следующей => для PageInfo нужно выставить дефолтные настройки для параметров и обнулить массив ширин
-		// параметры для ParaMathRPI выставляем дефолтные в любом из этих двух случаев
+		/// when moving to the next page we set the starting parameters for the segment in which we recalculate
+		// this can happen in one of 2 situations:
+		// 1. the formula is calculated for the first time => the width and other parameters for PageInfo have not been calculated yet
+		// 2. changes occurred on previous pages, they were recalculated, and we moved on to the next one => for PageInfo the default settings for the parameters must be set and the widths array reset
+		// in either of these two cases we set the default parameters for ParaMathRPI
 
 		// false == this.PageInfo.Is_ResetNextPage(Page) && true == this.PageInfo.Is_FirstLineOnPage(Line, Page)
-		// т.е. рассчитываем текущую страницу с первой строки
-		// может произойти, если вновь стали (PrevLineObject !== null) пересчитывать формулу на данной странице (из-за того что изменилась макс ширина и нужно заново пересчитать формулу на странице и т.п.)
-		// или же произошли какие-то изменения на странице и вызвался пересчет для этой страницы (PrevLineObject == null) и отсутствует быстрый пересчет (PRS.bFastRecalculate == false)
+		// i.e. we calculate the current page from the first line
+		// this can happen if recalculation of the formula on this page was started again (PrevLineObject !== null) (because the max width changed and the formula on the page needs to be recalculated, etc.)
+		// or some changes occurred on the page and recalculation was called for this page (PrevLineObject == null) and there is no fast recalculation (PRS.bFastRecalculate == false)
 
 		var bResetNextPage = true == this.PageInfo.Is_ResetNextPage(Page);
 		var bResetPageInfo = PrevLineObject == null && bContinueRecalc == false && PRS.bFastRecalculate == false && true == this.PageInfo.Is_FirstLineOnPage(ParaLine, Page);
@@ -1443,24 +1458,24 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 		}
 	}
 
-    PRS.MathNotInline = !isInline; // если неинлайновая формула, то рассчитываем Ranges по максимальному измерению
+    PRS.MathNotInline = !isInline; // if the formula is not inline, then we calculate Ranges by the maximum dimension
     PRS.bPriorityOper = !isInline;
 
 	if (!isInline)
 	{
-		// чтобы на проверке bResetPageInfo не перебить параметры
+		// so that the parameters are not overwritten in the bResetPageInfo check
 		PRS.SetMathRecalcInfoObject(this);
 	}
 
 
-	// такая сиуация возможна, если разместили формулу под картинкой и нужно заново пересчитать формулу
-	// для этого меняем PRS.Y и ждем пока не произойдет private_RecalculateLineCheckRangeY
-	// т.к. в противном случае мы можем изменить Ranges на те, что находятся PRS.Y, который был до того как его изменили в данном блоке (возникает из-за того, что ф-ия private_RecalculateLineCheckRanges нах-ся выше ф-ии private_RecalculateLineCheckRangeY)
+	// this situation is possible if the formula was placed under a picture and the formula needs to be recalculated
+	// for this we change PRS.Y and wait until private_RecalculateLineCheckRangeY happens
+	// since otherwise we may change Ranges to those located at PRS.Y that was in effect before it was changed in this block (this happens because the function private_RecalculateLineCheckRanges is located above the function private_RecalculateLineCheckRangeY)
 	if (this.ParaMathRPI.ShiftY - PRS.Y > 0 || PRS.bMathRangeY == true)
 	{
-		// выполняем перенос здесь для того, чтобы перенести под нужную картинку
-		// к примеру, у нас есть нескоолько картинок с выравниванием по контору и картинка с выравниванием top_bottom(она расположена ниже всех остальных картинок) =>
-		// нужно сделать перенос под картинку top_bottom и пересчитывать заново формулу
+		// we perform the move here in order to move under the needed picture
+		// for example, we have several pictures with contour wrapping and a picture with top_bottom wrapping (it is located lower than all the other pictures) =>
+		// we need to move under the top_bottom picture and recalculate the formula again
 		//
 		//this.Set_EmptyRange(PRS);
 		PRS.bMathRangeY  = true;
@@ -1469,8 +1484,8 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 	}
 	else
 	{
-		// такая ситуация возможна  когда пришел пересчет заново и кол-во отрезков выравнивания 0 (либо меньше, чем нужно)
-		// при этом если это первый Range данной формулы, то пришел еще Reset, то есть пересчитать придется, при этом не меняем max ширину, т.к. если мы уже пересчитали с учетом Range, она не должна поменяться
+		// this situation is possible when a recalculation came again and the number of wrap segments is 0 (or fewer than needed)
+		// and if this is the first Range of this formula, a Reset also came, i.e. we will have to recalculate; we do not change the max width, since if we have already recalculated taking the Range into account, it must not change
 		this.Root.SetParagraph(Para);
 		this.Root.Set_ParaMath(this, null);
 
@@ -1478,45 +1493,45 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
 		var bRecalcNormal = true;
 
-		if (bCurrentObj == true && !isInline && PRS.bFastRecalculate == false) // меняем отрезки обтекания только для случая, когда пересчитываем текущий объект (а не вновь возвращаемся к последнему пересчету)
+		if (bCurrentObj == true && !isInline && PRS.bFastRecalculate == false) // we change the wrap segments only for the case when we recalculate the current object (and not return again to the last recalculation)
 		{
 			var UpdWrap = this.private_UpdateWrapSettings(PRS, ParaPr);
 
 			if (UpdWrap == MATH_UPDWRAP_NEWRANGE)
 			{
-				// Уберем из массива информацию о рассчитанных ширинах, чтобы не учлась рассчитанная ранее максимальная ширина (в связи с тем, что отрезок, в к-ом нужно расположить, изменился по ширине)
-				// выставляем EmptyLine = false, т.к. нужно сделать заново пересчет в новом отрезке (а не перенести формулу под картинку)
-				// т.к. инициируем пересчет заново, то в проверку на ParaNewLine : if (true === NotInlineMath && true !== PRS.EmptyLine) не зайдем, т.к. NewRange = true
+				// Remove from the array the information about the calculated widths, so that the previously calculated maximum width is not taken into account (because the segment in which we need to place it changed in width)
+				// set EmptyLine = false, since we need to recalculate again in the new segment (and not move the formula under the picture)
+				// since we initiate a recalculation again, we will not enter the ParaNewLine check: if (true === NotInlineMath && true !== PRS.EmptyLine), since NewRange = true
 				this.private_SetRestartRecalcInfo(PRS);
 				this.PageInfo.Reset_Page(Page);
 				this.ParaMathRPI.bInternalRanges = true;
-				// не выставляем EmtyLine = false, т.к. так и так выйдем из пересчета данной строки при расчете Ranges, до пересчета картинок не дойдем, поэтому PRS.EmptyLine = false  выставлять не нужно
+				// we do not set EmtyLine = false, since in any case we will exit the recalculation of this line when calculating Ranges, before getting to the pictures recalculation, so PRS.EmptyLine = false does not need to be set
 				//PRS.EmptyLine = false;
 			}
 			else if (UpdWrap == MATH_UPDWRAP_UNDERFLOW)
 			{
-				// пересчитаем PRS.Y на след пересчете при this.ParaMathRPI.ShiftY - PRS.Y > 0
-				// в блоке if(this.ParaMathRPI.ShiftY - PRS.Y > 0)
+				// we will recalculate PRS.Y on the next recalculation when this.ParaMathRPI.ShiftY - PRS.Y > 0
+				// in the block if(this.ParaMathRPI.ShiftY - PRS.Y > 0)
 			}
 
-			bRecalcNormal = UpdWrap == MATH_UPDWRAP_NOCHANGES; // пересчитываем всю строку заново, т.к. может получиться так, что добавилась еще одна картинка (+ к уже существующим) и нужно заново выбрать Range, в котором необходимо разместить формулу
+			bRecalcNormal = UpdWrap == MATH_UPDWRAP_NOCHANGES; // we recalculate the whole line again, since it may turn out that another picture has been added (in addition to the existing ones) and the Range in which the formula needs to be placed must be selected again
 		}
 
-		if (bRecalcNormal == true) // пересчет в штатном режиме
+		if (bRecalcNormal == true) // recalculation in the normal mode
 		{
 			var MathSettings = Get_WordDocumentDefaultMathSettings();
 
 			var DispDef = MathSettings.Get_DispDef(),
-				bInline = this.Is_Inline(); // учитываем, если формула внутристроковая или же разбивается плавающим объектом (в этом случае тоже нужно рассчитывать как инлайновую)
+				bInline = this.Is_Inline(); // we take into account whether the formula is inline or is split by a floating object (in this case it also needs to be calculated as inline)
 
-			//здесь обновляем WrapState, исходя из этого параметра будем считать WrapIndent
+			// here we update WrapState; based on this parameter we will calculate WrapIndent
 			this.PageInfo.Update_CurrentWrap(DispDef, bInline);
 
 
-			// формулы не инлайновая, есть Ranges пересчитываем формулу в макс Range => private_RecalculateRangeInsideInterval
-			if (this.ParaMathRPI.IntervalState !== MATH_INTERVAL_EMPTY && this.ParaMathRPI.bInternalRanges == true/*this.ParaMathRPI.bStartRanges == true*/) // картинки в другом параграфе и формула пересчитывается с учетом Ranges
+			// the formula is not inline, there are Ranges; we recalculate the formula in the max Range => private_RecalculateRangeInsideInterval
+			if (this.ParaMathRPI.IntervalState !== MATH_INTERVAL_EMPTY && this.ParaMathRPI.bInternalRanges == true/*this.ParaMathRPI.bStartRanges == true*/) // the pictures are in another paragraph and the formula is recalculated taking Ranges into account
 			{
-				// X и XEnd не перебиваем выше, т.к. они понадобятся для учета попадания в Range в ф-ии  private_RecalculateRangeInsideInterval
+				// we do not overwrite X and XEnd above, since they will be needed to account for hitting a Range in the function  private_RecalculateRangeInsideInterval
 				this.private_RecalculateRangeInsideInterval(PRS, ParaPr, Depth);
 			}
 			else
@@ -1528,7 +1543,7 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 		}
 	}
 
-    // обновляем LDRecalcInfo здесь, т.к. формула - многострочный мат объект, нельзя каждый раз изменять LDRecalcInfo => иначе для четных/нечетных сток будет чередование ParaMath = this/null
+    // we update LDRecalcInfo here, since the formula is a multi-line math object, LDRecalcInfo cannot be changed every time => otherwise for even/odd lines ParaMath = this/null would alternate
     if (PRS.RecalcResult & recalcresult_ParaMath && (true === LDRecalcInfo.Can_RecalcObject() || true === LDRecalcInfo.Check_ParaMath(this)))
     {
         LDRecalcInfo.Set_ParaMath(this);
@@ -1544,17 +1559,17 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
 	if (bCurrentObj == true)
 	{
-		// этот параметр необходим для пересчета нескольких неинлайновых (и инлайновых формул) внутри одного параграфа,
-		// чтобы не перетирать параметры внутри пересчитанных формул (и соответственно избежать зацикливания)
+		// this parameter is needed for recalculating several non-inline (and inline formulas) within one paragraph,
+		// so as not to overwrite the parameters inside the already recalculated formulas (and accordingly to avoid looping)
 		PRS.bContinueRecalc = true;
 
 		if (PRS.NewRange == false)
 		{
-			// на случай когда у нас несколько неинлайновых формул в одном параграфе
+			// for the case when we have several non-inline formulas in one paragraph
 			PRS.SetMathRecalcInfoObject(null);
 			
-			// TODO: Вообще инлайновая формула должна вести себя как буква на строке, т.е. идти как часть слова, но
-			//       пока будем считать, что на ней всегда заканчивается слово
+			// TODO: In general an inline formula should behave like a letter on a line, i.e. go as part of a word, but
+			//       for now we will assume that a word always ends on it
 			
 			PRS.X += PRS.WordLen + PRS.SpaceLen;
 			
@@ -1568,15 +1583,15 @@ ParaMath.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 	}
 	else
 	{
-		PRS.SetMathRecalcInfoObject(PrevObject); // возвращаем формулу, которая инициировала пересчет (если это была текущая формула, то null)
+		PRS.SetMathRecalcInfoObject(PrevObject); // return the formula that initiated the recalculation (if it was the current formula, then null)
 	}
 };
 ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
 {
-    // запомним PRS.Ranges.Y для смещения, чтобы выставить потом смещение, т.к. возможен случай, что картинка, под которой нужно расположить формулу, будет не первой, которая встретиться, пр первом пересчете, или же будет отсутствовать в текущем пересчете
-    // (т.к. надо расположить под картинков), отсюда проще запомнить смещение, чем гонять пересчет до конкретной строки, чтобы private_RecalculateLineCheckRangeY вернула нужное значение
+    // remember PRS.Ranges.Y for the shift, to set the shift later, because it is possible that the picture under which the formula needs to be placed will not be the first one encountered during the first recalculation, or will be absent in the current recalculation
+    // (since it needs to be placed under the pictures), hence it is easier to remember the shift than to run the recalculation up to a specific line so that private_RecalculateLineCheckRangeY returns the needed value
 
-    /// значение this.ParaMathRPI.bInternalRanges может изменить значение после того как будет вызвана данная функция
+    /// the value of this.ParaMathRPI.bInternalRanges may change after this function is called
 
     var UpdateWrap = MATH_UPDWRAP_NOCHANGES;
 
@@ -1596,7 +1611,7 @@ ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
 
             if(WrapType !== WRAPPING_TYPE_SQUARE && WrapType !== WRAPPING_TYPE_THROUGH && WrapType !== WRAPPING_TYPE_TIGHT)
             {
-                // выберем картинку с max RangeY c учетом данного условия, под которой попробуем расположить формулу
+                // choose the picture with the max RangeY taking this condition into account, under which we will try to place the formula
                 if(RY_NotWrap == null || RY_NotWrap < Ranges[Pos].Y1)
                 {
                     RY_NotWrap = Ranges[Pos].Y1;
@@ -1608,11 +1623,11 @@ ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
 
         if(this.ParaMathRPI.IntervalState == MATH_INTERVAL_ON_SIDE) // WrapType == WRAPPING_TYPE_SQUARE || WrapType == WRAPPING_TYPE_THROUGH || WrapType == WRAPPING_TYPE_TIGHT
         {
-            // вычтем здесь Ind.Left для корректного сравнения (т.к.стартовый отрезок = граница Range + Ind.Left ), а также если XStart окажется левой границей (прибаится лишний Ind.Left)
+            // subtract Ind.Left here for a correct comparison (since the starting segment = Range border + Ind.Left), and also in case XStart turns out to be the left border (an extra Ind.Left would be added)
             var XRange = this.ParaMathRPI.XRange - this.ParaMathRPI.IndLeft,
                 XLimit = this.ParaMathRPI.XLimit;
 
-            // рассчитываем XStart, XEnd
+            // calculate XStart, XEnd
             var XStart = XRange,
                 XEnd   = Ranges[0].X0;
 
@@ -1631,17 +1646,17 @@ ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
                 XEnd   = XLimit;
             }
 
-            // учтем Ind.Left
-            // если впоследствии Ind.Left в word не будет учитываться, то нужно пересмотреть схему => в каких случаях и с какими параметрами рассчитыывать в Range
+            // take Ind.Left into account
+            // if Ind.Left is later not taken into account in Word, the scheme needs to be reconsidered => in which cases and with which parameters to calculate in the Range
 
             XStart += this.ParaMathRPI.IndLeft;
 
 
-            // в конце сравним с текущим отрезком, т.к. может произойти например след ситуация :
-            // 2 плавающих объекта находятся в различных строках +> PRS.Ranges.length <=1
-            // при этом формула должна расположится в макс по ширине из отрезков, образованными обоими плавающими мат объектами
+            // at the end we compare with the current segment, since, for example, the following situation may occur:
+            // 2 floating objects are in different lines => PRS.Ranges.length <=1
+            // and the formula must be placed in the widest of the segments formed by both floating math objects
 
-            // учтем предыдущие отрезки:
+            // take the previous segments into account:
             if(this.ParaMathRPI.XStart > XStart)
             {
                 XStart = this.ParaMathRPI.XStart;
@@ -1652,7 +1667,7 @@ ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
                 XEnd = this.ParaMathRPI.XEnd;
             }
 
-            // рассчитываем RangeY
+            // calculate RangeY
 
             var RangeY = Ranges[0].Y1;
 
@@ -1681,7 +1696,7 @@ ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
         }
         else
         {
-            // если появился плавающий объект, относительно которого нельзя разместить формулу (в одном из Range, образованным плавающими объектами), то, соответсвенно, формула должна располагаться под плавающим объектом
+            // if a floating object appeared relative to which the formula cannot be placed (in one of the Ranges formed by floating objects), then, accordingly, the formula must be located under the floating object
 
             this.private_SetShiftY(PRS, RY_NotWrap);
             UpdateWrap = MATH_UPDWRAP_UNDERFLOW;
@@ -1694,15 +1709,15 @@ ParaMath.prototype.private_UpdateWrapSettings = function(PRS)
 ParaMath.prototype.private_RecalculateRangeInsideInterval = function(PRS, ParaPr, Depth)
 {
     // var bInsideRange = PRS.X - 0.001 < this.ParaMathRPI.XStart && this.ParaMathRPI.XEnd < PRS.XEnd + 0.001;
-    // наложим менее строгие условия попадания в отрезок
+    // apply less strict conditions for hitting a segment
     var bNotInsideRange = this.ParaMathRPI.XStart > PRS.XEnd || this.ParaMathRPI.XEnd < PRS.X;
-    var bNextRangeSide   = this.ParaMathRPI.IntervalState == MATH_INTERVAL_ON_SIDE && bNotInsideRange == true; // пересчитываем только в том отрезке, в котором находится формула
+    var bNextRangeSide   = this.ParaMathRPI.IntervalState == MATH_INTERVAL_ON_SIDE && bNotInsideRange == true; // recalculate only in the segment in which the formula is located
 
-    // Номер  Range не влияет на UpdateWrapSettings, т.к. картинки могут располагаться одна под другой, и в одной ситуации это будет 0-ой Range,  в другой 1-ый
+    // The Range number does not affect UpdateWrapSettings, since pictures may be located one under another, and in one situation it will be the 0th Range, in another the 1st
 
-    if(bNextRangeSide) // при пересчете формулы между картинками/сбоку от картинки рассчитываем формулу в самом большом Range, остальные делаем пустыми
+    if(bNextRangeSide) // when recalculating a formula between pictures/beside a picture we calculate the formula in the largest Range, and make the others empty
     {
-        // переход к следующему Range
+        // move to the next Range
         this.Set_EmptyRange(PRS);
     }
     else
@@ -1719,7 +1734,7 @@ ParaMath.prototype.private_RecalculateRangeInsideInterval = function(PRS, ParaPr
         {
             this.private_SetShiftY(PRS, this.ParaMathRPI.RangeY);
         }
-        else if(PRS.NewRange == false && PRS.EmptyLine == true) // формула пересчиталась корректно, располагаем в данной строке => не разбивается на слова, выставим EmptyLine = false, чтобы не перенесли под картинку
+        else if(PRS.NewRange == false && PRS.EmptyLine == true) // the formula was recalculated correctly, we place it in this line => it is not split into words; set EmptyLine = false so that it is not moved under the picture
         {
             PRS.EmptyLine = false;
         }
@@ -1734,8 +1749,8 @@ ParaMath.prototype.private_RecalculateRangeWrap = function(PRS, ParaPr, Depth)
 {
 	var isInline = this.IsInline();
 
-	// попадем сюда только, когда  либо нет плавающих объектов, привязанных к другому параграфу, нежели формула
-	// либо когда не получилось расположить формулу в Range и формула пересчитывается обычным образом
+	// we will get here only when there are no floating objects attached to a paragraph other than the formula's
+	// or when it was not possible to place the formula in a Range and the formula is recalculated in the usual way
 
 	var PrevLineObject = PRS.GetMathRecalcInfoObject();
 	if (PrevLineObject == null || PrevLineObject == this)
@@ -1744,13 +1759,13 @@ ParaMath.prototype.private_RecalculateRangeWrap = function(PRS, ParaPr, Depth)
 
 		PRS.ResetMathRecalcInfo();
 
-		// выставляем только для инлайновых формул => может случится так, что в одном параграфе окажутся несколько формул и для того, чтобы при первом пересчете пересчитались настройки нужно возвращать null
-		// при последующих пересчетах PRS.MathRecalcInfo.Math будет выставлен null на ResetMathRecalcInfo в ф-ии private_RecalculatePage
+		// set only for inline formulas => it may happen that several formulas end up in one paragraph and, so that the settings are recalculated on the first recalculation, null must be returned
+		// on subsequent recalculations PRS.MathRecalcInfo.Math will be set to null in ResetMathRecalcInfo in the function private_RecalculatePage
 		if (!isInline)
 			PRS.SetMathRecalcInfoObject(this);
 	}
 
-	// здесь перебивается для неинлайновых формул и отступ первой строки и тот случай, когда формула не пересекает область расположения картинки (FlowBounds), но тем неменее пришли
+	// here for non-inline formulas both the first line indent is overwritten, and the case when the formula does not intersect the picture placement area (FlowBounds), but we nevertheless came here
 	if (!isInline)
 	{
 		PRS.X    = this.ParaMathRPI.XStart;
@@ -1761,7 +1776,7 @@ ParaMath.prototype.private_RecalculateRangeWrap = function(PRS, ParaPr, Depth)
 
 	var bStartRange      = this.Root.IsStartRange(PRS.Line, PRS.Range);
 	var bNotBrPosInLWord = isInline && bStartRange == true && PRS.Ranges.length > 0 && PRS.Word == true;
-	PRS.bBreakPosInLWord = bNotBrPosInLWord == false;  //не обновляем для инлайновой формулы, когда WordLarge (слово вышло за границы Range), перед формулой есть еще текст, чтобы не перебить LineBreakPos и выставить разбиение по тем меткам, которые были до пересчета формулы
+	PRS.bBreakPosInLWord = bNotBrPosInLWord == false;  // we do not update for an inline formula when WordLarge (the word went beyond the Range bounds) and there is more text before the formula, so as not to overwrite LineBreakPos and to set the split at the marks that were there before the formula recalculation
 
 	var bEmptyLine = PRS.EmptyLine;
 
@@ -1780,9 +1795,9 @@ ParaMath.prototype.private_RecalculateRangeWrap = function(PRS, ParaPr, Depth)
 		}
 		else if (isInline && PRS.Ranges.length > 0)
 		{
-			if (PRS.bBreakPosInLWord == true) // когда для инлайновой формулы WordLarge (слово вышло за границы Range), перед формулой есть еще текст, чтобы не перебить LineBreakPos и выставить разбиение по тем меткам, которые были до пересчета формулы
+			if (PRS.bBreakPosInLWord == true) // when for an inline formula WordLarge (the word went beyond the Range bounds) and there is more text before the formula, so as not to overwrite LineBreakPos and to set the split at the marks that were there before the formula recalculation
 			{
-				PRS.EmptyLine = bEmptyLine; // вернем пред знач-е
+				PRS.EmptyLine = bEmptyLine; // return the previous value
 				this.Root.Math_Set_EmptyRange(PRS.Line, PRS.Range);
 				PRS.bMathWordLarge = false;
 				PRS.NewRange       = true;
@@ -1790,7 +1805,7 @@ ParaMath.prototype.private_RecalculateRangeWrap = function(PRS, ParaPr, Depth)
 			}
 			else
 			{
-				//не обновляем для инлайновой формулы, когда WordLarge, перед формулой есть еще текст, чтобы не перебить LineBreakPos и выставить по тем меткам, которые были до формулы разбиение
+				// we do not update for an inline formula when WordLarge and there is more text before the formula, so as not to overwrite LineBreakPos and to set the split at the marks that were there before the formula
 				PRS.MoveToLBP = true;
 			}
 		}
@@ -1802,8 +1817,8 @@ ParaMath.prototype.private_RecalculateRoot = function(PRS, ParaPr, Depth)
     var ParaLine  = PRS.Line;
     var ParaRange = PRS.Range;
 
-    // заглушка для пересчета Gaps элементов в текущей строке
-    // если быстрый пересчет проверим нужно ли пересчитывать gaps у элементов текущей строки
+    // stub for recalculating the Gaps of elements in the current line
+    // if fast recalculation, check whether the gaps of the elements of the current line need to be recalculated
     if(PRS.bFastRecalculate == true)
     {
         this.Root.Math_UpdateGaps(ParaLine, ParaRange);
@@ -1813,7 +1828,7 @@ ParaMath.prototype.private_RecalculateRoot = function(PRS, ParaPr, Depth)
 
     if(PRS.NewRange == false)
     {
-        // обнуляем GapRight для операторов
+        // reset GapRight for operators
         PRS.OperGapRight       = 0;
 
         var WidthLine = PRS.X - PRS.XRange + PRS.SpaceLen + PRS.WordLen;
@@ -1837,7 +1852,7 @@ ParaMath.prototype.private_SetRestartRecalcInfo = function(PRS)
 };
 ParaMath.prototype.Set_EmptyRange = function(PRS)
 {
-    // не выставляем PRS.EmptyLine = false, чтобы корректно не произошел перенос на след строку для ParaNewLine (PRS.EmptyLine == false && bInline == false)
+    // we do not set PRS.EmptyLine = false, so that the move to the next line for ParaNewLine does not happen incorrectly (PRS.EmptyLine == false && bInline == false)
 
     this.Root.Math_Set_EmptyRange(PRS.Line, PRS.Range);
 
@@ -1849,9 +1864,9 @@ ParaMath.prototype.Set_EmptyRange = function(PRS)
 ParaMath.prototype.private_UpdateRangeY = function(PRS, RY)
 {
 	if (Math.abs(RY - PRS.Y) < 0.001)
-		PRS.Y = RY + 1; // смещаемся по 1мм
+		PRS.Y = RY + 1; // shift by 1 mm
 	else
-		PRS.Y = RY + AscCommon.TwipsToMM(1) + 0.001; // Добавляем 0.001, чтобы избавиться от погрешности
+		PRS.Y = RY + AscCommon.TwipsToMM(1) + 0.001; // Add 0.001 to get rid of the error margin
 
 	PRS.NewRange = true;
 };
@@ -1928,7 +1943,7 @@ ParaMath.prototype.CompareMathInfo = function(RecalculateObject)
 };
 ParaMath.prototype.Recalculate_Reset = function(CurRange, CurLine, RecalcResult)
 {
-    this.Root.Recalculate_Reset(CurRange, CurLine); // обновим StartLine и StartRange только для Root (в CParagraphContentWithContentBase), для внутренних элементов обновится на Recalculate_Range
+    this.Root.Recalculate_Reset(CurRange, CurLine); // update StartLine and StartRange only for Root (in CParagraphContentWithContentBase); for inner elements they will be updated in Recalculate_Range
 };
 ParaMath.prototype.Recalculate_Set_RangeEndPos = function(PRS, PRP, Depth)
 {
@@ -1938,10 +1953,10 @@ ParaMath.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cu
 {
     var ContentMetrics = new CMathBoundsMeasures();
 
-    // обновляем LineAscent и LineDescent для пересчета инлайновой формулы с картинкой
-    // если в формуле находится картинка, то может так получится, что в отрезках обтекания не будет ни одного элемента => PRS.Ascent и PRS.Descent равны 0
-    // далее при вычилении отрезков (PRS.Ranges) для следующей строки  учитываются PRS.Ascent и PRS.Descent предыдщей строки, а они будут равны 0 , соответственно получим те же самые отрезки обтекания, что и в предыдущей строке
-    // произойдет зацикливание
+    // update LineAscent and LineDescent for recalculating an inline formula with a picture
+    // if there is a picture in the formula, it may turn out that there will not be a single element in the wrap segments => PRS.Ascent and PRS.Descent are equal to 0
+    // then, when calculating the segments (PRS.Ranges) for the next line, PRS.Ascent and PRS.Descent of the previous line are taken into account, and they will be equal to 0, so we will get the same wrap segments as in the previous line
+    // looping will occur
 
     this.Root.Recalculate_LineMetrics(PRS, ParaPr, _CurLine, _CurRange, ContentMetrics);
 
@@ -1987,10 +2002,10 @@ ParaMath.prototype.UpdateWidthLine = function(PRS, Width)
 };
 ParaMath.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange, _CurPage)
 {
-    // до пересчета Bounds для текущей строки ранее должны быть вызваны Recalculate_Range_Width (для ширины), Recalculate_LineMetrics(для высоты и аскента)
+    // before the recalculation of Bounds for the current line, Recalculate_Range_Width (for the width) and Recalculate_LineMetrics (for the height and ascent) must have been called earlier
 
-    // для инлайновой формулы не вызывается ф-ия setPosition, поэтому необходимо вызвать здесь
-    // для неилайновой setPosition вызывается на Get_AlignToLine
+    // the function setPosition is not called for an inline formula, so it must be called here
+    // for a non-inline one setPosition is called in Get_AlignToLine
     var PosInfo = new CMathPosInfo();
 
     PosInfo.CurLine  = _CurLine;
@@ -1999,7 +2014,7 @@ ParaMath.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange
     var pos   = new CMathPosition();
     this.Root.setPosition(pos, PosInfo);
 
-    // страиницу для смещния параграфа относительно документа добавим на Get_Bounds, т.к. если формула находится в автофигуре, то для нее не прийдет Recalculate_Range_Spaces при перемещении автофигуры а другую страницу
+    // we will add the page for the paragraph offset relative to the document in Get_Bounds, because if the formula is in a shape, Recalculate_Range_Spaces will not come for it when the shape is moved to another page
     this.Root.UpdateBoundsPosInfo(PRSA, _CurLine, _CurRange, _CurPage);
     this.Root.Recalculate_Range_Spaces(PRSA, _CurLine, _CurRange, _CurPage);
 };
@@ -2099,8 +2114,8 @@ ParaMath.prototype.Shift_Range = function(Dx, Dy, _CurLine, _CurRange, _CurPage)
     this.Root.Shift_Range(Dx, Dy, _CurLine, _CurRange, _CurPage);
 };
 //-----------------------------------------------------------------------------------
-// Функция для работы с формулой
-// в тч с  дефолтными текстовыми настройками и argSize
+// Function for working with the formula
+// including with default text settings and argSize
 //-----------------------------------------------------------------------------------
 ParaMath.prototype.Set_Inline = function(value)
 {
@@ -2108,7 +2123,7 @@ ParaMath.prototype.Set_Inline = function(value)
     {
         this.ParaMathRPI.bChangeInline = true;
         this.ParaMathRPI.bInline = value;
-        this.bFastRecalculate = false;          // после смены инлайновости, требуется полностью пересчитать формулу
+        this.bFastRecalculate = false;          // after changing the inline mode, the formula must be fully recalculated
     }
 };
 ParaMath.prototype.Get_Inline = function()
@@ -2120,7 +2135,7 @@ ParaMath.prototype.Is_Inline = function()
 	return this.IsInline();
 };
 /**
- * Формула внутристрочная или нет
+ * Whether the formula is inline or not
  * @returns {boolean}
  */
 ParaMath.prototype.IsInline = function()
@@ -2369,7 +2384,7 @@ ParaMath.prototype.MathToImageConverter = function(bCopy, _canvasInput, _widthPx
     _sp.AfterAutoSpacing  = false;
     par.Set_Spacing(_sp, false);
 
-    // берем Default настройки, т.к. функция MathToImageConverter вызывается для новой формулы (созданной при копировании)
+    // we take the Default settings, since the function MathToImageConverter is called for a new formula (created during copying)
     var XLimit = 210, YLimit = 10000;
 
     _dc.Reset(0, 0, XLimit, YLimit);
@@ -2518,7 +2533,7 @@ ParaMath.prototype.Get_Default_TPrp = function()
     return this.DefaultTextPr;
 };
 //-----------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //-----------------------------------------------------------------------------------
 ParaMath.prototype.Draw_HighLights = function(drawState)
 {
@@ -2548,7 +2563,7 @@ ParaMath.prototype.Draw_Lines = function(PDSL)
 {
     if(false == this.Root.IsEmptyRange(PDSL.Line, PDSL.Range))
     {
-        // Underline всей формулы
+        // Underline of the whole formula
         var FirstRPrp = this.GetFirstRPrp();
 
         var Para = PDSL.Paragraph;
@@ -2568,7 +2583,7 @@ ParaMath.prototype.Draw_Lines = function(PDSL)
         var AutoColor = ( undefined != BgColor && false === BgColor.Check_BlackAutoColor() ? new CDocumentColor( 255, 255, 255, false ) : new CDocumentColor( 0, 0, 0, false ) );
         var CurColor, RGBA, Theme = this.Paragraph.Get_Theme(), ColorMap = this.Paragraph.Get_ColorMap();
 
-        // Выставляем цвет обводки
+        // Set the outline color
         if ( true === PDSL.VisitedHyperlink && ( undefined === FirstRPrp.Color && undefined === FirstRPrp.Unifill ) )
             CurColor = new CDocumentColor( 128, 0, 151 );
         else if ( true === FirstRPrp.Color.Auto && !FirstRPrp.Unifill)
@@ -2603,7 +2618,7 @@ ParaMath.prototype.Draw_Lines = function(PDSL)
 };
 
 //-----------------------------------------------------------------------------------
-// Функции для работы с курсором
+// Functions for working with the cursor
 //-----------------------------------------------------------------------------------
 ParaMath.prototype.IsCursorPlaceable = function()
 {
@@ -2656,7 +2671,7 @@ ParaMath.prototype.Get_ParaContentPos = function(bSelection, bStart, ContentPos,
     this.Root.Get_ParaContentPos(bSelection, bStart, ContentPos, bUseCorrection);
 };
 
-ParaMath.prototype.Set_ParaContentPos = function(ContentPos, Depth) // выставить логическую позицию в контенте
+ParaMath.prototype.Set_ParaContentPos = function(ContentPos, Depth) // set the logical position in the content
 {
     this.Root.Set_ParaContentPos(ContentPos, Depth);
 };
@@ -2746,7 +2761,7 @@ ParaMath.prototype.Get_EndPos = function(BehindEnd, ContentPos, Depth)
     this.Root.Get_EndPos(BehindEnd, ContentPos, Depth);
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с селектом
+// Functions for working with the selection
 //-----------------------------------------------------------------------------------
 ParaMath.prototype.Set_SelectionContentPos = function(StartContentPos, EndContentPos, Depth, StartFlag, EndFlag)
 {
@@ -2830,7 +2845,7 @@ ParaMath.prototype.SkipAnchorsAtSelectionStart = function(nDirection)
     return false;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 ParaMath.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -2897,7 +2912,7 @@ ParaMath.prototype.Recalc_RunsCompiledPr = function()
 };
 
 /**
- * Проверяем находимся ли мы во внутреннем (не самом верхнем) контенте формулы.
+ * Check whether we are in the inner (not the topmost) content of the formula.
  */
 ParaMath.prototype.Is_InInnerContent = function()
 {
@@ -2910,7 +2925,7 @@ ParaMath.prototype.Is_InInnerContent = function()
 };
 
 /**
- * Обработка нажатия Enter внутри формулы
+ * Handling the Enter key press inside a formula
  */
 ParaMath.prototype.Handle_AddNewLine = function()
 {
@@ -2950,8 +2965,8 @@ ParaMath.prototype.Handle_AddNewLine = function()
         CurrContent.SplitContent(SecondContent, ContentPos, 0);
         CurrContent.CopyTo(FirstContent, false);
 
-        // вставим пустой Run в Content, чтобы не упала ф-ия Remove_FromContent
-        // первый элемент всегда Run
+        // insert an empty Run into Content so that the function Remove_FromContent does not crash
+        // the first element is always a Run
         var Run = CurrContent.getElem(0);
         Run.Remove_FromContent(0, Run.Content.length, true);
 
@@ -2976,10 +2991,10 @@ ParaMath.prototype.Handle_AddNewLine = function()
 };
 
 /**
- * Разделение формулы на 2 части в заданной позиции. В текущем объекте остается левая часть формулы.
- * @param ContentPos Позиция
+ * Splitting the formula into 2 parts at the given position. The left part of the formula remains in the current object.
+ * @param ContentPos Position
  * @param Depth
- * @returns Возвращается правая часть формулы.
+ * @returns The right part of the formula is returned.
  */
 ParaMath.prototype.Split = function (ContentPos, Depth)
 {
@@ -3003,8 +3018,8 @@ ParaMath.prototype.SplitNoDuplicate = function(oContentPos, nDepth, oNewParagrap
 };
 
 /**
- * Пытаемся выполнить автозамену в формуле.
- * @returns {boolean} Выполнилась ли автозамена.
+ * Try to perform an autocorrect in the formula.
+ * @returns {boolean} Whether the autocorrect was performed.
  */
 ParaMath.prototype.Make_AutoCorrect = function()
 {
@@ -3012,7 +3027,7 @@ ParaMath.prototype.Make_AutoCorrect = function()
 };
 
 /**
- * Получаем рект формулы
+ * Get the formula rect
  */
 ParaMath.prototype.Get_Bounds = function()
 {
@@ -3072,7 +3087,7 @@ ParaMath.prototype.private_GetBounds = function(Content)
 
             if(Content.bRoot == false)
             {
-                if(HLine < oBound.H) // сделано для случаев, когда межстрочный интервал небольшой
+                if(HLine < oBound.H) // done for cases when the line spacing is small
                 {
                     Height = HLine;
                     Y = YLine;
@@ -3104,7 +3119,7 @@ ParaMath.prototype.getPropsForWrite = function()
 };
 
 /**
- * Обновляем состояние интерфейса.
+ * Update the interface state.
  */
 ParaMath.prototype.Document_UpdateInterfaceState = function()
 {
@@ -3113,7 +3128,7 @@ ParaMath.prototype.Document_UpdateInterfaceState = function()
 };
 
 /**
- * Проверяем используется ли заданный MathContent на текущем уровне формулы
+ * Check whether the given MathContent is used at the current formula level
  * @param MathContent
  */
 ParaMath.prototype.Is_ContentUse  = function(MathContent)
@@ -3125,7 +3140,7 @@ ParaMath.prototype.Is_ContentUse  = function(MathContent)
 };
 
 /*
- * Выполняем коректировку формулы после конвертирования ее из старой формулы (Equation 2-3).
+ * Perform the formula correction after converting it from an old formula (Equation 2-3).
  */
 ParaMath.prototype.Correct_AfterConvertFromEquation = function()
 {
@@ -3174,7 +3189,7 @@ ParaMath.prototype.RemoveTabsForTOC = function(isTab)
 	return isTab;
 };
 /**
- * Проверяем, что данный класс лежит в плейсхолдере специального контейнера для формул
+ * Check that this class lies in the placeholder of the special formula container
  * @return {boolean}
  */
 ParaMath.prototype.IsParentEquationPlaceholder = function()
@@ -3439,7 +3454,7 @@ function CMathRecalculateInfo()
 {
     this.bInline                       = false;
     this.bChangeInline                 = true;
-    this.bRecalcCtrPrp                 = false; // необходимо для пересчета CtrPrp (когда изменились текстовые настройки у первого элемнента, ctrPrp нужно пересчитать заново для всей формулы)
+    this.bRecalcCtrPrp                 = false; // needed for recalculating CtrPrp (when the text settings of the first element changed, ctrPrp must be recalculated again for the whole formula)
     this.bCorrect_ConvertFontSize      = false;
 
     this.IntervalState                  = MATH_INTERVAL_EMPTY;
@@ -3450,7 +3465,7 @@ function CMathRecalculateInfo()
     this.IndLeft                        = 0;
     this.bInternalRanges                = false;
 
-    this.RangeY                         = null; // max среди нижних границ плавающих объектов
+    this.RangeY                         = null; // max among the bottom bounds of the floating objects
     this.ShiftY                         = 0;
 }
 CMathRecalculateInfo.prototype.Reset = function(PRS, ParaPr)
@@ -3486,10 +3501,10 @@ CMathRecalculateInfo.prototype.ClearRecalculate = function()
 function CMathRecalculateObject()
 {
     this.WrapState        = ALIGN_EMPTY;
-    this.MaxW             = 0;              // для рассчета выравнивания формулы нужно учитывать изменилась ли максимальная ширина или нет
-    this.bWordLarge       = false;          // если формула выходит за границы докумена, то не нужно учитывать выравнивание, а значит можно сделать быстрый пересчет
-    this.bFastRecalculate = true;           /*если добавляем буквы во внутренний контент, который не бьется на строки, то отменяем быстрый пересчет,
-                                            т.к. высота контента может поменяться (она рассчитывается точно исходя из размеров внутр элементов)*/
+    this.MaxW             = 0;              // for calculating the formula alignment we need to take into account whether the maximum width changed or not
+    this.bWordLarge       = false;          // if the formula goes beyond the document bounds, the alignment does not need to be taken into account, which means fast recalculation can be done
+    this.bFastRecalculate = true;           /*if we add letters to an inner content that is not split into lines, then we cancel fast recalculation,
+                                            since the content height may change (it is calculated exactly from the sizes of the inner elements)*/
 
     this.bInline          = false;
     this.Align            = align_Justify;
@@ -3513,7 +3528,7 @@ CMathRecalculateObject.prototype.Load_MathInfo = function(PageInfo)
 {
     PageInfo.Set_CurrentWrapState(this.WrapState);
 
-    // текущая MaxW и MaxW в PageInfo это не одно и то же
+    // the current MaxW and MaxW in PageInfo are not the same thing
     //PageInfo.SetCurrentMaxWidth(this.MaxW);
 };
 CMathRecalculateObject.prototype.Compare = function(PageInfo)

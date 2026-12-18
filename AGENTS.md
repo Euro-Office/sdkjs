@@ -27,21 +27,21 @@ bundles (`sdk-all.js` / `sdk-all-min.js`) that the sibling **web-apps** repo loa
 | `pdf/`      | PDF editor; `src/` is the implementation, `build/` a compiled wrapper, `test/` a harness. |
 | `visio/`    | Diagram editor with its own VSDX serialization (`model/`). |
 | `build/`    | Webpack build: `webpack.*.mjs`, `scripts/`, `lib/` (shared env/config helpers), `loaders/` (`sdk-concat.cjs`), `test/` (build-tooling unit/integration tests), `package.json`, `license.header`. Run npm from **here**. See `build/DEVELOPER-GUIDE.md` for the full workflow. |
-| `configs/`  | `<editor>.json` file-lists that drive the build (load order); `externs.json` for Closure. |
-| `tests/`    | QUnit suites per editor + `code-style/check.py` (the lint gate). |
-| `vendor/`   | Third-party libs (jQuery, XRegExp, etc.). Excluded from lint/build minification. |
+| `configs/`  | `<editor>.json` file-lists that drive the build (load order). |
+| `tests/`    | QUnit suites per editor + `code-style/check.py` (header/line-ending gate). |
+| `vendor/`   | Third-party libs (jQuery, etc.). Excluded from lint/build minification. |
 | `tools/`    | One-off Python maintenance scripts (color schemes, SVG cursors). |
 
 ## Build & develop
 
 For Docker dev environment setup (running the full server stack), see [/DocumentServer/AGENTS.md](../DocumentServer/AGENTS.md).
 
-Requires **Node.js** only — the build now runs on Webpack + Terser (no Java, no Google
+Requires **Node.js** only — the build now runs on Webpack + esbuild (no Java, no Google
 Closure Compiler). There is **no root `package.json`**; all build deps live in `build/`.
 See `build/DEVELOPER-GUIDE.md` for the full workflow (watch mode, source maps, cache).
 
 ```bash
-# Full SDK build (release; all 4 modules in parallel, ~50s cold / ~2-3s warm). Run from build/.
+# Full SDK build (release; all 4 modules in parallel, ~20s cold / ~2-3s warm). Run from build/.
 cd build && npm ci && npm run build
 # Outputs: ../deploy/sdkjs/{word,cell,slide,visio}/sdk-all-min.js + sdk-all.js
 ```
@@ -61,11 +61,13 @@ Config is via **environment variables**, not CLI flags: `SDK_PLATFORM=desktop` o
 (desktop/mobile-only files), `SDK_SOURCE_MAPS=1` (source maps on a production build),
 `SDK_ADDONS=../../sdkjs-forms` (`path.delimiter`-separated list; merges external addon repos'
 `configs/`), `NODE_ENV=development` (readable, unminified output). There is no `--level`
-CLI flag anymore — minification is always Terser, but `webpack.sdk.factory.mjs` still
-distinguishes desktop/mobile from web: `SDK_PLATFORM=desktop`/`mobile` sets Terser's
-`compress: false` (closer to the old `WHITESPACE_ONLY` tier), while web builds keep
-`compress` on (closer to `ADVANCED`, minus mangling). `mangle: false` is load-bearing on
-every platform (see Gotchas below).
+CLI flag anymore — minification is always esbuild (through terser-webpack-plugin's
+`esbuildMinify`), but `webpack.sdk.factory.mjs` still distinguishes desktop/mobile from web:
+`SDK_PLATFORM=desktop`/`mobile` sets esbuild's `minifySyntax: false` (closer to the old
+`WHITESPACE_ONLY` tier), while web builds keep it on (closer to `ADVANCED`, minus renaming).
+No identifier renaming (`minify: false`, `minifyIdentifiers: false`) is load-bearing on
+every platform (see Gotchas below). esbuild still numbers locals that shadow an outer name
+(`window2`), so don't rely on `Function.name` of nested declarations.
 
 **`make` is NOT the SDK build.** The Makefile's default target also builds the sibling
 `../web-apps` repo and requires it to be checked out next to sdkjs; it is the integration
@@ -88,21 +90,37 @@ QUnit suites run headless via `node-qunit-puppeteer`, **from the repo root**:
 
 ```bash
 # one-time setup (from repo root)
-npm install node-qunit-puppeteer
+npm ci --prefix tests   # pinned QUnit, jQuery, node-qunit-puppeteer
 npm ci --prefix build
 SDK_ADDONS=../../sdkjs-forms npm run --prefix build develop
 
 # run the whole suite (exits non-zero on failure)
-node tests/runAll.js
+npm test --prefix tests
 
 # run a single suite
-node node_modules/node-qunit-puppeteer/cli.js tests/word/api/api.html 30000 "--no-sandbox"
+node tests/node_modules/node-qunit-puppeteer/cli.js tests/word/api/api.html 30000 "--no-sandbox"
 ```
 
+**Keep local runs light** (several agents often build and test on one machine at once):
+
+- Tests only need `npm run develop` (a file list, seconds). Don't run `npm run build` for
+  tests; it bundles and minifies all four editors and is the heaviest step in the repo.
+  Exception: the `tests/common/api/api-*-compiled.html` suites load
+  `deploy/sdkjs/*/sdk-all-min.js`, so they need a fresh build.
+- While iterating, run only the suites you touched (single-suite command above).
+  `runAll.js` shares one Chromium across all suites (`TESTS_CONCURRENCY` tabs, default 4),
+  don't raise that locally.
+
 CI (`.github/workflows/check-build.yml`, `ubuntu-latest` runners, not self-hosted) runs the
-whole suite via the aggregate runner (`node tests/runAll.js`) in its `unit-tests` job. Suites
+whole suite via the aggregate runner (`npm test --prefix tests`) in its `unit-tests` job. Suites
 that can't pass yet are listed with reasons in `skippedTests` at the top of `tests/runAll.js`,
 not silently dropped.
+
+Test dependencies are pinned in `tests/package.json` + `tests/package-lock.json`, kept out of
+`build/` so production `npm ci` there does not download Chromium. Test pages load QUnit and
+jQuery from `tests/node_modules`, never from a CDN
+(`build/test/test-pages-offline.test.cjs` enforces this). New pages: copy those relative
+`<script>`/`<link>` paths from a sibling page.
 
 **CI branch scope:** `check-build.yml` triggers on push and pull_request for `main`, `fork`,
 `develop`, `release/**`, and `hotfix/**` — PRs targeting `main` are CI-guarded by this workflow.
@@ -113,8 +131,19 @@ Heaviest coverage is in `tests/cell/spreadsheet-calculation/` (formula engine) a
 
 ## Code style — the build-breakers
 
-The **only** enforced lint gate is `python tests/code-style/check.py` (run from repo root).
-ESLint config (`.eslintrc.yaml`) exists but is **not** wired into CI. `check.py` checks every
+Two lint gates run in CI. **ESLint** (`eslint.config.mjs`, `npm run lint` in `build/`) runs
+correctness rules (`no-unreachable`, `no-dupe-else-if`, `no-duplicate-case`, ...) plus a ratchet
+on `complexity` (20), `max-lines-per-function` (300) and `max-lines` (10000). It fails only on new
+problems: existing errors are in `eslint-suppressions.json` (ESLint bulk suppressions), existing
+metric values per function/file in `eslint-metrics-baseline.json`. A function that gets more
+complex than its baseline fails too (line counts get 10% slack). An improvement fails until
+the baseline shrinks: run `npm run lint:update` and commit both files. `lint:update` refuses
+to add entries or raise values; for a renamed function or an accepted new problem run
+`npm run lint:update -- --accept`, and give the reason in the PR. Inline `eslint-disable` and
+`/* eslint */` comments are switched off (`noInlineConfig`) and fail the gate. Needs Node
+20.19, 22.13 or 24+ (ESLint 10).
+
+**`check.py`** is `python tests/code-style/check.py` (run from repo root). It checks every
 `.js`/`.cjs`/`.mjs` file (outside `vendor/`, `externs/`, `node_modules/`, `.webpack-cache/`) —
 the `.cjs`/`.mjs` extensions cover the build-tooling scripts added by the webpack migration
 (`build/scripts`, `build/lib`, `build/loaders`). `check.py` fails the build if such a file does
@@ -122,18 +151,36 @@ not:
 
 1. contain either the AGPL header string `Copyright Ascensio System` **or** an
    `SPDX-License-Identifier` header (the new build-tooling files use SPDX headers only),
-2. contain the literal `LV-1050`,
+2. contain the literal `LV-1050` (dormant, see below),
 3. use LF line endings (no CRLF), and
 4. end with a trailing newline.
 
-⚠️ **Known divergence:** the Euro-Office fork removed the `LV-1050` Latvian address from *every*
-header. `check.py`'s Latvian-address check (`check_file_without_latvian_address`) still exists
-in the script but its call in `main()` is commented out, so **`check.py` does not fail on a
-clean checkout** — the address requirement is dormant, not enforced. Don't "fix" this by
-re-adding `LV-1050` to files; match the existing header (which omits it), and don't
-uncomment the call either, since that would fail every file in the repo.
+The `LV-1050` check (`check_file_without_latvian_address`) is commented out in `check_code_style()`, so
+it is dormant: upstream's 9.4 headers carry the address, but our new files carry only the SPDX
+pair. Don't uncomment it.
 
-Every source file starts with the AGPL block (copy an existing file's header verbatim), then:
+Licence headers (the 9.4 additional terms require keeping upstream's notices):
+
+- **New files** get only the SPDX pair, never Ascensio's header:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * SPDX-License-Identifier: AGPL-3.0-only
+   */
+  ```
+
+- **Changed upstream files** keep upstream's header exactly as it is (don't remove, reword or
+  re-date it) and get our block right after it, once:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+   */
+  ```
+
+The module body then follows:
 
 ```js
 "use strict";
@@ -155,6 +202,9 @@ Conventions to follow:
 - **Indentation: tabs.**
 - Never hand-edit generated artifacts: `deploy/.../sdk-all*.js` and
   `develop/sdkjs/*/scripts.js` are build output.
+  `pdf/src/forms/sandbox/formScriptSandboxWorkerBlob.js` is generated and committed: after
+  changing `formScriptSandbox.js` or `formScriptSandbox.worker.js`, run
+  `npm run gen:form-sandbox` in `build/` (a build test fails if it is stale).
 
 ## Architecture notes
 
@@ -210,11 +260,11 @@ Each editor dir has the same set of API files:
   often checks both.
 - External callers must use bracket access (`window['Asc']['asc_docs_api']`); public names are
   still published both ways (`window['Name'].Sym = window.Name.Sym = Sym`) as a defensive
-  convention, but the current webpack build runs Terser with `mangle: false` — property/name
+  convention, but the current webpack build runs esbuild without identifier renaming, so property/name
   mangling is not actually applied. Keep using bracket access anyway; don't rely on this as
   license to switch to dot-access-only code.
 - `make` pulls in `../web-apps`; for SDK-only work use `npm run build` in `build/`.
-- Use `npm ci` (not `npm install`) in `build/` to respect the committed `npm-shrinkwrap.json`.
+- Use `npm ci` (not `npm install`) in `build/` to respect the committed `package-lock.json`.
 - No Java/Closure Compiler dependency anymore — `npm run build` and `npm run develop` both only
   need Node.js.
 
