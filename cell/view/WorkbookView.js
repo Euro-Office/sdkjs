@@ -3969,7 +3969,7 @@
 			  // of the first sheet laid out, with its header and footer; without such a sheet, a plain blank page
 			  var blankPage = printPagesData.blankPage;
 			  ws = blankPage ? t.getWorksheet(blankPage.indexWorksheet) : t.getWorksheet();
-			  ws.drawForPrint(pdfPrinter, null, 0, null, blankPage);
+			  ws.drawBlankPageForPrint(pdfPrinter, blankPage);
 		  } else {
 			  var indexWorksheet = -1;
 			  var indexWorksheetTmp = -1;
@@ -4159,7 +4159,7 @@
 			var pages = printPreviewState.getPages();
 			var blankPage = pages && 0 === pages.arrPages.length ? pages.blankPage : null;
 			ws = blankPage ? this.getWorksheet(blankPage.indexWorksheet) : this.getWorksheet();
-			ws.drawForPrint(printPreviewContext, null, 0, null, blankPage);
+			ws.drawBlankPageForPrint(printPreviewContext, blankPage);
 		} else {
 			ws = this.getWorksheet(page.indexWorksheet);
 			ws.drawForPrint(printPreviewContext, page, index, printPreviewState.pages && printPreviewState.pages.arrPages);

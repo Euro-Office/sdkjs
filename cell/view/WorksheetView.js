@@ -4254,7 +4254,30 @@ function isAllowPasteLink(pastedWb) {
 		oRangeSizes.height += 3;
 		return oRangeSizes;
 	};
-	WorksheetView.prototype.drawForPrint = function (drawingCtx, printPagesData, indexPrintPage, pages, opt_blankPage) {
+	// Draws a blank print page. opt_blankPage (getBlankPrintPage) is the page of a print without pages: its page size,
+	// with the header and footer of its sheet on page 1 of 1. Without it, a plain page of the default size, as for
+	// a page range past the last page.
+	WorksheetView.prototype.drawBlankPageForPrint = function (drawingCtx, opt_blankPage) {
+		this.stringRender.fontNeedUpdate = true;
+		let blankPageWidth = opt_blankPage ? opt_blankPage.pageWidth : c_oAscPrintDefaultSettings.PageWidth;
+		let blankPageHeight = opt_blankPage ? opt_blankPage.pageHeight : c_oAscPrintDefaultSettings.PageHeight;
+		drawingCtx.BeginPage && drawingCtx.BeginPage(blankPageWidth, blankPageHeight);
+
+		if (opt_blankPage) {
+			this.drawHeaderFooter(drawingCtx, opt_blankPage, 0, 1);
+		}
+
+		if(window['Asc']['editor'].watermarkDraw)
+		{
+			window['Asc']['editor'].watermarkDraw.zoom = 1;//this.worksheet.objectRender.zoom.current;
+			window['Asc']['editor'].watermarkDraw.Generate();
+			window['Asc']['editor'].watermarkDraw.StartRenderer();
+			window['Asc']['editor'].watermarkDraw.DrawOnRenderer(drawingCtx.DocumentRenderer, blankPageWidth, blankPageHeight);
+			window['Asc']['editor'].watermarkDraw.EndRenderer();
+		}
+		drawingCtx.EndPage && drawingCtx.EndPage();
+	};
+	WorksheetView.prototype.drawForPrint = function (drawingCtx, printPagesData, indexPrintPage, pages) {
 		let t = this;
 		let countPrintPages = pages && pages.length;
 
@@ -4282,26 +4305,7 @@ function isAllowPasteLink(pastedWb) {
 
 		this.stringRender.fontNeedUpdate = true;
 		if (null === printPagesData) {
-			// Print an empty page
-			let blankPageWidth = opt_blankPage ? opt_blankPage.pageWidth : c_oAscPrintDefaultSettings.PageWidth;
-			let blankPageHeight = opt_blankPage ? opt_blankPage.pageHeight : c_oAscPrintDefaultSettings.PageHeight;
-			drawingCtx.BeginPage && drawingCtx.BeginPage(blankPageWidth, blankPageHeight);
-
-			//draw header/footer: an empty sheet still prints them, on page 1 of 1, when it is the blank page
-			//of a print without pages (getBlankPrintPage). A page range past the last page also prints a blank page, without them.
-			if (opt_blankPage) {
-				this.drawHeaderFooter(drawingCtx, opt_blankPage, 0, 1);
-			}
-
-			if(window['Asc']['editor'].watermarkDraw)
-			{
-				window['Asc']['editor'].watermarkDraw.zoom = 1;//this.worksheet.objectRender.zoom.current;
-				window['Asc']['editor'].watermarkDraw.Generate();
-				window['Asc']['editor'].watermarkDraw.StartRenderer();
-				window['Asc']['editor'].watermarkDraw.DrawOnRenderer(drawingCtx.DocumentRenderer, blankPageWidth, blankPageHeight);
-				window['Asc']['editor'].watermarkDraw.EndRenderer();
-			}
-			drawingCtx.EndPage && drawingCtx.EndPage();
+			this.drawBlankPageForPrint(drawingCtx);
 		} else {
 			let printScale = (printPagesData && printPagesData.scale) ? printPagesData.scale : this.getPrintScale();
 			if (this.getRightToLeft()) {
