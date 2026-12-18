@@ -2892,8 +2892,9 @@
 		if (hasRange(nonPlane0RangeBit))
 			return !isBroadLatin && !symbolRangeBits.some(hasRange);
 
-		// Noto has a family per script, and some of them declare no range at all
-		return unicodeRanges.every(function(value) { return 0 === value; }) && /^Noto (Sans|Serif) ./.test(name);
+		// Noto has a family per script. Some of them declare no range at all, and newer ones declare Basic Latin
+		// and Latin-1 without having the letters, so a Noto family for a script is only kept if it covers Latin broadly.
+		return !isBroadLatin && /^Noto (Sans|Serif) ./.test(name);
 	}
 
 	function CApplicationFonts()

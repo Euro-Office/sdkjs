@@ -31,6 +31,8 @@ $(function () {
 		assert.true(isSpecialized([LATIN, LATIN_1, LATIN_EXT_A, CJK], [CP_1252, CP_JAPANESE]), 'CJK, also with all Latin letters');
 		assert.true(isSpecialized([LATIN, LATIN_1, NON_PLANE_0], [CP_1252]), 'an ancient script, which has no bit of its own');
 		assert.true(isSpecialized([], [CP_1252], 'Noto Sans Javanese'), 'a Noto family for one script that declares nothing');
+		assert.true(isSpecialized([LATIN, LATIN_1, 31, 45], [CP_1252], 'Noto Sans Javanese'), 'a newer Noto file that declares Basic Latin and Latin-1 without the letters');
+		assert.false(isSpecialized([LATIN, LATIN_1, LATIN_EXT_A], [CP_1252], 'Noto Sans Mono'), 'a Noto family for Latin');
 	});
 
 	QUnit.test('fonts for an uncommon script with all Latin letters', function (assert) {
