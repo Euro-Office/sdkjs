@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 function CSdtPr()
@@ -662,7 +667,7 @@ CContentControlPr.prototype.SetToContentControl = function(oContentControl)
 	if (undefined !== this.Appearance)
 		oContentControl.SetAppearance(this.Appearance);
 
-	// Тут может быть как CDocumentColor так и Asc.asc_CColor
+	// Here there may be either CDocumentColor or Asc.asc_CColor
 	if (undefined !== this.Color)
 	{
 		if (!this.Color)
@@ -803,7 +808,7 @@ CContentControlPr.prototype.SetFormPrToContentControl = function(contentControl)
 		&& !contentControl.IsMainForm()
 		&& !mainForm.IsLabeledCheckBox())
 	{
-		// Ключ у подформы должен сохраняться
+		// The key of a subform must be preserved
 		let oldKey    = contentControl.GetFormKey();
 		let newFormPr = formPr.Copy();
 		newFormPr.SetKey(oldKey);
@@ -838,8 +843,8 @@ CContentControlPr.prototype.SetFormPrToContentControl = function(contentControl)
 	
 	if (isKeyChanged && isRoleChanged)
 	{
-		// Такого не должно быть, ключ и роль не должны меняться одновременно, но если все же произошло,
-		// то выставляем все как задано в настройках, не делая ничего дополнительного
+		// This should not happen, the key and role must not change at the same time, but if it still happened,
+		// then we set everything as specified in the settings, without doing anything additional
 	}
 	else if (isKeyChanged)
 	{
@@ -868,7 +873,7 @@ CContentControlPr.prototype.OnSetKeyToForm = function(newKey, form)
 		
 		firstForm = allForms[iForm];
 		
-		// Напрямую у formManager не вызываем, т.к. еще может быть не выставлен ключ у текущей формы
+		// We do not call formManager directly, since the key of the current form may not be set yet
 		logicDocument.OnChangeForm(allForms[iForm]);
 		break;
 	}
@@ -901,7 +906,7 @@ CContentControlPr.prototype.OnSetGroupKeyToForm = function(newKey, form)
 		
 		firstForm = allForms[iForm];
 		
-		// Напрямую у formManager не вызываем, т.к. еще может быть не выставлен ключ у текущей формы
+		// We do not call formManager directly, since the key of the current form may not be set yet
 		logicDocument.OnChangeForm(allForms[iForm]);
 		break;
 	}

@@ -33,6 +33,39 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*!
+ * Boolean path operations adapted from paper.js 0.12.17 (http://paperjs.org)
+ *
+ * Copyright (c) 2011 - 2020, Jürg Lehni & Jonathan Puckey
+ * http://juerglehni.com/ & https://puckey.studio/
+ * All rights reserved.
+ *
+ * The MIT License (MIT)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
 (function (window) {
 
 	function InitClassWithStatics(fClass, fBase) {
@@ -3784,7 +3817,7 @@
 			};
 		}, {});
 
-		// Сортировка путей по площади
+		// Sorting paths by area
 		const sorted = paths.slice().sort(function (a, b) {
 			return Math.abs(b.getArea()) - Math.abs(a.getArea());
 		});
@@ -4489,7 +4522,7 @@
 			const index = (start > 0 && end === count + (this._closed ? 1 : 0)) ? start - 1 : start;
 			const removedCurves = curves.splice(index, amount);
 			for (let i = removedCurves.length - 1; i >= 0; i--) {
-				// Есть баг с файлом "shapesMerge - remove curves _path bug" (загрузил к себе в личные документы на nct)
+				// Commented out due to a bug in the "shapesMerge - remove curves _path bug" document
 				// removedCurves[i]._path = null;
 			}
 			if (_includeCurves) {

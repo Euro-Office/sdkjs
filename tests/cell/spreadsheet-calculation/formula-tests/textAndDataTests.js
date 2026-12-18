@@ -248,7 +248,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		const randomArray = [];
 		let randomStrArray = "{";
 		let maxArg = 4;
@@ -1894,7 +1894,7 @@ $(function () {
 		oParser = new parserFormula('CONCATENATE(AB2, " ", AC2)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula CONCATENATE(AB2, " ", AC2) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), 'Andreas Hauser', 'Test: Positive case: Reference link, String, Reference link. Joins three things: the string in cell AB2, a space character, and the value in cell AC2. 3 arguments were used.');
-		// Case #3: Reference link, String, Reference link. Joins three things: the string in cell AС2, a space character, and the value in cell AB2. 3 arguments were used.
+		// Case #3: Reference link, String, Reference link. Joins three things: the string in cell AC2, a space character, and the value in cell AB2. 3 arguments were used.
 		oParser = new parserFormula('CONCATENATE(AC2, ", ", AB2)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula CONCATENATE(AC2, ", ", AB2) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), 'Hauser, Andreas', 'Test: Positive case: Reference link, String, Reference link. Joins three things: the string in cell AС2, a space character, and the value in cell AB2. 3 arguments were used.');
@@ -3748,7 +3748,7 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: FIXED(123456789012345,-127) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '0', 'Test: Bounded case: Number. Minimum decimals (-127). 2 of 3 arguments used.');
 
-		// TODO проблема с округлением чисел
+		// TODO problem with number rounding
 		// Need to fix: error type diff, MS result diff
 		// Case #10: Array. Array with single valid number. 2 of 3 arguments used.
 		// Case #16: Date. Date as serial number with 0 decimals. 2 of 3 arguments used.

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -104,7 +109,7 @@
 		return true;
 	};
 	/**
-	 * Находимся ли мы внутри содержимого скрытой части поля или внутри скрытого поля
+	 * Whether we are inside the content of a hidden part of a field or inside a hidden field
 	 * @returns {boolean}
 	 */
 	ParagraphComplexFieldStack.prototype.isHiddenFieldContent = function()
@@ -113,7 +118,7 @@
 		return this.hidden;
 	};
 	/**
-	 * Данная функция используется при пересчете, когда мы собираем сложное поле.
+	 * This function is used during recalculation, when we assemble a complex field.
 	 * @param oChar
 	 */
 	ParagraphComplexFieldStack.prototype.processFieldCharAndCollectComplexField = function(oChar)
@@ -167,7 +172,7 @@
 		}
 	};
 	/**
-	 * Данная функция используется, когда мы просто хотим отследить где мы находимся, относительно сложных полей
+	 * This function is used when we simply want to track where we are relative to complex fields
 	 * @param oChar
 	 */
 	ParagraphComplexFieldStack.prototype.processFieldChar = function(oChar)

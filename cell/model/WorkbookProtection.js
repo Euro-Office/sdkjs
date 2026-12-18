@@ -525,7 +525,7 @@
 	};
 
 	CSheetProtection.prototype.asc_setSheet = function (password, callback) {
-		//просталяю временный пароль, аспинхронная проверка пароля в asc_setProtectedSheet
+		// setting a temporary password, asynchronous password check in asc_setProtectedSheet
 		this.setSheet(!this.sheet);
 		if (this.sheet && password) {
 			var hashParams = AscCommon.generateHashParams();
@@ -585,7 +585,7 @@
 		this.selectUnlockedCells = val;
 	};
 	CSheetProtection.prototype.asc_setPassword = function (val) {
-		//генерируем хэш
+		// generating the hash
 		this.algorithmName = "test";
 		this.hashValue = "test";
 		this.saltValue = "test";
@@ -828,7 +828,7 @@
 		return this.workbookSaltValue;
 	};
 	CWorkbookProtection.prototype.asc_setLockStructure = function (password, callback) {
-		//просталяю временный пароль, аспинхронная проверка пароля в asc_setProtectedWorkbook
+		// setting a temporary password, asynchronous password check in asc_setProtectedWorkbook
 		this.setLockStructure(!this.lockStructure);
 
 		if (this.lockStructure && password) {
@@ -876,7 +876,7 @@
 		this.workbookSpinCount = val;
 	};
 	CWorkbookProtection.prototype.asc_setPassword = function (val) {
-		//генерируем хэш
+		// generating the hash
 		this.workbookAlgorithmName = "test";
 		this.workbookHashValue = "test";
 		this.workbookSaltValue = "test";
@@ -904,7 +904,7 @@
 		this.saltValue = null;
 		this.spinCount = null;
 
-		//пока прогоняю только на запись/чтение xml
+		// for now only running it through xml write/read
 		this.securityDescriptors = null;
 
 		this._ws = ws;
@@ -1005,7 +1005,7 @@
 		var isChange = false;
 
 		var _setDiff = function (_range) {
-			//TODO объединть в одну функцию с dataValidation(.shift)
+			// TODO combine into one function with dataValidation(.shift)
 			var _newRanges, _offset, tempRange, intersection, otherPart, diff;
 
 			if (range && range.getType() === Asc.c_oAscSelectionType.RangeCells) {
@@ -1017,12 +1017,12 @@
 						diff = range.r2 - range.r1 + 1;
 
 						_newRanges = [];
-						//добавляем сдвинутую часть диапазона
+						// adding the shifted part of the range
 						_newRanges.push(intersection);
 						_offset = new AscCommon.CellBase(offset.row > 0 ? diff : -diff, 0);
 						otherPart = _newRanges[0].difference(_range);
 						_newRanges[0].setOffset(_offset);
-						//исключаем сдвинутую часть из диапазона
+						// excluding the shifted part from the range
 						_newRanges = _newRanges.concat(otherPart);
 
 					}
@@ -1033,12 +1033,12 @@
 					if (intersection) {
 						diff = range.c2 - range.c1 + 1;
 						_newRanges = [];
-						//добавляем сдвинутую часть диапазона
+						// adding the shifted part of the range
 						_newRanges.push(intersection);
 						_offset = new AscCommon.CellBase(0, offset.col > 0 ? diff : -diff, 0);
 						otherPart = _newRanges[0].difference(_range);
 						_newRanges[0].setOffset(_offset);
-						//исключаем сдвинутую часть из диапазона
+						// excluding the shifted part from the range
 						_newRanges = _newRanges.concat(otherPart);
 					}
 				}
@@ -1156,7 +1156,7 @@
 	};
 
 	CProtectedRange.prototype.contains = function (c, r) {
-		//TODO  в каком виде будет хранится sqref?
+		// TODO in what form will sqref be stored?
 		for (var i = 0; i < this.sqref.length; i++) {
 			if (this.sqref[i].contains(c, r)) {
 				return true;
@@ -1166,7 +1166,7 @@
 	};
 
 	CProtectedRange.prototype.containsRange = function (range) {
-		//TODO  в каком виде будет хранится sqref?
+		// TODO in what form will sqref be stored?
 		for (var i = 0; i < this.sqref.length; i++) {
 			if (this.sqref[i].containsRange(range)) {
 				return true;
@@ -1175,7 +1175,7 @@
 		return false;
 	};
 	CProtectedRange.prototype.intersection = function (range) {
-		//TODO  в каком виде будет хранится sqref?
+		// TODO in what form will sqref be stored?
 		for (var i = 0; i < this.sqref.length; i++) {
 			if (this.sqref[i].intersection(range)) {
 				return true;
@@ -1184,7 +1184,7 @@
 		return false;
 	};
 	CProtectedRange.prototype.containsIntoRange = function (range) {
-		//TODO  в каком виде будет хранится sqref?
+		// TODO in what form will sqref be stored?
 		for (var i = 0; i < this.sqref.length; i++) {
 			if (!range.containsRange(this.sqref[i])) {
 				return false;
@@ -1278,7 +1278,7 @@
 			this.spinCount = hashParams.spinCount;
 			this.algorithmName = AscCommon.c_oSerAlgorithmNameTypes.SHA_512;
 		}
-		//генерируем хэш
+		// generating the hash
 		this.temporaryPassword = val;
 	};
 	CProtectedRange.prototype.asc_isPassword = function () {

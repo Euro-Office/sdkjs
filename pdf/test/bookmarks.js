@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 window.AscInterface = window.AscInterface || {};
 
 AscInterface.updateStructure = function(structure)
@@ -60,17 +65,17 @@ AscInterface.updateStructure = function(structure)
         level = item.level;
         if (currentLevel == level)
         {
-            // такой же уровень - общий родитель
+            // same level - common parent
             parent = currentElement.parent;
         }
         else if ((currentLevel + 1) == level)
         {
-            // следующий уровень
+            // next level
             parent = currentElement;
         }
         else
         {
-            // возврат на нужный уровень
+            // return to the required level
             parent = currentElement;
             while (level < parent.level)
                 parent = parent.parent;
@@ -87,7 +92,7 @@ AscInterface.updateStructure = function(structure)
     var treeElem = new Tree(elem, { navigate: true });
     treeElem.json(jsonStructure.children);
 
-    // подписываемся после
+    // subscribe after
     treeElem.on('select', function(node) {
         window.Viewer.navigate(parseInt(node.getAttribute("nodeId")));
     });

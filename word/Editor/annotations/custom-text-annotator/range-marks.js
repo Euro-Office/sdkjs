@@ -30,6 +30,11 @@
  *
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -421,7 +426,7 @@
 	};
 	
 	/**
-	 * Метка начала промежутка
+	 * Range start mark
 	 * @constructor
 	 */
 	function CustomMarkStart()
@@ -436,11 +441,11 @@
 	};
 	
 	/**
-	 * Метка окончания промежутка
+	 * Range end mark
 	 * @constructor
 	 */
 	/**
-	 * Метка начала промежутка
+	 * Range start mark
 	 * @constructor
 	 */
 	function CustomMarkEnd()

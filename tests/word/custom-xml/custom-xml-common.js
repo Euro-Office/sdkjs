@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 AscWord.CustomXmlManager.prototype.isSupported = function()
 {
 	return true;
@@ -140,7 +145,7 @@ function MockZLib () {
 	this.removeFile = function (path) {
 		const index = this.files.indexOf(path);
 		if (index > -1) {
-			this.files.splice(index, 1); // Удаляем имя файла
+			this.files.splice(index, 1); // Remove the file name
 		}
 		
 		return this.engine.removeFile(path);
@@ -264,7 +269,7 @@ function CreateCheckBoxCC(nPos, isInline)
 	cc.ApplyCheckBoxPr(checkboxPr);
 	return cc;
 }
-// поле со списком
+// combo box
 function CreateComboBox(nPos, isInline)
 {
 	let cc = CreateFilledContentControl(nPos, isInline);
@@ -272,7 +277,7 @@ function CreateComboBox(nPos, isInline)
 	cc.ApplyComboBoxPr(comboBoxPr, true);
 	return cc;
 }
-// раскрывающийся список
+// drop-down list
 function CreateDropDown(nPos, isInline)
 {
 	let cc = CreateFilledContentControl(nPos, isInline);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -41,7 +46,7 @@
 	const DEFAULT_PAGE_HEIGHT = 297;
 	
 	/**
-	 * Базовый класс для вида документа
+	 * Base class for the document view
 	 * @param oLogicDocument {CDocument}
 	 * @constructor
 	 */
@@ -60,7 +65,7 @@
 		return false;
 	};
 	/**
-	 * Рисуем заголовки
+	 * Draw the headings
 	 * @returns {boolean}
 	 */
 	CDocumentLayoutBase.prototype.IsHeaders = function()
@@ -68,7 +73,7 @@
 		return true;
 	};
 	/**
-	 * Дополнительный коэффициент для шрифта
+	 * Additional font coefficient
 	 * returns {number}
 	 */
 	CDocumentLayoutBase.prototype.GetFontScale = function()
@@ -76,7 +81,7 @@
 		return 1;
 	};
 	/**
-	 * Получаем колонтитулы и секцию на заданной странице
+	 * Get the headers/footers and the section on the given page
 	 * @param nPageAbs
 	 * @param isFirst
 	 * @param isEven
@@ -117,7 +122,7 @@
 		};
 	};
 	/**
-	 * Получаем границы, внутри короторых должно быть расчитано содержимое основной части документа
+	 * Get the bounds within which the content of the main part of the document must be calculated
 	 * @param nPageAbs {number}
 	 * @param oSectPr {AscWord.SectPr}
 	 * @returns {{X : number, Y : number, XLimit : number, YLimit : number}}
@@ -132,7 +137,7 @@
 		};
 	};
 	/**
-	 * Получаем границы содержимого по заданной колонке и заданной странице
+	 * Get the content bounds for the given column and the given page
 	 * @param nPageAbs {number}
 	 * @param nColumnAbs {number}
 	 * @param oSectPr {AscWord.SectPr}
@@ -150,7 +155,7 @@
 		};
 	};
 	/**
-	 * Получаем настройки секции на заданной странице
+	 * Get the section settings on the given page
 	 * @param pageAbs {number}
 	 * @returns {AscWord.SectPr}
 	 */
@@ -174,7 +179,7 @@
 		return this.LogicDocument.SectPr;
 	};
 	/**
-	 * Получаем номер секции в общем списке секций
+	 * Get the section number in the overall list of sections
 	 * @param oSectPr {AscWord.SectPr}
 	 * @returns {number}
 	 */
@@ -183,7 +188,7 @@
 		return this.SectionsInfo.Find(oSectPr);
 	};
 	/**
-	 * Получаем время (в миллисекундах) доступное для однократного синхронного пересчета страниц
+	 * Get the time (in milliseconds) available for a single synchronous recalculation of pages
 	 * @returns {number}
 	 */
 	CDocumentLayoutBase.prototype.GetCalculateTimeLimit = function()
@@ -191,7 +196,7 @@
 		return 10;
 	};
 	/**
-	 * Получаем коэффициент изменения заданной секции
+	 * Get the change coefficient of the given section
 	 * @param oSectPr
 	 * @returns {number}
 	 */

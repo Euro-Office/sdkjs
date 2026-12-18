@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс с настройками для даты
+	 * Class with settings for a date
 	 * @constructor
 	 */
 	function CSdtDatePickerPr()
@@ -48,7 +53,7 @@
 		this.DateFormat = "mm/dd/yyyy";
 		this.Calendar   = Asc.c_oAscCalendarType.Gregorian;
 		
-		// Специальный параметр, чтобы при выставлении значения из интерфейса, но не из календаря мы помечали, что реально дата не проставлена
+		// Special parameter so that when the value is set from the interface, but not from the calendar, we mark that the date is not actually set
 		this.NullFullDate = false;
 	}
 	CSdtDatePickerPr.prototype.Copy = function()

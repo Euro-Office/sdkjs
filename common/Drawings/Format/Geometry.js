@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (
@@ -160,7 +165,7 @@ function CalculateGuideValue(name, formula, x, y, z, gdLst)
 {
     var xt, yt, zt;
 
-    xt=gdLst[x];  //TODO : возможно, что gdLst[x] еще не расчитан
+    xt=gdLst[x];  // TODO : it is possible that gdLst[x] has not been calculated yet
     if(xt===undefined)
         xt=parseInt(x,10);
 

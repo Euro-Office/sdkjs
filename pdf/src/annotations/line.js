@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
 
     let LINE_CAP_STYLES = {
@@ -449,7 +456,7 @@
         function calculateBoundingRectangle(line, figure1, figure2) {
             let x1 = line.x1, y1 = line.y1, x2 = line.x2, y2 = line.y2;
         
-            // Расчет угла поворота в радианах
+            // Calculation of the rotation angle in radians
             let angle = Math.atan2(y2 - y1, x2 - x1);
         
             function rotatePoint(cx, cy, angle, px, py) {
@@ -495,7 +502,7 @@
                 maxY = Math.max(maxY, point.y);
             }
         
-            // Возвращаем координаты прямоугольника
+            // Return the rectangle coordinates
             return [minX, minY, maxX, maxY];
         }
 
@@ -543,6 +550,8 @@
         return this._doCaption;
     };
     CAnnotationLine.prototype.private_UpdateRichContent = function() {
+		AscCommon.History.StartNoHistoryMode();
+
         if (this.IsDoCaption()) {
             if (!this.txBody) {
                 this.createTextBody();
@@ -570,6 +579,7 @@
             if (!aRCInfo) {
                 let sContents = this.GetContents();
                 if (!sContents) {
+                    AscCommon.History.EndNoHistoryMode();
                     return;
                 }
 
@@ -660,6 +670,8 @@
             this.setTxBody(null);
             this.setTxBox(true);
         }
+
+		AscCommon.History.EndNoHistoryMode();
     };
     CAnnotationLine.prototype.GetContents = function() {
         if (!this.IsDoCaption()) {

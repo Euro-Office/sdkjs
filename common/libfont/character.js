@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined)
@@ -141,7 +146,7 @@
 					return this.LastRange.Name;
 			}
 
-			// ищем среди уже найденных
+			// look among those already found
 			var _range = this.getRangeBySymbol(_char, this.UsedRanges);
 			if (_range != null)
 			{

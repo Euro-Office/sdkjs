@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (/**
@@ -103,7 +108,7 @@ function GetObjectsForImageDownload(aBuilderImages, bSameDoc)
         }
     }
     if(bSameDoc !== true){
-        //в конце добавляем ссылки на wmf, ole
+        // at the end we add links to wmf, ole
         for(var i = 0; i < aBuilderImages.length; ++i)
         {
             var oBuilderImage = aBuilderImages[i];
@@ -153,7 +158,7 @@ function ResetNewUrls(data, aUrls, aBuilderImagesByUrl, oImageMap)
     }
 }
 
-//TODO на счёт коэффициэнта не нахожу подходящего преобразования. пересмотреть.
+// TODO a suitable conversion for the coefficient could not be found. review.
 var koef_mm_to_indent = 3.88;
 
 var PasteElementsId = {
@@ -169,7 +174,7 @@ function CopyElement(sName, bText){
 }
 CopyElement.prototype.addChild = function(child){
 	if(child.bText && this.aChildren.length > 0 && this.aChildren[this.aChildren.length - 1].bText)
-		this.aChildren[this.aChildren.length - 1].sName += child.sName;//обьединяем текст, потому что есть места где мы определяем количество child и будет неправильное значение, потому на getOuterHtml тест обьединится в один
+		this.aChildren[this.aChildren.length - 1].sName += child.sName;// we merge the text, because there are places where we determine the number of children and the value will be wrong, so on getOuterHtml the text is merged into one
 	else
 		this.aChildren.push(child);
 };
@@ -238,7 +243,8 @@ function CopyProcessor(api, onlyBinaryCopy)
 
     this.aFootnoteReference = [];
 	this.oRoot = new CopyElement("root");
-    this.listNextNumMap = [];
+    this.listNextNumMap = {};
+    this.oListContext = null;
     this.instructionHyperlinkStart = null;
 }
 CopyProcessor.prototype =
@@ -270,7 +276,7 @@ CopyProcessor.prototype =
             sB = "0" + sB;
         return "#" + sR + sG + sB;
     },
-    Commit_pPr : function(Item, Para, nextElem)
+    Commit_pPr : function(Item, Para, nextElem, oListNumLvl)
     {
         //pPr
         var apPr = [];
@@ -279,12 +285,20 @@ CopyProcessor.prototype =
         if(Item_pPr && Def_pPr)
         {
             //Ind
-            if(Def_pPr.Ind.Left !== Item_pPr.Ind.Left)
-                apPr.push("margin-left:" + (Item_pPr.Ind.Left * g_dKoef_mm_to_pt) + "pt");
+            if (oListNumLvl) {
+                if (oListNumLvl !== true && oListNumLvl.ParaPr) {
+                    var nExtraLeft = Item_pPr.Ind.Left - oListNumLvl.ParaPr.Ind.Left;
+                    if (Math.abs(nExtraLeft) > 0.001)
+                        apPr.push("margin-left:" + (nExtraLeft * g_dKoef_mm_to_pt) + "pt");
+                }
+            } else {
+                if(Def_pPr.Ind.Left !== Item_pPr.Ind.Left)
+                    apPr.push("margin-left:" + (Item_pPr.Ind.Left * g_dKoef_mm_to_pt) + "pt");
+                if(Def_pPr.Ind.FirstLine !== Item_pPr.Ind.FirstLine)
+                    apPr.push("text-indent:" + (Item_pPr.Ind.FirstLine * g_dKoef_mm_to_pt) + "pt");
+            }
             if(Def_pPr.Ind.Right !== Item_pPr.Ind.Right)
                 apPr.push("margin-right:" + ( Item_pPr.Ind.Right * g_dKoef_mm_to_pt) + "pt");
-            if(Def_pPr.Ind.FirstLine !== Item_pPr.Ind.FirstLine)
-                apPr.push("text-indent:" + (Item_pPr.Ind.FirstLine * g_dKoef_mm_to_pt) + "pt");
             //Jc
             if(Def_pPr.Jc !== Item_pPr.Jc){
                 switch(Item_pPr.Jc)
@@ -329,8 +343,8 @@ CopyProcessor.prototype =
                 if(Asc.linerule_Exact === Item_pPr.Spacing.LineRule)
                     apPr.push("mso-line-height-rule:exactly");
             }
-			//TODO при вставке в EXCEL(внутрь ячейки) появляются лишние пустые строки из-за того, что в HTML пишутся отступы - BUG #14663
-			//При вставке в word лучше чтобы эти значения выставлялись всегда
+			// TODO when pasting into EXCEL (inside a cell) extra empty lines appear because indents are written in the HTML - BUG #14663
+			// When pasting into word it is better for these values to be always set
             //if(Def_pPr.Spacing.Before != Item_pPr.Spacing.Before)
             apPr.push("margin-top:" + (Item_pPr.Spacing.Before * g_dKoef_mm_to_pt) + "pt");
             //if(Def_pPr.Spacing.After != Item_pPr.Spacing.After)
@@ -338,8 +352,8 @@ CopyProcessor.prototype =
             //Shd
             if (null != Item_pPr.Shd && c_oAscShdNil !== Item_pPr.Shd.Value && (null != Item_pPr.Shd.Color || null != Item_pPr.Shd.Unifill)){
 				var _shdColor = Item_pPr.Shd.GetSimpleColor && Item_pPr.Shd.GetSimpleColor(this.oDocument.Get_Theme(), this.oDocument.Get_ColorMap());
-				//TODO проверить сохранение в epub
-				//todo проверить и убрать else, всегда использовать GetSimpleColor
+				// TODO check saving to epub
+				// todo check and remove the else, always use GetSimpleColor
 				if (_shdColor) {
 					_shdColor = this.RGBToCSS(_shdColor);
 				} else {
@@ -365,7 +379,7 @@ CopyProcessor.prototype =
             {
                 apPr.push("border:none");
 
-                //сравниваю бордеры со следующим параграфом
+                // the borders are compared with the next paragraph
                 var isNeedPrefix = true;
                 if (Item && type_Paragraph === Item.GetType() && Item.IsTableCellContent && !Item.IsTableCellContent()) {
 					isNeedPrefix = false;
@@ -417,7 +431,7 @@ CopyProcessor.prototype =
         }
         if (null != Value.FontSize) {
             if (!this.api.DocumentReaderMode)
-                aProp.push("font-size:" + Value.FontSize + "pt");//font-size в pt все остальные метрики в mm
+                aProp.push("font-size:" + Value.FontSize + "pt");// font-size in pt, all other metrics in mm
             else
                 aProp.push("font-size:" + this.api.DocumentReaderMode.CorrectFontSize(Value.FontSize));
         }
@@ -437,7 +451,7 @@ CopyProcessor.prototype =
             aProp.push("background-color:" + this.RGBToCSS(Value.HighLight, null));
         if (null != Value.Color || null != Value.Unifill) {
 			var color;
-			//TODO правка того, что в полученной html цвет текста всегда чёрный. стоит пересмотреть.
+			// TODO a fix for the text color always being black in the resulting html. should be reviewed.
 			if(null != Value.Unifill)
 				color = this.RGBToCSS(null, Value.Unifill);
 			else
@@ -452,6 +466,8 @@ CopyProcessor.prototype =
             else if(AscCommon.vertalign_SubScript === Value.VertAlign)
                 aProp.push("vertical-align:sub");
         }
+        if (true === Value.SmallCaps)
+            aProp.push("font-variant:small-caps");
 		if(aProp.length > 0)
 			oTarget.oAttributes["style"] = aProp.join(';');
     },
@@ -461,15 +477,15 @@ CopyProcessor.prototype =
     	switch ( ParaItem.Type )
         {
             case para_Text:
-				//экранируем спецсимволы
+				// escape special characters
                 let sValue = AscCommon.encodeSurrogateChar(ParaItem.Value);
                 if(sValue)
 					oTarget.addChild(new CopyElement(CopyPasteCorrectString(sValue), true));
                 break;
             case para_Space:
-				//TODO пересмотреть обработку пробелов - возможно стоит всегда копировать неразрывный пробел!!!!!
-				//в случае нескольких пробелов друг за другом добавляю неразрывный пробел, иначе добавиться только один
-				//lengthContent - если в элемент добавляется только один пробел, этот элемент не записывается в буфер, поэтому добавляем неразрывный пробел
+				// TODO review the handling of spaces - maybe a non-breaking space should always be copied!!!!!
+				// in case of several spaces in a row a non-breaking space is added, otherwise only one will be added
+				// lengthContent - if only one space is added to an element, this element is not written to the buffer, so we add a non-breaking space
 				if((nextParaItem && nextParaItem.Type === para_Space) || lengthContent === 1)
 					oTarget.addChild(new CopyElement("&nbsp;", true));
 				else
@@ -514,8 +530,8 @@ CopyProcessor.prototype =
 
 
 				oTarget.addChild(oBr);
-				//todo закончить этот параграф и начать новый
-				//добавил неразрвной пробел для того, чтобы информация попадала в буфер обмена
+				// todo finish this paragraph and start a new one
+				// added a non-breaking space so that the information gets into the clipboard
 				oSpan = new CopyElement("span");
 				oSpan.addChild(new CopyElement("&nbsp;", true));
 				oTarget.addChild(oSpan);
@@ -614,7 +630,7 @@ CopyProcessor.prototype =
     	for (var i = 0; i < Container.Content.length; i++) {
 			var item = Container.Content[i];
 			if (para_Run === item.Type) {
-				//отдельная обработка для сносок, добавляем внутри данные
+				// separate handling for footnotes, we add the data inside
 				if (item.Content && item.Content.length === 1 && item.Content[0] && item.Content[0].Type === para_FootnoteReference) {
 					this.CopyRun(item, oTarget);
 				} else {
@@ -654,7 +670,7 @@ CopyProcessor.prototype =
 					var sToolTip = item.GetToolTip();
 					oHyperlink.oAttributes["href"] = CopyPasteCorrectString(sValue);
 					oHyperlink.oAttributes["title"] = CopyPasteCorrectString(sToolTip);
-					//вложенные ссылки в html запрещены.
+					// nested links in html are forbidden.
 					this.CopyRunContent(item, oHyperlink, true);
 					oTarget.addChild(oHyperlink);
 				} else {
@@ -679,12 +695,12 @@ CopyProcessor.prototype =
 
 				this.CopyRunContent(item, oTarget);
 			} else if (para_Bookmark === item.Type) {
-				//для внутренних ссылок
-				//если конец ссылки находится в тепкущем параграфе, то закрываем тэг ссылки здесь
-				//если он находится в следующем параграфе, то закрываем после того, как прошлись по всему содержимому данного параграфа
-				//ms в данном случае берёт только первый элемент
-				//чтобы заранее не проходиться по всему контенту параграфа в поисках закрытия bookmark - закрываю его после всего цикла
-				//на следующий параграф не переносим
+				// for internal links
+				// if the end of the link is in the current paragraph, we close the link tag here
+				// if it is in the next paragraph, we close it after we have gone through all the contents of this paragraph
+				// ms in this case takes only the first element
+				// so as not to go through the whole paragraph content in advance looking for the bookmark close - it is closed after the whole loop
+				// we do not carry it over to the next paragraph
 				if (item.Start) {
 					var bookmarkLevel = bookmarkStack.length + 1;
 					bookmarksStartMap[item.BookmarkId] = bookmarkLevel;
@@ -718,12 +734,12 @@ CopyProcessor.prototype =
     {
         var oDocument = this.oDocument;
 		var Para = null;
-		//Для heading пишем в h1
+		// For heading we write into h1
         var styleId = Item.Style_Get();
         if(styleId)
         {
             var styleName = oDocument.Styles.Get_Name( styleId ).toLowerCase();
-			//шаблон "heading n" (n=1:6)
+			// template "heading n" (n=1:6)
             if(0 === styleName.indexOf("heading"))
             {
                 var nLevel = parseInt(styleName.substring("heading".length));
@@ -833,56 +849,109 @@ CopyProcessor.prototype =
             }
         }
         //pPr
-        this.Commit_pPr(Item, Para, nextElem);
+        var oListNumLvl = null;
+        if (!bIsNullNumPr)
+            oListNumLvl = (PasteElementsId.g_bIsDocumentCopyPaste && oNumberingLvl) ? oNumberingLvl : true;
+        this.Commit_pPr(Item, Para, nextElem, oListNumLvl);
 
         if(false === selectedAll)
         {
-			//если последний элемент в выделении неполностью выделенный параграф, то он копируется как обычный текст без настроек параграфа и списков
+			// if the last element in the selection is a partially selected paragraph, it is copied as ordinary text without paragraph and list settings
 			this.CopyRunContent(Item, oDomTarget, false);
         }
         else
         {
 			this.CopyRunContent(Item, Para, false);
-			//добавляем &nbsp; потому что параграфы без содержимого не копируются
+			// add &nbsp; because paragraphs without content are not copied
             if(Para.isEmptyChild())
                 Para.addChild(new CopyElement("&nbsp;", true));
-            if(bIsNullNumPr)
-                oDomTarget.addChild( Para );
-			else{
-				var Li = new CopyElement( "li" );
-				Li.oAttributes["style"] = "list-style-type: " + sListStyle;
-				Li.addChild( Para );
-				//пробуем добавить в предыдущий список
-				var oTargetList = null;
-				if(oDomTarget.aChildren.length > 0){
-					var oPrevElem = oDomTarget.aChildren[oDomTarget.aChildren.length - 1];
-					if((bBullet && "ul" === oPrevElem.sName) || (!bBullet && "ol" === oPrevElem.sName))
-						oTargetList = oPrevElem;
-				}
+            if(bIsNullNumPr) {
+                oDomTarget.addChild(Para);
+                this.oListContext = null;
+            } else {
+                var nLvl   = PasteElementsId.g_bIsDocumentCopyPaste ? oNumPr.Lvl   : 0;
+                var nNumId = PasteElementsId.g_bIsDocumentCopyPaste ? oNumPr.NumId : oNumPr.NumId;
 
-				if (!bBullet) {
-					if (!this.listNextNumMap[oNumPr.NumId]) {
-						this.listNextNumMap[oNumPr.NumId] = 1;
-					} else {
-						this.listNextNumMap[oNumPr.NumId]++;
-					}
-				}
-				if (null == oTargetList) {
-					if (bBullet) {
-						oTargetList = new CopyElement("ul");
-					} else {
-						oTargetList = new CopyElement("ol");
-					}
-					oTargetList.oAttributes["style"] = "padding-left:40px";
-					//если список идёт с промежуточными элементами, добавляем аттрибут start
-					if (!bBullet && this.listNextNumMap[oNumPr.NumId] > 1) {
-						oTargetList.oAttributes["start"] = this.listNextNumMap[oNumPr.NumId];
-					}
-					oDomTarget.addChild(oTargetList);
-				}
-				oTargetList.addChild(Li);
-			}
+                var nIndentPt = 30;
+                if (PasteElementsId.g_bIsDocumentCopyPaste && oNum && oNumberingLvl && oNumberingLvl.ParaPr) {
+                    var nAbsPt = oNumberingLvl.ParaPr.Ind.Left * g_dKoef_mm_to_pt;
+                    if (nLvl > 0) {
+                        var oParentLvl = oNum.GetLvl(nLvl - 1);
+                        var nParentPt  = oParentLvl && oParentLvl.ParaPr ? oParentLvl.ParaPr.Ind.Left * g_dKoef_mm_to_pt : 0;
+                        nIndentPt = nAbsPt - nParentPt;
+                    } else {
+                        nIndentPt = nAbsPt;
+                    }
+                    if (nIndentPt <= 0) {
+                        nIndentPt = 30;
+                    }
+                }
+
+                if (!bBullet) {
+                    if (!this.listNextNumMap[nNumId])
+                        this.listNextNumMap[nNumId] = {};
+                    if (!this.listNextNumMap[nNumId][nLvl])
+                        this.listNextNumMap[nNumId][nLvl] = 1;
+                    else
+                        this.listNextNumMap[nNumId][nLvl]++;
+                }
+
+                var Li = new CopyElement("li");
+                Li.oAttributes["style"] = "list-style-type: " + sListStyle;
+                Li.addChild(Para);
+
+                var oTargetList = this._findOrCreateList(oDomTarget, nNumId, nLvl, bBullet, nIndentPt);
+                oTargetList.addChild(Li);
+
+                var oCtxEntry = this.oListContext && this.oListContext.stack[this.oListContext.stack.length - 1];
+                if (oCtxEntry)
+                    oCtxEntry.lastLi = Li;
+            }
         }
+    },
+    _findOrCreateList : function(oDomTarget, numId, lvl, bBullet, nIndentPt)
+    {
+        var ctx = this.oListContext;
+
+        if (ctx && ctx.oDomTarget === oDomTarget) {
+            var stack = ctx.stack;
+            var topEntry = stack[stack.length - 1];
+
+            if (topEntry.lvl === lvl && topEntry.numId === numId) {
+                return topEntry.listElem;
+            } else if (lvl > topEntry.lvl) {
+                var nestedList = this._createListElem(bBullet, numId, lvl, nIndentPt);
+                var parentLi = topEntry.lastLi;
+                if (parentLi)
+                    parentLi.addChild(nestedList);
+                else
+                    oDomTarget.addChild(nestedList);
+                stack.push({lvl: lvl, numId: numId, listElem: nestedList, lastLi: null});
+                return nestedList;
+            } else if (lvl < topEntry.lvl) {
+                while (stack.length > 1 && stack[stack.length - 1].lvl > lvl)
+                    stack.pop();
+                var curEntry = stack[stack.length - 1];
+                if (curEntry.lvl === lvl && curEntry.numId === numId)
+                    return curEntry.listElem;
+            }
+        }
+
+        var newList = this._createListElem(bBullet, numId, lvl, nIndentPt);
+        oDomTarget.addChild(newList);
+        this.oListContext = {
+            oDomTarget: oDomTarget,
+            stack:      [{lvl: lvl, numId: numId, listElem: newList, lastLi: null}]
+        };
+        return newList;
+    },
+    _createListElem : function(bBullet, numId, lvl, nIndentPt)
+    {
+        var elem = new CopyElement(bBullet ? "ul" : "ol");
+        elem.oAttributes["style"] = "padding-left:" + Math.round(nIndentPt || 30) + "pt";
+        if (!bBullet && this.listNextNumMap[numId] && this.listNextNumMap[numId][lvl] > 1)
+            elem.oAttributes["start"] = this.listNextNumMap[numId][lvl];
+        return elem;
     },
     _BorderToStyle : function(border, name)
     {
@@ -891,7 +960,7 @@ CopyProcessor.prototype =
             res += name + ":none;";
         else
         {
-            //TODO получение цвета рассмотреть аналогично получению фону у ячейки с ипользованием функции GetSimpleColor
+            // TODO consider getting the color similarly to getting the background of a cell using the GetSimpleColor function
         	var size = 0.5;
             var color = border.Color;
             var unifill = border.Unifill;
@@ -994,7 +1063,7 @@ CopyProcessor.prototype =
 		if(null != cell.CompiledPr && null != cell.CompiledPr.Pr)
         {
             cellPr = cell.CompiledPr.Pr;
-			//Для первых и послених ячеек выставляются margin а не colspan
+			// For the first and last cells margin is set and not colspan
             if(null != cellPr.GridSpan && cellPr.GridSpan > 1)
 				tc.oAttributes["colspan"] = cellPr.GridSpan;
         }
@@ -1002,7 +1071,7 @@ CopyProcessor.prototype =
         {
 			if (c_oAscShdNil !== cellPr.Shd.Value && (null != cellPr.Shd.Color || null != cellPr.Shd.Unifill)) {
 				var _shdColor = cellPr.Shd.GetSimpleColor(this.oDocument.Get_Theme(), this.oDocument.Get_ColorMap());
-				//todo проверить и убрать else, всегда использовать GetSimpleColor
+				// todo check and remove the else, always use GetSimpleColor
 				if (_shdColor) {
 					_shdColor = this.RGBToCSS(_shdColor);
 				} else {
@@ -1073,9 +1142,9 @@ CopyProcessor.prototype =
             {
                 nGridBefore = elems.before;
                 var nWBefore = gridSum[elems.gridStart - 1] - gridSum[elems.gridStart - nGridBefore - 1];
-				//Записываем margin
+				// Write margin
                 trStyle += "mso-row-margin-left:"+(nWBefore * g_dKoef_mm_to_pt)+"pt;";
-				//добавляем td для тех кто не понимает mso-row-margin-left
+				// add td for those who do not understand mso-row-margin-left
                 var oNewTd = new CopyElement("td");
                 oNewTd.oAttributes["style"] = "mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm";
                 oNewTd.oAttributes["width"] = Math.round(nWBefore * g_dKoef_mm_to_pix);
@@ -1102,7 +1171,7 @@ CopyProcessor.prototype =
 				var StartGridCol = cell.Metrics.StartGridCol;
 				var GridSpan = cell.Get_GridSpan();
 				var width = gridSum[StartGridCol + GridSpan - 1] - gridSum[StartGridCol - 1];
-				//вычисляем rowspan
+				// calculate rowspan
 				var nRowSpan = table.Internal_GetVertMergeCount(nCurRow, StartGridCol, GridSpan);
 				if(nCurRow + nRowSpan - 1 > nMaxRow)
 				{
@@ -1120,9 +1189,9 @@ CopyProcessor.prototype =
             {
                 var nGridAfter = elems.after;
                 var nWAfter = gridSum[elems.gridEnd + nGridAfter] - gridSum[elems.gridEnd];
-				//Записываем margin
+				// Write margin
                 trStyle += "mso-row-margin-right:"+(nWAfter * g_dKoef_mm_to_pt)+"pt;";
-				//добавляем td для тех кто не понимает mso-row-margin-left
+				// add td for those who do not understand mso-row-margin-left
                 var oNewTd = new CopyElement("td");
                 oNewTd.oAttributes["style"] = "mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm";
 				oNewTd.oAttributes["width"] = Math.round(nWAfter * g_dKoef_mm_to_pix);
@@ -1202,7 +1271,7 @@ CopyProcessor.prototype =
             if(null != Pr.TableBorders)
                 tblStyle += this._BordersToStyle(Pr.TableBorders, true, false);
         }
-		//ищем cellSpacing
+		// look for cellSpacing
         var bAddSpacing = false;
         if(table.Content.length > 0)
         {
@@ -1277,7 +1346,7 @@ CopyProcessor.prototype =
 				else if ( type_Paragraph === Item.GetType() )
 				{
 					var SelectedAll = Index === elementsContent.length - 1 ? elementsContent[Index].SelectedAll : true;
-					//todo может только для верхнего уровня надо Index == End
+					// todo maybe Index == End is needed only for the top level
 					if (!dNotGetBinary) {
 						this.oBinaryFileWriter.CopyParagraph(Item, SelectedAll);
 					}
@@ -1326,13 +1395,13 @@ CopyProcessor.prototype =
 				|| (elementsContent[0].Fields && elementsContent[0].Fields.length)
 				|| elementsContent[0].Pages.length) {
 				this.oPDFWriter.WriteString2(this.api.documentId);
-				//флаг о том, что множественный контент в буфере
+				// flag that there is multiple content in the buffer
 				this.oPDFWriter.WriteBool(true);
 			}
 
-			//записываем все варианты контента
-			//в html записываем первый вариант - конечное форматирование
-			//в банарник пишем: 1)конечное форматирование 2)исходное форматирование 3)картинка
+			// write all the content variants
+			// into html we write the first variant - the final formatting
+			// into the binary we write: 1) final formatting 2) source formatting 3) picture
 			this.oPDFWriter.WriteULong(elementsContent.length);
 			for (var i = 0; i < elementsContent.length; i++) {
 				if (i === 0) {
@@ -1353,13 +1422,13 @@ CopyProcessor.prototype =
 				this.oPresentationWriter.WriteString2(themeName);
 				this.oPresentationWriter.WriteDouble(presentation.GetWidthMM());
 				this.oPresentationWriter.WriteDouble(presentation.GetHeightMM());
-				//флаг о том, что множественный контент в буфере
+				// flag that there is multiple content in the buffer
 				this.oPresentationWriter.WriteBool(true);
 			}
 
-			//записываем все варианты контента
-			//в html записываем первый вариант - конечное форматирование
-			//в банарник пишем: 1)конечное форматирование 2)исходное форматирование 3)картинка
+			// write all the content variants
+			// into html we write the first variant - the final formatting
+			// into the binary we write: 1) final formatting 2) source formatting 3) picture
 			this.oPresentationWriter.WriteULong(elementsContent.length);
 			for(var i = 0; i < elementsContent.length; i++)
 			{
@@ -1375,7 +1444,7 @@ CopyProcessor.prototype =
 		}
 		/*else if(elementsContent)
 		{
-			//эту ветку оставляю для записи едиственного варианта контента, который используется функцией getSelectedBinary
+			// this branch is left for writing the single content variant that is used by the getSelectedBinary function
 			if(elementsContent.DocContent || (elementsContent.Drawings && elementsContent.Drawings.length) || (elementsContent.SlideObjects && elementsContent.SlideObjects.length))
 			{
 				this.oPresentationWriter.WriteString2(this.api.documentId);
@@ -1386,7 +1455,7 @@ CopyProcessor.prototype =
 		}*/
 		else
 		{
-			//для записи внутреннего контента таблицы
+			// for writing the internal content of the table
 			this.copyPresentationContent(oDocument, oDomTarget);
 		}
 	},
@@ -1398,7 +1467,7 @@ CopyProcessor.prototype =
 		}
 		else {
 			//inner recursive call CopyDocument2 function
-			if (elementsContent && elementsContent.Content && elementsContent.Content.length) {//пишем таблицу в html
+			if (elementsContent && elementsContent.Content && elementsContent.Content.length) {// write the table into html
 
 				for (var Index = 0; Index < elementsContent.Content.length; Index++) {
 					var Item = elementsContent.Content[Index];
@@ -1424,11 +1493,11 @@ CopyProcessor.prototype =
 			if (docContent.Elements) {
 				let elements = docContent.Elements;
 
-				//пишем метку и длины
+				// write the mark and lengths
 				oThis.oPDFWriter.WriteString2("DocContent");
 				oThis.oPDFWriter.WriteDouble(elements.length);
 
-				//пишем контент
+				// write the content
 				for (let Index = 0; Index < elements.length; Index++) {
 					let Item;
 					if (elements[Index].Element) {
@@ -1451,7 +1520,7 @@ CopyProcessor.prototype =
 		};
 
 		let copyDrawings = function(elements){
-			//пишем метку и длины
+			// write the mark and lengths
 			oThis.oPDFWriter.WriteString2("Drawings");
 			oThis.oPDFWriter.WriteULong(elements.length);
 
@@ -1467,7 +1536,7 @@ CopyProcessor.prototype =
 					oThis.oPDFWriter.WriteDouble(elements[i].ExtX);
 					oThis.oPDFWriter.WriteDouble(elements[i].ExtY);
 
-					//TODO записывать base64 у картинок для разных контентов в единственном экземпляре
+					// TODO write base64 of pictures for different contents in a single copy
 					if(elements[i].Drawing.isImage()) {
 						oThis.oPDFWriter.WriteString2("");
 					} else {
@@ -1497,7 +1566,7 @@ CopyProcessor.prototype =
 
 			let elements = elementsContent.Annots;
 
-			//пишем метку и длину
+			// write the mark and length
 			oThis.oPDFWriter.WriteString2("Annots");
 			oThis.oPDFWriter.WriteULong(elements.length);
 
@@ -1517,7 +1586,7 @@ CopyProcessor.prototype =
 
 			let elements = elementsContent.Fields;
 
-			//пишем метку и длину
+			// write the mark and length
 			oThis.oPDFWriter.WriteString2("Fields");
 			oThis.oPDFWriter.WriteULong(elements.length);
 
@@ -1558,7 +1627,7 @@ CopyProcessor.prototype =
 			}
 		};
 
-		// пишем количество
+		// write the count
 		let contentCount = 0;
 		for(let i in elementsContent){
 			if(elementsContent[i] && typeof elementsContent[i] === "object" && elementsContent[i].length){
@@ -1621,7 +1690,7 @@ CopyProcessor.prototype =
 		History.TurnOff();
 		this.oPDFWriter.WriteGrFrame(graphicFrame);
 
-		//для случая, когда копируем 1 таблицу из презентаций, в бинарник заносим ещё одну такую же табличку, но со скомпиоированными стилями(для вставки в word / excel)
+		// for the case when we copy 1 table from presentations, we put into the binary one more identical table, but with compiled styles (for pasting into word / excel)
 		if (isOnlyTable) {
 			this.convertToCompileStylesTable(Item);
 			this.oPDFWriter.WriteGrFrame(graphicFrame);
@@ -1641,7 +1710,7 @@ CopyProcessor.prototype =
 		else
 		{
 			//inner recursive call CopyDocument2 function
-			if (elementsContent && elementsContent.Content && elementsContent.Content.length) {//пишем таблицу в html
+			if (elementsContent && elementsContent.Content && elementsContent.Content.length) {// write the table into html
 
 				for (var Index = 0; Index < elementsContent.Content.length; Index++) {
 					var Item = elementsContent.Content[Index];
@@ -1666,11 +1735,11 @@ CopyProcessor.prototype =
 			if (docContent.Elements) {
 				var elements = docContent.Elements;
 
-				//пишем метку и длины
+				// write the mark and lengths
 				oThis.oPresentationWriter.WriteString2("DocContent");
 				oThis.oPresentationWriter.WriteDouble(elements.length);
 
-				//пишем контент
+				// write the content
 				for (var Index = 0; Index < elements.length; Index++) {
 					var Item;
 					if (elements[Index].Element) {
@@ -1697,7 +1766,7 @@ CopyProcessor.prototype =
 
 			//var selected_objects = graphicObjects.State.id === STATES_ID_GROUP ? graphicObjects.State.group.selectedObjects : graphicObjects.selectedObjects;
 
-			//пишем метку и длины
+			// write the mark and lengths
 			oThis.oPresentationWriter.WriteString2("Drawings");
 			oThis.oPresentationWriter.WriteULong(elements.length);
 
@@ -1712,7 +1781,7 @@ CopyProcessor.prototype =
 					oThis.oPresentationWriter.WriteDouble(elements[i].Y);
 					oThis.oPresentationWriter.WriteDouble(elements[i].ExtX);
 					oThis.oPresentationWriter.WriteDouble(elements[i].ExtY);
-					//TODO записывать base64 у картинок для разных контентов в единственном экземпляре
+					// TODO write base64 of pictures for different contents in a single copy
 					if(elements[i].Drawing.isImage()) {
 						oThis.oPresentationWriter.WriteString2("");
 					} else {
@@ -1744,7 +1813,7 @@ CopyProcessor.prototype =
 			var layout_count = 0;
 			editor.WordControl.m_oLogicDocument.CalculateComments();
 
-			//пишем слайд
+			// write the slide
 			var slide;
 			for (var i = 0; i < selected_slides.length; ++i) {
 				slide = selected_slides[i];
@@ -1838,7 +1907,7 @@ CopyProcessor.prototype =
 		};
 
 
-		//получаем пишем количество
+		// get and write the count
 		var contentCount = 0;
 		for(var i in elementsContent){
 			if(elementsContent[i] && typeof elementsContent[i] === "object" && elementsContent[i].length){
@@ -1853,7 +1922,7 @@ CopyProcessor.prototype =
 		oThis.oPresentationWriter.WriteULong(contentCount);
 
 		//DocContent
-		if (elementsContent.DocContent) {//пишем контент
+		if (elementsContent.DocContent) {// write the content
 			copyDocContent();
 		}
 		//Drawings
@@ -1884,7 +1953,7 @@ CopyProcessor.prototype =
 		}
 		//Notes
 		if (elementsContent.Notes && elementsContent.Notes.length) {
-			//TODO если нет Notes, то Notes должен быть равен null. вместо этого приходится проверять 1 элемент массива
+			// TODO if there are no Notes, Notes should equal null. instead we have to check 1 element of the array
 			if(!(elementsContent.Notes.length === 1 && null === elementsContent.Notes[0])){
 				copyNotes();
 			}
@@ -1947,7 +2016,7 @@ CopyProcessor.prototype =
 				}
 			}
 
-			//подменяем Document для копирования(если не подменить, то commentId будет не соответствовать)
+			// we substitute Document for copying (if not substituted, commentId will not match)
 			this.oBinaryFileWriter.Document = elementsContent[0].Element.LogicDocument;
 
 			if (!this.oBinaryFileWriter.Document)
@@ -1984,11 +2053,11 @@ CopyProcessor.prototype =
 				return "";
 			}
 
-			//TODO заглушка для презентационных параграфов(выделен текст внутри диаграммы) - пока не пишем в бинарник
+			// TODO stub for presentation paragraphs (text inside a chart is selected) - we do not write to the binary for now
 			if (selectedContent.Elements[0].Element && selectedContent.Elements[0].Element.bFromDocument === false) {
 				this.oBinaryFileWriter.Document = this.oDocument;
 			} else {
-				//подменяем Document для копирования(если не подменить, то commentId будет не соответствовать)
+				// we substitute Document for copying (if not substituted, commentId will not match)
 				this.oBinaryFileWriter.Document = elementsContent[0].Element.LogicDocument;
 			}
 
@@ -2021,7 +2090,7 @@ CopyProcessor.prototype =
 					oElem.oAttributes["style"] = "font-weight:normal";
 				} else {
 					oElem.oAttributes["style"] = sStyle + ";font-weight:normal";
-				}//просто добавляем потому что в sStyle не могло быть font-weight, мы всегда пишем <b>
+				}// we just add it because sStyle could not have had font-weight, we always write <b>
 				this.oRoot.wrapChild(new CopyElement("b"));
 			}
 			if (this.oRoot.aChildren && this.oRoot.aChildren.length > 0) {
@@ -2044,7 +2113,7 @@ CopyProcessor.prototype =
 					oElem.oAttributes["style"] = "font-weight:normal";
 				} else {
 					oElem.oAttributes["style"] = sStyle + ";font-weight:normal";
-				}//просто добавляем потому что в sStyle не могло быть font-weight, мы всегда пишем <b>
+				}// we just add it because sStyle could not have had font-weight, we always write <b>
 				this.oRoot.wrapChild(new CopyElement("b"));
 			}
 			if (this.oRoot.aChildren && this.oRoot.aChildren.length > 0) {
@@ -2061,7 +2130,7 @@ CopyProcessor.prototype =
 					oElem.oAttributes["style"] = "font-weight:normal";
 				} else {
 					oElem.oAttributes["style"] = sStyle + ";font-weight:normal";
-				}//просто добавляем потому что в sStyle не могло быть font-weight, мы всегда пишем <b>
+				}// we just add it because sStyle could not have had font-weight, we always write <b>
 				this.oRoot.wrapChild(new CopyElement("b"));
 			}
 			if (this.oRoot.aChildren && this.oRoot.aChildren.length > 0) {
@@ -2090,9 +2159,9 @@ CopyProcessor.prototype =
 
 	CopySlide: function (oDomTarget, slide) {
 		this.AddObjectImageToElement(oDomTarget, slide);
-		//пока записываю для копирования/вставки ссылку на стиль
-		//TODO в дальнейшем необходимо пересмотреть и писать стили вместе со слайдом
-		// - аналогично тому как это реализовано при записи таблицы
+		// for now a reference to the style is written for copy/paste
+		// TODO later this needs to be reviewed and styles written together with the slide
+		// - similar to how it is implemented when writing a table
 		var presentation = editor.WordControl.m_oLogicDocument;
 		for(var key in presentation.TableStylesIdMap)
 		{
@@ -2102,7 +2171,7 @@ CopyProcessor.prototype =
 			}
 		}
 
-		//записываем slide
+		// write the slide
 		this.oPresentationWriter.WriteSlide(slide);
 
 	},
@@ -2166,7 +2235,7 @@ CopyProcessor.prototype =
 			var nCurStartGrid = cellFirst.Metrics.StartGridCol;
 			var nCurEndGrid = cellLast.Metrics.StartGridCol + cellLast.Get_GridSpan() - 1;
 			if (null != nPrevStartGrid && null != nPrevEndGrid) {
-				//учитываем вертикальный merge, раздвигаем границы
+				// account for the vertical merge, move the borders apart
 				if (nCurStartGrid > nPrevStartGrid) {
 					for (var j = elem.indexStart - 1; j >= 0; --j) {
 						var cellCur = row.Get_Cell(j);
@@ -2204,7 +2273,7 @@ CopyProcessor.prototype =
 				nMaxGrid = nCurEndGrid;
 		}
 		if (null != nMinGrid && null != nMaxGrid) {
-			//выставляем after, before
+			// set after, before
 			for (var i = 0, length = aSelectedRows.length; i < length; ++i) {
 				var elem = aSelectedRows[i];
 				elem.before = elem.gridStart - nMinGrid;
@@ -2274,7 +2343,7 @@ CopyProcessor.prototype =
 		History.TurnOff();
 		this.oPresentationWriter.WriteGrFrame(graphicFrame);
 
-		//для случая, когда копируем 1 таблицу из презентаций, в бинарник заносим ещё одну такую же табличку, но со скомпиоированными стилями(для вставки в word / excel)
+		// for the case when we copy 1 table from presentations, we put into the binary one more identical table, but with compiled styles (for pasting into word / excel)
 		if (isOnlyTable) {
 			this.convertToCompileStylesTable(Item);
 			this.oPresentationWriter.WriteGrFrame(graphicFrame);
@@ -2519,7 +2588,7 @@ CopyProcessor.prototype =
 function CopyPasteCorrectString(str)
 {
     /*
-    // эта реализация на порядок быстрее. Перед выпуском не меняю ничего
+    // this implementation is an order of magnitude faster. Nothing is being changed before the release
     var _ret = "";
     var _len = str.length;
 
@@ -2736,7 +2805,7 @@ function sendImgUrls(api, images, callback, bNotShowError, token) {
         api.sendEvent("asc_onError", nError, c_oAscError.Level.NoCritical);
     }
     if (!data) {
-      //todo сделать функцию очистки, чтобы можно было оборвать paste и показать error
+      // todo make a cleanup function so that paste can be interrupted and an error shown
       data = [];
       for ( var i = 0; i < images.length; ++i) {
         data.push({'url': 'error', 'path': 'error'});
@@ -2761,7 +2830,7 @@ function PasteProcessor(api, bUploadImage, bUploadFonts, bNested, pasteInExcel, 
     this.map_font_index = api.FontLoader && api.FontLoader.map_font_index;
     this.bUploadImage = bUploadImage;
     this.bUploadFonts = bUploadFonts;
-    this.bNested = bNested;//для параграфов в таблицах
+    this.bNested = bNested;// for paragraphs in tables
     this.oFonts = {};
     this.oImages = {};
 	this.aContent = [];
@@ -2776,7 +2845,7 @@ function PasteProcessor(api, bUploadImage, bUploadFonts, bNested, pasteInExcel, 
 
 	this.maxTableCell = null;
 
-	//для вставки текста в ячейку, при копировании из word в chrome появляются лишние пробелы вне <p>
+	// for pasting text into a cell, when copying from word in chrome extra spaces appear outside <p>
     this.bIgnoreNoBlockText = false;
 
     this.oCurRun = null;
@@ -2788,15 +2857,15 @@ function PasteProcessor(api, bUploadImage, bUploadFonts, bNested, pasteInExcel, 
     this.oCur_rPr = new CTextPr();
     this._lastCommitedRunId = null;
 
-	//Br копятся потомы что есть случаи когда не надо вывобить br, хотя он и присутствует.
+	// Br accumulate because there are cases when br should not be output, even though it is present.
     this.nBrCount = 0;
-	//bInBlock указывает блочный ли элемент(рассматриваются только элементы дочерние от child)
-	//Если после окончания вставки true != this.bInBlock значит последний элемент не параграф и не надо добавлять новый параграф
+	// bInBlock indicates whether the element is a block one (only elements that are children of child are considered)
+	// If after the paste ends true != this.bInBlock, the last element is not a paragraph and a new paragraph should not be added
     this.bInBlock = null;
 
-	//ширина элемента в который вставляем страница или ячейка
+	// width of the element we are pasting into, a page or a cell
     this.dMaxWidth = getPageWidth();
-	//коэфициент сжатия(например при вставке таблица сжалась, значит при вставке содержимого ячейки к картинкам и таблице будет применен этот коэффициент)
+	// compression coefficient (for example, if a table was compressed on paste, then this coefficient will be applied to pictures and tables when pasting cell content)
     this.dScaleKoef = 1;
     this.bUseScaleKoef = false;
 	this.bIsPlainText = false;
@@ -2815,10 +2884,10 @@ function PasteProcessor(api, bUploadImage, bUploadFonts, bNested, pasteInExcel, 
 
 	this.msoListMap = [];
 
-	//пока ввожу эти параметры для специальной вставки. возможно, нужно будет пересмотреть и убрать их
+	// for now these parameters are introduced for special paste. maybe they will need to be reviewed and removed
 	this.pasteTypeContent = undefined;
 	this.pasteList = undefined;
-	this.pasteIntoElem = undefined;//ссылка на элемент контента, который был выделен до вставки
+	this.pasteIntoElem = undefined;// reference to the content element that was selected before the paste
 
 	this.apiEditor = window["Asc"]["editor"] ? window["Asc"]["editor"] : window["editor"];
 
@@ -2876,7 +2945,7 @@ PasteProcessor.prototype =
 					oDocument = oDocument.Endnotes.CurEndnote
 			}
 
-			// Отдельно обрабатываем случай, когда курсор находится внутри таблицы
+			// Handle separately the case when the cursor is inside a table
 			var Item = oDocument.Content[oDocument.CurPos.ContentPos];
 			if (type_Table === Item.GetType() && null != Item.CurCell)
 			{
@@ -2975,7 +3044,7 @@ PasteProcessor.prototype =
     {
         var oDocument = this.oDocument;
 
-		//TODO ориентируюсь при специальной вставке на SelectionState. возможно стоит пересмотреть.
+		// TODO special paste relies on SelectionState. maybe this should be reviewed.
 		this._initSelectedElem();
 
         var nInsertLength = this.aContent.length;
@@ -3021,8 +3090,8 @@ PasteProcessor.prototype =
 		var paragraph = oDoc.GetCurrentParagraph();
 		var oTable = oDoc.IsInTable() ? oDoc.GetParent().GetTable() : null;
 
-		//pasteTypeContent - если все содержимое одного типа
-		//TODO пересмотреть pasteTypeContent
+		// pasteTypeContent - if all the content is of one type
+		// TODO review pasteTypeContent
 		this.pasteTypeContent = null;
 		var oSelectedContent = new AscCommonWord.CSelectedContent();
 
@@ -3206,7 +3275,7 @@ PasteProcessor.prototype =
 			}
 			
 			var NearPos = paragraph.GetCurrentAnchorPosition();
-			//делаем небольшой сдвиг по y, потому что сама точка TargetPos для двухстрочного параграфа определяется как верхняя
+			// we make a small shift in y, because the TargetPos point itself for a two-line paragraph is determined as the top one
 			//var NearPos = oDoc.Get_NearestPos(this.oLogicDocument.TargetPos.PageNum, this.oLogicDocument.TargetPos.X, this.oLogicDocument.TargetPos.Y + 0.05);//0.05 == 2pix
 
 			if(bIsSpecialPaste){
@@ -3258,8 +3327,8 @@ PasteProcessor.prototype =
 				oSelectedContent.Add(oSelectedElement);
 			}
 
-			//проверка на возможность втавки в формулу
-			//TODO проверку на excel пеерсмотреть!!!!
+			// check whether pasting into a formula is possible
+			// TODO review the check for excel!!!!
 			oSelectedContent.EndCollect(this.oLogicDocument);
 			oSelectedContent.SetCopyComments(false);
 
@@ -3281,11 +3350,11 @@ PasteProcessor.prototype =
 			pasteHelperElement = oSelectedContent.GetPasteHelperElement();
 		}
 
-		//если вставляем таблицу в ячейку таблицы
+		// if we paste a table into a table cell
 		if (this.pasteIntoElem && 1 === this.aContent.length && type_Table === this.aContent[0].GetType() &&
 			this.pasteIntoElem.Parent && this.pasteIntoElem.Parent.IsInTable() && (!bIsSpecialPaste || (bIsSpecialPaste &&
 			Asc.c_oSpecialPasteProps.overwriteCells === specialPasteHelper.specialPasteProps))) {
-			//TODO пересмотреть положение кнопки специальной вставки при вставке в таблицу
+			// TODO review the position of the special paste button when pasting into a table
 			var table;
 			var tableCell = paragraph && paragraph.Parent && paragraph.Parent.Parent;
 			if (tableCell && tableCell.GetTable) {
@@ -3348,7 +3417,7 @@ PasteProcessor.prototype =
 
 		if(type_Paragraph === type)
 		{
-			//проверяем, возможно это графический объект
+			// check, maybe this is a graphic object
 			for(var i = 0; i < elem.Content.length; i++)
 			{
 				if(elem.Content[i] && elem.Content[i].Content)
@@ -3402,20 +3471,20 @@ PasteProcessor.prototype =
 
 	_specialPasteSetShowOptions: function()
 	{
-		//специальная вставка:
-		//выдаем стандартные параметры всавки(paste, merge, value) во всех ситуация, за исключением:
-		//если вставляем единственную таблицу в таблицу - особые параметры вставки(как извне, так и внутри)
-		//если вставляем список - должны совпадать типы с уже существующими(как извне, так и внутри)
-		//изображения / шейпы
+		// special paste:
+		// we give the standard paste parameters (paste, merge, value) in all situations, except:
+		// if we paste a single table into a table - special paste parameters (both from outside and inside)
+		// if we paste a list - the types must match the existing ones (both from outside and inside)
+		// images / shapes
 
-		//отдельно диаграммы - для них есть отдельный пункт. посмотреть, нужно ли это добавлять
+		// charts separately - there is a separate item for them. see whether it needs to be added
 
-		//для формул параметры как и при обычной вставке. но нужно уметь их преобразовывать в текст при вставке только текста
-		//особые параметры при вставке таблиц из EXCEL
+		// for formulas the parameters are as in an ordinary paste. but we need to be able to convert them to text when pasting text only
+		// special parameters when pasting tables from EXCEL
 
 		let specialPasteHelper = window['AscCommon'].g_specialPasteHelper;
 
-		//если вставляются только изображения, пока не показываем параметры специальной
+		// if only images are pasted, we do not show the special paste parameters for now
 		if(para_Drawing === this.pasteTypeContent && !(this.aContent.length === 1 && this.specificPasteProps) && !specialPasteHelper.specialPasteStart)
 		{
 			specialPasteHelper.SpecialPasteButton_Hide();
@@ -3429,7 +3498,7 @@ PasteProcessor.prototype =
 
 
 		var specialPasteShowOptions = !specialPasteHelper.buttonInfo.isClean() ? specialPasteHelper.buttonInfo : null;
-		if(!specialPasteHelper.specialPasteStart)
+		if(!specialPasteHelper.specialPasteStart || window['AscCommon'].g_specialPasteHelper.isPasteOptions)
 		{
 			specialPasteShowOptions = specialPasteHelper.buttonInfo;
 
@@ -3438,19 +3507,19 @@ PasteProcessor.prototype =
 
 			var props = null;
 			//table into table
-			//this.pasteTypeContent и this.pasteList нужны для вставки таблиц/списков и тд
-			//TODO пока вставка будет работать только с текстом(форматированный/не форматированный)
+			// this.pasteTypeContent and this.pasteList are needed for pasting tables/lists, etc.
+			// TODO for now the paste will work only with text (formatted/unformatted)
 			/*if(insertToElem && 1 === aContent.length && type_Table === this.aContent[0].GetType() && type_Table === insertToElem.GetType())
 			{
 				props = [sProps.paste, sProps.insertAsNestedTable, sProps.uniteIntoTable, sProps.insertAsNewRows, sProps.pasteOnlyValues];
 			}
 			else if(this.pasteList && insertToElem && type_Paragraph === insertToElem.GetType() && insertToElem.Pr && insertToElem.Pr.NumPr && insertToElem.Pr.NumPr.Is_Equal(this.pasteList))
 			{
-				//вставка нумерованного списка в нумерованный список
+				// pasting a numbered list into a numbered list
 				props = [sProps.paste, sProps.uniteList, sProps.doNotUniteList];
 			}*/
 
-			//если вставляем одну таблицу в ячейку другой таблицы
+			// if we paste one table into a cell of another table
 			if (this.pasteIntoElem && 1 === aContent.length && type_Table === this.aContent[0].GetType() &&
 				this.pasteIntoElem.Parent && this.pasteIntoElem.Parent.IsInTable())
 			{
@@ -3474,6 +3543,7 @@ PasteProcessor.prototype =
 			if(null !== props)
 			{
 				specialPasteShowOptions.asc_setOptions(props);
+				specialPasteShowOptions.asc_setLastSelectedPasteProperty(specialPasteHelper.isPasteOptions ? AscCommon.g_specialPasteHelper.specialPasteProps : null);
 			}
 			else
 			{
@@ -3484,8 +3554,8 @@ PasteProcessor.prototype =
 
 		if(specialPasteShowOptions)
 		{
-			//SpecialPasteButtonById_Show вызываю здесь, если пересчет документа завершился раньше, чем мы попали сюда и сгенерировали параметры вставки
-			//в противном случае вызываю SpecialPasteButtonById_Show в drawingDocument->OnEndRecalculate
+			// SpecialPasteButtonById_Show is called here, if the document recalculation finished earlier than we got here and generated the paste parameters
+			// otherwise SpecialPasteButtonById_Show is called in drawingDocument->OnEndRecalculate
 			if (specialPasteHelper.endRecalcDocument) {
 				specialPasteHelper.SpecialPasteButtonById_Show();
 			}
@@ -3494,14 +3564,14 @@ PasteProcessor.prototype =
 
 	_specialPasteItemConvert: function(item)
 	{
-		//TODO рассмотреть вариант вставки текста ("text/plain")
-		//для вставки простого текста, можно было бы использовать ("text/plain")
-		//но в данном случае вставка текста будет работать не совсем корретно внутри приложения, поскольку
-		//когда мы пишем в буфер текст, функция GetSelectedText отдаёт вместо табуляции пробелы
-		//так же некорректно будут вставляться таблицы, поскольку табуляции между ячейками мы потеряем
-		//внутренние таблицы мы вообще теряем
-		//для реализации необходимо менять функцию GetSelectedText
-		//посмотреть, какие браузер могут заменить табуляцию на пробел при занесении текста в буфер обмена
+		// TODO consider the variant of pasting text ("text/plain")
+		// for pasting plain text, we could use ("text/plain")
+		// but in this case pasting text will not work quite correctly inside the application, since
+		// when we write text to the buffer, the GetSelectedText function gives spaces instead of tabs
+		// tables will also be pasted incorrectly, since we lose the tabs between cells
+		// we lose the inner tables altogether
+		// to implement this, the GetSelectedText function must be changed
+		// see which browsers may replace a tab with a space when putting text into the clipboard
 
 		var res = item;
 		var type = item.GetType();
@@ -3523,7 +3593,7 @@ PasteProcessor.prototype =
 
 	_specialPasteTableConvert: function(table)
 	{
-		//TODO временная функция
+		// TODO temporary function
 		var res = table;
 
 		var props = window['AscCommon'].g_specialPasteHelper.specialPasteProps;
@@ -3561,7 +3631,7 @@ PasteProcessor.prototype =
 		var res = paragraph;
 		var props = window['AscCommon'].g_specialPasteHelper.specialPasteProps;
 
-		//стиль текущего параграфа/рана, в который вставляем
+		// style of the current paragraph/run we are pasting into
 		var pasteIntoParagraphPr = this.oDocument.GetDirectParaPr();
 		var pasteIntoParaRunPr = this.oDocument.GetDirectTextPr();
 
@@ -3577,7 +3647,7 @@ PasteProcessor.prototype =
 				var numbering =  paragraph.GetNumPr();
 				if(numbering)
 				{
-					//проставляем параграфам NumInfo
+					// set NumInfo for the paragraphs
 					var parentContent = paragraph.Parent instanceof CDocument ? this.aContent : paragraph.Parent.Content;
 					for(var i = 0; i < parentContent.length; i++)
 					{
@@ -3623,7 +3693,7 @@ PasteProcessor.prototype =
 			}
 			case Asc.c_oSpecialPasteProps.mergeFormatting:
 			{
-				//ms почему-то при merge игнорирует заливку текста
+				// for some reason ms ignores the text fill on merge
 				if(pasteIntoParagraphPr)
 				{
 					paragraph.Pr.Merge(pasteIntoParagraphPr);
@@ -3675,7 +3745,7 @@ PasteProcessor.prototype =
 			}
 			case Asc.c_oSpecialPasteProps.keepTextOnly:
 			{
-				//в данному случае мы должны применить к вставленному фрагменту стиль paraRun, в который вставляем
+				// in this case we must apply to the pasted fragment the paraRun style we are pasting into
 				if(pasteIntoParaRunPr)
 				{
 					for(var i = 0; i < paragraphContent.length; i++)
@@ -3686,7 +3756,7 @@ PasteProcessor.prototype =
 						{
 							case para_Run:
 							{
-								//проверить, есть ли внутри изображение
+								// check whether there is an image inside
 								if(pasteIntoParaRunPr && elem.Set_Pr)
 								{
 									elem.Set_Pr( pasteIntoParaRunPr.Copy() );
@@ -3700,8 +3770,8 @@ PasteProcessor.prototype =
 							case para_InlineLevelSdt:
 							case para_Hyperlink:
 							{
-								//изменить hyperlink на pararun
-								//проверить, есть ли внутри изображение
+								// change hyperlink to pararun
+								// check whether there is an image inside
 
 								paragraphContent.splice(i, 1);
 								for(var n = 0; n < elem.Content.length; n++)
@@ -3714,7 +3784,7 @@ PasteProcessor.prototype =
 							}
 							case para_Math:
 							{
-								//преобразуем в текст
+								// convert to text
 								var mathToParaRun = this._convertParaMathToText(elem);
 								if(mathToParaRun)
 								{
@@ -3726,7 +3796,7 @@ PasteProcessor.prototype =
 							}
 							case para_Comment:
 							{
-								//TODO в дальнейшем лучше удалять коммент а не заменять его
+								// TODO later it is better to delete the comment rather than replace it
 								paragraphContent.splice(i, 1, new ParaRun());
 								i--;
 
@@ -3740,7 +3810,7 @@ PasteProcessor.prototype =
 			}
 			case Asc.c_oSpecialPasteProps.mergeFormatting:
 			{
-				//ms почему-то при merge игнорирует заливку текста
+				// for some reason ms ignores the text fill on merge
 				if(pasteIntoParaRunPr)
 				{
 					for(var i = 0; i < paragraphContent.length; i++)
@@ -3811,7 +3881,7 @@ PasteProcessor.prototype =
 
 					if(cDocumentContent.Content[n] instanceof AscWord.Paragraph)
 					{
-						//TODO пересмотреть обработку. получаем текст из контента, затем делаем контент из текста!
+						// TODO review the handling. we get the text from the content, then make the content from the text!
 						this._specialPasteParagraphConvert(cDocumentContent.Content[n]);
 
 						var value = cDocumentContent.Content[n].GetText();
@@ -3938,6 +4008,7 @@ PasteProcessor.prototype =
 
 		let specialPasteShowOptions = window['AscCommon'].g_specialPasteHelper.buttonInfo;
 		specialPasteShowOptions.asc_setOptions(props);
+		specialPasteShowOptions.asc_setLastSelectedPasteProperty(window['AscCommon'].g_specialPasteHelper.isPasteOptions ? window['AscCommon'].g_specialPasteHelper.specialPasteProps : null);
 
 		let targetDocContent = presentation.Get_TargetDocContent();
 		if(targetDocContent && targetDocContent.Id) {
@@ -3954,7 +4025,7 @@ PasteProcessor.prototype =
     insertInPlace2: function(oDoc, aNewContent)
     {
         var nNewContentLength = aNewContent.length;
-		//Часть кода из Document.Add_NewParagraph
+		// Part of the code from Document.Add_NewParagraph
 
         for(var i = 0; i < aNewContent.length; ++i)
         {
@@ -3967,7 +4038,7 @@ PasteProcessor.prototype =
         {
             if(/*true != this.bInBlock &&*/ 1 === nNewContentLength && type_Paragraph === aNewContent[0].GetType() && Item.CurPos.ContentPos !== 1)
             {
-				//Вставка строки в параграф
+				// Inserting a string into a paragraph
                 var oInsertPar = aNewContent[0];
                 var nContentLength = oInsertPar.Content.length;
                 if(nContentLength > 2)
@@ -3979,7 +4050,7 @@ PasteProcessor.prototype =
 					else
 						TextPr = new ParaTextPr();
                     var nContentPos = Item.CurPos.ContentPos;
-                    for(var i = 0; i < nContentLength - 2; ++i)// -2 на спецсимволы конца параграфа
+                    for(var i = 0; i < nContentLength - 2; ++i)// -2 for the special paragraph end characters
                     {
                         var oCurInsItem = oInsertPar.Content[i];
                         if(para_Numbering !== oCurInsItem.Type)
@@ -3997,7 +4068,7 @@ PasteProcessor.prototype =
             {
                 var LastPos = this.oRecalcDocument.CurPos.ContentPos;
                 var LastPosCurDoc = oDoc.CurPos.ContentPos;
-				//Нужно разрывать параграф
+				// The paragraph needs to be split
                 var oSourceFirstPar = Item;
                 var oSourceLastPar = new AscWord.Paragraph(oDoc);
                 if(true !== oSourceFirstPar.IsCursorAtEnd() || oSourceFirstPar.IsEmpty())
@@ -4012,32 +4083,32 @@ PasteProcessor.prototype =
 
                 if(type_Paragraph === oInsFirstPar.GetType())
                 {
-					//копируем свойства первого вставляемого параграфа в первый исходный параграф
-					//CopyPr_Open - заносим в историю, т.к. этот параграф уже в документе
+					// copy the properties of the first pasted paragraph to the first source paragraph
+					// CopyPr_Open - we record it in the history, since this paragraph is already in the document
                     oInsFirstPar.CopyPr_Open( oSourceFirstPar );
-					//Копируем содержимое вставляемого параграфа
+					// Copy the contents of the pasted paragraph
                     oSourceFirstPar.Concat(oInsFirstPar);
                     if(AscCommon.isRealObject(oInsFirstPar.bullet))
                     {
                         oSourceFirstPar.setPresentationBullet(oInsFirstPar.bullet.createDuplicate());
                     }
-					//Сдвигаем стартовый индекс чтобы больше не учитывать этот параграф
+					// Shift the start index so as not to take this paragraph into account anymore
                     nStartIndex++;
                 }
                 else if(type_Table === oInsFirstPar.GetType())
                 {
-					//если вставляем таблицу в пустой параграф, то не разрываем его
+					// if we paste a table into an empty paragraph, we do not split it
                     if(oSourceFirstPar.IsEmpty())
                     {
                         oSourceFirstPar = null;
                     }
                 }
-				//Если не скопирован символ конца параграфа, то добавляем содержимое последнего параграфа в начело второй половины разбитого параграфа
+				// If the paragraph end character was not copied, we add the contents of the last paragraph to the beginning of the second half of the split paragraph
                 if(null != oInsLastPar && type_Paragraph == oInsLastPar.GetType() && true != this.bInBlock)
                 {
                     var nNewContentPos = oInsLastPar.Content.length - 2;
-					//копируем свойства последнего исходного параграфа в последний  вставляемый параграф
-					//CopyPr - не заносим в историю, т.к. в историю добавится вставка этого параграфа в документ
+					// copy the properties of the last source paragraph to the last pasted paragraph
+					// CopyPr - we do not record it in the history, since the insertion of this paragraph into the document will be added to the history
                     var ind = oInsLastPar.Pr.Ind;
                     if(null != oInsLastPar)
                         oSourceLastPar.CopyPr( oInsLastPar );
@@ -4050,7 +4121,7 @@ PasteProcessor.prototype =
                     oSourceLastPar = oInsLastPar;
                     nEndIndex--;
                 }
-				//вставляем
+				// insert
                 for(var i = nStartIndex; i <= nEndIndex; ++i )
                 {
                     var oElemToAdd = aNewContent[i];
@@ -4059,13 +4130,13 @@ PasteProcessor.prototype =
                 }
                 if(null != oSourceLastPar)
                 {
-					//вставляем последний параграф
+					// insert the last paragraph
                     LastPosCurDoc++;
                     oDoc.Internal_Content_Add(LastPosCurDoc, oSourceLastPar);
                 }
                 if(null == oSourceFirstPar)
                 {
-					//Удаляем первый параграф, потому что будут ошибки если в документе не будет ни одного параграфа
+					// We delete the first paragraph, because there will be errors if there is not a single paragraph in the document
                     oDoc.Internal_Content_Remove(LastPosCurDoc, 1);
                     LastPosCurDoc--;
                 }
@@ -4177,7 +4248,7 @@ PasteProcessor.prototype =
 			for (var i = 0; i < bytes.byteLength; i++) {
 				res += String.fromCharCode(bytes[i]);
 			}
-			//TODO проверить данный метод на разных браузерах и системах
+			// TODO check this method in different browsers and systems
 			return window.btoa(res);
 		}
 
@@ -4223,13 +4294,13 @@ PasteProcessor.prototype =
 				return;
 			}
 
-			//при вставке списка в список, ms вставляет именно html и фильтрует текст(убирает всё, что относится к списку)
-			//идея такая, если видим, что вставляем в список, то здесь не делаем pasteText, смотрим на функции prepeare есть ли внутри html списки
-			//причём в любом виде - стандартные списки/mso-list
-			//если есть, то парсим стандратно html, далее переводим в текст её без элементов списка и вставляем
-			//+ если из нас в нас вставляем, тоже отсекам всё что связано со списками
+			// when pasting a list into a list, ms pastes exactly html and filters the text (removes everything related to the list)
+			// the idea is this: if we see that we are pasting into a list, we do not do pasteText here, we look at the prepeare functions to see whether there are lists inside the html
+			// and in any form - standard lists/mso-list
+			// if there are, we parse the html in the standard way, then convert it to text without the list elements and paste it
+			// + if we paste from us into us, we also cut off everything related to lists
 
-			//TODO pasteTextIntoList - ввожу временно, искючение для вставки текста в список. позже сделать общую отдельную обработку для подобных исключений
+			// TODO pasteTextIntoList - introduced temporarily, an exception for pasting text into a list. later make a common separate handling for such exceptions
 
 			if (PasteElementsId.g_bIsDocumentCopyPaste && (node || ("" !== fromBinary && base64FromWord))) {
 				this._initSelectedElem();
@@ -4257,10 +4328,10 @@ PasteProcessor.prototype =
 			if (PasteElementsId.g_bIsDocumentCopyPaste)//document
 			{
 				var oThis = this;
-				//удаляем в начале, иначе может получиться что будем вставлять в элементы, которое потом удалим.
-				//todo с удалением в начале есть проблема, что удаляем элементы даже при пустом буфере
+				// we delete at the beginning, otherwise it may turn out that we paste into elements that we then delete.
+				// todo with deleting at the beginning there is a problem that we delete elements even with an empty buffer
 
-				// Для вставки текста по выделению ячеек таблицы, мы должны сохранить выделенные ячейки
+				// To paste text by a selection of table cells, we must save the selected cells
 				var oDocState = null;
 				if (this.oDocument instanceof CDocument && this.oDocument.IsTableCellSelection())
 					oDocState = this.oDocument.SaveDocumentState(false);
@@ -4290,7 +4361,7 @@ PasteProcessor.prototype =
 			}
 
 			//insert from binary
-			if (base64FromExcel)//вставка из редактора таблиц
+			if (base64FromExcel)// paste from the spreadsheet editor
 			{
 				if (PasteElementsId.g_bIsPDFCopyPaste) {
 					bInsertFromBinary = null !== this._pasteBinaryFromExcelToPDF(base64FromExcel, !!(fromBinary));
@@ -4299,7 +4370,7 @@ PasteProcessor.prototype =
 				} else {
 					bInsertFromBinary = null !== this._pasteBinaryFromExcelToPresentation(base64FromExcel);
 				}
-			} else if (base64FromWord)//вставка из редактора документов
+			} else if (base64FromWord)// paste from the document editor
 			{
 				if (PasteElementsId.g_bIsPDFCopyPaste) {
 					bInsertFromBinary = null !== this._pasteBinaryFromWordToPDF(base64FromWord, !!(fromBinary));
@@ -4308,7 +4379,7 @@ PasteProcessor.prototype =
 				} else {
 					bInsertFromBinary = null !== this._pasteBinaryFromWordToPresentation(base64FromWord, !!(fromBinary));
 				}
-			} else if (base64FromPresentation)//вставка из редактора презентаций
+			} else if (base64FromPresentation)// paste from the presentation editor
 			{
 				if (PasteElementsId.g_bIsPDFCopyPaste) {
 					bInsertFromBinary = null !== this._pasteBinaryFromPresentationToPDF(base64FromPresentation, bDuplicate);
@@ -4317,7 +4388,7 @@ PasteProcessor.prototype =
 				} else {
 					bInsertFromBinary = null !== this._pasteBinaryFromPresentationToPresentation(base64FromPresentation);
 				}
-			} else if (base64FromPDF)//вставка из pdf редактора
+			} else if (base64FromPDF)// paste from the pdf editor
 			{
 				PasteElementsId.g_bIsPdfBinary = true;
 				if (PasteElementsId.g_bIsPDFCopyPaste) {
@@ -4425,7 +4496,7 @@ PasteProcessor.prototype =
 		var aContentExcel = excelContent.workbook;
 		var aPastedImages = excelContent.arrImages;
 
-		//если есть шейпы, то вставляем их из excel
+		// if there are shapes, we paste them from excel
 		var aContent;
 		var _sheet = aContentExcel && aContentExcel.aWorksheets && aContentExcel.aWorksheets[0];
 		var drawings = excelContent.pDrawings ? excelContent.pDrawings : _sheet && _sheet.Drawings;
@@ -4540,7 +4611,7 @@ PasteProcessor.prototype =
 			}
 
 			var fonts = [];
-			//грузим картинки и фонты
+			// load images and fonts
 			for (var i in font_map) {
 				fonts.push(new CFont(i));
 			}
@@ -4575,7 +4646,7 @@ PasteProcessor.prototype =
 
 				if (type_Table === element.GetType())//table
 				{
-					//TODO переделать количество строк и ширину
+					// TODO redo the number of rows and the width
 					var W = 100;
 					var Rows = 3;
 					var graphic_frame = new AscFormat.CGraphicFrame();
@@ -4600,7 +4671,7 @@ PasteProcessor.prototype =
 			}
 			presentationSelectedContent.Drawings = pDrawings;
 
-			//вставка
+			// paste
 			var paste_callback_presentation = function () {
 				if (false == oThis.bNested) {
 
@@ -4636,7 +4707,7 @@ PasteProcessor.prototype =
 		let aContentExcel = excelContent.workbook;
 		let aPastedImages = excelContent.arrImages;
 
-		//если есть шейпы, то вставляем их из excel
+		// if there are shapes, we paste them from excel
 		let aContent;
 		let _sheet = aContentExcel && aContentExcel.aWorksheets && aContentExcel.aWorksheets[0];
 		let drawings = excelContent.pDrawings ? excelContent.pDrawings : _sheet && _sheet.Drawings;
@@ -4691,7 +4762,7 @@ PasteProcessor.prototype =
 			}
 
 			let fonts = [];
-			//грузим картинки и фонты
+			// load images and fonts
 			for (let i in font_map) {
 				fonts.push(new CFont(i));
 			}
@@ -4755,7 +4826,7 @@ PasteProcessor.prototype =
 			
 			oPDFSelContent.Drawings = pDrawings;
 
-			//вставка
+			// paste
 			let paste_callback_pdf = function () {
 				if (false == oThis.bNested) {
 					for (let i = 0; i < oPDFSelContent.Drawings.length; i++) {
@@ -4788,18 +4859,18 @@ PasteProcessor.prototype =
 	//from WORD to WORD
 	_pasteBinaryFromWordToWord: function (base64FromWord, bIsOnlyFromBinary) {
 		var oThis = this;
-		//при чтении документа создаётся новый DocPart, который добавляется в DocParts, но не добавляется в g_oTableId
-		//чтобы он добавлялся в g_oTableId и соответсвенно в историю, делаю ему Copy()
+		// when reading the document a new DocPart is created, which is added to DocParts, but is not added to g_oTableId
+		// so that it gets added to g_oTableId and, accordingly, to the history, Copy() is done on it
 
-		//но далее вызывается функция InsertInDocument-> ... -> CheckDocPartNames, где берутся все СС во вставляемом фрагменте
-		//смотрится есть ли плесйхолдер и если он есть, то переименовывается плейсходер и DocPart->Name
-		//поскольку в DocParts уже есть несколько DocPart с одинаковым именем(один при чтении, второй и при Copy)
-		//то при попытке переименования берётся первый DocPart(который добавлен в DocParts, но не в g_oTableId)-> и переименовывается
-		//соответсвенно далее при накатывании изменений в g_oTableId отсутвует DocPart с нужным именем
-		//чтобы от этой проблемы уйти - удаляю тот первый, который был создан при чтении - delete glossaryDoc.DocParts[aDelIndexes[i]];
+		// but then the function InsertInDocument-> ... -> CheckDocPartNames is called, where all the CCs in the pasted fragment are taken
+		// it checks whether there is a placeholder and if there is, the placeholder and DocPart->Name are renamed
+		// since DocParts already has several DocParts with the same name (one from reading, the second from Copy)
+		// on an attempt to rename, the first DocPart is taken (the one added to DocParts but not to g_oTableId)-> and renamed
+		// accordingly, later when applying the changes, g_oTableId lacks a DocPart with the needed name
+		// to get rid of this problem we delete that first one, which was created during reading - delete glossaryDoc.DocParts[aDelIndexes[i]];
 
-		//но появляется другая проблема - при повтроном копировании делается CDocPart-> Copy и снова создаётся DocPart с таким именем
-		//и добавляется в DocParts. далее при вставке снова всё повторяется...
+		// but another problem appears - on repeated copying CDocPart-> Copy is done and a DocPart with such a name is created again
+		// and added to DocParts. then on paste everything repeats again...
 		var aContent = this.ReadFromBinary(base64FromWord);
 		if (null === aContent) {
 			return null;
@@ -4820,13 +4891,13 @@ PasteProcessor.prototype =
 			return;
 		}
 
-		//вставляем в заголовок диаграммы, предварительно конвертируем все параграфы в презентационный формат
+		// paste into the chart title, first converting all paragraphs to the presentation format
 		if (aContent && aContent.content && this.oDocument.bPresentation && oThis.oDocument && oThis.oDocument.Parent &&
 			oThis.oDocument.Parent.parent && oThis.oDocument.Parent.parent.parent &&
 			oThis.oDocument.Parent.parent.parent.getObjectType &&
 			oThis.oDocument.Parent.parent.parent.getObjectType() === AscDFH.historyitem_type_Chart) {
 
-			//не грузим изображения при вставке в заголовок диаграммы
+			// we do not load images when pasting into the chart title
 			aContent.images = [];
 			aContent.aPastedImages = [];
 
@@ -4855,7 +4926,7 @@ PasteProcessor.prototype =
 		};
 
 		this.aContent = aContent.content;
-		//проверяем список фонтов
+		// check the font list
 		aContent.fonts = oThis._checkFontsOnLoad(aContent.fonts);
 
 		var oObjectsForDownload = GetObjectsForImageDownload(aContent.aPastedImages);
@@ -4899,7 +4970,7 @@ PasteProcessor.prototype =
 		var tempCDocument = function () {
 			return new CDocument(oThis.oDocument.DrawingDocument, false);
 		};
-		//создаём темповый CDocument
+		// create a temporary CDocument
 		this.oDocument = AscFormat.ExecuteNoHistory(tempCDocument, this, []);
 
 		AscCommon.g_oIdCounter.m_bRead = true;
@@ -4910,7 +4981,7 @@ PasteProcessor.prototype =
 			return null;
 		}
 
-		//возврщаем обратно переменные и историю, документ которой заменяется при создании CDocument
+		// return the variables and the history back, whose document is replaced when creating the CDocument
 		this.oDocument = trueDocument;
 		History.Document = trueDocument;
 
@@ -4931,7 +5002,7 @@ PasteProcessor.prototype =
 				{
 					element = oThis._convertTableToPPTX(element, true);
 
-					//TODO переделать количество строк и ширину
+					// TODO redo the number of rows and the width
 					var W = oThis.oDocument.GetWidthMM() / 1.45;
 					var Rows = element.GetRowsCount();
 					var H = Rows * 7.478268771701388;
@@ -4966,7 +5037,7 @@ PasteProcessor.prototype =
 
 		var onlyImages = false;
 		if (drawings && drawings.length) {
-			//если массив содержит только изображения
+			// if the array contains only images
 			if (elements && 1 === elements.length && elements[0].Element && type_Paragraph === elements[0].Element.Get_Type()) {
 				if (true === this._isParagraphContainsOnlyDrawing(elements[0].Element)) {
 					elements = [];
@@ -4983,10 +5054,10 @@ PasteProcessor.prototype =
 		presentationSelectedContent.DocContent.Elements = elements;
 		presentationSelectedContent.Drawings = pDrawings;
 
-		//вставка
+		// paste
 		var paste_callback = function () {
 			if (false === oThis.bNested) {
-				//для таблиц необходимо рассчитать их размер, чтобы разместить в центре
+				// for tables we need to calculate their size, to place them in the center
 				var slide = presentation.Slides[0];
 				for (var i = 0; i < presentationSelectedContent.Drawings.length; i++) {
 					if (presentationSelectedContent.Drawings[i].Drawing instanceof AscFormat.CGraphicFrame) {
@@ -5032,7 +5103,7 @@ PasteProcessor.prototype =
 		var images = [];
 		//shape.getAllFonts(font_map);
 
-		//перебираем шрифты
+		// iterate over the fonts
 		var fonts = [];
 		for (var i in font_map)
 			fonts.push(new CFont(i));
@@ -5042,7 +5113,7 @@ PasteProcessor.prototype =
 			AscCommon.sendImgUrls(oThis.api, oObjectsForDownload.aUrls, function (data) {
 				var oImageMap = {};
 				ResetNewUrls(data, oObjectsForDownload.aUrls, oObjectsForDownload.aBuilderImagesByUrl, oImageMap);
-				//ковертим изображения в презентационный формат
+				// convert images to the presentation format
 				for (var i = 0; i < presentationSelectedContent.Drawings.length; i++) {
 					if (!(presentationSelectedContent.Drawings[i].Drawing instanceof AscFormat.CGraphicFrame)) {
 						AscFormat.ExecuteNoHistory(function () {
@@ -5060,7 +5131,7 @@ PasteProcessor.prototype =
 				oThis.api.pre_Paste(fonts, oImageMap, paste_callback);
 			}, true);
 		} else {
-			//ковертим изображения в презентационный формат
+			// convert images to the presentation format
 			for (var i = 0; i < presentationSelectedContent.Drawings.length; i++) {
 				if (!(presentationSelectedContent.Drawings[i].Drawing instanceof AscFormat.CGraphicFrame)) {
 					presentationSelectedContent.Drawings[i].Drawing = presentationSelectedContent.Drawings[i].Drawing.convertToPPTX(oThis.oDocument.DrawingDocument, undefined, true);
@@ -5125,7 +5196,7 @@ PasteProcessor.prototype =
 			if (!bSlideObjects && content.Drawings.length === selectedContent2[1].content.Drawings.length) {
 				AscFormat.checkDrawingsTransformBeforePaste(content, selectedContent2[1].content, null);
 			}
-			//****если записана одна табличка, то вставляем html и поддерживаем все цвета и стили****
+			//****if a single table is written, we paste html and support all colors and styles****
 			if (!arrImages.length && arr_shapes.length === 1 && arr_shapes[0] && arr_shapes[0].Drawing &&
 				arr_shapes[0].Drawing.graphicObject) {
 
@@ -5136,12 +5207,12 @@ PasteProcessor.prototype =
 					var table = AscFormat.ConvertGraphicFrameToWordTable(drawing, this.oLogicDocument);
 					table.Document_Get_AllFontNames(font_map);
 
-					//перебираем шрифты
+					// iterate over the fonts
 					for (var i in font_map) {
 						fonts.push(new CFont(i));
 					}
 
-					//TODO стиль не прокидывается. в будущем нужно реализовать
+					// TODO the style is not passed through. needs to be implemented in the future
 					table.TableStyle = null;
 					aContent.push(table);
 
@@ -5153,7 +5224,7 @@ PasteProcessor.prototype =
 			}
 
 
-			//если несколько графических объектов, то собираем base64 у таблиц(graphicFrame)
+			// if there are several graphic objects, we collect base64 of the tables (graphicFrame)
 			if (arr_shapes.length > 1) {
 				for (var i = 0; i < arr_shapes.length; i++) {
 					if (arr_shapes[i].Drawing && arr_shapes[i].Drawing.isTable()) {
@@ -5185,7 +5256,7 @@ PasteProcessor.prototype =
 									}
 								}
 							} else {
-								//для вставки graphicFrame в виде картинки(если было при копировании выделено несколько графических объектов)
+								// for pasting a graphicFrame as a picture (if several graphic objects were selected during copying)
 								if (imageElem.ImageShape && imageElem.ImageShape.base64) {
 									imageElem.ImageShape.base64 = name;
 								} else {
@@ -5217,7 +5288,7 @@ PasteProcessor.prototype =
 		let tempCDocument = function () {
 			return new CDocument(oThis.oDocument.DrawingDocument, false);
 		};
-		//создаём темповый CDocument
+		// create a temporary CDocument
 		this.oDocument = AscFormat.ExecuteNoHistory(tempCDocument, this, []);
 
 		AscCommon.g_oIdCounter.m_bRead = true;
@@ -5228,7 +5299,7 @@ PasteProcessor.prototype =
 			return null;
 		}
 
-		//возврщаем обратно переменные и историю, документ которой заменяется при создании CDocument
+		// return the variables and the history back, whose document is replaced when creating the CDocument
 		this.oDocument = trueDocument;
 		History.Document = trueDocument;
 
@@ -5285,7 +5356,7 @@ PasteProcessor.prototype =
 
 		var onlyImages = false;
 		if (drawings && drawings.length) {
-			//если массив содержит только изображения
+			// if the array contains only images
 			if (elements && 1 === elements.length && elements[0].Element && type_Paragraph === elements[0].Element.Get_Type()) {
 				if (true === this._isParagraphContainsOnlyDrawing(elements[0].Element)) {
 					elements = [];
@@ -5302,10 +5373,10 @@ PasteProcessor.prototype =
 		oPDFSelContent.DocContent.Elements = elements;
 		oPDFSelContent.Drawings = pDrawings;
 
-		//вставка
+		// paste
 		let paste_callback = function () {
 			if (false === oThis.bNested) {
-				//для таблиц необходимо рассчитать их размер, чтобы разместить в центре
+				// for tables we need to calculate their size, to place them in the center
 				for (let i = 0; i < oPDFSelContent.Drawings.length; i++) {
 					if (oPDFSelContent.Drawings[i].Drawing instanceof AscFormat.CGraphicFrame) {
 						let drawing = oPDFSelContent.Drawings[i].Drawing;
@@ -5337,7 +5408,7 @@ PasteProcessor.prototype =
 		var images = [];
 		//shape.getAllFonts(font_map);
 
-		//перебираем шрифты
+		// iterate over the fonts
 		var fonts = [];
 		for (var i in font_map)
 			fonts.push(new CFont(i));
@@ -5429,7 +5500,7 @@ PasteProcessor.prototype =
 						break;
 					}
 					case Asc.c_oSpecialPasteProps.keepTextOnly: {
-						//в идеале у этом случае нужно использовать данные plain text из буфера обмена
+						// ideally in this case the plain text data from the clipboard should be used
 						//pasteObj = selectedContent2[2];
 						break;
 					}
@@ -5532,7 +5603,7 @@ PasteProcessor.prototype =
 
 			var arr_shapes = content.Drawings;
 			var arrImages = pasteObj.images;
-			//****если записана одна табличка, то вставляем html и поддерживаем все цвета и стили****
+			//****if a single table is written, we paste html and support all colors and styles****
 			if (!arrImages.length && arr_shapes.length === 1 && arr_shapes[0] && arr_shapes[0].Drawing &&
 				arr_shapes[0].Drawing.graphicObject) {
 
@@ -5543,12 +5614,12 @@ PasteProcessor.prototype =
 					var table = AscFormat.ConvertGraphicFrameToWordTable(drawing, this.oLogicDocument);
 					table.Document_Get_AllFontNames(font_map);
 
-					//перебираем шрифты
+					// iterate over the fonts
 					for (var i in font_map) {
 						fonts.push(new CFont(i));
 					}
 
-					//TODO стиль не прокидывается. в будущем нужно реализовать
+					// TODO the style is not passed through. needs to be implemented in the future
 					table.TableStyle = null;
 					aContent.push(table);
 
@@ -5560,7 +5631,7 @@ PasteProcessor.prototype =
 			}
 
 
-			//если несколько графических объектов, то собираем base64 у таблиц(graphicFrame)
+			// if there are several graphic objects, we collect base64 of the tables (graphicFrame)
 			if (arr_shapes.length > 1) {
 				for (var i = 0; i < arr_shapes.length; i++) {
 					if (arr_shapes[i].Drawing && arr_shapes[i].Drawing.isTable()) {
@@ -5592,7 +5663,7 @@ PasteProcessor.prototype =
 									}
 								}
 							} else {
-								//для вставки graphicFrame в виде картинки(если было при копировании выделено несколько графических объектов)
+								// for pasting a graphicFrame as a picture (if several graphic objects were selected during copying)
 								if (imageElem.ImageShape && imageElem.ImageShape.base64) {
 									imageElem.ImageShape.base64 = name;
 								} else {
@@ -5677,7 +5748,7 @@ PasteProcessor.prototype =
 						break;
 					}
 					case Asc.c_oSpecialPasteProps.keepTextOnly: {
-						//в идеале у этом случае нужно использовать данные plain text из буфера обмена
+						// ideally in this case the plain text data from the clipboard should be used
 						//pasteObj = selectedContent2[2];
 						break;
 					}
@@ -5883,7 +5954,7 @@ PasteProcessor.prototype =
 			oPDFSelContent.DocContent = new AscCommonWord.CSelectedContent();
 			oPDFSelContent.DocContent.Elements = docContent;
 
-			//перебираем шрифты
+			// iterate over the fonts
 			for (let i in oThis.oFonts) {
 				oFontMap[i] = 1;
 			}
@@ -5896,7 +5967,7 @@ PasteProcessor.prototype =
 			if (PasteElementsId.g_bIsDocumentCopyPaste) {
 				History.TurnOff();
 			}
-			// шейпы из презентаций, поэтому чтение то же самое
+			// shapes from presentations, so the reading is the same
 			let objects = oThis.ReadPresentationShapes(stream);
 			if (PasteElementsId.g_bIsDocumentCopyPaste) {
 				History.TurnOn();
@@ -5949,7 +6020,7 @@ PasteProcessor.prototype =
 			if (PasteElementsId.g_bIsDocumentCopyPaste) {
 				History.TurnOff();
 			}
-			// шейпы из презентаций, поэтому чтение то же самое
+			// shapes from presentations, so the reading is the same
 			let objects = oThis.ReadPresentationShapes(stream);
 			if (PasteElementsId.g_bIsDocumentCopyPaste) {
 				History.TurnOn();
@@ -6147,7 +6218,7 @@ PasteProcessor.prototype =
 						break;
 					}
 					case Asc.c_oSpecialPasteProps.keepTextOnly: {
-						//в идеале у этом случае нужно использовать данные plain text из буфера обмена
+						// ideally in this case the plain text data from the clipboard should be used
 						//pasteObj = selectedContent2[2];
 						break;
 					}
@@ -6203,7 +6274,7 @@ PasteProcessor.prototype =
 					presentation.FinalizeAction();
 					presentation.UpdateInterface();
 
-					//пока не показываю значок специальной вставки после copy/paste слайдов
+					// for now the special paste icon is not shown after copy/paste of slides
 					var bSlideObjects = aContents[nIndex] && aContents[nIndex].SlideObjects && aContents[nIndex].SlideObjects.length > 0;
 					if (specialOptionsArr.length >= 1 /*&& !bSlideObjects*/ && oPaste.insert) {
 						if (presentationSelectedContent && presentationSelectedContent.DocContent) {
@@ -6277,7 +6348,7 @@ PasteProcessor.prototype =
 				presentationSelectedContent.DocContent = new AscCommonWord.CSelectedContent();
 				presentationSelectedContent.DocContent.Elements = docContent;
 
-				//перебираем шрифты
+				// iterate over the fonts
 				for (var i in oThis.oFonts) {
 					oFontMap[i] = 1;
 				}
@@ -6316,8 +6387,8 @@ PasteProcessor.prototype =
 				loader.presentation = editor.WordControl.m_oLogicDocument;
 				loader.DrawingDocument = editor.WordControl.m_oLogicDocument.DrawingDocument;
 
-				//для вставки таблицы со стилем
-				//TODO в дальнейшем необходимо пересмотреть и писать стили вместе со слайдом
+				// for pasting a table with a style
+				// TODO later this needs to be reviewed and styles written together with the slide
 				var _globalTableStyles = editor.WordControl.m_oLogicDocument.globalTableStyles;
 				if (_globalTableStyles) {
 					for (var key in _globalTableStyles.Style) {
@@ -6467,7 +6538,7 @@ PasteProcessor.prototype =
 
 				var count = stream.GetULong();
 
-				//TODO возможно стоит пропустить при чтении в документах
+				// TODO maybe it should be skipped when reading in documents
 				var array = [];
 				for (var i = 0; i < count; ++i) {
 					let oTheme = loader.ReadTheme();
@@ -6489,7 +6560,7 @@ PasteProcessor.prototype =
 
 				var count = stream.GetULong();
 
-				//TODO возможно стоит пропустить при чтении в документах
+				// TODO maybe it should be skipped when reading in documents
 				var array = [];
 				for (var i = 0; i < count; ++i) {
 					let oTheme = loader.ReadTheme();
@@ -6761,8 +6832,8 @@ PasteProcessor.prototype =
 				let oController = oPresentation.GetCurrentController();
 				let oTargetContent = oController && oController.getTargetDocContent();
 				if (oTargetContent && aCopyObjects.length === 1 && aImages.length === 0 && aTables.length === 0) {
-					//не проверяем на лок т. к. это делается в asc_docs_api.prototype.asc_PasteData.
-					// При двух последовательных проверках в совместном редактировании вторая проверка всегда будет возвращать лок
+					// we do not check for lock since this is done in asc_docs_api.prototype.asc_PasteData.
+					// With two consecutive checks in co-editing, the second check will always return a lock
 					let aNewContent = aCopyObjects[0].Drawing.txBody.content.Content;
 					oThis.InsertInPlacePresentation(aNewContent);
 				} else {
@@ -7034,14 +7105,14 @@ PasteProcessor.prototype =
 				}
 			};
 
-			//если в итоге во вставляемом контенте нет следов списков, тогда вставляем просто текст, в противном случае - чистим списки
+			// if in the end there are no traces of lists in the pasted content, then we paste just text, otherwise - we clean the lists
 			if (oThis.pasteTextIntoList) {
 				oThis._pasteText(oThis.pasteTextIntoList);
 				return;
 			}
 
 			oThis.aContent = [];
-			//если находимся внутри текстовой области диаграммы, то не вставляем ссылки
+			// if we are inside the text area of a chart, we do not paste links
 			if (oThis.oDocument && oThis.oDocument.Parent && oThis.oDocument.Parent.parent && oThis.oDocument.Parent.parent.parent && oThis.oDocument.Parent.parent.parent.getObjectType && oThis.oDocument.Parent.parent.parent.getObjectType() == AscDFH.historyitem_type_Chart) {
 				var hyperlinks = node.getElementsByTagName("a");
 				if (hyperlinks && hyperlinks.length) {
@@ -7053,13 +7124,13 @@ PasteProcessor.prototype =
 						if (cssText)
 							newElement.getAttribute('style', cssText);
 
-						$(newElement).append(hyperlinks[i].children);
+						newElement.append(...hyperlinks[i].children);
 
 						hyperlinks[i].parentNode.replaceChild(newElement, hyperlinks[i]);
 					}
 				}
 
-				//Todo пока сделал так, чтобы не вставлялись графические объекты в название диаграммы, потом нужно будет сделать так же запутанно, как в MS
+				// Todo for now graphic objects are not pasted into the chart title, later it will need to be made as convoluted as in MS
 				var htmlImages = node.getElementsByTagName("img");
 				if (htmlImages && htmlImages.length) {
 					for (var i = 0; i < htmlImages.length; i++) {
@@ -7070,7 +7141,7 @@ PasteProcessor.prototype =
 			if (false !== bTurnOffTrackRevisions) {
 				oThis.api.WordControl.m_oLogicDocument.SetLocalTrackRevisions(bTurnOffTrackRevisions);
 			}
-			//на время заполнения контента для вставки отключаем историю
+			// while filling the content for pasting we disable the history
 			oThis._Execute(node, {}, true, true, false);
 			//by section
 			//oThis._applyMsoSections(oThis.aContent, oThis.oMsoSections);
@@ -7459,7 +7530,7 @@ PasteProcessor.prototype =
 	},
 
 	_convertExcelBinary: function (aContentExcel, pDrawings) {
-		//пока только распознаём только графические объекты
+		// for now we recognize only graphic objects
 		var aContent = null, tempParagraph = null;
 		var imageUrl, isGraphicFrame, extX, extY;
 		var fonts = null;
@@ -7471,13 +7542,13 @@ PasteProcessor.prototype =
 			aContent = [];
 
 			var font_map = {};
-			//из excel в word они вставляются в один параграф
+			// from excel to word they are pasted into a single paragraph
 			for (var i = 0; i < drawings.length; i++) {
 				drawing = drawings[i] && drawings[i].Drawing ? drawings[i].Drawing : drawings[i];
 
-				//TODO нужна отдельная обработка для таблиц из презентаций
+				// TODO a separate handling is needed for tables from presentations
 				isGraphicFrame = typeof CTable !== "undefined" && drawing.graphicObject instanceof CTable;
-				if (isGraphicFrame && drawings.length > 1 && drawings[i].base64)//если кроме таблички(при вставке из презентаций) содержатся ещё данные, вставляем в виде base64
+				if (isGraphicFrame && drawings.length > 1 && drawings[i].base64)// if besides the table (when pasting from presentations) there is other data, we paste as base64
 				{
 					if (!tempParagraph)
 						tempParagraph = new AscWord.Paragraph(this.oDocument);
@@ -7754,7 +7825,7 @@ PasteProcessor.prototype =
 					if (null != align.hor) {
 						oCurPar.SetParagraphAlign(align.hor);
 					} else if (AscCommon.CellValueType.Number === type) {
-						//для пустого текста, даже если тип соответсвующий, не проставляю выравнивание
+						// for empty text, even if the type matches, the alignment is not set
 						if (!range.isEmptyTextString()) {
 							oCurPar.SetParagraphAlign(AscCommon.align_Right);
 						}
@@ -7947,7 +8018,7 @@ PasteProcessor.prototype =
 	},
 
 	_convertTableToPPTX: function (table, isFromWord) {
-		//TODO пересмотреть обработку для вложенных таблиц(можно сделать так, как при копировании из документов в таблицы)
+		// TODO review the handling for nested tables (could be done as when copying from documents into tables)
 		var oTable = AscFormat.ExecuteNoHistory(function () {
 			var allRows = [];
 			this.maxTableCell = 0;
@@ -7987,7 +8058,7 @@ PasteProcessor.prototype =
 	},
 
 	_replaceInnerTables: function (table, allRows, isRoot) {
-		//заменяем внутренние таблички
+		// replace the inner tables
 		for (var i = 0; i < table.Content.length; i++) {
 			allRows[allRows.length] = table.Content[i];
 
@@ -8000,7 +8071,7 @@ PasteProcessor.prototype =
 
 				var k = 0;
 				for (var n = 0; n < cDocumentContent.Content.length; n++) {
-					//если нашли внутреннюю табличку
+					// if we found an inner table
 					if (cDocumentContent.Content[n] instanceof CTable) {
 						this._replaceInnerTables(cDocumentContent.Content[n], allRows);
 						cDocumentContent.Content.splice(n, 1);
@@ -8010,7 +8081,7 @@ PasteProcessor.prototype =
 			}
 		}
 
-		//дополняем пустыми ячейками, строки, где ячеек меньше
+		// fill with empty cells the rows that have fewer cells
 		if (isRoot === true) {
 			for (var row = 0; row < allRows.length; row++) {
 				var cells = allRows[row].Content;
@@ -8055,7 +8126,7 @@ PasteProcessor.prototype =
 	},
 
 	_getImagesFromExcelShapes: function (aDrawings, aSpTree, aPastedImages, aUrls) {
-		//пока только распознаём только графические объекты
+		// for now we recognize only graphic objects
 		var sImageUrl, nDrawingsCount, oGraphicObj, bDrawings;
 		if (Array.isArray(aDrawings)) {
 			nDrawingsCount = aDrawings.length;
@@ -8149,7 +8220,7 @@ PasteProcessor.prototype =
 		}
 
 		var arrImages;
-		//если есть срез в контенте - вставляем только картинку
+		// if there is a slicer in the content - we paste only the picture
 		var _sheet = tempWorkbook.aWorksheets[0];
 		var pDrawings;
 		let arrSlicers = null;
@@ -8214,7 +8285,7 @@ PasteProcessor.prototype =
 
 			shape.setTxBody(new AscFormat.CTextBody(shape));
 
-			//читаем контент, здесь только параграфы
+			// read the content, only paragraphs here
 			cDocumentContent = new AscFormat.CDrawingDocContent(shape.txBody, editor.WordControl.m_oDrawingDocument, 0, 0, 0, 0, false, false);
 		} else {
 			cDocumentContent = worksheet;
@@ -8264,7 +8335,7 @@ PasteProcessor.prototype =
 			loader.TempMainObject = presentation && presentation.Slides ? presentation.Slides[presentation.CurPage] : presentation;
 			var style_index = null;
 
-			//читаем флаг о наличии табличного стиля
+			// read the flag for the presence of a table style
 			if (!loader.stream.GetBool()) {
 				if (loader.stream.GetBool()) {
 					loader.stream.Skip2(1);
@@ -8277,9 +8348,9 @@ PasteProcessor.prototype =
 
 			var drawing = loader.ReadGraphicObject();
 
-			//для случая, когда копируем 1 таблицу из презентаций, в бинарник заносим ещё одну такую же табличку, но со скомпилированными стилями(для вставки в word/excel)
+			// for the case when we copy 1 table from presentations, we put into the binary one more identical table, but with compiled styles (for pasting into word/excel)
 			if (count === 1 && typeof AscFormat.CGraphicFrame !== "undefined" && drawing instanceof AscFormat.CGraphicFrame) {
-				//в презентациях пропускаю чтение ещё раз графического объекта
+				// in presentations reading the graphic object again is skipped
 				if (presentation.Slides) {
 					loader.stream.Skip2(1);
 					loader.stream.SkipRecord();
@@ -8309,13 +8380,13 @@ PasteProcessor.prototype =
 
 			if (style_index != null && arr_shapes[i].Drawing.graphicObject && arr_shapes[i].Drawing.graphicObject.Set_TableStyle) {
 				if (!PasteElementsId.g_bIsDocumentCopyPaste) {
-					//TODO продумать добавления нового стиля(ReadTableStyle->получуть id нового стиля, сравнить новый стиль со всеми присутвующими.если нет - добавить и сделать Set_TableStyle(id))
+					// TODO think through adding a new style (ReadTableStyle -> get the id of the new style, compare the new style with all existing ones. if not found - add and do Set_TableStyle(id))
 					if (foundTableStylesIdMap[style_index]) {
 						arr_shapes[i].Drawing.graphicObject.Set_TableStyle(foundTableStylesIdMap[style_index], true);
 					} else if (cStyle && presentation.globalTableStyles && presentation.globalTableStyles.Style) {
 						var isFoundStyle = false;
 						for (var j in presentation.globalTableStyles.Style) {
-							//TODO isEqual - сравнивает ещё и имя стиля. для случая, когда одинаковый контент, но имя стиля разное, не подойдет это сравнение
+							// TODO isEqual - also compares the style name. for the case when the content is identical but the style name is different, this comparison will not do
 							if (presentation.globalTableStyles.Style[j].isEqual(cStyle)) {
 								arr_shapes[i].Drawing.graphicObject.Set_TableStyle(j, true);
 								foundTableStylesIdMap[style_index] = j;
@@ -8324,9 +8395,9 @@ PasteProcessor.prototype =
 							}
 						}
 
-						//в данном случае добавляем новый стиль
+						// in this case we add a new style
 						if (!isFoundStyle) {
-							//TODO при добавлении нового стиля - падение. пересмотреть!
+							// TODO crash when adding a new style. review!
 							/*var newIndexStyle = presentation.globalTableStyles.Add(cStyle);
 							presentation.TableStylesIdMap[newIndexStyle] = true;
 							arr_shapes[i].Drawing.graphicObject.Set_TableStyle(newIndexStyle, true);
@@ -8336,7 +8407,7 @@ PasteProcessor.prototype =
 						arr_shapes[i].Drawing.graphicObject.Set_TableStyle(style_index, true);
 					}
 				} else if (cStyle) {
-					//пока не применяем стили, посольку они отличаются
+					// for now we do not apply styles, since they differ
 					//this._applyStylesToTable(arr_shapes[i].Drawing.graphicObject, cStyle);
 				}
 			}
@@ -8383,7 +8454,7 @@ PasteProcessor.prototype =
 	_Prepeare: function (node, fCallback) {
 		var oThis = this;
 		if (true === this.bUploadImage || true === this.bUploadFonts || this.pasteTextIntoList) {
-			//Пробегаемся по документу собираем список шрифтов и картинок.
+			// We go through the document and collect the list of fonts and images.
 			var aPrepeareFonts;
 			if (this.pasteTextIntoList) {
 				this._Prepeare_recursive(node, true);
@@ -8393,7 +8464,7 @@ PasteProcessor.prototype =
 				aPrepeareFonts = this._Prepeare_recursive(node, true, true);
 			}
 
-			//TODO пересмотреть все "local" и сделать одинаковые проверки во всех редакторах
+			// TODO review all the "local" and make the same checks in all editors
 			var aImagesToDownload = [];
 			var _mapLocal = {};
 			var originalSrcArr = [];
@@ -8442,7 +8513,7 @@ PasteProcessor.prototype =
 		}
 	},
 	_Prepeare_recursive: function (node, bIgnoreStyle, isCheckFonts) {
-		//пробегаемся по всему дереву, собираем все шрифты и картинки
+		// we go through the whole tree, collect all fonts and images
 		var nodeName = node.nodeName.toLowerCase();
 		var nodeType = node.nodeType;
 		if (!bIgnoreStyle) {
@@ -8495,12 +8566,12 @@ PasteProcessor.prototype =
 				this.pasteTextIntoList = null;
 			}
 
-			//принудительно добавляю для математики шрифт Cambria Math
+			// the Cambria Math font is forcibly added for math
 			if ((child && (child.nodeName.toLowerCase() === "#comment" && this.isSupportPasteMathContent(child.nodeValue, true)
 				&& this.apiEditor["asc_isSupportFeature"]("ooxml")) || child.nodeName.toLowerCase() === "math" ||
 				(child.className && child.className.indexOf && -1 !== child.className.indexOf("oo-latex")) ||
 				(style && -1 !== style.indexOf("oo-latex"))) && !this.pasteInExcel) {
-				//TODO пока только в документы разрешаю вставку математики математику
+				// TODO for now pasting math is allowed only into documents
 				var mathFont = "Cambria Math";
 				this.oFonts[mathFont] = {
 					Name: g_fontApplication.GetFontNameDictionary(mathFont, true),
@@ -8511,7 +8582,7 @@ PasteProcessor.prototype =
 			var child_nodeType = child.nodeType;
 			if (!(Node.ELEMENT_NODE === child_nodeType || Node.TEXT_NODE === child_nodeType))
 				continue;
-			//попускам элеметы состоящие только из \t,\n,\r
+			// we skip elements consisting only of \t,\n,\r
 			if (Node.TEXT_NODE === child.nodeType) {
 				var value = child.nodeValue;
 				if (!value)
@@ -8526,9 +8597,9 @@ PasteProcessor.prototype =
 		if (isCheckFonts) {
 			var aPrepeareFonts = [];
 			for (var font_family in this.oFonts) {
-				//todo подбирать шрифт, хотябы по регистру
+				// todo pick the font, at least by case
 				var oFontItem = this.oFonts[font_family];
-				//Ищем среди наших шрифтов
+				// We look among our fonts
 				this.oFonts[font_family].Index = -1;
 				aPrepeareFonts.push(new CFont(oFontItem.Name));
 			}
@@ -8541,8 +8612,8 @@ PasteProcessor.prototype =
 		if (msoTextNode && msoTextNode[0]) {
 			var msoComment = this._getMsoCommentText(msoTextNode[0]);
 			var msoCommentId = msoTextNode[0].parentElement.id;
-			//в качестве id использую индекс из id у родительского элемента
-			//id вида _com_1
+			// as the id the index from the id of the parent element is used
+			// id of the form _com_1
 			if (msoCommentId) {
 				var id = msoCommentId.split("_com_");
 				if (id && undefined !== id[1]) {
@@ -8579,9 +8650,9 @@ PasteProcessor.prototype =
 			for (var i = 0; i < elems.length; i++) {
 				var child = elems[i];
 
-				//нужно исключить <![if !supportAnnotations]>
-				//пока собираем только текст(не форматированный), в дальнейшем, когда будет полная поддержка отображения
-				//коментариев, можно преобразовывать уже в структуру и вставлять в комм. форматированный текст
+				// need to exclude <![if !supportAnnotations]>
+				// for now we collect only text (unformatted), later, when there is full support for displaying
+				// comments, we can convert it into a structure and paste formatted text into the comment
 				if (child.nodeName === "#comment") {
 					if (child.nodeValue === "[if !supportAnnotations]") {
 						bMsoAnnotation = true;
@@ -8595,7 +8666,7 @@ PasteProcessor.prototype =
 
 				if (Node.TEXT_NODE === child.nodeType) {
 					var value = child.nodeValue;
-					//пропускаем неразрывный пробел перед комментарием
+					// we skip the non-breaking space before the comment
 					if (value === " " && child.parentElement && child.parentElement.getAttribute("style") === "mso-special-character:comment") {
 						continue;
 					}
@@ -8755,7 +8826,7 @@ PasteProcessor.prototype =
 					if (aParems.length >= 3) {
 						if (aParems.length >= 4) {
 							var oA = AscCommon.valueToMmType(aParems[3]);
-							if (0 == oA.val)//полностью прозрачный
+							if (0 == oA.val)// fully transparent
 							{
 								return null;
 							}
@@ -8795,7 +8866,7 @@ PasteProcessor.prototype =
 		return bIsEmpty;
 	},
 	_set_pPr: function (node, Para, pNoHtmlPr) {
-		//Пробегаемся вверх по дереву в поисках блочного элемента
+		// We go up the tree looking for a block element
 		var t = this;
 		var sNodeName = node.nodeName.toLowerCase();
 		if (node !== this.oRootNode) {
@@ -8818,7 +8889,7 @@ PasteProcessor.prototype =
 				text_align = t._getStyle(node, computedStyle, "text-align");
 			}
 			if (text_align) {
-				//Может приходить -webkit-right
+				// -webkit-right may arrive
 				let Jc = null;
 				if (-1 !== text_align.indexOf('center')) {
 					Jc = align_Center;
@@ -8837,7 +8908,7 @@ PasteProcessor.prototype =
 		if ("td" === sNodeName || "th" === sNodeName) {
 			_applyTextAlign();
 
-			//для случая <td>br<span></span></td> без текста в ячейке
+			// for the case <td>br<span></span></td> without text in the cell
 			var oNewSpacing = new AscWord.ParaSpacing();
 			oNewSpacing.Set_FromObject({After: 0, Before: 0, Line: Asc.linerule_Auto});
 			Para.Set_Spacing(oNewSpacing);
@@ -8846,7 +8917,7 @@ PasteProcessor.prototype =
 		var oDocument = this.oDocument;
 
 		//Heading
-		//Ранее применялся весь заголовок - Para.Style_Add(oDocument.Styles.Get_Default_Heading(pNoHtmlPr.hLevel));
+		// Previously the whole heading was applied - Para.Style_Add(oDocument.Styles.Get_Default_Heading(pNoHtmlPr.hLevel));
 		if (null != pNoHtmlPr.hLevel && oDocument.Styles) {
 			//Para.SetOutlineLvl(pNoHtmlPr.hLevel);
 			Para.Style_Add(oDocument.Styles.Get_Default_Heading(pNoHtmlPr.hLevel));
@@ -8912,12 +8983,12 @@ PasteProcessor.prototype =
 				var obj = AscCommon.valueToMmType(font_size);
 				if (obj && "%" !== obj.type && "none" !== obj.type) {
 					font_size = obj.val;
-					//Если браузер не поддерживает нецелые пикселы отсекаем половинные шрифты, они появляются при вставке 8, 11, 14, 20, 26pt
+					// If the browser does not support fractional pixels, we cut off half-size fonts, they appear when pasting 8, 11, 14, 20, 26pt
 					if ("px" === obj.type && false === this.bIsDoublePx) {
 						font_size = Math.round(font_size * g_dKoef_mm_to_pt);
 					} else {
 						font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;
-					}//половинные значения допустимы.
+					}// half values are allowed.
 
 					//TODO use constant
 					if (font_size > 300) {
@@ -8934,7 +9005,7 @@ PasteProcessor.prototype =
 			var Ind = new CParaInd();
 			var margin_left = this._getStyle(node, computedStyle, "margin-left");
 
-			//TODO перепроверить правку с pageColumn
+			// TODO recheck the fix with pageColumn
 			var curContent = this.oLogicDocument.Content[this.oLogicDocument.CurPos.ContentPos];
 			var curIndexColumn = curContent && curContent.Get_CurrentColumn ? curContent.Get_CurrentColumn(this.oLogicDocument.CurPage) : null;
 			var curPage = this.oLogicDocument.Pages[this.oLogicDocument.CurPage];
@@ -8957,9 +9028,9 @@ PasteProcessor.prototype =
 			// pPr.Ind.Left = pPr.Ind.Left * this.dScaleKoef;
 			// if(null != pPr.Ind.Right && true == this.bUseScaleKoef)
 			// pPr.Ind.Right = pPr.Ind.Right * this.dScaleKoef;
-			//Проверка чтобы правый margin не заходил за левый или не приближался ближе чем на линейке
+			// Check so that the right margin does not go past the left one or come closer than on the ruler
 			if (null != Ind.Left && null != Ind.Right) {
-				//30 ограничение как и на линейке
+				// 30 is a limit, as on the ruler
 				var dif = Page_Width - X_Left_Margin - X_Right_Margin - Ind.Left - Ind.Right;
 				if (dif < 30) {
 					Ind.Right = Page_Width - X_Left_Margin - X_Right_Margin - Ind.Left - 30;
@@ -8991,7 +9062,7 @@ PasteProcessor.prototype =
 				Spacing.After = margin_bottom;
 			}
 			//line height
-			//computedStyle возвращает значение в px. мне нужны %(ms записывает именно % в html)
+			// computedStyle returns the value in px. % is needed (ms writes exactly % into html)
 			var line_height = node.style && node.style.lineHeight ? node.style.lineHeight : this._getStyle(node, computedStyle, "line-height");
 			if (line_height) {
 				var oLineHeight = AscCommon.valueToMmType(line_height);
@@ -9007,7 +9078,7 @@ PasteProcessor.prototype =
 				Para.Set_Spacing(Spacing);
 			}
 			//Shd
-			//background-color не наследуется остальные свойства, надо смотреть родительские элементы
+			// background-color is not inherited, the other properties - we need to look at the parent elements
 			var background_color = null;
 			var oTempNode = node;
 			while (true) {
@@ -9101,7 +9172,7 @@ PasteProcessor.prototype =
 		if (PasteElementsId.g_bIsDocumentCopyPaste) {
 			if (true === pNoHtmlPr.bNum) {
 				var setListTextPr = function (oNum) {
-					//текстовые настройки списка берем по настройкам первого текстового элемента
+					// we take the text settings of the list from the settings of the first text element
 					var oFirstTextChild = node;
 					while (true) {
 						var bContinue = false;
@@ -9112,7 +9183,7 @@ PasteProcessor.prototype =
 							if (!(Node.ELEMENT_NODE === nodeType || Node.TEXT_NODE === nodeType)) {
 								continue;
 							}
-							//попускам элеметы состоящие только из \t,\n,\r
+							// we skip elements consisting only of \t,\n,\r
 							if (Node.TEXT_NODE === child.nodeType) {
 								var value = child.nodeValue;
 								if (!value) {
@@ -9141,13 +9212,13 @@ PasteProcessor.prototype =
 								oTextPr.RFonts = oLvl.GetTextPr().RFonts.Copy();
 							}
 
-							//TODO убираю пока при всатвке извне underline/bold/italic у стиля маркера
+							// TODO for now when pasting from outside underline/bold/italic are removed from the marker style
 							oTextPr.Bold = oTextPr.Underline = oTextPr.Italic = undefined;
 							if (oFirstTextChild.nodeName.toLowerCase() === "a" && oTextPr.Color) {
 								oTextPr.Color.Set(0, 0, 0);
 							}
 
-							//получаем настройки из node
+							// get the settings from node
 							oNum.ApplyTextPr(0, oTextPr);
 						}
 					}
@@ -9196,7 +9267,7 @@ PasteProcessor.prototype =
 
 					if (null == NumId && this.pasteInPresentationShape !== true)//create new NumId
 					{
-						// Создаем нумерацию
+						// Create the numbering
 						var oNum = this.oLogicDocument.GetNumbering().CreateNum();
 						NumId = oNum.GetId();
 
@@ -9248,7 +9319,7 @@ PasteProcessor.prototype =
 								break;
 						}
 
-						//проставляем начальную позицию
+						// set the start position
 						if (null !== startPos) {
 							oNum.SetLvlStart(level, startPos);
 						}
@@ -9293,9 +9364,9 @@ PasteProcessor.prototype =
 								break;
 						}
 					}
-					//Часть кода скопирована из Document.Set_ParagraphNumbering
+					// Part of the code is copied from Document.Set_ParagraphNumbering
 
-					//Смотрим передыдущий параграф, если тип списка совпадает, то берем тип списка из предыдущего параграфа
+					// Look at the previous paragraph, if the list type matches, we take the list type from the previous paragraph
 					let curLvl = pNoHtmlPr.nLvl != null ? pNoHtmlPr.nLvl : 0;
 					if (this.aContent.length > 1) {
 						let prevElem = null;
@@ -9390,7 +9461,7 @@ PasteProcessor.prototype =
 					};
 					
 					if (null == NumId && this.pasteInPresentationShape !== true) {
-						// Создаем нумерацию
+						// Create the numbering
 						let oNum = this.oLogicDocument.GetNumbering().CreateNum();
 						NumId = oNum.GetId();
 						if (Asc.c_oAscNumberingFormat.Bullet === num) {
@@ -9468,7 +9539,7 @@ PasteProcessor.prototype =
 		if (!this.bIsPlainText) {
 			var rPr = this._read_rPr(node, bUseOnlyInherit);
 
-			//заглушка для вставки в excel внутрь шейпа
+			// stub for pasting into excel inside a shape
 			var tempRpr;
 			var bSaveExcelFormat = window['AscCommon'].g_clipboardBase.bSaveFormat;
 			if (this.pasteInExcel === true && !bSaveExcelFormat && this.oDocument && this.oDocument.Parent &&
@@ -9482,7 +9553,7 @@ PasteProcessor.prototype =
 				rPr = tempRpr;
 			}
 
-			//Если текстовые настройки поменялись добавляем элемент
+			// If the text settings changed, we add an element
 			if (!this.oCur_rPr.Is_Equal(rPr)) {
 				this._Set_Run_Pr(rPr);
 				this.oCur_rPr = rPr;
@@ -9548,11 +9619,11 @@ PasteProcessor.prototype =
 				var obj = AscCommon.valueToMmType(font_size);
 				if (obj && "%" !== obj.type && "none" !== obj.type) {
 					font_size = obj.val;
-					//Если браузер не поддерживает нецелые пикселы отсекаем половинные шрифты, они появляются при вставке 8, 11, 14, 20, 26pt
+					// If the browser does not support fractional pixels, we cut off half-size fonts, they appear when pasting 8, 11, 14, 20, 26pt
 					if ("px" === obj.type && false === this.bIsDoublePx)
 						font_size = Math.round(font_size * g_dKoef_mm_to_pt);
 					else
-						font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;//половинные значения допустимы.
+						font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;// half values are allowed.
 
 					//TODO use constant
 					if (font_size > 300)
@@ -9571,6 +9642,9 @@ PasteProcessor.prototype =
 			var font_style = this._getStyle(node, computedStyle, "font-style");
 			if ("italic" === font_style)
 				rPr.Italic = true;
+			var font_variant = this._getStyle(node, computedStyle, "font-variant");
+			if ("small-caps" === font_variant)
+				rPr.SmallCaps = true;
 			var color = this._getStyle(node, computedStyle, "color");
 			if (color && (color = this._ParseColor(color))) {
 				if (PasteElementsId.g_bIsDocumentCopyPaste) {
@@ -9586,7 +9660,7 @@ PasteProcessor.prototype =
 			if (spacing && null != (spacing = AscCommon.valueToMm(spacing)))
 				rPr.Spacing = spacing;
 
-			//Провяем те свойства, которые не наследуется, надо смотреть родительские элементы
+			// We check those properties that are not inherited, we need to look at the parent elements
 			var background_color = null;
 			var underline = null;
 			var Strikeout = null;
@@ -9675,13 +9749,13 @@ PasteProcessor.prototype =
 		}
 	},
 	_PrepareContent: function (indent) {
-		//Не допускам чтобы контент заканчивался на таблицу, иначе тяжело вставить параграф после
+		// We do not allow the content to end with a table, otherwise it is hard to insert a paragraph after it
 		if (this.aContent.length > 0) {
 			var last = this.aContent[this.aContent.length - 1];
 			if (type_Table === last.GetType()) {
 				this._Add_NewParagraph();
 			} else if (indent && type_Paragraph === last.GetType()) {
-				//при копировании внутри мс indent ячейки записывается в FirstLine (excel->word->xlsx->w:ind->w:firstLine)
+				// when copying inside ms the cell indent is written to FirstLine (excel->word->xlsx->w:ind->w:firstLine)
 				if (last.Pr && last.Pr.Ind) {
 					last.Pr.Ind.FirstLine = indent * koef_mm_to_indent;
 				}
@@ -9741,7 +9815,7 @@ PasteProcessor.prototype =
 			"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 		];
 
-		//TODO пересмотреть функцию перевода из римских чисел
+		// TODO review the function for converting from Roman numerals
 		var romanToIndex = function (text) {
 			var arab_number = [1, 4, 5, 9, 10, 40, 50, 90, 100, 400, 500, 900, 1000, 4000, 5000, 9000, 10000];
 			var rom_number = ["I", "IV", "V", "IX", "X", "XL", "L", "XC", "C", "CD", "D", "CM", "M", "M&#8577;", "&#8577;", "&#8577;&#8578;", "&#8578;"];
@@ -9783,7 +9857,7 @@ PasteProcessor.prototype =
 			return fullListIndex;
 		};
 
-		//TODO пока делаю так, пересмотреть регулярные выражения
+		// TODO for now it is done this way, review the regular expressions
 		var resType = Asc.c_oAscNumberingFormat.Bullet;
 		var number = parseInt(str);
 		var startPos = null, fullListIndex;
@@ -9793,9 +9867,9 @@ PasteProcessor.prototype =
 		} else if (1 === str.length && -1 !== str.indexOf("o")) {
 			resType = Asc.c_oAscNumberingFormat.Bullet;
 		} else {
-			//1)смотрим на первый символ в строке
-			//2)ищем все символы, соответсвующие данному типу
-			//3)находим порядковый номер этих символов
+			// 1) look at the first character in the string
+			// 2) find all characters corresponding to this type
+			// 3) find the ordinal number of these characters
 			var firstSymbol = str[0];
 			if (-1 !== symbolsArr[0].indexOf(firstSymbol)) {
 				if (getStartPosition) {
@@ -9831,7 +9905,7 @@ PasteProcessor.prototype =
 		return {type: resType, startPos: startPos};
 	},
 	_tryGenerateNumberingFromMsoStyle: function (aNumbering, node) {
-		//TODO mso-level-style-link - пока не парсил ссылку на стиль
+		// TODO mso-level-style-link - the link to the style has not been parsed yet
 		/*@list l0:level1
 		{mso-level-style-link:"Р—Р°РіРѕР»РѕРІРѕРє 1";
 			mso-level-text:%1;
@@ -9839,7 +9913,7 @@ PasteProcessor.prototype =
 			mso-level-number-position:left;
 			margin-left:.3in;
 			text-indent:-.3in;}*/
-		//лежит в таком виде:
+		// it is stored like this:
 		/*{mso-style-name:"Р—Р°РіРѕР»РѕРІРѕРє 1";
 			mso-style-unhide:no;
 			margin-top:0in;
@@ -9848,12 +9922,12 @@ PasteProcessor.prototype =
 			margin-left:.3in;
 			text-indent:-.3in;.....*/
 
-		// Создаем нумерацию
+		// Create the numbering
 		var res = null;
 		if (aNumbering && aNumbering[1]) {
 
 			var correctText = function (_str) {
-				//лежит строка вида - ""\(\0022\\\0027%1sdfdf\0022J\\J\)""
+				// a string of the form is stored - ""\(\0022\\\0027%1sdfdf\0022J\\J\)""
 
 				if (!_str) {
 					return "";
@@ -10098,7 +10172,7 @@ PasteProcessor.prototype =
 	},
 	_read_rPr_mso_numbering: function (numberingProps, msoLinkStyles, node) {
 
-		//пример того, что должно лежать в numberingProps:
+		// example of what should be in numberingProps:
 		/*	mso-list-template-ids:-1656974294;}
 			@list l0:level1
 			{mso-level-style-link:"Heading 11";
@@ -10117,8 +10191,8 @@ PasteProcessor.prototype =
 			text-decoration:line-through underline;
 			vertical-align:super;*/
 
-		//пример того, что должно лежать в msoLinkStyles:
-		//ссылка mso-level-style-link:"Heading 11"
+		// example of what should be in msoLinkStyles:
+		// reference mso-level-style-link:"Heading 11"
 		/*{mso-style-name:"Heading 11";
 			mso-style-update:auto;
 			mso-style-unhide:no;
@@ -10166,11 +10240,11 @@ PasteProcessor.prototype =
 				var obj = AscCommon.valueToMmType(font_size);
 				if (obj && "%" !== obj.type && "none" !== obj.type) {
 					font_size = obj.val;
-					//Если браузер не поддерживает нецелые пикселы отсекаем половинные шрифты, они появляются при вставке 8, 11, 14, 20, 26pt
+					// If the browser does not support fractional pixels, we cut off half-size fonts, they appear when pasting 8, 11, 14, 20, 26pt
 					if ("px" === obj.type && false === this.bIsDoublePx)
 						font_size = Math.round(font_size * g_dKoef_mm_to_pt);
 					else
-						font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;//половинные значения допустимы.
+						font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;// half values are allowed.
 
 					//TODO use constant
 					if (font_size > 300)
@@ -10207,7 +10281,7 @@ PasteProcessor.prototype =
 		if (spacing && null != (spacing = AscCommon.valueToMm(spacing)))
 			rPr.Spacing = spacing;
 
-		//Провяем те свойства, которые не наследуется, надо смотреть родительские элементы
+		// We check those properties that are not inherited, we need to look at the parent elements
 		var background_color = null;
 		var underline = null;
 		var Strikeout = null;
@@ -10271,7 +10345,7 @@ PasteProcessor.prototype =
 		return res;
 	},
 	_findElemFromMsoHeadStyle: function (prefixName, name) {
-		//первый элемент массива - общая инфомарция о списках, остальные - инфомарция об уровнях по порядку
+		// the first element of the array is the general information about lists, the rest - information about the levels in order
 		/*@list l0
 		{mso-list-id:1405642429;
 			mso-list-type:hybrid;
@@ -10454,8 +10528,8 @@ PasteProcessor.prototype =
 				this._CommitElemToParagraph(elem);
 			} else {
 				if (this.oCurRun.Content.length === Asc.c_dMaxParaRunContentLength) {
-					//создаём новый paraRun и выставляем ему настройки предыдущего
-					//сделано для того, чтобы избежать большого количества данных в paraRun
+					// create a new paraRun and set the settings of the previous one on it
+					// done to avoid a large amount of data in paraRun
 					if (this.oCurRun && this.oCurRun.Pr && this.oCurRun.Pr.Copy) {
 						this._Set_Run_Pr(this.oCurRun.Pr.Copy());
 					}
@@ -10476,19 +10550,19 @@ PasteProcessor.prototype =
 		this.oCurRun = new ParaRun(this.oCurPar);
 		this.oCurRunContentPos = 0;
 		this.aContent.push(this.oCurPar);
-		//сбрасываем настройки теста
+		// reset the text settings
 		this.oCur_rPr = new CTextPr();
 	},
 	_Execute_AddParagraph: function (node, pPr) {
 		this._Add_NewParagraph();
-		//Устанавливаем стили параграфа
+		// Set the paragraph styles
 		this._set_pPr(node, this.oCurPar, pPr);
 	},
 	_Decide_AddParagraph: function (node, pPr, bParagraphAdded, bCommitBr) {
-		//Игнорируем пустые параграфы(как браузеры, как MS), добавляем параграф только когда придет текст
+		// Ignore empty paragraphs (like browsers, like MS), add a paragraph only when text arrives
 		if (true == bParagraphAdded) {
 			if (false != bCommitBr)
-				this._Commit_Br(2, node, pPr);//word игнорируем 2 последних br
+				this._Commit_Br(2, node, pPr);// word: ignore the last 2 br
 			this._Execute_AddParagraph(node, pPr);
 		} else if (false != bCommitBr)
 			this._Commit_Br(0, node, pPr);
@@ -10514,7 +10588,7 @@ PasteProcessor.prototype =
 		var bPresentation = !PasteElementsId.g_bIsDocumentCopyPaste;
 		let tBodyNode;
 
-		//Ищем если есть tbody
+		// Look for tbody, if there is one
 		var i, length, j, length2;
 		for (i = 0, length = node.childNodes.length; i < length; ++i) {
 			var nodeName = node.childNodes[i].nodeName.toLowerCase();
@@ -10546,7 +10620,7 @@ PasteProcessor.prototype =
 			tBodyNode = tableNode;
 		}
 
-		//валидация талиц. В таблице не может быть строк состоящих из вертикально замерженых ячеек.
+		// table validation. A table cannot have rows consisting of vertically merged cells.
 		var nRowCount = 0;
 		var nMinColCount = 0;
 		var nMaxColCount = 0;
@@ -10579,7 +10653,7 @@ PasteProcessor.prototype =
 				nCurSum = 0;
 				nCurColWidth = 0;
 				var minRowSpanIndex = null;
-				var nMinRowSpanCount = null;//минимальный rowspan ячеек строки
+				var nMinRowSpanCount = null;// minimum rowspan of the row's cells
 				for (j = 0, length2 = tr.childNodes.length; j < length2; ++j) {
 					tc = tr.childNodes[j];
 					tcName = tc.nodeName.toLowerCase();
@@ -10635,7 +10709,7 @@ PasteProcessor.prototype =
 				}
 				nAllSum += nCurSum;
 				fParseSpans();
-				//Удаляем лишние rowspan
+				// Remove the extra rowspan
 				if (nMinRowSpanCount > 1) {
 					for (j = 0, length2 = tr.childNodes.length; j < length2; ++j) {
 						tc = tr.childNodes[j];
@@ -10649,7 +10723,7 @@ PasteProcessor.prototype =
 				}
 				if (dMaxSum < nCurSum)
 					dMaxSum = nCurSum;
-				//удаляем пустые tr
+				// remove empty tr
 				if (0 === nCurColWidth) {
 					node.removeChild(tr);
 					length--;
@@ -10678,7 +10752,7 @@ PasteProcessor.prototype =
 				dScaleKoef = dScaleKoef * this.dMaxWidth / dMaxSum;
 				bUseScaleKoef = true;
 			}
-			//строим Grid
+			// build Grid
 			var aGrid = [];
 			var nPrevIndex = null;
 			var nPrevVal = 0;
@@ -10719,14 +10793,14 @@ PasteProcessor.prototype =
 				table.Set_TableStyle(0);
 				arrTables.push(graphicFrame);
 
-				//TODO пересмотреть!!!
+				// TODO review!!!
 				//graphicFrame.setXfrm(dd.GetMMPerDot(node["offsetLeft"]), dd.GetMMPerDot(node["offsetTop"]), dd.GetMMPerDot(node["offsetWidth"]), dd.GetMMPerDot(node["offsetHeight"]), null, null, null);
 			} else {
 				table = new CTable(oDocument.DrawingDocument, oDocument, true, 0, 0, aGrid);
 			}
 
 
-			//считаем aSumGrid
+			// calculate aSumGrid
 			var aSumGrid = [];
 			aSumGrid[-1] = 0;
 			var nSum = 0;
@@ -10734,7 +10808,7 @@ PasteProcessor.prototype =
 				nSum += aGrid[i];
 				aSumGrid[i] = nSum;
 			}
-			//набиваем content
+			// fill content
 			this._ExecuteTable(tBodyNode, node, table, aSumGrid, nMaxColCount !== nMinColCount ? aColsCountByRow : null, pPr, bUseScaleKoef, dScaleKoef, arrShapes, arrImages, arrTables);
 			table.MoveCursorToStartPos();
 
@@ -10766,7 +10840,7 @@ PasteProcessor.prototype =
 // 		<!--StartFragment-->
 // 		<span>
 // 		<w:Sdt DocPart="AD334DF7FD99465099BBBD9F3C3AE5AE" ID="-818574957">
-// 			<span style='mso-spacerun:yes'>В </span>
+// 			<span style='mso-spacerun:yes'>В </span>
 // 			Plaein text
 // 		</w:Sdt>
 // </span>
@@ -11097,12 +11171,14 @@ PasteProcessor.prototype =
 				levelSdt.ApplyComboBoxPr(oPr);
 			}
 
-			if (_type === "complexform" && AscCommon.IsSupportOFormFeature()) {
-				this._applyComplexFormPr(node, levelSdt);
+			if (_type === "complexform" && AscCommon.IsSupportOFormFeature() && isForm) {
+				let complexFormPr = this._createComplexFormPr(node);
+				levelSdt.SetComplexFormPr(complexFormPr);
 			}
 
-			if (_type === "text" && AscCommon.IsSupportOFormFeature()) {
-				this._applyTextFormPr(node, levelSdt);
+			if (_type === "text" && AscCommon.IsSupportOFormFeature() && isForm) {
+				let textFormPr = this._createTextFormPr(node);
+				levelSdt.ApplyTextFormPr(textFormPr);
 			}
 
 			if (_type === "datetime" && AscCommon.IsSupportOFormFeature()) {
@@ -11264,18 +11340,18 @@ PasteProcessor.prototype =
 		return oPr;
 	},
 
-	_applyComplexFormPr: function (node, levelSdt) {
+	_createComplexFormPr: function (node) {
 		let complexFormType = node.attributes["complexformtype"];
 		if (complexFormType && complexFormType.value) {
 			let nType = parseInt(complexFormType.value);
 			if (!isNaN(nType)) {
-				let complexFormPr = new AscWord.CSdtComplexFormPr(nType);
-				levelSdt.SetComplexFormPr(complexFormPr);
+				return new AscWord.CSdtComplexFormPr(nType);
 			}
 		}
+		return new AscWord.CSdtComplexFormPr();
 	},
 
-	_applyTextFormPr: function (node, levelSdt) {
+	_createTextFormPr: function (node) {
 		let textFormNode = null;
 		for (let i = 0; i < node.childNodes.length; i++) {
 			let childNode = node.childNodes[i];
@@ -11284,12 +11360,11 @@ PasteProcessor.prototype =
 				break;
 			}
 		}
-
-		if (!textFormNode) {
-			return;
-		}
-
+		
 		let textFormPr = new AscWord.CSdtTextFormPr();
+		if (!textFormNode) {
+			return textFormPr;
+		}
 
 		let maxCharacters = textFormNode.attributes["maxcharacters"];
 		if (maxCharacters && maxCharacters.value) {
@@ -11373,7 +11448,7 @@ PasteProcessor.prototype =
 			}
 		}
 
-		levelSdt.ApplyTextFormPr(textFormPr);
+		return textFormPr;
 	},
 
 	_createDatePickerPr: function (node) {
@@ -11520,8 +11595,8 @@ PasteProcessor.prototype =
 		if (null != res)
 			return res.Copy();
 		else {
-			//сделано через dom чтобы не писать большую функцию разбора строки
-			//todo сделать без dom, анализируя текст.
+			// done through dom so as not to write a large string parsing function
+			// todo do it without dom, by analyzing the text.
 			res = new CDocumentBorder();
 			var oTestDiv = document.createElement("div");
 			oTestDiv.setAttribute("style", "border-left:" + border);
@@ -11544,7 +11619,7 @@ PasteProcessor.prototype =
 		table.SetTableLayout(tbllayout_AutoFit);
 		//Pr
 		var Pr = table.Pr;
-		//align смотрим у parent tableBodyNode
+		// we look at align on the parent tableBodyNode
 		var sTableAlign = null;
 		if (null != tableBodyNode.align)
 			sTableAlign = tableBodyNode.align;
@@ -11643,7 +11718,7 @@ PasteProcessor.prototype =
 		var computedStyle = this._getComputedStyle(tableNode);
 		if (align_Left === table.Get_TableAlign()) {
 			var margin_left = this._getStyle(tableNode, computedStyle, "margin-left");
-			//todo возможно надо еще учесть ширину таблицы
+			// todo maybe the table width also needs to be taken into account
 			if (margin_left && null != (margin_left = AscCommon.valueToMm(margin_left)) && margin_left < Page_Width - X_Left_Margin)
 				table.Set_TableInd(margin_left);
 		}
@@ -11678,7 +11753,7 @@ PasteProcessor.prototype =
 		var bFirstRow = true;
 		for (var i = 0, length = node.childNodes.length; i < length; ++i) {
 			var tr = node.childNodes[i];
-			//TODO временная правка в условии для того, чтобы избежать ошибки при копировании из excel мерженной ячейки
+			// TODO temporary fix in the condition to avoid an error when copying a merged cell from excel
 			if ("tr" === tr.nodeName.toLowerCase() && tr.childNodes && tr.childNodes.length) {
 				var row = table.private_AddRow(table.Content.length, 0);
 				if (bFirstRow && pPr.repeatHeaderRow) {
@@ -11784,7 +11859,7 @@ PasteProcessor.prototype =
 		}
 
 		for (var i = 0, length = node.childNodes.length; i < length; ++i) {
-			//важно чтобы этот код был после определения td, потому что вертикально замерженые ячейки отсутствуют в dom
+			// it is important that this code comes after the definition of td, because vertically merged cells are absent in the dom
 			fParseSpans();
 
 			var tc = node.childNodes[i];
@@ -11925,11 +12000,11 @@ PasteProcessor.prototype =
 				let content = first_shape.txBody.content;
 
 				if (content.Content.length > 1) {
-					//Удаляем параграф, который создается в шейпе по умолчанию
+					// Delete the paragraph that is created in the shape by default
 					content.Internal_Content_Remove(0, 1);
 				}
 
-				//добавляем новый параграфы
+				// add new paragraphs
 				for (i = 0, length = content.Content.length; i < length; ++i) {
 					if (i === length - 1) {
 						cell.Content.Internal_Content_Add(i + 1, content.Content[i], true);
@@ -11937,7 +12012,7 @@ PasteProcessor.prototype =
 						cell.Content.Internal_Content_Add(i + 1, content.Content[i], false);
 					}
 				}
-				//Удаляем параграф, который создается в таблице по умолчанию
+				// Delete the paragraph that is created in the table by default
 				cell.Content.Internal_Content_Remove(0, 1);
 				arrShapes2.splice(0, 1);
 			}
@@ -11964,11 +12039,11 @@ PasteProcessor.prototype =
 				var content = first_shape.txBody.content;
 
 				if (content.Content.length > 1) {
-					//Удаляем параграф, который создается в шейпе по умолчанию
+					// Delete the paragraph that is created in the shape by default
 					content.Internal_Content_Remove(0, 1);
 				}
 				
-				//добавляем новый параграфы
+				// add new paragraphs
 				for (i = 0, length = content.Content.length; i < length; ++i) {
 					if (i === length - 1) {
 						cell.Content.Internal_Content_Add(i + 1, content.Content[i], true);
@@ -11976,7 +12051,7 @@ PasteProcessor.prototype =
 						cell.Content.Internal_Content_Add(i + 1, content.Content[i], false);
 					}
 				}
-				//Удаляем параграф, который создается в таблице по умолчанию
+				// Delete the paragraph that is created in the table by default
 				cell.Content.Internal_Content_Remove(0, 1);
 				arrShapes2.splice(0, 1);
 			}
@@ -12014,13 +12089,13 @@ PasteProcessor.prototype =
 			if (0 === oPasteProcessor.aContent.length) {
 				var oDocContent = cell.Content;
 				var oNewPar = new AscWord.Paragraph(oDocContent);
-				//выставляем единичные настройки - важно для копирования из таблиц и других мест где встречаются пустые ячейки
+				// set unit settings - important for copying from tables and other places where empty cells occur
 				var oNewSpacing = new AscWord.ParaSpacing();
 				oNewSpacing.Set_FromObject({After: 0, Before: 0, Line: Asc.linerule_Auto});
 				oNewPar.Set_Spacing(oNewSpacing);
 				oPasteProcessor.aContent.push(oNewPar);
 			}
-			//добавляем новый параграфы
+			// add new paragraphs
 			for (i = 0, length = oPasteProcessor.aContent.length; i < length; ++i) {
 				if (i === length - 1) {
 					cell.Content.Internal_Content_Add(i + 1, oPasteProcessor.aContent[i], true);
@@ -12028,7 +12103,7 @@ PasteProcessor.prototype =
 					cell.Content.Internal_Content_Add(i + 1, oPasteProcessor.aContent[i], false);
 				}
 			}
-			//Удаляем параграф, который создается в таблице по умолчанию
+			// Delete the paragraph that is created in the table by default
 			cell.Content.Internal_Content_Remove(0, 1);
 		}
 	},
@@ -12039,9 +12114,22 @@ PasteProcessor.prototype =
 		var checkStyle = function (elem) {
 			var res = false;
 
-			//TODO пересмотреть! возможно стоит сделать проверку на computedStyle.
+			// TODO review! maybe a check on computedStyle should be made.
 			var _nodeName = elem.nodeName.toLowerCase();
 			if ("h1" === _nodeName || "h2" === _nodeName || "h3" === _nodeName || "h4" === _nodeName || "h5" === _nodeName || "h6" === _nodeName) {
+				return true;
+			}
+
+			if ("sup" === _nodeName || "sub" === _nodeName ||
+				"b" === _nodeName || "strong" === _nodeName ||
+				"i" === _nodeName || "em" === _nodeName ||
+				"u" === _nodeName ||
+				"s" === _nodeName || "strike" === _nodeName || "del" === _nodeName ||
+				"img" === _nodeName) {
+				return true;
+			}
+
+			if ("font" === _nodeName && elem.hasAttributes()) {
 				return true;
 			}
 
@@ -12055,8 +12143,8 @@ PasteProcessor.prototype =
 			return res;
 		};
 
-		//проверяем верхний элемент
-		//в случае с плагинами - контент оборачивается в дивку, которая может иметь свои стили
+		// check the top element
+		// in the case of plugins - the content is wrapped in a div, which may have its own styles
 		if ("body" !== node.nodeName.toLowerCase() && !dNotCheckFirstElem) {
 			if (Node.ELEMENT_NODE === node.nodeType) {
 				if (checkStyle(node)) {
@@ -12082,15 +12170,15 @@ PasteProcessor.prototype =
 	},
 
 	_Execute: function (node, pPr, bRoot, bAddParagraph, bInBlock, arrShapes, arrImages, arrTables) {
-		//bAddParagraph флаг влияющий на функцию _Decide_AddParagraph, добавлять параграф или нет.
-		//bAddParagraph выставляется в true, когда встретился блочный элемент и по окончанию блочного элемента
+		// bAddParagraph is a flag affecting the _Decide_AddParagraph function, whether to add a paragraph or not.
+		// bAddParagraph is set to true when a block element is encountered and at the end of a block element
 
 		var oThis = this;
-		var bRootHasBlock = false;//Если root есть блочный элемент, то надо все child считать параграфами
-		//Для Root node не смотрим стили и не добавляем текст
+		var bRootHasBlock = false;// If root is a block element, all children must be considered paragraphs
+		// For the Root node we do not look at styles and do not add text
 		//var presentation = editor.WordControl.m_oLogicDocument;
 
-		//для правки бага на релизе обработку добавляю только для вставки из ms excel, потом сделать данный класс как основной для получения данных из стилей ms
+		// to fix a bug in the release the handling is added only for pasting from ms excel, later make this class the main one for getting data from ms styles
 		if (AscCommon.g_clipboardBase.pastedFrom === AscCommon.c_oClipboardPastedFrom.Excel) {
 			if (!this.oMsoStylesParser) {
 				this.oMsoStylesParser = new MsoStylesParser(node);
@@ -12109,7 +12197,7 @@ PasteProcessor.prototype =
 				var tempWhiteSpacing = oThis._getStyle(node.parentNode, computedStyle, "white-space");
 				whiteSpacing = "pre" === tempWhiteSpacing || "pre-wrap" === tempWhiteSpacing;
 
-				//TODO заглушка! разобрать все ситуации(в тч и те, когда браузер добавляет при вставке лишние), когда пробельные символы нужно/не нужно сохранять
+				// TODO stub! sort out all situations (including those when the browser adds extra ones on paste), when whitespace characters need/need not be preserved
 				if (!whiteSpacing && node.parentNode.nodeName && "span" === node.parentNode.nodeName.toLowerCase()) {
 					if (value === " ") {
 						whiteSpacing = true;
@@ -12120,7 +12208,7 @@ PasteProcessor.prototype =
 				}
 			}
 
-			//в конструкциях вида text/n<b>text<b/> || <b>text<b/>/ntext заменяю символ переноса на пробел
+			// in constructs of the form text/n<b>text<b/> || <b>text<b/>/ntext the line break character is replaced with a space
 			if ((node.nextSibling && node.nextSibling.nodeType !== Node.TEXT_NODE) ||
 				(node.previousSibling && node.previousSibling.nodeType !== Node.TEXT_NODE)) {
 				value = value.replace(/(\r|\t|\n)/g, ' ');
@@ -12162,7 +12250,7 @@ PasteProcessor.prototype =
 				return resText;
 			};
 
-			//потому что(например иногда chrome при вставке разбивает строки с помощью \n)
+			// because (for example chrome sometimes splits lines using \n on paste)
 			if (!whiteSpacing) {
 				value = value.replace(/^(\r|\t|\n)+|(\r|\t|\n)+$/g, '');
 				value = value.replace(/(\r|\t|\n)/g, ' ');
@@ -12214,14 +12302,14 @@ PasteProcessor.prototype =
 					}
 					bAddParagraph = oThis._Decide_AddParagraph(oTargetNode, pPr, bAddParagraph);
 
-					//Добавляет элемени стиля если он поменялся
+					// Adds a style element if it has changed
 					oThis._commit_rPr(oTargetNode, bUseOnlyInherit);
 				}
 
-				//для проблемы с лишними прообелами в начале новой строки при копировании из MS EXCEL ячеек с текстом, разделенным alt+enter
-				//мс в данном случае(баг 55851) оборачивает данные в тэг font. чтобы сохранить пробелы, добавляю проверку.
-				//можно было бы проверить на наличие переноса строки вначале, но 55851 - перед вторым Bold добавляет символ переноса
-				//тег font является устаревшим, но мс его активно испольует
+				// for the problem of extra spaces at the start of a new line when copying from MS EXCEL cells with text separated by alt+enter
+				// ms in this case (bug 55851) wraps the data in a font tag. to preserve the spaces, a check is added.
+				// we could have checked for a line break at the start, but 55851 - adds a line break character before the second Bold
+				// the font tag is obsolete, but ms actively uses it
 				var ignoreFirstSpaces = false;
 				if (AscCommon.g_clipboardBase.pastedFrom === AscCommon.c_oClipboardPastedFrom.Excel && !(node.parentNode && node.parentNode.nodeName.toLowerCase() === "font")) {
 					ignoreFirstSpaces = true;
@@ -12233,7 +12321,7 @@ PasteProcessor.prototype =
 					value = "";
 				}
 
-				//bIsPreviousSpace - игнорируем несколько пробелов подряд
+				// bIsPreviousSpace - ignore several spaces in a row
 				var bIsPreviousSpace = false, clonePr;
 				
 				for (var oIterator = value.getUnicodeIterator(); oIterator.check(); oIterator.next()) {
@@ -12384,7 +12472,7 @@ PasteProcessor.prototype =
 						}
 					}
 				} else {
-					//в данном случае если нет тега li, то списоком не считаем
+					// in this case if there is no li tag, we do not consider it a list
 					if ("li" === sNodeName) {
 						pPr.bNum = true;
 					}
@@ -12413,7 +12501,7 @@ PasteProcessor.prototype =
 		};
 
 		var parseStyle = function () {
-			//собираем не html свойства параграфа(те что нельзя получить из getComputedStyle)
+			// we collect the non-html paragraph properties (those that cannot be obtained from getComputedStyle)
 			var style = node.getAttribute("style");
 			if (style) {
 				oThis._parseCss(style, pPr);
@@ -12480,14 +12568,14 @@ PasteProcessor.prototype =
 					if (nWidth && nHeight && sSrc) {
 						sSrc = oThis.oImages[sSrc];
 						if (sSrc) {
-							//вписываем в oThis.dMaxWidth
+							// fit into oThis.dMaxWidth
 							var bUseScaleKoef = oThis.bUseScaleKoef;
 							var dScaleKoef = oThis.dScaleKoef;
 							if (nWidth * dScaleKoef > oThis.dMaxWidth) {
 								dScaleKoef = dScaleKoef * oThis.dMaxWidth / nWidth;
 								bUseScaleKoef = true;
 							}
-							//закомментировал, потому что при вставке получаем изображения измененного размера
+							// commented out, because on paste we get images of a changed size
 							/*if(bUseScaleKoef)
 							 {
 							 var dTemp = nWidth;
@@ -12497,7 +12585,7 @@ PasteProcessor.prototype =
 							var oTargetDocument = oThis.oDocument;
 							var oDrawingDocument = oThis.oDocument.DrawingDocument;
 							if (oTargetDocument && oDrawingDocument) {
-								//если добавляем изображение в гиперссылку, то кладём его в отдельный ран и делаем не подчёркнутым
+								// if we add an image to a hyperlink, we put it in a separate run and make it not underlined
 								if (oThis.oCurHyperlink) {
 									if (!(oThis._lastCommitedRunId && oThis.oCurRun && oThis._lastCommitedRunId && oThis.oCurRun.Id === oThis._lastCommitedRunId)) {
 										oThis._CommitElemToParagraph(oThis.oCurRun);
@@ -12587,7 +12675,7 @@ PasteProcessor.prototype =
 
 		var parseLineBreak = function () {
 			if (bPresentation) {
-				//Добавляем linebreak, если он не разделяет блочные элементы и до этого был блочный элемент
+				// Add a linebreak if it does not separate block elements and there was a block element before
 				if ("br" === sNodeName || "always" === node.style.pageBreakBefore) {
                     let oParagraph = oShapeContent.GetLastParagraph();
                     let oRun;
@@ -12599,12 +12687,12 @@ PasteProcessor.prototype =
                     }
 				}
 			} else {
-				//Добавляем linebreak, если он не разделяет блочные элементы и до этого был блочный элемент
+				// Add a linebreak if it does not separate block elements and there was a block element before
 				var bPageBreakBefore = "always" === node.style.pageBreakBefore ||
 					"left" === node.style.pageBreakBefore || "right" === node.style.pageBreakBefore;
 				if ("br" == sNodeName || bPageBreakBefore) {
 
-					//TODO пока комментирую добавление колонок
+					// TODO for now the addition of columns is commented out
 					/*if (AscCommon.g_clipboardBase.pastedFrom === AscCommon.c_oClipboardPastedFrom.Word && pPr.msoWordSection && "section-break" === pPr["mso-break-type"]) {
 						//section break
 						oThis._Add_NewParagraph();
@@ -12783,7 +12871,7 @@ PasteProcessor.prototype =
 					return;
 				}
 
-				//попускам элеметы состоящие только из \t,\n,\r
+				// we skip elements consisting only of \t,\n,\r
 				if (Node.TEXT_NODE === child.nodeType) {
 					value = child.nodeValue;
 					if (!value) {
@@ -12831,7 +12919,7 @@ PasteProcessor.prototype =
 					}
 				}
 
-				//TODO временная правка. пересмотреть обработку тега math
+				// TODO temporary fix. review the handling of the math tag
 				if (!child.style && Node.TEXT_NODE !== child.nodeType) {
 					child.style = {};
 				}
@@ -12848,9 +12936,9 @@ PasteProcessor.prototype =
 			} else {
 				sChildNodeName = child.nodeName.toLowerCase();
 
-				//исключаю чтение тега "o:p", потому что ms в пустые ячейки таблицы добавляется внутрь данного тега неразрывные пробелы
-				//не нашёл такой ситуации, когда пропадают пробелы между словами
-				//todo протестровать "o:p"!
+				// reading the "o:p" tag is excluded, because ms adds non-breaking spaces inside this tag into empty table cells
+				// no situation was found where spaces between words disappear
+				// todo test "o:p"!
 				if (!(Node.ELEMENT_NODE === nodeType || Node.TEXT_NODE === nodeType) || sChildNodeName === "style" ||
 					sChildNodeName === "#comment" || sChildNodeName === "script" /*|| sChildNodeName === "o:p"*/) {
 					if (sChildNodeName === "#comment") {
@@ -12898,12 +12986,12 @@ PasteProcessor.prototype =
 					return;
 				}
 
-				//добавляю пока флаг startMsoAnnotation для игнорирования комментариев при вставке из ms
-				//TODO в дальнейшем необходимо поддержать вставку комментариев из ms
-				//так же рассмотреть где ещё используется тег [if !supportAnnotations]
+				// for now the flag startMsoAnnotation is added to ignore comments when pasting from ms
+				// TODO later support for pasting comments from ms needs to be added
+				// also consider where else the tag [if !supportAnnotations] is used
 				if (oThis.startMsoAnnotation) {
 					if (child.id) {
-						//ориентируюсь по id для закрытия комментариев
+						// the id is relied on to close comments
 						var idAnchor = child.id.split("_anchor_");
 						if (idAnchor && idAnchor[1] && oThis.msoComments[idAnchor[1]] && oThis.msoComments[idAnchor[1]].start) {
 							if (null != oThis.oCurRun) {
@@ -12925,14 +13013,14 @@ PasteProcessor.prototype =
 					if (commentId && undefined !== commentId[1]) {
 						var startComment = oThis.msoComments[commentId[1]];
 						if (startComment && !startComment.start) {
-							//добавляем комментарий AscCommon.CComment и получаем его id
+							// add the comment AscCommon.CComment and get its id
 							var newCCommentId = oThis._addComment({
 								Date: pPr["mso-comment-date"],
 								Text: startComment.text
 							});
-							//удаляем из map
+							// remove from the map
 							oThis.msoComments[commentId[1]].start = newCCommentId;
-							//добавляем paraComment
+							// add paraComment
 							if (!oThis.needAddCommentStart) {
 								oThis.needAddCommentStart = [];
 							}
@@ -12941,18 +13029,18 @@ PasteProcessor.prototype =
 					}
 				}
 
-				//пропускаем одиночный неразрывный пробел перед комментарием
+				// we skip a single non-breaking space before the comment
 				if ("comment" === pPr["mso-special-character"]) {
 					return;
 				}
 
-				//попускам элеметы состоящие только из \t,\n,\r
+				// we skip elements consisting only of \t,\n,\r
 				if (Node.TEXT_NODE === child.nodeType) {
 					value = child.nodeValue;
 					if (!value) {
 						return;
 					}
-					//TODO заглушка! разобрать все ситуации(в тч и те, когда браузер добавляет при вставке лишние), когда пробельные символы нужно/не нужно сохранять
+					// TODO stub! sort out all situations (including those when the browser adds extra ones on paste), when whitespace characters need/need not be preserved
 					if (child.parentNode && child.parentNode.nodeName && "span" === child.parentNode.nodeName.toLowerCase()) {
 						value = value.replace(/(\r|\t|\n)/g, ' ');
 					} else {
@@ -12979,7 +13067,7 @@ PasteProcessor.prototype =
 					if (null != href) {
 						
 						/*var sDecoded;
-						//decodeURI может выдавать malformed exception, потому что наш сайт в utf8, а некоторые сайты могут кодировать url в своей кодировке(например windows-1251)
+						// decodeURI may throw a malformed exception, because our site is in utf8, and some sites may encode the url in their own encoding (for example windows-1251)
 						try {
 							sDecoded = decodeURI(href);
 						} catch (e) {
@@ -12987,17 +13075,17 @@ PasteProcessor.prototype =
 						}
 						href = sDecoded;*/
 						if (href && href.length > 0) {
-							// проверяем, является ли ссылка ссылкой на контент сноски
-							// если да, то создаём сноску и добавляем в контент
-							// если нет, значит создаём гиперссылку
+							// check whether the link is a link to footnote content
+							// if so, we create a footnote and add it to the content
+							// if not, then we create a hyperlink
 							var sStr = href.split("#");
 							var sText, oAddedRun;
 							if (sStr[1] && -1 !== sStr[1].indexOf("_ftnref")) {
 							}
-							// обычная сноска
+							// ordinary footnote
 							else if (sStr[1] && -1 !== sStr[1].indexOf("_ftn")) {
 								sText = child.innerText;
-								// проверяем, является ли название сноски кастомной или нет
+								// check whether the footnote name is custom or not
 								if (sText[0] === "[" && sText[sText.length - 1] === "]") {
 									sText = undefined;
 								}
@@ -13022,10 +13110,10 @@ PasteProcessor.prototype =
 							}
 							else if (sStr[1] && -1 !== sStr[1].indexOf("_ednref")) {
 							}
-							// концевая сноска
+							// endnote
 							else if (sStr[1] && -1 !== sStr[1].indexOf("_edn")) {
 								sText = child.innerText;
-								// проверяем, является ли название сноски кастомной или нет
+								// check whether the footnote name is custom or not
 								if (sText[0] === "[" && sText[sText.length - 1] === "]") {
 									sText = undefined;
 								}
@@ -13067,7 +13155,7 @@ PasteProcessor.prototype =
 					}
 				}
 
-				//TODO временная правка. пересмотреть обработку тега math
+				// TODO temporary fix. review the handling of the math tag
 				if (!child.style && Node.TEXT_NODE !== child.nodeType) {
 					child.style = {};
 				}
@@ -13096,7 +13184,7 @@ PasteProcessor.prototype =
 							oHyperlink.Apply_TextPr(TextPr, undefined, true);
 						}
 
-						//проставляем rStyle
+						// set rStyle
 						if (oHyperlink.Content && oHyperlink.Content.length && oHyperlink.Paragraph.bFromDocument) {
 							if (oThis.oLogicDocument && oThis.oLogicDocument.Styles &&
 								oThis.oLogicDocument.Styles.Default && oThis.oLogicDocument.Styles.Default.Hyperlink &&
@@ -13117,20 +13205,20 @@ PasteProcessor.prototype =
 			}
 		};
 		var startExecuteNotes = function () {
-			// Проверяем является ли тег контентом сноски
+			// Check whether the tag is footnote content
 			if (node.nodeName.toLowerCase() === "div" && (-1 !== node.id.indexOf("ftn") || -1 !== node.id.indexOf("edn"))) {
 				oThis.aContentForNotes = oThis.aContent;
 				oThis.aContent = [];
 			}
 		};
 		var endExecuteNotes = function () {
-			// Проверяем является ли тег контентом сноски
+			// Check whether the tag is footnote content
 			if (node.nodeName.toLowerCase() === "div" && (-1 !== node.id.indexOf("ftn") || -1 !== node.id.indexOf("edn"))) {
 				var tmp = oThis.aContent;
-				// Меняем контент обратно, для работы вне контента сносок
+				// Change the content back, to work outside the footnote content
 				oThis.aContent = oThis.aContentForNotes;
 	
-				// Заполняем контент сносок
+				// Fill in the footnote content
 				if (oThis.AddedFootEndNotes[node.id]) {
 					for (var i = 0; i < tmp.length; i++) {
 						if (i === 0) {
@@ -13140,7 +13228,7 @@ PasteProcessor.prototype =
 							oThis.AddedFootEndNotes[node.id].Content.push(tmp[i]);
 						}
 					}
-					// Удаляем сноску из PasteProcessor, после того, как добавили в неё контент
+					// Remove the footnote from PasteProcessor after its content has been added
 					delete oThis.AddedFootEndNotes[node.id];
 				}
 			}
@@ -13195,7 +13283,7 @@ PasteProcessor.prototype =
 			node.nodeName.toLowerCase() === "a" && (-1 !== node.name.indexOf("ftn") || -1 !== node.name.indexOf("edn"))) {
 				oThis.bIsForFootEndnote = true;
 			}
-		// Меняем контент, если начинается контент сноски
+		// Change the content if the footnote content starts
 		startExecuteNotes();
 
 		var bPresentation = !PasteElementsId.g_bIsDocumentCopyPaste;
@@ -13209,7 +13297,7 @@ PasteProcessor.prototype =
 
 
 		if (true === bRoot) {
-			//Если блочных элементов нет, то отменяем флаг
+			// If there are no block elements, we cancel the flag
 			var bExist = false;
 			for (var i = 0, length = node.childNodes.length; i < length; i++) {
 				var child = node.childNodes[i];
@@ -13226,7 +13314,7 @@ PasteProcessor.prototype =
 		} else {
 			//TEXT NODE
 			if (Node.TEXT_NODE === node.nodeType) {
-				//TODO пересмотреть условия
+				// TODO review the conditions
 				if (false === this.bIgnoreNoBlockText || true === bInBlock || (node.parentElement && "a" === node.parentElement.nodeName.toLowerCase())) {
 					if (bPresentation) {
 						if (bInBlock && bAddParagraph && (oThis.needNewSepShape || Asc.editor.htmlPasteSepParagraphs)) {
@@ -13308,7 +13396,7 @@ PasteProcessor.prototype =
 		}
 
 
-		//рекурсивно вызываем для childNodes
+		// call recursively for childNodes
 		var savedNLvl = null;
 		if (("ul" === sNodeName || "ol" === sNodeName) && pPr.nLvl != null) {
 			savedNLvl = pPr.nLvl;
@@ -13317,14 +13405,14 @@ PasteProcessor.prototype =
 		for (var i = 0, length = node.childNodes.length; i < length; i++) {
 			var child = node.childNodes[i];
 			var nodeType = child.nodeType;
-			//При копировании из word может встретиться комментарий со списком
-			//Комментарии пропускаем, списки делаем своими
+			// When copying from word a comment with a list may be encountered
+			// We skip comments, we make the lists our own
 			if (Node.COMMENT_NODE === nodeType) {
 				var value = child.nodeValue;
 				var bSkip = false;
 				if (value) {
 					if (-1 !== value.indexOf("supportLists")) {
-						//todo распознать тип списка
+						// todo recognize the list type
 						pPr.bNum = true;
 						bSkip = true;
 					}
@@ -13332,17 +13420,17 @@ PasteProcessor.prototype =
 						bSkip = true;
 					}
 					if (this.isSupportPasteMathContent(value) && !this.pasteInExcel && this.apiEditor["asc_isSupportFeature"]("ooxml")) {
-						//TODO пока только в документы разрешаю вставку математики математику
+						// TODO for now pasting math is allowed only into documents
 						bSkip = true;
 					}
 
-					// TODO пересмотреть информацию в <![if !supportFootnotes]>
+					// TODO review the information in <![if !supportFootnotes]>
 					/*if (-1 !== value.indexOf("supportFootnotes")) {
 						bSkip = true;
 					}*/
 				}
 				if (true === bSkip) {
-					//пропускаем все до закрывающегося комментария
+					// we skip everything up to the closing comment
 					var j = i + 1;
 					for (; j < length; j++) {
 						var tempNode = node.childNodes[j];
@@ -13361,7 +13449,7 @@ PasteProcessor.prototype =
 
 			parseChildNodes();
 
-			//TODO пока не используется, поскольку есть проблемы при вставке колонок
+			// TODO not used for now, since there are problems when pasting columns
 			//by section
 			/*if (AscCommon.g_clipboardBase.pastedFrom === AscCommon.c_oClipboardPastedFrom.Word) {
 				if (child.className && -1 !== child.className.indexOf("WordSection")) {
@@ -13379,10 +13467,10 @@ PasteProcessor.prototype =
 		}
 
 		if (bRoot && bPresentation) {
-			this._Commit_Br(2, node, pPr);//word игнорируем 2 последних br
+			this._Commit_Br(2, node, pPr);// word: ignore the last 2 br
 		}
 		checkStylesForNotes();
-		// Если тег с контентом для сноски, то записываем контент в сноску и заменяем его на обычный
+		// If the tag has content for a footnote, we write the content into the footnote and replace it with an ordinary one
 		endExecuteNotes();
 
 		if (node && node.nodeName && node.name &&
@@ -13430,7 +13518,7 @@ PasteProcessor.prototype =
 	},
 
 	_parseMathContent: function (node, oPar) {
-		//получаем строку, которая содержит необходимые данные для получения уравнения
+		// get a string that contains the data needed to get the equation
 		let bAddNewParagraph = true;
 		let str = node.nodeValue;
 		str = str.replace('[if gte msEquation 12]>', '');
@@ -13492,9 +13580,9 @@ PasteProcessor.prototype =
 			nHeight = parseInt(oThis._getStyle(node, computedStyle, "height"));
 		}
 
-		//TODO пересмотреть! node.getAttribute("width") в FF возврашает "auto" -> изображения в FF не всталяются
+		// TODO review! node.getAttribute("width") in FF returns "auto" -> images are not pasted in FF
 		if ((!nWidth || !nHeight)) {
-			if (AscBrowser.isMozilla || AscBrowser.isIE) {
+			if (AscBrowser.isMozilla) {
 				nWidth = parseInt(node.width);
 				nHeight = parseInt(node.height);
 			} else if (AscBrowser.isChrome) {
@@ -13550,11 +13638,11 @@ PasteProcessor.prototype =
 
 			for (var j = 0; j < row.Content.length; j++) {
 				tableCell = row.Content[j];
-				//пока не заливаю функцию Internal_Compile_Pr(находится в table.js + правки)
+				// for now the function Internal_Compile_Pr is not uploaded (it is in table.js + fixes)
 				var test = this.Internal_Compile_Pr(cTable, cStyle, tableCell);
 				tableCell.Set_Pr(test.CellPr);
 
-				//проверка цвета
+				// color check
 				/*cStyle.TableFirstRow.TableCellPr.Shd.Unifill.check(cTable.Get_Theme(), cTable.Get_ColorMap());
 				var RGBA = cStyle.TableFirstRow.TableCellPr.Shd.Unifill.getRGBAColor();
 				var theme = cTable.Get_Theme();*/
@@ -13612,7 +13700,7 @@ PasteProcessor.prototype =
 		};
 
 		var oCommentsNewId = {};
-		//меняем CDocumentContent на Document для возможности вставки комментариев в колонтитул и таблицу
+		// we replace CDocumentContent with Document so that comments can be pasted into the header/footer and table
 		var isIntoShape = this.oDocument && this.oDocument.Parent && this.oDocument.Parent instanceof AscFormat.CShape ? true : false;
 		var isIntoDocumentContent = this.oDocument instanceof CDocumentContent ? true : false;
 		var document = this.oDocument && isIntoDocumentContent && !isIntoShape ? this.oDocument.LogicDocument : this.oDocument;
@@ -13620,7 +13708,7 @@ PasteProcessor.prototype =
 		var oNewComment = new AscCommon.CComment(document.Comments, fInitCommentData(oOldComment));
 		document.Comments.Add(oNewComment);
 
-		//посылаем событие о добавлении комментариев
+		// send an event about adding comments
 		this.api.sync_AddComment && this.api.sync_AddComment(oNewComment.Id, oNewComment.Data);
 
 		return oNewComment.Id;
@@ -13936,8 +14024,8 @@ function SpecialPasteShowOptions()
 	this.fixPosition = null;
 	this.position = null;
 
-	//для электронных таблиц
-	//показывать или нет дополнительный пункт специальной вставки
+	// for spreadsheets
+	// whether to show the additional special paste item or not
 	this.showPasteSpecial = null;
 	this.containTables = null;
 
@@ -14024,7 +14112,7 @@ function MsoStylesParser(node) {
 	this._isInit = null;
 }
 MsoStylesParser.prototype.init = function () {
-	//TODO копия функции _findMsoHeadStyle, пока не трогаю новый функционал, потом порефакторить и избавиться от старых функций
+	// TODO a copy of the function _findMsoHeadStyle, for now the new functionality is not touched, later refactor and get rid of the old functions
 	var msoStyleParser;
 	var styleTags = this.node && this.node.parentElement && this.node.parentElement.getElementsByTagName("style");
 	if (styleTags && styleTags.length) {
@@ -14198,8 +14286,8 @@ MsoStyleParser.prototype.addByAttrName = function (sym) {
 	this.attrName += sym;
 };
 MsoStyleParser.prototype.addByClassName = function (sym) {
-	//TODO - классов может быть несколько с одинаковыми аттрибутами
-	//TODO имя класса разделить по пробелам - @page WordSection1(префикс + имя)
+	// TODO - there may be several classes with the same attributes
+	// TODO split the class name by spaces - @page WordSection1 (prefix + name)
 	/*p.MsoListParagraph, li.MsoListParagraph, div.MsoListParagraph
 	{mso-style-priority:34;
 		mso-style-unhide:no;
@@ -14383,11 +14471,11 @@ ParseHtmlStyle.prototype.applyStyles = function (textPr) {
 		var obj = AscCommon.valueToMmType(font_size);
 		if (obj && "%" !== obj.type && "none" !== obj.type) {
 			font_size = obj.val;
-			//Если браузер не поддерживает нецелые пикселы отсекаем половинные шрифты, они появляются при вставке 8, 11, 14, 20, 26pt
+			// If the browser does not support fractional pixels, we cut off half-size fonts, they appear when pasting 8, 11, 14, 20, 26pt
 			if ("px" === obj.type && false === this.bIsDoublePx)
 				font_size = Math.round(font_size * g_dKoef_mm_to_pt);
 			else
-				font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;//половинные значения допустимы.
+				font_size = Math.round(2 * font_size * g_dKoef_mm_to_pt) / 2;// half values are allowed.
 
 			//TODO use constant
 			if (font_size > 300)
@@ -14411,6 +14499,11 @@ ParseHtmlStyle.prototype.applyStyles = function (textPr) {
 	var font_style = map.get("font-style");
 	if ("italic" === font_style) {
 		textPr.Italic = true;
+	}
+
+	var font_variant = map.get("font-variant");
+	if ("small-caps" === font_variant) {
+		textPr.SmallCaps = true;
 	}
 
 	var spacing = map.get("letter-spacing");

@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
 
     /**
@@ -873,10 +880,17 @@
                         let oCalcInfo       = oDoc.GetCalculateInfo();
                         let oSourceField    = oCalcInfo.GetSourceField();
 
-                        if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                        if (oCalcInfo.IsInProgress() && ((oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField) && oCalcInfo.GetCurrentField() !== oSourceField))
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
+
+                        // While a sandboxed form-script result is being applied, skip
+                        // a write that would not change the value, so it does not ask
+                        // for another calculation round. Normal API writes keep their
+                        // old behaviour (re-sync the widgets even for an equal value).
+                        if (oDoc.sandboxApplying && String(this.field.GetParentValue()) === value)
+                            return;
 
                         let aFields = this.field.GetDocument().GetAllWidgets(this.field.GetFullName());
                         aFields.forEach(function(field) {
@@ -955,12 +969,18 @@
                         let oCalcInfo       = oDoc.GetCalculateInfo();
                         let oSourceField    = oCalcInfo.GetSourceField();
     
-                        if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                        if (oCalcInfo.IsInProgress() && (oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField))
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');;
-    
-                        
+
+                        // While a sandboxed form-script result is being applied, skip
+                        // a write that would not change the value, so it does not ask
+                        // for another calculation round. Normal API writes keep their
+                        // old behaviour (re-sync the widgets even for an equal value).
+                        if (oDoc.sandboxApplying && String(this["value"]) === sValue)
+                            return;
+
                         let sApiValueToSet = sValue;
                         let aOpt = this.field.GetOptions();
                         if (aOpt) {
@@ -1248,7 +1268,7 @@
                         let oCalcInfo       = oDoc.GetCalculateInfo();
                         let oSourceField    = oCalcInfo.GetSourceField();
 
-                        if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                        if (oCalcInfo.IsInProgress() && (oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField))
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
@@ -1446,7 +1466,7 @@
                     let oCalcInfo       = oDoc.GetCalculateInfo();
                     let oSourceField    = oCalcInfo.GetSourceField();
 
-                    if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                    if (oCalcInfo.IsInProgress() && (oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField))
                         throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                     if (oDoc.isOnValidate)
                         throw Error('InvalidSetError: Set not possible, invalid or unknown.');
@@ -1532,7 +1552,7 @@
                         let oCalcInfo = oDoc.GetCalculateInfo();
                         let oSourceField = oCalcInfo.GetSourceField();
 
-                        if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                        if (oCalcInfo.IsInProgress() && (oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField))
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
@@ -1679,7 +1699,7 @@
                 let aFields         = this.field.GetDocument().GetAllWidgets(this.field.GetFullName());
                 let oWidget         = aFields[0];
 
-                if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                if (oCalcInfo.IsInProgress() && (oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField))
                     throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                 if (oDoc.isOnValidate)
                     throw Error('InvalidSetError: Set not possible, invalid or unknown.');
@@ -1761,7 +1781,7 @@
                         let oCalcInfo = oDoc.GetCalculateInfo();
                         let oSourceField = oCalcInfo.GetSourceField();
 
-                        if (oCalcInfo.IsInProgress() && oSourceField && oSourceField.GetFullName() == this.field.GetFullName())
+                        if (oCalcInfo.IsInProgress() && (oSourceField && oSourceField.GetFullName() == this.field.GetFullName() && oCalcInfo.GetCurrentField() !== oSourceField))
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');
                         if (oDoc.isOnValidate)
                             throw Error('InvalidSetError: Set not possible, invalid or unknown.');

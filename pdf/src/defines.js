@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
     if (!window["AscPDF"])
 	    window["AscPDF"] = {};
@@ -161,10 +168,10 @@
     FormatType["CUSTOM"]        = FormatType.CUSTOM;
 
     const SpecialFormatType = {
-        ZIP_CODE: 0,       // Почтовый индекс (ZIP Code)
-        ZIP_PLUS_4: 1,     // Почтовый индекс + 4 (ZIP + 4)
-        PHONE: 2,          // Телефонный номер
-        SSN: 3             // Социальное страхование (SSN)
+        ZIP_CODE: 0,       // Postal code (ZIP Code)
+        ZIP_PLUS_4: 1,     // Postal code + 4 (ZIP + 4)
+        PHONE: 2,          // Phone number
+        SSN: 3             // Social Security (SSN)
     }
 
     SpecialFormatType["ZIP_CODE"] = SpecialFormatType.ZIP_CODE;

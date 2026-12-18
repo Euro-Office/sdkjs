@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined) {
@@ -672,7 +677,7 @@ CPdfPrinter.prototype =
         return this.DocumentRenderer.drawVerLine(align, x, y, b, penW);
     },
 
-    // мега крутые функции для таблиц
+    // mega cool functions for tables
     drawHorLineExt : function(align, y, x, r, penW, leftMW, rightMW)
     {
         return this.DocumentRenderer.drawHorLineExt(align, y, x, r, penW, leftMW, rightMW);

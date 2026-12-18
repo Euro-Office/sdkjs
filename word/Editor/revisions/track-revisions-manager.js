@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -79,14 +84,14 @@
 		elementToCheck = {};
 	}
 	
-	// ВАЖНО: CheckArray - специальный массив-дублер для мапа CheckMap, для более быстрого выполнения функции
-	//        ContinueTrackRevisions. Заметим, что на функции CompleteTrackChangesForElements мы не выкидываем
-	//        элемент из CheckArray, но выкидываем из CheckMap. Это не страшно, т.к. при последующей проверке по
-	//        массиву CheckArray элемент в CheckMap просто не найдется, а из CheckArray мы его выкинем, и, тем самым,
-	//        CheckArray и CheckMap синхронизуются.
+	// IMPORTANT: CheckArray is a special duplicate array for the CheckMap map, for faster execution of the function
+	//        ContinueTrackRevisions. Note that in the function CompleteTrackChangesForElements we do not remove the
+	//        element from CheckArray, but we do remove it from CheckMap. This is not a problem, since on the subsequent check over the
+	//        CheckArray array the element will simply not be found in CheckMap, and we will remove it from CheckArray, and thereby
+	//        CheckArray and CheckMap get synchronized.
 
 	/**
-	 * Класс для отслеживания изменений в режиме рецензирования
+	 * Class for tracking changes in review mode
 	 * @param {AscWord.CDocument} oLogicDocument
 	 * @constructor
 	 */
@@ -94,15 +99,15 @@
 	{
 		this.LogicDocument = oLogicDocument;
 
-		this.CheckMap   = {};   // Элементы, которые нужно проверить
-		this.CheckArray = [];   // Дублирующий массив элементов, которые мы проверяем в ContinueTrackRevisions
+		this.CheckMap   = {};   // Elements that need to be checked
+		this.CheckArray = [];   // Duplicate array of the elements that we check in ContinueTrackRevisions
 
-		this.Changes        = {};   // Объект с ключом - Id параграфа, в котором лежит массив изменений
-		this.ChangesOutline = [];   // Упорядоченный массив с объектами, в которых есть изменения в рецензировании
-		this.CurChange      = null; // Текущее изменение
-		this.CurElement     = null; // Элемент с текущим изменением
+		this.Changes        = {};   // Object keyed by paragraph Id, containing the array of changes
+		this.ChangesOutline = [];   // Ordered array of objects that have review changes
+		this.CurChange      = null; // Current change
+		this.CurElement     = null; // Element with the current change
 
-		this.SelectedChanges     = [];    // Список изменений, попавших в выделение
+		this.SelectedChanges     = [];    // List of changes that fall within the selection
 		this.PrevSelectedChanges = [];
 		this.PrevShowChanges     = true;
 
@@ -114,7 +119,7 @@
 	}
 
 	/**
-	 * Отправляем элемент на проверку на наличие рецензирования
+	 * Send the element for a check for the presence of review changes
 	 * @param oElement {AscWord.Paragraph | AscWord.CTable}
 	 */
 	CTrackRevisionsManager.prototype.CheckElement = function(oElement)
@@ -130,7 +135,7 @@
 		}
 	};
 	/**
-	 * Добавляем изменение в рецензировании по Id элемента
+	 * Add a review change by element Id
 	 * @param sId {string}
 	 * @param oChange {CRevisionsChange}
 	 */
@@ -140,7 +145,7 @@
 			this.Changes[sId].push(oChange);
 	};
 	/**
-	 * Получаем массив изменений заданного элемента
+	 * Get the array of changes of the given element
 	 * @param sElementId
 	 * @returns {CRevisionsChange[]}
 	 */
@@ -163,8 +168,8 @@
 
 		var nStartTime = performance.now();
 
-		// За раз обрабатываем не больше 500 параграфов либо не больше 4мс по времени,
-		// чтобы не подвешивать клиент на открытии файлов
+		// At a time we process no more than 500 paragraphs or no more than 4 ms of time,
+		// so as not to hang the client when opening files
 		const nMaxCounter = 500;
 		let nCounter      = 0;
 
@@ -186,12 +191,12 @@
 
 		this.CheckArray.length = nIndex < 0 ? 0 : nIndex;
 
-		// TODO: Сделать нормальную проверку, что текущий параграф или текущее выделение попала в проверенные элементы
+		// TODO: Make a proper check that the current paragraph or the current selection fell within the checked elements
 		//if (bNeedUpdate)
 			this.LogicDocument.UpdateInterface();
 	};
 	/**
-	 * Ищем следующее изменение
+	 * Look for the next change
 	 * @returns {?CRevisionsChange}
 	 */
 	CTrackRevisionsManager.prototype.GetNextChange = function()
@@ -323,7 +328,7 @@
 		return null;
 	};
 	/**
-	 * Ищем следующее изменение
+	 * Look for the next change
 	 * @returns {?CRevisionsChange}
 	 */
 	CTrackRevisionsManager.prototype.GetPrevChange = function()
@@ -454,7 +459,7 @@
 		return null;
 	};
 	/**
-	 * Проверяем есть ли непримененные изменения в документе
+	 * Check whether there are unapplied changes in the document
 	 * @returns {boolean}
 	 */
 	CTrackRevisionsManager.prototype.Have_Changes = function()
@@ -475,7 +480,7 @@
 		return false;
 	};
 	/**
-	 * Проверяем есть ли изменения, сделанные другими пользователями
+	 * Check whether there are changes made by other users
 	 * @returns {boolean}
 	 */
 	CTrackRevisionsManager.prototype.HaveOtherUsersChanges = function()
@@ -542,7 +547,7 @@
 		this.SelectedChanges = [];
 	};
 	/**
-	 * Добавляем изменение, видимое в текущей позиции
+	 * Add a change visible at the current position
 	 * @param oChange
 	 */
 	CTrackRevisionsManager.prototype.AddSelectedChange = function(oChange)
@@ -863,7 +868,7 @@
 		return (!this.CheckArray.length && !haveElementToCheck());
 	};
 	/**
-	 * Завершаем проверку всех элементов на наличие рецензирования
+	 * Finish checking all elements for the presence of review changes
 	 */
 	CTrackRevisionsManager.prototype.CompleteTrackChanges = function()
 	{
@@ -871,7 +876,7 @@
 			this.ContinueTrackRevisions();
 	};
 	/**
-	 * Завершаем проверку рецензирования для заданных элементов
+	 * Finish the review check for the given elements
 	 * @param arrElements
 	 * @returns {boolean}
 	 */
@@ -906,7 +911,7 @@
 		return !(!isHaveChanges && !this.Changes[Id]);
 	};
 	/**
-	 * При чтении файла обновляем Id перетаскиваний в рецензировании
+	 * When reading the file, update the drag-and-drop Ids in review
 	 * @param sMoveId
 	 */
 	CTrackRevisionsManager.prototype.UpdateMoveId = function(sMoveId)
@@ -919,7 +924,7 @@
 		}
 	};
 	/**
-	 * Возвращаем новый идентификатор перемещений
+	 * Return a new move identifier
 	 * @returns {string}
 	 */
 	CTrackRevisionsManager.prototype.GetNewMoveId = function()
@@ -983,7 +988,7 @@
 		var sMarkId = oMark.GetMarkId();
 		delete this.MoveMarks[sMarkId];
 
-		// TODO: Возможно тут нужно проделать дополнительные действия
+		// TODO: Perhaps additional actions need to be done here
 	};
 	CTrackRevisionsManager.prototype.private_CheckChangeObject = function(sId)
 	{
@@ -1042,7 +1047,7 @@
 	{
 		if (oDocPos1.Class !== oDocPos2.Class)
 		{
-			// TODO: Здесь нужно доработать сравнение позиций, когда они из разных частей документа
+			// TODO: The comparison of positions needs to be improved here when they are from different parts of the document
 			if (oDocPos1.Class instanceof CDocument)
 				return -1;
 			else if (oDocPos1.Class instanceof CDocument)
@@ -1079,7 +1084,7 @@
 		}
 	};
 	/**
-	 * Собираем изменение связанное с переносом
+	 * Collect the change related to a move
 	 * @param {CRevisionsChange} oChange
 	 * @returns {CRevisionsChange}
 	 */
@@ -1300,7 +1305,7 @@
 		return oMoveChange;
 	};
 	/**
-	 * Получаем массив всех изменений связанных с заданным переносом
+	 * Get the array of all changes related to the given move
 	 * @param {string} sMoveId
 	 * @returns {CRevisionsChange[]}
 	 */
@@ -1337,9 +1342,9 @@
 		};
 	};
 	/**
-	 * Начинаем процесс обработки(принятия или отклонения) перетаскивания текста
-	 * @param sMoveId {string} идентификатор перетаскивания
-	 * @param sUserId {string} идентификатор пользователя
+	 * Start the process of handling (accepting or rejecting) a text drag-and-drop
+	 * @param sMoveId {string} drag-and-drop identifier
+	 * @param sUserId {string} user identifier
 	 * @returns {CTrackRevisionsMoveProcessEngine}
 	 */
 	CTrackRevisionsManager.prototype.StartProcessReviewMove = function(sMoveId, sUserId)
@@ -1347,16 +1352,16 @@
 		return (this.ProcessMove = new CTrackRevisionsMoveProcessEngine(sMoveId, sUserId));
 	};
 	/**
-	 * Завершаем процесс обработки перетаскивания текста
+	 * Finish the process of handling a text drag-and-drop
 	 */
 	CTrackRevisionsManager.prototype.EndProcessReviewMove = function()
 	{
-		// TODO: Здесь нужно сделать обработку MovesToDelete
+		// TODO: Handling of MovesToDelete needs to be done here
 
 		this.ProcessMove = null;
 	};
 	/**
-	 * Проверям, запущен ли процесс обрабокти перетаскивания текста
+	 * Check whether the process of handling a text drag-and-drop is running
 	 * @returns {?CTrackRevisionsMoveProcessEngine}
 	 */
 	CTrackRevisionsManager.prototype.GetProcessTrackMove = function()
@@ -1364,7 +1369,7 @@
 		return this.ProcessMove;
 	};
 	/**
-	 * Получаем метки переноса
+	 * Get the move marks
 	 * @param sMarkId
 	 */
 	CTrackRevisionsManager.prototype.GetMoveMarks = function(sMarkId)
@@ -1372,7 +1377,7 @@
 		return this.MoveMarks[sMarkId];
 	};
 	/**
-	 * Получаем элементарное изменение связанное с заданным переносом, относящееся к метке переноса
+	 * Get the elementary change related to the given move, belonging to the move mark
 	 * @param {string} sMoveId
 	 * @param {boolean} isFrom
 	 * @param {boolean} isStart

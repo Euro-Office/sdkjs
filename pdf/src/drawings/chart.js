@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
 
     /**
@@ -130,7 +137,7 @@
     };
 
     /**
-     * Получаем рассчитанные настройки текста (полностью заполненные)
+     * Get the calculated text settings (fully filled)
      * @returns {CTextPr}
      */
     CPdfChartSpace.prototype.GetCalculatedTextPr = function() {

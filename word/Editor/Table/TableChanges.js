@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Table_TableW]                = CChangesTableTableW;
@@ -65,7 +70,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Table_TableCaption]          = CChanges
 AscDFH.changesFactory[AscDFH.historyitem_Table_TableGridChange]       = CChangesTableTableGridChange;
 AscDFH.changesFactory[AscDFH.historyitem_Table_PrChange]              = CChangesTablePrChange;
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Table_TableW]                = [
 	AscDFH.historyitem_Table_TableW,
@@ -192,7 +197,7 @@ AscDFH.changesRelationMap[AscDFH.historyitem_Table_PrChange] = [
 ];
 
 /**
- * Общая функция объединения изменений, которые зависят только от себя и AscDFH.historyitem_Table_Pr
+ * Common function for merging changes that depend only on themselves and AscDFH.historyitem_Table_Pr
  * @param oChange
  * @returns {boolean}
  */
@@ -208,7 +213,7 @@ function private_TableChangesOnMergePr(oChange)
 }
 
 /**
- * Универсальная функция для проверки лока для всех изменений связанных с таблицей
+ * Universal function for checking the lock for all changes related to the table
  * @param lockData
  */
 function private_TableChangesCheckLock(lockData)
@@ -277,14 +282,14 @@ CChangesTableTableCellMar.prototype.WriteToBinary = function(Writer)
 	// 6-bit : Is Old.Top undefined?
 	// 7-bit : Is Old.Right undefined?
 	// 8-bit : Is Old.Bottom undefined?
-	// Variable(?CTableMeasurement) : New.Left (1 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Top (2 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Right (3 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Bottom (4 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Left (5 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Top (6 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Right (7 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Bottom (8 бит нулевой)
+	// Variable(?CTableMeasurement) : New.Left (bit 1 is zero)
+	// Variable(?CTableMeasurement) : New.Top (bit 2 is zero)
+	// Variable(?CTableMeasurement) : New.Right (bit 3 is zero)
+	// Variable(?CTableMeasurement) : New.Bottom (bit 4 is zero)
+	// Variable(?CTableMeasurement) : Old.Left (bit 5 is zero)
+	// Variable(?CTableMeasurement) : Old.Top (bit 6 is zero)
+	// Variable(?CTableMeasurement) : Old.Right (bit 7 is zero)
+	// Variable(?CTableMeasurement) : Old.Bottom (bit 8 is zero)
 
 	var nFlags = 0;
 
@@ -335,14 +340,14 @@ CChangesTableTableCellMar.prototype.ReadFromBinary = function(Reader)
 	// 6-bit : Is Old.Top undefined?
 	// 7-bit : Is Old.Right undefined?
 	// 8-bit : Is Old.Bottom undefined?
-	// Variable(?CTableMeasurement) : New.Left (1 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Top (2 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Right (3 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Bottom (4 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Left (5 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Top (6 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Right (7 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Bottom (8 бит нулевой)
+	// Variable(?CTableMeasurement) : New.Left (bit 1 is zero)
+	// Variable(?CTableMeasurement) : New.Top (bit 2 is zero)
+	// Variable(?CTableMeasurement) : New.Right (bit 3 is zero)
+	// Variable(?CTableMeasurement) : New.Bottom (bit 4 is zero)
+	// Variable(?CTableMeasurement) : Old.Left (bit 5 is zero)
+	// Variable(?CTableMeasurement) : Old.Top (bit 6 is zero)
+	// Variable(?CTableMeasurement) : Old.Right (bit 7 is zero)
+	// Variable(?CTableMeasurement) : Old.Bottom (bit 8 is zero)
 
 	this.New = {};
 	this.Old = {};

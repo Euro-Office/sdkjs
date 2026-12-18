@@ -64,8 +64,8 @@ function CColumnsMarkupColumn()
 function CColumnsMarkup()
 {
 	this.CurCol = 0;
-	this.X = 0; // левое поле
-	this.R = 0; // правое поле
+	this.X = 0; // left margin
+	this.R = 0; // right margin
 
 	this.EqualWidth = true;
 	this.Num = 1;
@@ -982,7 +982,7 @@ function CTableOutlineDr()
 		ctx.fillRect(0, 0, size, size);
 
 		var tmpImage = document.createElement("canvas");
-		// размеры - в drawArrow
+		// sizes - in drawArrow
 		tmpImage.width = Math.round(13 * rPR);
 		tmpImage.height = Math.round(13 * rPR);
 		var tmpContext = tmpImage.getContext("2d");
@@ -1083,7 +1083,7 @@ CPage.prototype.Draw = function (context, xDst, yDst, wDst, hDst, api)
 
 	if (null != this.drawingPage.cachedImage)
 	{
-		// потом посмотреть на кусочную отрисовку
+		// later look at piecewise drawing
 		context.drawImage(this.drawingPage.cachedImage.image, xDst, yDst, wDst, hDst);
 	}
 	else
@@ -1202,7 +1202,7 @@ CPage.prototype.DrawSearch = function (overlay, xDst, yDst, wDst, hDst, drDoc)
 	var dKoefX = wDst / this.width_mm;
 	var dKoefY = hDst / this.height_mm;
 
-	// проверяем колонтитулы ------------
+	// check headers/footers ------------
 	var ret = this.drawInHdrFtr(overlay, xDst, yDst, wDst, hDst, dKoefX, dKoefY, drDoc._search_HdrFtr_All);
 	if (!ret && this.pageIndex !== 0)
 		ret = this.drawInHdrFtr(overlay, xDst, yDst, wDst, hDst, dKoefX, dKoefY, drDoc._search_HdrFtr_All_no_First);
@@ -1948,13 +1948,13 @@ function CDrawingDocument()
 	this.CurrentSearchNavi = null;
 	this.SearchTransform = null;
 
-	// массивы ректов для поиска
-	this._search_HdrFtr_All = []; // Поиск в колонтитуле, который находится на всех страницах
-	this._search_HdrFtr_All_no_First = []; // Поиск в колонтитуле, который находится на всех страницах, кроме первой
-	this._search_HdrFtr_First = []; // Поиск в колонтитуле, который находится только на первой странице
-	this._search_HdrFtr_Even = []; // Поиск в колонтитуле, который находится только на нечетных страницах
-	this._search_HdrFtr_Odd = []; // Поиск в колонтитуле, который находится только на четных страницах, включая первую
-	this._search_HdrFtr_Odd_no_First = []; // Поиск в колонтитуле, который находится только на нечетных страницах, кроме первой
+	// arrays of rects for search
+	this._search_HdrFtr_All = []; // Search in a header/footer that is on all pages
+	this._search_HdrFtr_All_no_First = []; // Search in a header/footer that is on all pages except the first
+	this._search_HdrFtr_First = []; // Search in a header/footer that is only on the first page
+	this._search_HdrFtr_Even = []; // Search in a header/footer that is only on odd pages
+	this._search_HdrFtr_Odd = []; // Search in a header/footer that is only on even pages, including the first
+	this._search_HdrFtr_Odd_no_First = []; // Search in a header/footer that is only on odd pages, except the first
 
 	// interface caches
 	this.GuiControlColorsMap = null;
@@ -2017,10 +2017,10 @@ function CDrawingDocument()
 	this.m_bOldShowMarks = false;
 	this.MathMenuLoad = false;
 
-	this.isFirstStartRecalculate = false; // был ли хоть раз вызван OnStartRecalculate
-	this.isDisableEditBeforeCalculateLA = false; // залочили все, пока не досчитаем до конца
-	this.isFirstRecalculate = false; // был ли хоть раз вызван OnEndRecalculate
-	this.isFirstFullRecalculate = false; // был ли хоть раз вызван OnEndRecalculate c параметром isFull == true
+	this.isFirstStartRecalculate = false; // whether OnStartRecalculate has ever been called
+	this.isDisableEditBeforeCalculateLA = false; // locked everything until we calculate to the end
+	this.isFirstRecalculate = false; // whether OnEndRecalculate has ever been called
+	this.isFirstFullRecalculate = false; // whether OnEndRecalculate has ever been called with the parameter isFull == true
     this.isScrollToTargetAttack = false;
 	this.isDisableScrollToTarget = false;
 
@@ -2042,7 +2042,7 @@ function CDrawingDocument()
 		let oHTMLElement = this.m_oWordControl.m_oMainContent.HtmlElement;
 		if ("" === this.m_sLockedCursorType)
 		{
-			if ("text" === sType)
+			if ("text" === sType || "vertical-text" === sType)
 			{
 				if (oAPI.isFormatPainterOn())
 				{
@@ -2375,7 +2375,7 @@ function CDrawingDocument()
 		if (true == pos.Error && (false == bIsPageChanged))
 			return;
 
-		// смотрим, виден ли курсор на экране
+		// check whether the cursor is visible on the screen
 		var wScreen = AscCommon.AscBrowser.convertToRetinaValue(this.m_oWordControl.m_oEditor.HtmlElement.width, false);
 		var hScreen = AscCommon.AscBrowser.convertToRetinaValue(this.m_oWordControl.m_oEditor.HtmlElement.height, false);
 
@@ -2483,7 +2483,7 @@ function CDrawingDocument()
 		if (true === pos.Error && (false === bIsPageChanged))
 			return;
 
-		// смотрим, виден ли курсор на экране
+		// check whether the cursor is visible on the screen
 		var wScreen = AscCommon.AscBrowser.convertToRetinaValue(oWordControl.m_oEditor.HtmlElement.width, false);
 		var hScreen = AscCommon.AscBrowser.convertToRetinaValue(oWordControl.m_oEditor.HtmlElement.height, false);
 
@@ -2615,7 +2615,7 @@ function CDrawingDocument()
 	// interface ui elements
 	this.CheckGuiControlColors = function ()
 	{
-		// потом реализовать проверку на то, что нужно ли посылать
+		// later implement a check of whether it needs to be sent
 		var _theme = this.m_oWordControl.m_oLogicDocument.theme;
 		var _clrMap = this.m_oWordControl.m_oLogicDocument.clrSchemeMap.color_map;
 
@@ -2637,7 +2637,7 @@ function CDrawingDocument()
 			arr_colors[i].setColorSchemeId(color.color.id);
 		}
 
-		// теперь проверим
+		// now check
 		var bIsSend = false;
 		if (this.GuiControlColorsMap != null)
 		{
@@ -2705,7 +2705,7 @@ function CDrawingDocument()
 			_ret_array[_cur_index].setColorSchemeId(array_colors_types[i]);
 			_cur_index++;
 
-			// теперь с модификаторами
+			// now with modifiers
 			var _count_mods = 5;
 			for (let j = 0; j < _count_mods; ++j)
 			{
@@ -3008,13 +3008,13 @@ function CDrawingDocument()
 
 		if (this.GuiLastTextProps.Position !== undefined && this.GuiLastTextProps.Position != null && this.GuiLastTextProps.Position != 0)
 		{
-			// TODO: нужна высота без учета Position
+			// TODO: need the height without taking Position into account
 			// _pxBoundsH -= (this.GuiLastTextProps.Position * g_dKoef_mm_to_pix);
 		}
 
 		if (_pxBoundsH < _hPx && _pxBoundsW < _wPx)
 		{
-			// рисуем линию
+			// draw a line
 			var _lineY = (((_hPx + _pxBoundsH) / 2) >> 0) + 0.5;
 			var _lineW = (((_wPx - _pxBoundsW) / 4) >> 0);
 
@@ -3171,7 +3171,7 @@ function CDrawingDocument()
 
 		if (canvas1.scaleAttributeText === scaleAttributeText && canvas2.scaleAttributeText === scaleAttributeText)
 		{
-			// уже рисовали и ничего не изменилось
+			// already drew and nothing changed
 			return;
 		}
 
@@ -3694,8 +3694,8 @@ function CDrawingDocument()
 			return;
 		}
 
-		// сначала проверим, подписан ли кто на этот евент
-		// а то во вьюере не стоит ничего посылать
+		// first check whether anyone is subscribed to this event
+		// otherwise in the viewer there is no point in sending anything
 		if (!this.m_oWordControl.m_oApi.asc_checkNeedCallback("asc_onInitTableTemplates"))
 			return;
 
@@ -3823,7 +3823,7 @@ function CDrawingDocument()
 
 		page.drawingPage.SetRepaint(this.m_oCacheManager);
 
-		// теперь если эта страница на экране - то нужно вызвать отрисовку
+		// now if this page is on the screen - the drawing needs to be called
 		if (index >= this.m_lDrawingFirst && index <= this.m_lDrawingEnd)
 		{
 			this.m_oWordControl.OnScroll();
@@ -3841,7 +3841,7 @@ function CDrawingDocument()
 
 			if (true)
 			{
-				// имитируем isFull, чтобы пересчитался размер документа
+				// imitate isFull so that the document size is recalculated
 				if (this.m_lPagesCount > this.m_lCountCalculatePages)
 					this.m_arrPages.splice(this.m_lCountCalculatePages, this.m_lPagesCount - this.m_lCountCalculatePages);
 				this.m_lPagesCount = 0;
@@ -3968,7 +3968,7 @@ function CDrawingDocument()
 
 					if (!this.isFirstRecalculate)
 					{
-						// полный пересчет закончился, и не был пересчет документа.
+						// the full recalculation has finished, and there was no document recalculation.
 						api.goTo();
 					}
 
@@ -4008,7 +4008,7 @@ function CDrawingDocument()
 
 		page.drawingPage.SetRepaint(this.m_oCacheManager);
 
-		// перерисовать, если только страница видна на экране
+		// redraw only if the page is visible on the screen
 		if (index >= this.m_lDrawingFirst && index <= this.m_lDrawingEnd)
 		{
 			this.m_oWordControl.OnScroll();
@@ -4020,7 +4020,7 @@ function CDrawingDocument()
 		var w = _w;
 		var h = _h;
 
-		// заглушка под мобильную версию (iPad не рисует большие картинки (наверное страховка по памяти))
+		// stub for the mobile version (iPad does not draw large images (probably a memory safeguard))
 		if (AscCommon.AscBrowser.isMobile)
 		{
 			var _mobile_max = 2500;
@@ -4058,7 +4058,7 @@ function CDrawingDocument()
 		{
 			if (this.IsFreezePage(pageIndex))
 			{
-				// убрал выкидывание страницы. лишнее это. пусть всегда рисуется старая, пока не перерисуем
+				// removed the dropping of the page. It is unnecessary. Let the old one always be drawn until we redraw
 				//if ((Math.abs(_drawingPage.RecalculateTime - (new Date().getTime())) > 500 /*0.5 sec*/))
 				//	isUnlock = true;
 			}
@@ -4098,7 +4098,7 @@ function CDrawingDocument()
 
 		//var StartTime = new Date().getTime();
 
-		// теперь берем графикс
+		// now take the graphics
 		var g = new AscCommon.CGraphics();
 		g.init(page.drawingPage.cachedImage.image.ctx, w, h, page.width_mm, page.height_mm);
 		g.m_oFontManager = AscCommon.g_fontManager;
@@ -4270,7 +4270,7 @@ function CDrawingDocument()
 			}
 		}
 
-		// в страницу не попали. вторая попытка - это попробовать найти страницу по вертикали
+		// did not hit the page. The second attempt is to try to find the page vertically
 		var _start = Math.max(this.m_lDrawingFirst - 1, 0);
 		var _end = Math.min(this.m_lDrawingEnd + 1, this.m_lPagesCount - 1);
 		for (var i = _start; i <= _end; i++)
@@ -4293,7 +4293,7 @@ function CDrawingDocument()
 			}
 			else if (_y < rect.top)
 			{
-				// либо вышли раньше, либо это самая первая видимая страница
+				// either we exited earlier, or this is the very first visible page
 				bIsCurrent = true;
 			}
 			else if (i == this.m_lDrawingEnd)
@@ -5272,7 +5272,7 @@ function CDrawingDocument()
 				ctx.strokeStyle = "#000000";
 				ctx.beginPath();
 
-				// набиваем пунктир
+				// fill in the dashed line
 				var dot_size = 3 * Math.round(rPR);
 				for (var i = _x; i < _r; i += dot_size)
 				{
@@ -5986,8 +5986,8 @@ function CDrawingDocument()
 		ver_ruler.CurrentObjectType = RULER_OBJECT_TYPE_PARAGRAPH;
 		ver_ruler.m_oTableMarkup = null;
 
-		// вообще надо посмотреть... может и был параграф до этого.
-		// тогда вэкграунд перерисовывать не нужно. Только надо знать, на той же странице это было или нет
+		// in general need to check... maybe there was a paragraph before.
+		// then the background does not need to be redrawn. We only need to know whether it was on the same page or not
 		if (-1 != this.m_lCurrentPage && this.m_arrPages[this.m_lCurrentPage])
 		{
 			if (margins)
@@ -6102,8 +6102,8 @@ function CDrawingDocument()
 		ver_ruler.header_bottom = Y1;
 		ver_ruler.m_oTableMarkup = null;
 
-		// вообще надо посмотреть... может и бал параграф до этого.
-		// тогда вэкграунд перерисовывать не нужно. Только надо знать, на той же странице это было или нет
+		// in general need to check... maybe there was a paragraph before.
+		// then the background does not need to be redrawn. We only need to know whether it was on the same page or not
 		if (-1 != this.m_lCurrentPage)
 		{
 			hor_ruler.CreateBackground(this.m_arrPages[this.m_lCurrentPage]);
@@ -6211,7 +6211,7 @@ function CDrawingDocument()
 		var _len = __tabs.length;
 		if ((Default_Tab == hor_ruler.m_dDefaultTab) && (hor_ruler.m_arrTabs.length == _len) && (_len == 0))
 		{
-			// потом можно и проверить сами табы
+			// later the tabs themselves can also be checked
 			return;
 		}
 
@@ -6225,7 +6225,7 @@ function CDrawingDocument()
 				_ar[i] = new CTab(__tabs[i].Pos, __tabs[i].Value, __tabs[i].Leader);
 			else
 			{
-				// не должно такого быть. но приходит
+				// this should not happen. But it comes in
 				_ar[i] = new CTab(__tabs[i].Pos, tab_Left, __tabs[i].Leader);
 			}
 		}
@@ -6287,10 +6287,10 @@ function CDrawingDocument()
 		if (1 === this.m_oWordControl.ReaderModeCurrent)
 		{
 			params.PrintInReaderMode = true;
-			// добавляем еще один longAction, чтобы убрать не после готовности pdf, а после возврата в reader mode
+			// add one more longAction, so that it is removed not after the pdf is ready, but after returning to reader mode
 			this.m_oWordControl.m_oApi.sync_StartAction(Asc.c_oAscAsyncActionType.BlockInteraction, params[0]);
 
-			// делаем через таймаут, чтобы fullRecalculate произошел не синхронно (чтобы были выставлены m_arPrintingWaitEndRecalculate)
+			// do it via a timeout so that fullRecalculate does not happen synchronously (so that m_arPrintingWaitEndRecalculate is set)
 			var wordControl = this.m_oWordControl;
 			setTimeout(function(){
 				wordControl.ChangeReaderMode();
@@ -6383,7 +6383,7 @@ function CDrawingDocument()
 			this.printedDocument = null;
 		}
 		
-		// TODO: Когда в интерфейсе появится флаг как писать заголовки послать его вторым параметром
+		// TODO: When the interface gets a flag for how to write headers, send it as the second parameter
 		renderer.AddHeadings(_this.m_oLogicDocument, true);
 
 		if (noBase64) {
@@ -6492,7 +6492,7 @@ function CDrawingDocument()
 		this.m_oWordControl.SetCurrentPage();
 	};
 
-	// вот оооочень важная функция. она выкидывает из кэша неиспользуемые шрифты
+	// this is a veeery important function. It throws unused fonts out of the cache
 	this.CheckFontCache = function()
 	{
 		var map_used = this.m_oWordControl.m_oLogicDocument.Document_CreateFontMap();
@@ -6508,7 +6508,7 @@ function CDrawingDocument()
 			map_keys[key] = true;
 		}
 
-		// а теперь просто пробегаем по кэшам и удаляем ненужное
+		// and now just walk over the caches and delete what is unneeded
 		for (var i in _measure_map)
 		{
 			if (map_keys[i] == undefined)
@@ -6529,7 +6529,7 @@ function CDrawingDocument()
 		}
 	};
 
-	// при загрузке документа - нужно понять какие шрифты используются
+	// when loading the document - need to figure out which fonts are used
 	this.CheckFontNeeds = function()
 	{
 		var map_keys;
@@ -6602,7 +6602,7 @@ function CDrawingDocument()
 		 }
 		 }
 
-		 // теперь просто пробегаем и заполняем все объектами
+		 // now just walk through and fill everything with objects
 		 var dstfonts = [];
 		 for (var i in map_keys)
 		 {
@@ -6612,7 +6612,7 @@ function CDrawingDocument()
 		 */
 	};
 
-	// фукнции для работы
+	// functions for work
 	this.OpenDocument = function()
 	{
 		//SetHintsProps(false, false);
@@ -6848,7 +6848,7 @@ function CDrawingDocument()
 							break;
 						}
 					}
-					// оверлей не нужно перерисовывать
+					// the overlay does not need to be redrawn
 					oWordControl.EndUpdateOverlay();
 					return true;
 				}
@@ -6938,8 +6938,8 @@ function CDrawingDocument()
 
 	this.checkCursorOnTrackRect = function (X, Y, eps, rect)
 	{
-		// 0-1-...-7 - точки по часовой стрелке, начиная с left-top,
-		// 8-..-11 - стороны по часовой стрелке, начиная с top
+		// 0-1-...-7 - points clockwise, starting from left-top,
+		// 8-..-11 - sides clockwise, starting from top
 
 		var __x_dist1 = Math.abs(X - rect.X);
 		var __x_dist2 = Math.abs(X - ((rect.X + rect.R) / 2));

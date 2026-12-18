@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс с настройками для текстовой формы
+	 * Class with settings for a text form
 	 * @constructor
 	 */
 	function CSdtTextFormPr(nMax, isComb, nWidth, nSymbol, sFont, oCombBorder)

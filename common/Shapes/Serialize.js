@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -73,7 +78,7 @@ function CBuilderImages(blip_fill, full_url, image_shape, sp_pr, ln, text_pr, pa
     this.Run        = run;
     this.Paragraph  = paragraph;
     this.Bullet = bullet;
-    this.AdditionalUrls = [];//для wmf, ole
+    this.AdditionalUrls = [];// for wmf, ole
 }
 CBuilderImages.prototype =
 {
@@ -328,7 +333,7 @@ function BinaryPPTYLoader()
 
     this.LoadDocument = function()
     {
-        // чтение формата ppty
+        // reading the ppty format
         var _main_tables = {};
         var s = this.stream;
         var err = 0;
@@ -519,7 +524,7 @@ function BinaryPPTYLoader()
                 var _nm_count = s.GetULong();
                 for (var i = 0; i < _nm_count; i++){
                     this.presentation.notesMasters[i] = this.ReadNoteMaster();
-                    this.presentation.notesMasters[i].setTheme(this.aThemes[0]);//TODO: убрать после того как будут сделаны рельсы
+                    this.presentation.notesMasters[i].setTheme(this.aThemes[0]);// TODO: remove after the rails are done (?)
                 }
             }
 
@@ -534,7 +539,7 @@ function BinaryPPTYLoader()
             }
         }
 
-        // теперь нужно прочитать используемые в презентации шрифты и картинки
+        // now we need to read the fonts and images used in the presentation
         if (null == this.ImageMapChecker)
         {
             if (undefined != _main_tables["42"])
@@ -601,7 +606,7 @@ function BinaryPPTYLoader()
             }
         }
 
-        // все загружено, осталось расставить связи и загрузить картинки тем и шаблонов
+        // everything is loaded, what remains is to set up the links and load the images of the themes and templates
         if (undefined != _main_tables["41"])
         {
             s.Seek2(_main_tables["41"]);
@@ -3350,7 +3355,7 @@ function BinaryPPTYLoader()
                             }
                             default:
                             {
-                                // пока никаких настроек градиента нет
+                                // there are no gradient settings yet
                                 var _len = s.GetULong();
                                 s.Skip2(_len);
                             }
@@ -3447,7 +3452,7 @@ function BinaryPPTYLoader()
                             }
                             default:
                             {
-                                // пока никаких настроек градиента нет
+                                // there are no gradient settings yet
                                 var _len = s.GetULong();
                                 s.Skip2(_len);
                             }
@@ -3457,7 +3462,7 @@ function BinaryPPTYLoader()
                     }
                     if (null != uni_fill.fill.lin && null != uni_fill.fill.path)
                     {
-                        // ms office не открывает такие файлы.
+                        // ms office does not open such files.
                         uni_fill.fill.setPath(null);
                     }
 
@@ -3519,7 +3524,7 @@ function BinaryPPTYLoader()
                             }
                             default:
                             {
-                                // пока никаких настроек градиента нет
+                                // there are no gradient settings yet
                                 s.SkipRecord();
                             }
                         }
@@ -4479,7 +4484,7 @@ function BinaryPPTYLoader()
             }
             else if (2 == _at)
             {
-                _transition.TransitionDuration = s.GetULong();
+                _transition.put_TransitionDuration(s.GetULong());
                 _presentDuration = true;
             }
             else if (3 == _at)
@@ -8386,7 +8391,7 @@ function BinaryPPTYLoader()
 				s.Skip2(1);
 				this.ReadCell(row.Content[i]);
 
-				// удаляем
+				// deleting
 				row.Remove_Cell(i);
 				i--;
 				_count--;
@@ -9352,7 +9357,7 @@ function BinaryPPTYLoader()
     this.CorrectBodyPr = function(bodyPr)
     {
 
-        //TODO: сделать через методы
+        // TODO: do it through methods
         var s = this.stream;
         var _end_rec = s.cur + s.GetULong() + 4;
 
@@ -10177,7 +10182,7 @@ function BinaryPPTYLoader()
 
         if(b_bullet)
             para_pr.Bullet = bullet;
-        // пока записи не поддерживаем
+        // we do not support records yet
         s.Seek2(_end_rec);
         return para_pr;
     };
@@ -11917,7 +11922,7 @@ function BinaryPPTYLoader()
 
         this.Clear = function(bClearStreamOnly)
         {
-            //вызывается пока только перед вставкой
+            // for now called only before insertion
             this.Reader.stream = null;
             this.stream = null;
             this.BaseReader = null;

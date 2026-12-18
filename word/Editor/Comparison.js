@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (undefined) {
@@ -963,7 +968,7 @@
         let lastCheckRun;
         for(k; k > -1; --k)
         {
-            // если мы встретили последний ран, где встречается слово
+            // if we met the last run in which the word occurs
             const oCurrentRun = oParentParagraph.Content[k];
             if(oEndOfInsertRun === oCurrentRun)
             {
@@ -972,7 +977,7 @@
                     for(let t = oEndOfInsertRun.Content.length - 1; t > -1; --t)
                     {
                         const oNewRun = this.copyRunWithMockParagraph(oEndOfInsertRun, applyingParagraph.Paragraph || applyingParagraph, comparison);
-                        //очищаем конец слова, которое нужно вставить
+                        // clear the end of the word that needs to be inserted
                         if(oLastText.elements[oLastText.elements.length - 1] === oEndOfInsertRun.Content[t])
                         {
                             if(t < oEndOfInsertRun.Content.length - 1)
@@ -989,14 +994,14 @@
                 }
                 else
                 {
-                //целиком вставим то, что встретили
+                // insert entirely what we encountered
                     this.pushToArrInsertContentWithCopy(aContentToInsert, oEndOfInsertRun, comparison);
                 }
                 break;
             }
             else if(oLastText === oCurrentRun)
             {
-                //целиком вставим то, что встретили
+                // insert entirely what we encountered
                 this.pushToArrInsertContentWithCopy(aContentToInsert, oCurrentRun, comparison);
                 break;
             }
@@ -1029,7 +1034,7 @@
             {
                 for(let t = 0; t < oFirstText.firstRun.Content.length; ++t)
                 {
-                    // удаляем начало рана до изменения в слове
+                    // delete the beginning of the run up to the change in the word
                     if(oFirstText.elements[0] === oFirstText.firstRun.Content[t])
                     {
                         oNewRun.Remove_FromContent(0, t, false);
@@ -1064,7 +1069,7 @@
         for(k -= 1; k > -1; --k)
         {
             const oCurRun = oParentParagraph.Content[k];
-            // Пока не дошли до первого рана слова, закидываем его на добавление
+            // Until we reach the first run of the word, put it up for adding
             if(oCurRun !== oFirstElement)
             {
                 this.pushToArrInsertContentWithCopy(aContentToInsert, oCurRun, comparison);
@@ -1165,7 +1170,7 @@
 
             const posLastRunOfInsert = this.cleanEndOfInsert(aContentToInsert, oChange, comparison);
 
-            // изменения находятся внутри одного рана или это один и тот же элемент
+            // the changes are inside one run or it is the same element
             if(oFirstText === oLastText)
             {
                 this.cleanStartOfInsertSameRun(aContentToInsert[aContentToInsert.length - 1], oChange);
@@ -1223,26 +1228,26 @@
                     if(Array.isArray(applyingParagraph.Content))
                     {
                         const oCurRun = applyingParagraph.Content[j];
-                        // если совпали ран, после которого нужно вставлять и ран из цикла
+                        // if the run after which to insert and the run from the loop match
                         if(oFirstText === oCurRun)
                         {
                             this.applyInsert(aContentToInsert, [], j, comparison);
                             return true;
                         }
-                        // иначе надо посмотреть, возможно стоит вставлять элементы не после рана, а после конкретного элемента и текущий ран из цикла нужно засплитить
+                        // otherwise need to check, maybe the elements should be inserted not after the run, but after a specific element, and the current run from the loop needs to be split
                         else if(Array.isArray(oCurRun.Content) && Array.isArray(oFirstText.elements))
                         {
                             let k = 0;
                             for(k; k < oCurRun.Content.length; ++k)
                             {
-                                // если элементы совпали, значит, мы нашли место вставки
+                                // if the elements match, then we have found the insertion place
                                 if(oFirstText.elements[0] === oCurRun.Content[k])
                                 {
                                     break;
                                 }
                             }
                             let bFind = false;
-                            // проверим, не дошли ли мы просто до конца массива, ничего не встретив
+                            // check that we have not simply reached the end of the array without encountering anything
                             if(k === oCurRun.Content.length)
                             {
                                 if(oFirstText.firstRun === oCurRun)
@@ -3698,7 +3703,7 @@
                     }
                     oLastText.setFirstRun(oRun);
                     oLastText.setLastRun(oRun);
-                    // мы будем сравнивать ревью paraEnd отдельно, поскольку это единственный общий элемент в параграфе, до которого мы можем вставить любой различающийся контент
+                    // we will compare the review of paraEnd separately, since it is the only common element in a paragraph before which we can insert any differing content
                     oLastText.addToElements(oRun.Content[j], {reviewType: reviewtype_Common, moveReviewType: Asc.c_oAscRevisionsMove.NoMove});
                     this.createNode(oLastText, oRet);
                     oLastText.updateHash(oWordCounter, this);

@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function() {
 
     function FormatNumberValue(value, nDec, sepStyle, negStyle, strCurrency, bCurrencyPrepend) {
@@ -69,10 +76,10 @@
     
         let sRes = formatted[0].text;
     
-        // Обработка валюты
+        // Currency handling
         sRes = bCurrencyPrepend ? strCurrency + sRes : sRes + strCurrency;
     
-        // Обработка отрицательных значений
+        // Handling of negative values
         if (sRes.includes("-")) {
             switch (negStyle) {
                 case 2: 
@@ -200,7 +207,7 @@
      * @returns {string} - The formatted value.
      */
     function FormatValueSpecial(value, psf) {
-        value = value.replace(/\D/g, ""); // Удаляем все нечисловые символы
+        value = value.replace(/\D/g, ""); // Remove all non-numeric characters
         
         switch (psf) {
             case 0:
@@ -283,7 +290,7 @@
 
         let sNewValue = sValue.slice(0, nSelStart) + sChange + sValue.slice(nSelEnd);
         
-        // разделитель дробной части, который можно ввести
+        // decimal separator that can be entered
         switch (sepStyle) {
             case 0:
             case 1:
@@ -370,7 +377,7 @@
             return !isNaN(str) && isFinite(str);
         }
 
-        // разделитель дробной части, который можно ввести
+        // decimal separator that can be entered
         switch (sepStyle) {
             case 0:
             case 1:
@@ -627,7 +634,7 @@
         let oDoc = editor.getDocumentRenderer().doc;
         let oForm = oDoc.event["target"].field;
         
-        // to do сделать обработку ms 
+        // to do implement ms handling 
         let oCultureInfo = {};
         Object.assign(oCultureInfo, AscCommon.g_aCultureInfos[9]);
 
@@ -715,7 +722,7 @@
             return;
         }
 
-        // to do сделать обработку ms
+        // to do implement ms handling
         let oCultureInfo = {};
         Object.assign(oCultureInfo, AscCommon.g_aCultureInfos[9]);
 
@@ -788,7 +795,7 @@
     }
 
     let AFTime_FormatEx = AFDate_FormatEx;
-    let AFTime_KeystrokeEx = AFTime_Keystroke;
+    let AFTime_KeystrokeEx = AFDate_KeystrokeEx;
 
     /**
      * Convert field value to specific special format.
@@ -938,7 +945,7 @@
         let oTextFormat = new AscWord.CTextFormFormat();
         oFormMask.Set(mask);
 
-        // если текущее значение не подходит по маске, то ввод запрещаем
+        // if the current value does not match the mask, then input is forbidden
         let isCanEnter;
         if (oDoc.event["willCommit"])
             isCanEnter = sValue != "" ? oFormMask.Check(oTextFormat.GetBuffer(sValue), true) : true;
@@ -963,7 +970,7 @@
         let sNewValue = sValue.slice(0, nSelStart) + sChange + sValue.slice(nSelEnd);
         let arrBuffer = oTextFormat.GetBuffer(sNewValue);
         
-        // проверяем подходит ли по маске, если нет пытаемся скорректировать и проверяем снова
+        // check whether it matches the mask, if not try to correct it and check again
         isCanEnter = oFormMask.Check(arrBuffer);
         if (!isCanEnter) {
             if (inOnlyRemove == true) {
@@ -976,8 +983,8 @@
             isCanEnter = oFormMask.Check(arrBuffer);
 
             if (isCanEnter) {
-                // находим скорректированные символы для вставки после коррекции
-                let nCount = sCorrected.length - sValue.length; // кол-во вставленных скорректированных символов
+                // find the corrected characters to insert after the correction
+                let nCount = sCorrected.length - sValue.length; // number of inserted corrected characters
                 let sFinalChanges = sCorrected.slice(nSelStart, nSelStart + nCount);
                 oDoc.event["rc"] = true;
                 oDoc.event["change"] = sFinalChanges;
@@ -1017,16 +1024,16 @@
         aFieldsNames.forEach(function(name) {
             let oField = oDoc.GetField(name);
 
-            // если по полному имени получили виджет, значит остальные с таким именем тоже виджеты
+            // if a widget was obtained by the full name, then the others with that name are widgets too
             if (oField.IsWidget() == true) {
-                // если имя поля совпадает с именем source поля (вызвавшего calculate), то нужно взять значение source поля
+                // if the field name matches the name of the source field (the one that called calculate), then the value of the source field must be taken
                 let oSourceField = oDoc.GetCalculateInfo().GetSourceField();
                 if (oSourceField && oSourceField.GetFullName() == name)
                     aFields.push(oSourceField);
                 else
                     aFields.push(oField);
             }
-            // если не виджет, значит родитель, значит получаем все дочерние виджеты без повторений имён
+            // if it is not a widget, then it is a parent, so get all child widgets without repeating names
             else {
                 let aTmpFields = oDoc.GetAllWidgets(name);
                 let aFullNames = [];
@@ -1071,7 +1078,7 @@
                     let nFracCurr = nParsedNumber.toString().split('.')[1] ? nParsedNumber.toString().split('.')[1].length : 0;
                     let nMaxFrac = Math.max(nFracSum, nFracCurr);
                     
-                    return Math.round((sum + nParsedNumber) * (Math.pow(10, nMaxFrac))) / (Math.pow(10, nMaxFrac)); // исправляем беды с дробной частью
+                    return Math.round((sum + nParsedNumber) * (Math.pow(10, nMaxFrac))) / (Math.pow(10, nMaxFrac)); // fix problems with the fractional part
                 }, 0);
                 break;
             case "PRD":
@@ -1081,7 +1088,7 @@
                     let nFracCurr = nParsedNumber.toString().split('.')[1] ? nParsedNumber.toString().split('.')[1].length : 0;
                     let nMaxFrac = Math.max(nFracSum, nFracCurr);
                     
-                    return Math.round((sum * nParsedNumber) * (Math.pow(10, nMaxFrac))) / (Math.pow(10, nMaxFrac)); // исправляем беды с дробной частью
+                    return Math.round((sum * nParsedNumber) * (Math.pow(10, nMaxFrac))) / (Math.pow(10, nMaxFrac)); // fix problems with the fractional part
                 }, 1);
                 break;
             case "AVG":
@@ -1091,7 +1098,7 @@
                     let nFracCurr = nParsedNumber.toString().split('.')[1] ? nParsedNumber.toString().split('.')[1].length : 0;
                     let nMaxFrac = Math.max(nFracSum, nFracCurr);
 
-                    return Math.round((sum + nParsedNumber) * (Math.pow(10, nMaxFrac))) / (Math.pow(10, nMaxFrac)); // исправляем беды с дробной частью
+                    return Math.round((sum + nParsedNumber) * (Math.pow(10, nMaxFrac))) / (Math.pow(10, nMaxFrac)); // fix problems with the fractional part
                 }, 0);
                 nResult = nResult / aValues.length;
                 break;

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -40,7 +45,7 @@ var g_oTextMeasurer = AscCommon.g_oTextMeasurer;
 var History         = AscCommon.History;
 
 /**
- * Класс реализующий w:abstractNum
+ * Class implementing w:abstractNum
  * @constructor
  */
 function CAbstractNum()
@@ -69,7 +74,7 @@ function CAbstractNum()
 	
 	this.MultiLvlType = Asc.c_oAbstractNumMultiLvlTypes.MultiLevel;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 }
 
@@ -160,7 +165,7 @@ CAbstractNum.prototype.SetMultiLvlType = function(nMultiLvlType)
 	this.MultiLvlType = nMultiLvlType;
 };
 /**
- * Получаем заданный уровень
+ * Get the given level
  * @param nLvl {number}
  * @returns {CNumberingLvl}
  */
@@ -172,7 +177,7 @@ CAbstractNum.prototype.GetLvl = function(nLvl)
 	return this.Lvl[nLvl];
 };
 /**
- * Задаем уровень
+ * Set the level
  * @param nLvl {number}
  * @param oLvlNew {CNumberingLvl}
  */
@@ -187,7 +192,7 @@ CAbstractNum.prototype.SetLvl = function(nLvl, oLvlNew)
 	this.RecalculateRelatedParagraphs(nLvl);
 };
 /**
- * Создаем многоуровневый список с заданным пресетом
+ * Create a multilevel list with the given preset
  * @param nType {c_oAscMultiLevelNumbering}
  */
 CAbstractNum.prototype.CreateDefault = function(nType)
@@ -201,11 +206,11 @@ CAbstractNum.prototype.CreateDefault = function(nType)
 	}
 };
 /**
- * Делаем заданный уровень заданного пресета
+ * Make the given level of the given preset
  * @param nLvl {number} 0..8
  * @param nType {c_oAscNumberingLevel}
- * @param [sText=undefined] Используется для типа c_oAscNumberingLevel.Bullet
- * @param [oTextPr=undefined] {CTextPr} Используется для типа c_oAscNumberingLevel.Bullet
+ * @param [sText=undefined] Used for the type c_oAscNumberingLevel.Bullet
+ * @param [oTextPr=undefined] {CTextPr} Used for the type c_oAscNumberingLevel.Bullet
  */
 CAbstractNum.prototype.SetLvlByType = function(nLvl, nType, sText, oTextPr)
 {
@@ -218,7 +223,7 @@ CAbstractNum.prototype.SetLvlByType = function(nLvl, nType, sText, oTextPr)
 	this.RecalculateRelatedParagraphs(nLvl);
 };
 /**
- * Заполняем уровень по заданному формату
+ * Fill the level according to the given format
  * @param nLvl {number} 0..8
  * @param nType
  * @param sFormatText
@@ -236,7 +241,7 @@ CAbstractNum.prototype.SetLvlByFormat = function(nLvl, nType, sFormatText, nAlig
 	this.RecalculateRelatedParagraphs(nLvl);
 };
 /**
- * Связываем заданный уровень с заданным стилем
+ * Link the given level with the given style
  * @param iLvl {number} 0..8
  * @param styleId {string}
  */
@@ -251,7 +256,7 @@ CAbstractNum.prototype.SetLvlPStyle = function(iLvl, styleId)
 	History.Add(new AscDFH.CChangesAbstractNumLvlChange(this, oLvlOld, this.Lvl[iLvl].Copy(), iLvl));
 };
 /**
- * Выставляем является ли данный уровень сквозным или каждый раз перестартовывать нумерацию
+ * Set whether the given level is continuous or the numbering is restarted each time
  * @param nLvl {number} 0..8
  * @param isRestart {boolean}
  */
@@ -266,7 +271,7 @@ CAbstractNum.prototype.SetLvlRestart = function(nLvl, isRestart)
 	History.Add(new AscDFH.CChangesAbstractNumLvlChange(this, oLvlOld, this.Lvl[nLvl].Copy(), nLvl));
 };
 /**
- * Задаем начальное значения для данного уровня
+ * Set the start value for the given level
  * @param nLvl {number} 0..8
  * @param nStart {number}
  */
@@ -281,7 +286,7 @@ CAbstractNum.prototype.SetLvlStart = function(nLvl, nStart)
 	History.Add(new AscDFH.CChangesAbstractNumLvlChange(this, oLvlOld, this.Lvl[nLvl].Copy(), nLvl));
 };
 /**
- * Получаем начальное значение для заданного уровня
+ * Get the start value for the given level
  * @param nLvl {number} 0..8
  * @returns {number}
  */
@@ -293,7 +298,7 @@ CAbstractNum.prototype.GetLvlStart = function(nLvl)
 	return this.Lvl[nLvl].Start;
 };
 /**
- * Выставляем тип разделителя между табом и последующим текстом
+ * Set the type of the separator between the tab and the following text
  * @param nLvl {number} 0..8
  * @param nSuff {number}
  */
@@ -308,7 +313,7 @@ CAbstractNum.prototype.SetLvlSuff = function(nLvl, nSuff)
 	History.Add(new AscDFH.CChangesAbstractNumLvlChange(this, oLvlOld, this.Lvl[nLvl].Copy(), nLvl));
 };
 /**
- * Применяем новые тектовые настройки к данной нумерации на заданном уровне
+ * Apply the new text settings to this numbering at the given level
  * @param nLvl {number} 0..8
  * @param oTextPr {CTextPr}
  */
@@ -319,7 +324,7 @@ CAbstractNum.prototype.ApplyTextPr = function(nLvl, oTextPr)
 	History.Add(new AscDFH.CChangesAbstractNumTextPrChange(this, oTextPrOld, this.Lvl[nLvl].TextPr.Copy(), nLvl));
 };
 /**
- * Выставляем текстовые настройки для заданного уровня
+ * Set the text settings for the given level
  * @param nLvl {number} 0..8
  * @param oTextPr {CTextPr}
  */
@@ -329,7 +334,7 @@ CAbstractNum.prototype.SetTextPr = function(nLvl, oTextPr)
 	this.Lvl[nLvl].TextPr = oTextPr;
 };
 /**
- * Выставляем настройки параграфа для заданного уровня
+ * Set the paragraph settings for the given level
  * @param nLvl {number} 0..8
  * @param oParaPr {CParaPr}
  */
@@ -339,7 +344,7 @@ CAbstractNum.prototype.SetParaPr = function(nLvl, oParaPr)
 	this.Lvl[nLvl].ParaPr = oParaPr;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //----------------------------------------------------------------------------------------------------------------------
 CAbstractNum.prototype.Refresh_RecalcData = function(Data)
 {
@@ -400,7 +405,7 @@ CAbstractNum.prototype.IsSelectionLocked = function(nCheckType)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с совместным редактирования
+// Functions for working with co-editing
 //----------------------------------------------------------------------------------------------------------------------
 CAbstractNum.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -409,7 +414,7 @@ CAbstractNum.prototype.Write_ToBinary2 = function(Writer)
 	// String          : Id
 	// String          : StyleLink
 	// String          : NumStyleLink
-	// Variable[9 Lvl] : 9 уровней
+	// Variable[9 Lvl] : 9 levels
 	// Long            : nsid
 
 	Writer.WriteString2(this.Id);
@@ -427,7 +432,7 @@ CAbstractNum.prototype.Read_FromBinary2 = function(Reader)
 	// String          : Id
 	// String          : StyleLink
 	// String          : NumStyleLink
-	// Variable[9 Lvl] : 9 уровней
+	// Variable[9 Lvl] : 9 levels
 
 	this.Id           = Reader.GetString2();
 
@@ -450,11 +455,11 @@ CAbstractNum.prototype.Read_FromBinary2 = function(Reader)
 	if (0 === this.nsid)
 		this.nsid = undefined;
 	
-	// Если мы создали нумерацию с nsid, который уже был занят, то далее мы его меняем на не занятый
-	// Тут при добавлении уже тоже должен быть занят этот nsid
+	// If we created a numbering with an nsid that was already taken, then we then change it to a free one
+	// Here, on adding, this nsid must already be taken as well
 
-	// TODO: Нужно перенести в сам класс нумерации
-	// Добавим данный список в нумерацию
+	// TODO: Needs to be moved into the numbering class itself
+	// Add this list to the numbering
 	let numbering = editor.WordControl.m_oLogicDocument.Get_Numbering();
 	numbering._AddAbstractNum(this, this.GetId());
 };
@@ -463,14 +468,14 @@ CAbstractNum.prototype.Process_EndLoad = function(Data)
 	var iLvl = Data.iLvl;
 	if (undefined !== iLvl)
 	{
-		// Пересчитываем стили у все параграфов с данной нумерацией
+		// Recalculate the styles of all paragraphs with this numbering
 		this.Recalc_CompiledPr(iLvl);
 	}
 };
 CAbstractNum.prototype.Recalc_CompiledPr = function(nLvl)
 {
-	// Ищем все параграфы, который используют данную нумерацию и проставляем у них, то что их стиль
-	// нужно перекомпилировать.
+	// Look for all paragraphs that use this numbering and mark that their style
+	// needs to be recompiled.
 
 	this.RecalculateRelatedParagraphs(nLvl);
 };

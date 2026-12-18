@@ -69,16 +69,16 @@
 	};
 	CChangesTableIdAdd.prototype.WriteToBinary = function(Writer)
 	{
-		// String   : Id элемента
-		// Varibale : сам элемент
+		// String   : Element Id
+		// Varibale : the element itself
 
 		Writer.WriteString2(this.Id);
 		this.NewClass.Write_ToBinary2(Writer);
 	};
 	CChangesTableIdAdd.prototype.ReadFromBinary = function(Reader)
 	{
-		// String   : Id элемента
-		// Varibale : сам элемент
+		// String   : Element Id
+		// Varibale : the element itself
 
 		this.Id       = Reader.GetString2();
 		this.NewClass = this.private_ReadClassFromBinary(Reader);
@@ -154,7 +154,7 @@
 		// Long : LastPoint
 		// Long : SumIndex
 		// Long : DeletedIndex
-		// String : Версия SDK
+		// String : SDK version
 
 		Writer.WriteLong(this.FileCheckSum);
 		Writer.WriteLong(this.FileSize);
@@ -178,7 +178,7 @@
 		// Long : LastPoint
 		// Long : SumIndex
 		// Long : DeletedIndex
-		// String : Версия SDK
+		// String : SDK version
 
 		this.FileCheckSum  = Reader.GetLong();
 		this.FileSize      = Reader.GetLong();
@@ -211,7 +211,7 @@
 		// }
 		// else
 		// {
-		// 	// Потому что мы не учитываем данное изменение
+		// 	// Because we do not take this change into account
 		// 	CollaborativeEditing.m_nErrorLog_SumIndex += CollaborativeEditing.m_nErrorLog_SavedPCC + 1;
 		// 	if (this.PointIndex === this.StartPoint)
 		// 	{
@@ -234,7 +234,7 @@
 		// console.log("SumIndex     " + this.SumIndex);
 		// console.log("SDK build    " + this.VersionString);
 		// console.log("DeletedIndex " + (-10 === this.DeletedIndex ? null : this.DeletedIndex));
-		// // -1 Чтобы не учитывалось данное изменение
+		// // -1 So that this change is not taken into account
 		// CollaborativeEditing.m_nErrorLog_SavedPCC          = this.ItemsCount;
 		// CollaborativeEditing.m_nErrorLog_PointChangesCount = -1;
 		// CollaborativeEditing.m_nErrorLog_CurPointIndex     = this.PointIndex;
@@ -345,7 +345,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Common_AddWatermark] = AscCommon.CChang
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_TableId_Add]         = [AscDFH.historyitem_TableId_Add];
 AscDFH.changesRelationMap[AscDFH.historyitem_TableId_Reset]       = [AscDFH.historyitem_TableId_Reset];

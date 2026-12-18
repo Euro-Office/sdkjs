@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 var tab_Bar     = Asc.c_oAscTabType.Bar;
@@ -60,11 +65,11 @@ let tab_Symbol_Rtl = 0x0021;
 		return tabWidth;
 	}
 
-	// TODO: Реализовать табы по точке и с чертой (tab_Bar tab_Decimal)
+	// TODO: Implement decimal tabs and bar tabs (tab_Bar tab_Decimal)
 
 
 	/**
-	 * Класс представляющий элемент табуляции.
+	 * A class representing a tab element.
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
 	 */

@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
     /**
 	 * Class representing a combobox field.
@@ -71,7 +78,7 @@
         this.DrawBackground(oGraphicsPDF);
         
         let oContentToDraw = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.Format) && this.IsNeedDrawHighlight() ? this.contentFormat : this.content;
-        this.curContent = oContentToDraw; // запоминаем текущий контент
+        this.curContent = oContentToDraw; // remember the current content
 
         if (oDoc.activeForm == this)
             this.CheckFormViewWindow();
@@ -239,7 +246,7 @@
         }
 
         let oOnFocus = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (false == isInFocus && oOnFocus && oOnFocus.Actions.length > 0)
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this, x, y, e);
         else
@@ -430,7 +437,7 @@
 		this.content.EnterText(aChars);
 		
 		this.SetNeedRecalc(true);
-		this.SetNeedCommit(true); // флаг что значение будет применено к остальным формам с таким именем
+		this.SetNeedCommit(true); // flag that the value will be applied to the other forms with the same name
 		this._bAutoShiftContentView = true && this._doNotScroll == false;
 		return true;
 	};
@@ -499,8 +506,8 @@
         this.SetParentValue(this.GetValue());
         this.SetParentCurIdxs(aCurIdxs);
 
-        // когда выравнивание посередине или справа, то после того
-        // как ширина контента будет больше чем размер формы, выравнивание становится слева, пока текста вновь не станет меньше чем размер формы
+        // when the alignment is center or right, then after
+        // the content width becomes larger than the form size, the alignment becomes left, until the text becomes smaller than the form size again
         aFields.forEach(function(field) {
             field.SetNeedCheckAlign(true);
         });
@@ -731,7 +738,7 @@
     CComboBoxField.prototype.WriteToBinary = function(memory) {
 		memory.WriteByte(AscCommon.CommandType.ctAnnotField);
 
-        // длина комманд
+        // length of the commands
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
@@ -744,7 +751,7 @@
             memory.WriteString(value);
         }
 
-        // элементы списка выбора
+        // items of the choice list
         let aOptions = this.GetOptions(memory.isCopyPaste);
         if (aOptions && aOptions.length !== 0) {
             memory.fieldDataFlags |= (1 << 10);
@@ -756,7 +763,7 @@
         }
 
         if (value != null && Array.isArray(value) == true) {
-            // флаг что значение - это массив
+            // flag that the value is an array
             memory.fieldDataFlags |= (1 << 13);
             memory.WriteLong(value.length);
             for (let i = 0; i < value.length; i++) {
@@ -764,7 +771,7 @@
             }
         }
 
-        // массив I (выделенные значения списка)
+        // array I (selected values of the list)
         let curIdxs;
         if ([AscPDF.FIELD_TYPES.combobox, AscPDF.FIELD_TYPES.listbox].includes(this.GetType())) {
             curIdxs = this.GetParentCurIdxs(memory.isCopyPaste);
@@ -797,13 +804,13 @@
         
         let nEndPos = memory.GetCurPosition();
 
-        // запись флагов
+        // writing the flags
         memory.Seek(memory.posForWidgetFlags);
         memory.WriteLong(memory.widgetFlags);
         memory.Seek(memory.posForFieldDataFlags);
         memory.WriteLong(memory.fieldDataFlags);
 
-        // запись длины комманд
+        // writing the length of the commands
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
         memory.Seek(nEndPos);
@@ -860,6 +867,7 @@
     CComboBoxField.prototype.DrawMarker             = AscPDF.CTextField.prototype.DrawMarker;
     CComboBoxField.prototype.beforeCompositeInput   = AscPDF.CTextField.prototype.beforeCompositeInput;
     CComboBoxField.prototype.IsCanCommit            = AscPDF.CTextField.prototype.IsCanCommit;
+    CComboBoxField.prototype.hitInTextRectWord      = AscPDF.CTextField.prototype.hitInTextRectWord;
 
 	window["AscPDF"].CComboBoxField = CComboBoxField;
 })();

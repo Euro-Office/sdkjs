@@ -585,7 +585,7 @@ CChangesPDFAnnotRC.prototype.WriteToBinary = function(Writer)
 				nStyle |= (1 << 6);
 				Writer.WriteString2(aRC[i]["actual"]);
 			}
-			// запись флагов настроек шрифта
+			// writing the font settings flags
 			let nEndPos = Writer.GetCurPosition();
 			Writer.Seek(nFontStylePos);
 			Writer.WriteLong(nStyle);
@@ -628,7 +628,7 @@ CChangesPDFAnnotRC.prototype.ReadFromBinary = function(Reader) {
             rcItem["alignment"] = Reader.GetByte();
             let nStyle = Reader.GetLong();
 
-            // обработка флагов стиля шрифта
+            // handling the font style flags
             rcItem["bold"] = !!(nStyle & (1 << 0));
             rcItem["italic"] = !!(nStyle & (1 << 1));
             rcItem["strikethrough"] = !!(nStyle & (1 << 3));
@@ -639,7 +639,7 @@ CChangesPDFAnnotRC.prototype.ReadFromBinary = function(Reader) {
             rcItem["size"] = Reader.GetDouble();
 
             rcItem["color"] = [];
-            for (let j = 0; j < 3; j++) {  // Предполагается, что цвет состоит из 3 компонентов (например, RGB)
+            for (let j = 0; j < 3; j++) {  // The color is assumed to consist of 3 components (e.g. RGB)
                 rcItem["color"].push(Reader.GetDouble());
             }
 
@@ -934,7 +934,7 @@ CChangesPDFAnnotActions.prototype.ReadFromBinary = function(Reader)
 	this.FromLoad = true;
 
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : IsUndefined New
 	// 3-bit : IsUndefined Old
 	// long : New
@@ -1398,7 +1398,8 @@ CChangesPDFAnnotBorderEffect.prototype.private_SetValue = function(Value)
 {
 	let oAnnot = this.Class;
 	oAnnot._borderEffectStyle = Value;
-	oAnnot.AddToRedraw();
+	oAnnot.SetNeedRecalc(true);
+	oAnnot.recalcGeometry && oAnnot.recalcGeometry();
 	if (Value == AscPDF.BORDER_EFFECT_STYLES.none) {
 		oAnnot.SetDefaultGeometry();
 	}
@@ -1419,7 +1420,8 @@ CChangesPDFAnnotBorderIntensity.prototype.private_SetValue = function(Value)
 {
 	let oAnnot = this.Class;
 	oAnnot._borderEffectIntensity = Value;
-	oAnnot.AddToRedraw();
+	oAnnot.SetNeedRecalc(true);
+	oAnnot.recalcGeometry && oAnnot.recalcGeometry();
 };
 
 /**
@@ -1477,7 +1479,7 @@ CChangesPDFAnnotMeta.prototype.private_SetValue = function(Value)
 CChangesPDFAnnotMeta.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : IsUndefined New
 	// 3-bit : IsUndefined Old
 	// string : New
@@ -1507,7 +1509,7 @@ CChangesPDFAnnotMeta.prototype.WriteToBinary = function(Writer)
 CChangesPDFAnnotMeta.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : IsUndefined New
 	// 3-bit : IsUndefined Old
 	// string : New
@@ -1695,7 +1697,7 @@ CChangesPDFLineAnnotRC.prototype.WriteToBinary = function(Writer)
 				nStyle |= (1 << 6);
 				Writer.WriteString2(aRC[i]["actual"]);
 			}
-			// запись флагов настроек шрифта
+			// writing the font settings flags
 			let nEndPos = Writer.GetCurPosition();
 			Writer.Seek(nFontStylePos);
 			Writer.WriteLong(nStyle);
@@ -1738,7 +1740,7 @@ CChangesPDFLineAnnotRC.prototype.ReadFromBinary = function(Reader) {
             rcItem["alignment"] = Reader.GetByte();
             let nStyle = Reader.GetLong();
 
-            // обработка флагов стиля шрифта
+            // handling the font style flags
             rcItem["bold"] = !!(nStyle & (1 << 0));
             rcItem["italic"] = !!(nStyle & (1 << 1));
             rcItem["strikethrough"] = !!(nStyle & (1 << 3));
@@ -1749,7 +1751,7 @@ CChangesPDFLineAnnotRC.prototype.ReadFromBinary = function(Reader) {
             rcItem["size"] = Reader.GetDouble();
 
             rcItem["color"] = [];
-            for (let j = 0; j < 3; j++) {  // Предполагается, что цвет состоит из 3 компонентов (например, RGB)
+            for (let j = 0; j < 3; j++) {  // The color is assumed to consist of 3 components (e.g. RGB)
                 rcItem["color"].push(Reader.GetDouble());
             }
 

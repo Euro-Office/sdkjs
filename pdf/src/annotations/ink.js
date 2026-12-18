@@ -33,6 +33,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
+
 (function(){
 
     /**
@@ -185,7 +192,7 @@
         let xMax = aMinRect[2];
         let yMax = aMinRect[3];
 
-        // считаем относительное положение точек внутри фигуры
+        // calculate the relative position of the points inside the shape
         for (let nPath = 0; nPath < aShapePaths.length; nPath++) {
             let aPoints         = aShapePaths[nPath]
             let aTmpRelPoints   = [];

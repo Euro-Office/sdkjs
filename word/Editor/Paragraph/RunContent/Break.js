@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -47,7 +52,7 @@
 	const break_Clear_Right = 0x03;
 
 	/**
-	 * Класс представляющий разрыв строки/колонки/страницы
+	 * A class representing a line/column/page break
 	 * @param nBreakType
 	 * @param nClear {break_Clear_None | break_Clear_All | break_Clear_Left | break_Clear_Right}
 	 * @constructor
@@ -60,7 +65,7 @@
 		this.BreakType = nBreakType;
 		this.Clear     = nClear ? nClear : break_Clear_None;
 
-		this.Flags = {}; // специальные флаги для разных break
+		this.Flags = {}; // special flags for different breaks
 		this.Flags.Use = true;
 
 		if (break_Page === this.BreakType || break_Column === this.BreakType)
@@ -89,8 +94,8 @@
 		}
 		if (undefined !== editor && editor.ShowParaMarks)
 		{
-			// Цвет и шрифт можно не запоминать и не выставлять старый, т.к. на данном элемента всегда заканчивается
-			// отрезок обтекания или целая строка.
+			// The color and font need not be remembered and the old one need not be restored, since this element always ends
+			// a wrapping segment or an entire line.
 
 			switch (this.BreakType)
 			{
@@ -154,7 +159,7 @@
 				Context.SetFont({FontFamily : {Name : "ASCW3", Index : -1}, FontSize : 10, Italic : false, Bold : false});
 				var Temp = Context.Measure(String.fromCharCode(0x0038));
 
-				// Почему-то в шрифте Wingding 3 символ 0x0038 имеет неправильную ширину
+				// For some reason in the Wingding 3 font the character 0x0038 has the wrong width
 				this.WidthVisible = Temp.Width * 1.7;
 
 				break;
@@ -278,7 +283,7 @@
 		return (oElement.Type === this.Type && this.BreakType === oElement.BreakType);
 	};
 	/**
-	 * Функция проверяет особый случай, когда у нас PageBreak, после которого в параграфе ничего не идет
+	 * The function checks the special case when we have a PageBreak after which nothing follows in the paragraph
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.Is_NewLine = function()
@@ -312,7 +317,7 @@
 			this.Clear = Reader.GetLong();
 	};
 	/**
-	 * Разрыв страницы или колонки?
+	 * Page or column break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsPageOrColumnBreak = function()
@@ -320,7 +325,7 @@
 		return (break_Page === this.BreakType || break_Column === this.BreakType);
 	};
 	/**
-	 * Разрыв страницы?
+	 * Page break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsPageBreak = function()
@@ -328,7 +333,7 @@
 		return (break_Page === this.BreakType);
 	};
 	/**
-	 * Разрыв колонки?
+	 * Column break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsColumnBreak = function()
@@ -336,7 +341,7 @@
 		return (break_Column === this.BreakType);
 	};
 	/**
-	 * Перенос строки?
+	 * Line break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsLineBreak = function()

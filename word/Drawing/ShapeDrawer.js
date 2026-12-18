@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined){
@@ -182,16 +187,16 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
         {
             var angle = Math.atan2(yEnd - yPrev, xEnd - xPrev);
             function rotatePoints(aPoints) {
-                // Поворачиваем каждую вершину вокруг центра
+                // Rotate each vertex around the center
                 for (var i = 0; i < aPoints.length; i++) {
                     var x = aPoints[i].x - xEnd;
                     var y = aPoints[i].y - yEnd;
 
-                    // Применяем матрицу поворота
+                    // Apply the rotation matrix
                     var rotatedX = x * Math.cos(angle) - y * Math.sin(angle);
                     var rotatedY = x * Math.sin(angle) + y * Math.cos(angle);
 
-                    // Возвращаем вершины на место
+                    // Return the vertices back
                     aPoints[i].x = rotatedX + xEnd;
                     aPoints[i].y = rotatedY + yEnd;
                 }
@@ -506,7 +511,7 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
             var tmpy = yEnd + len * _ey;
 
             var angle = Math.atan2(yEnd - yPrev, xEnd - xPrev);
-            // Вычисляем координаты конца перпендикулярной линии
+            // Calculate the coordinates of the end of the perpendicular line
             var perpendicularLength = w;
             var x1 = xEnd + perpendicularLength * Math.cos(angle - Math.PI / 2);
             var y1 = yEnd + perpendicularLength * Math.sin(angle - Math.PI / 2);
@@ -535,7 +540,7 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
 
             var angle = Math.atan2(yEnd - yPrev, xEnd - xPrev) + (30 * Math.PI / 180);
 
-            // Вычисляем координаты конца перпендикулярной линии
+            // Calculate the coordinates of the end of the perpendicular line
             var perpendicularLength = w;
             var x1 = xEnd + perpendicularLength * Math.cos(angle - Math.PI / 2);
             var y1 = yEnd + perpendicularLength * Math.sin(angle - Math.PI / 2);
@@ -687,7 +692,7 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
     } else if (type === AscFormat.LineEndType.vsdxDimensionLine) {
         const drawLineAngle = Math.atan2(yEnd - yPrev, xEnd - xPrev) + (45 * Math.PI / 180);
 
-        // Вычисляем координаты конца перпендикулярной линии
+        // Calculate the coordinates of the end of the perpendicular line
         const perpendicularLength = w * Math.sin(Math.PI / 4); // don't know why it's not just =w here
         const x1 = xEnd + perpendicularLength * Math.cos(drawLineAngle); // top right point for visio
         const y1 = yEnd + perpendicularLength * Math.sin(drawLineAngle); // top right point for visio
@@ -771,7 +776,7 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
         const yShift = len * arrowSin;
         const drawLineAngle = Math.atan2(yEnd - yPrev, xEnd - xPrev) - (45 * Math.PI / 180);
 
-        // Вычисляем координаты конца перпендикулярной линии
+        // Calculate the coordinates of the end of the perpendicular line
         const perpendicularLength = w * Math.sin(Math.PI / 4); // don't know why it's not just =w here
         const x1 = xEnd + perpendicularLength * Math.cos(drawLineAngle) + xShift; // top right point for visio
         const y1 = yEnd + perpendicularLength * Math.sin(drawLineAngle) + yShift; // top right point for visio
@@ -938,7 +943,7 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
         var perpendicularAngle = arrowAngle - (90 * Math.PI / 180);
 
 
-        // Вычисляем координаты конца перпендикулярной линии
+        // Calculate the coordinates of the end of the perpendicular line
         var perpendicularLength = w / 2;
         let horLength = w * 0.75;
         var x1 = xEnd + perpendicularLength * Math.cos(perpendicularAngle); // top right point
@@ -970,7 +975,7 @@ function DrawLineEnd(xEnd, yEnd, xPrev, yPrev, type, w, len, drawer, trans)
         let arrowAngle = Math.atan2(yEnd - yPrev, xEnd - xPrev);
         var drawLineAngle = arrowAngle  - (90 * Math.PI / 180);
 
-        // Вычисляем координаты конца перпендикулярной линии
+        // Calculate the coordinates of the end of the perpendicular line
         var perpendicularLength = w / 2;
         var x1 = xEnd + perpendicularLength * Math.cos(drawLineAngle) - shift * Math.cos(arrowAngle); // top right point for visio
         var y1 = yEnd + perpendicularLength * Math.sin(drawLineAngle) - shift * Math.sin(arrowAngle); // top right point for visio
@@ -1464,7 +1469,7 @@ CShapeDrawer.prototype =
 
         if (this.bIsTexture || bIsCheckBounds)
         {
-            // сначала нужно определить границы
+            // first the bounds need to be determined
             this.bIsCheckBounds = true;
             this.check_bounds();
             this.bIsCheckBounds = false;
@@ -1777,9 +1782,8 @@ CShapeDrawer.prototype =
 		graphics.clip();
 
 		const isTile = AscCommon.isRealObject(this.UniFill.fill.tile);
-		const isTileSupported = !(AscCommon.AscBrowser.isIE && imageName && imageName.lastIndexOf('.svg') == imageName.length - 4);
 
-		if (isTile && isTileSupported) {
+		if (isTile) {
 			this.drawBlipFillTile(imageData);
 		} else if (this.UniFill.IsTransitionTextures) {
 			this.drawTransitionTextures(this.UniFill.canvas1, this.UniFill.alpha1, this.UniFill.canvas2, this.UniFill.alpha2);
@@ -2560,7 +2564,7 @@ CShapeDrawer.prototype =
             }
             else if (false)
             {
-                // такого быть не должно по идее
+                // this should not happen in theory
                 this.Graphics.b_color1(0, 0, 0, 0);
                 this.Graphics.drawpath(256);
             }

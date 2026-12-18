@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -69,7 +74,7 @@ g_oSRCFPSC[para_InstrText] = 1;
 g_oSRCFPSC[para_Bookmark]  = 1;
 
 /**
- * Класс представляющий символ(текст) нумерации параграфа
+ * A class representing the paragraph numbering character (text)
  * @constructor
  * @extends {AscWord.CRunElementBase}
  */
@@ -77,8 +82,8 @@ function ParaNumbering()
 {
 	AscWord.CRunElementBase.call(this);
 
-	this.Item = null; // Элемент в ране, к которому привязана нумерация
-	this.Run  = null; // Ран, к которому привязана нумерация
+	this.Item = null; // The element in the run to which the numbering is attached
+	this.Run  = null; // The run to which the numbering is attached
 
 	this.Line  = 0;
 	this.Range = 0;
@@ -181,7 +186,7 @@ ParaNumbering.prototype.Measure = function (oContext, oNumbering, oTextPr, oThem
 	this.WidthVisible = nWidth;
 	this.WidthNum     = nWidth;
 	this.WidthSuff    = 0;
-	this.Height       = nAscent; // Это не вся высота, а только высота над BaseLine
+	this.Height       = nAscent; // This is not the whole height, but only the height above the BaseLine
 };
 ParaNumbering.prototype.checkRange = function(range, line)
 {
@@ -224,7 +229,7 @@ ParaNumbering.prototype.GetCalculatedNumId = function()
 	return this.Internal.FinalNumId;
 };
 /**
- * Нужно ли отрисовывать исходную нумерацию
+ * Whether the original numbering needs to be drawn
  * @returns {boolean}
  */
 ParaNumbering.prototype.havePrevNumbering = function()
@@ -232,7 +237,7 @@ ParaNumbering.prototype.havePrevNumbering = function()
 	return !!this.Internal.SourceNumInfo;
 };
 /**
- * Нужно ли отрисовывать финальную нумерацию
+ * Whether the final numbering needs to be drawn
  * @returns {boolean}
  */
 ParaNumbering.prototype.haveFinalNumbering = function()
@@ -240,7 +245,7 @@ ParaNumbering.prototype.haveFinalNumbering = function()
 	return !!this.Internal.FinalNumInfo;
 };
 /**
- * Получаем ширину исходной нумерации
+ * Get the width of the original numbering
  * @returns {number}
  */
 ParaNumbering.prototype.getPrevNumWidth = function()
@@ -276,7 +281,7 @@ ParaNumbering.prototype.GetFontSlot = function(oTextPr)
 
 
 /**
- * Класс представляющий символ нумерации у параграфа в презентациях
+ * A class representing the numbering character of a paragraph in presentations
  * @constructor
  * @extends {AscWord.CRunElementBase}
  */
@@ -284,7 +289,7 @@ function ParaPresentationNumbering()
 {
 	AscWord.CRunElementBase.call(this);
 
-    // Эти данные заполняются во время пересчета, перед вызовом Measure
+    // This data is filled in during recalculation, before calling Measure
     this.Bullet    = null;
     this.BulletNum = null;
 }

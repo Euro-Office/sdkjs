@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -57,7 +62,7 @@
 	const DEFAULT_LANG = lcid_enUS;
 	
 	/**
-	 * Класс для автоматической расстановки переносов в тексте
+	 * A class for automatic hyphenation in text
 	 * @constructor
 	 */
 	function TextHyphenator()

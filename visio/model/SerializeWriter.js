@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (function(window, document)
 {
@@ -63,10 +68,10 @@
 			};
 			this.memory = binaryFileWriter
 
-			const nTableCount = 128;//Специально ставим большое число, чтобы не увеличивать его при добавлении очередной таблицы.
+			const nTableCount = 128;// We deliberately set a large number so as not to increase it when adding each next table.
 			this.nRealTableCount = 0;
 			this.nStart = this.memory.GetCurPosition();
-			//вычисляем с какой позиции можно писать таблицы
+			// calculate from which position tables can be written
 			const nmtItemSize = 5;//5 byte
 			this.nLastFilePos = this.nStart + nTableCount * nmtItemSize;
 			//Write mtLen
@@ -93,11 +98,11 @@
 					binaryFileWriter.WriteRecordPPTY(0, document);
 				}});
 
-			//Пишем количество таблиц
+			// Write the number of tables
 			this.memory.Seek(this.nStart);
 			this.memory.WriteUChar(this.nRealTableCount);
 
-			//seek в конец, потому что GetBase64Memory заканчивает запись на текущей позиции.
+			// seek to the end, because GetBase64Memory finishes writing at the current position.
 			this.memory.Seek(this.nLastFilePos);
 		}
 		//todo remove coping
@@ -116,17 +121,17 @@
 			this.memory.WriteULong(this.nLastFilePos);
 
 			//Write table
-			//Запоминаем позицию в MainTable
+			// Remember the position in MainTable
 			const nCurPos = this.memory.GetCurPosition();
-			//Seek в свободную область
+			// Seek to the free area
 			this.memory.Seek(this.nLastFilePos);
 			return nCurPos;
 		}
 		this.WriteTableEnd = function(nCurPos)
 		{
-			//сдвигаем позицию куда можно следующую таблицу
+			// shift the position where the next table can go
 			this.nLastFilePos = this.memory.GetCurPosition();
-			//Seek вобратно в MainTable
+			// Seek back to MainTable
 			this.memory.Seek(nCurPos);
 
 			this.nRealTableCount++;

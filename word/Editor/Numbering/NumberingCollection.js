@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -140,7 +145,7 @@
 		if (!this.NeedRecollect)
 			return;
 		
-		// С этими включенными флагами мы не можем до конца рассчитать нумерацию у параграфа
+		// With these flags enabled we cannot fully calculate the numbering of the paragraph
 		if (AscCommon.g_oIdCounter.m_bLoad || AscCommon.g_oIdCounter.m_bRead)
 			return;
 		

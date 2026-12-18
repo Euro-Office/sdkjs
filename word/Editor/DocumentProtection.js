@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 var ECryptAlgoritmName = {
@@ -82,7 +87,7 @@ function CDocProtect() {
 	this.cryptProviderTypeExt = null;
 	this.cryptProviderTypeExtSource = null;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 
 	this.Lock = new AscCommon.CLock();
@@ -263,7 +268,7 @@ window['AscCommonWord'].ECryptProv = ECryptProv;
 (function(window)
 {
 	/**
-	 * Класс DocProtect для использования в интерфейсе или сериализации (не в формате, для формата AscCommonWord.CDocProtect)
+	 * DocProtect class for use in the interface or serialization (not in the format; for the format use AscCommonWord.CDocProtect)
 	 * @constructor
 	 */
 	function DocProtect()

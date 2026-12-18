@@ -75,6 +75,8 @@
 
 			/** @type RegExp */
 			this.reWordBegining = new RegExp("[^" + AscCommon.str_letters + AscCommon.str_numbers + "'][" + AscCommon.str_letters + AscCommon.str_numbers + "]", "i");
+			this.reWordEnding = new RegExp("[" + AscCommon.str_letters + AscCommon.str_numbers + "][^" + AscCommon.str_letters + AscCommon.str_numbers + "']", "i");
+			this.cursorAtTrailingEdge = undefined;
 
 			return this;
 		}
@@ -139,17 +141,23 @@
 		};
 
 		CellTextRender.prototype.getPrevWord = function (pos) {
-			//TODO регулярку не меняю, перегоняю в строку
+			// TODO the regular expression is not changed, it is converted to a string
 			let s = AscCommonExcel.convertUnicodeToSimpleString(this.chars);
 			let i = asc_lastindexof(s.slice(0, pos), this.reWordBegining);
 			return i >= 0 ? i + 1 : 0;
 		};
 
 		CellTextRender.prototype.getNextWord = function (pos) {
-			//TODO регулярку не меняю, перегоняю в строку
+			// TODO the regular expression is not changed, it is converted to a string
 			let s = AscCommonExcel.convertUnicodeToSimpleString(this.chars);
 			let i = s.slice(pos).search(this.reWordBegining);
 			return i >= 0 ? pos + (i + 1) : this.getEndOfLine(pos);
+		};
+
+		CellTextRender.prototype.getEndOfWord = function (pos) {
+			let s = AscCommonExcel.convertUnicodeToSimpleString(this.chars);
+			let i = s.slice(pos).search(this.reWordEnding);
+			return i >= 0 ? pos + i + 1 : this.chars.length;
 		};
 
 		CellTextRender.prototype.getBeginOfLine = function (pos) {
@@ -161,7 +169,7 @@
 				}
 			}
 
-			// pos - в конце текста
+			// pos - at the end of the text
 			var lastLine = l.length - 1;
 			var lastChar = this.chars.length - 1;
 			return this.charWidths[lastChar] !== 0 ? l[lastLine].beg : pos;
@@ -178,7 +186,7 @@
 				}
 			}
 
-			// pos - на последней линии
+			// pos - on the last line
 			var lastChar = this.chars.length - 1;
 			return pos > lastChar ? pos : lastChar + (this.charWidths[lastChar] !== 0 ? 1 : 0);
 		};
@@ -200,7 +208,7 @@
 				}
 			}
 
-			// pos - в конце текста
+			// pos - at the end of the text
 			var lastLine = l.length - 1;
 			var lastChar = this.chars.length - 1;
 			return this.charWidths[lastChar] === 0 || l.length < 2 ?
@@ -219,7 +227,7 @@
 				}
 			}
 
-			// pos - на последней линии
+			// pos - on the last line
 			return this.chars.length;
 		};
 
@@ -235,10 +243,40 @@
 		};
 
 		CellTextRender.prototype.charOffset = function (pos, lineIndex, h) {
-			var zoom = this.drawingCtx.getZoom();
-			var li = this.lines[lineIndex];
-			return new CharOffset(li.startX + (pos > 0 ? this._calcCharsWidth(li.beg, pos - 1) : 0), Asc.round(
-				h * zoom), Asc.round(li.th * zoom), lineIndex);
+			let zoom = this.drawingCtx.getZoom();
+			let li = this.lines[lineIndex];
+			let left;
+			let isRtl = this.isRtlLine();
+
+			if (pos <= li.beg) {
+				left = isRtl ? (li.startX + li.tw) : li.startX;
+			} else {
+				let atPos = null;
+				let beforePos = null;
+				let visibleEndX = li.startX;
+				this._forEachVisualChar(lineIndex, function (charIndex, visualX, width, direction) {
+					let right = visualX + width;
+					if (right > visibleEndX) visibleEndX = right;
+					if (charIndex === pos && atPos === null) {
+						atPos = (direction === AscBidi.DIRECTION.R) ? right : visualX;
+					}
+					if (charIndex === pos - 1 && beforePos === null) {
+						beforePos = (direction === AscBidi.DIRECTION.R) ? visualX : right;
+					}
+				});
+
+				if (atPos !== null && beforePos !== null && this.cursorAtTrailingEdge !== undefined && atPos !== beforePos) {
+					left = this.cursorAtTrailingEdge ? beforePos : atPos;
+				} else if (atPos !== null) {
+					left = atPos;
+				} else if (beforePos !== null) {
+					left = beforePos;
+				} else {
+					left = isRtl ? li.startX : visibleEndX;
+				}
+			}
+
+			return new CharOffset(left, Asc.round(h * zoom), Asc.round(li.th * zoom), lineIndex);
 		};
 
 		CellTextRender.prototype.calcCharOffset = function (pos, lineIndex) {
@@ -284,68 +322,43 @@
 		};
 		
 		CellTextRender.prototype.getCharPosByXY = function(x, y, topLine, zoom) {
-			
-			let line = this.getLineByY(y, topLine, zoom);
-			if (line < 0) {
-				return -1;
-			}
-			
-			let lineInfo = this.getLineInfo(line);
-			let _x = lineInfo.startX;
-			let dist = Math.abs(x - _x);
-			let resultPos = lineInfo.beg;
-			
-			for (let charPos = lineInfo.beg; charPos <= lineInfo.end; ++charPos) {
-				
-				if (!this._isCombinedChar(charPos) && dist > Math.abs(x - _x)) {
-					dist = Math.abs(x - _x);
-					resultPos = charPos;
-				}
-				
-				_x += this.getCharWidth(charPos);
-			}
-			
-			if (Math.abs(x - _x) < dist)
-				resultPos = line === this.getLinesCount() - 1 ?  lineInfo.end + 1 : lineInfo.end;
-			
-			return resultPos;
-		};
-
-		CellTextRender.prototype.getCharPosByXY = function(x, y, topLine, zoom) {
 			let line = this.getLineByY(y, topLine, zoom);
 			if (line < 0) {
 				return -1;
 			}
 
 			let lineInfo = this.getLineInfo(line);
-			let _x = lineInfo.startX;
-			let dist = Math.abs(x - _x);
-			let resultPos = lineInfo.beg;
+			let bestPos = lineInfo.beg;
+			let bestDist = Infinity;
+			let isTrailing = false;
+			let self = this;
 
-			for (let charPos = lineInfo.beg; charPos <= lineInfo.end; ++charPos) {
+			this._forEachVisualChar(line, function(charIndex, visualX, width, direction) {
+				if (self._isCombinedChar(charIndex)) return;
 
-				if (!this._isCombinedChar(charPos) && dist > Math.abs(x - _x)) {
-					dist = Math.abs(x - _x);
-					resultPos = charPos;
+				let leftEdge = visualX;
+				let rightEdge = visualX + width;
+
+				if (direction === AscBidi.DIRECTION.R) {
+					let distRight = Math.abs(x - rightEdge);
+					let distLeft = Math.abs(x - leftEdge);
+					if (distRight < bestDist) { bestDist = distRight; bestPos = charIndex; isTrailing = false; }
+					if (distLeft < bestDist) { bestDist = distLeft; bestPos = charIndex + 1; isTrailing = true; }
+				} else {
+					let distLeft = Math.abs(x - leftEdge);
+					let distRight = Math.abs(x - rightEdge);
+					if (distLeft < bestDist) { bestDist = distLeft; bestPos = charIndex; isTrailing = false; }
+					if (distRight < bestDist) { bestDist = distRight; bestPos = charIndex + 1; isTrailing = true; }
 				}
+			});
 
-				_x += this.getCharWidth(charPos);
-			}
+			this.cursorAtTrailingEdge = isTrailing;
 
-			if (Math.abs(x - _x) < dist)
-				resultPos = line === this.getLinesCount() - 1 ?  lineInfo.end + 1 : lineInfo.end;
+			let maxPos = line === this.getLinesCount() - 1 ? lineInfo.end + 1 : lineInfo.end;
+			if (bestPos > maxPos) bestPos = maxPos;
+			if (bestPos < lineInfo.beg) bestPos = lineInfo.beg;
 
-			// Если текст обрабатывался как bidi, корректируем позицию
-			if (this.bidiProcessed && this.baseDirection === AscFonts.HB_DIRECTION.HB_DIRECTION_RTL) {
-				let line = this.getLineByY(y, topLine, zoom);
-				if (line >= 0) {
-					let lineInfo = this.getLineInfo(line);
-					// Для RTL строк логика поиска позиции может быть скорректирована
-					// Пока оставляем базовую логику, но это место для дальнейших улучшений
-				}
-			}
-
-			return resultPos;
+			return bestPos;
 		};
 		
 		CellTextRender.prototype.getLineByY = function(y, topLine, zoom) {

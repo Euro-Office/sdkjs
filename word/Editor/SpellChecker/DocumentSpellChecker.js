@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined)
 {
-	const DOCUMENT_SPELLING_MAX_PARAGRAPHS = 50;   // максимальное количество параграфов, которые мы проверяем в таймере
-	const DOCUMENT_SPELLING_MAX_ERRORS     = 2000; // максимальное количество ошибок, которые отрисовываются
+	const DOCUMENT_SPELLING_MAX_PARAGRAPHS = 50;   // maximum number of paragraphs that we check in the timer
+	const DOCUMENT_SPELLING_MAX_ERRORS     = 2000; // maximum number of errors that are drawn
 
 	const DOCUMENT_SPELLING_EXCEPTIONAL_WORDS = {
 		"Teamlab" : true, "teamlab" : true, "OnlyOffice" : true, "ONLYOFFICE" : true, "API" : true
@@ -46,8 +51,8 @@
 
 
 	/**
-	 * Проверка орфографии в документе. Здесь будут хранится параграфы, которые надо проверить. Параграфы, в
-	 * которых уже есть неверно набранные слова, а также набор слов, которые игнорируются при проверке
+	 * Spell checking in the document. Here the paragraphs that need to be checked will be stored. Paragraphs in
+	 * which there are already misspelled words, as well as a set of words that are ignored during the check
 	 * @constructor
 	 */
 	function CDocumentSpellChecker()
@@ -55,15 +60,15 @@
 		this.Use          = true;
 		this.Active       = 1;
 		this.ErrorsExceed = false;
-		this.Paragraphs  = {}; // Параграфы, в которых есть ошибки в орфографии (объект с ключом - Id параграфа)
-		this.Words       = {}; // Слова, которые пользователь решил пропустить(нажал "пропустить все") при проверке орфографии
-		this.CheckPara   = {}; // Параграфы, в которых нужно запустить проверку орфографии
-		this.CurPara     = {}; // Параграфы, в которых мы не проверили некотырые слова, из-за того что в них стоял курсор
+		this.Paragraphs  = {}; // Paragraphs that have spelling errors (an object keyed by the paragraph Id)
+		this.Words       = {}; // Words that the user decided to skip (clicked "ignore all") during spell checking
+		this.CheckPara   = {}; // Paragraphs in which spell checking needs to be started
+		this.CurPara     = {}; // Paragraphs in which we did not check some words because the cursor was in them
 		this.Settings    = new AscCommon.CSpellCheckSettings();
 
-		this.WaitingParagraphs = {}; // Параграфы, которые ждут ответа от сервера
+		this.WaitingParagraphs = {}; // Paragraphs waiting for a response from the server
 
-		// Заполним начальный список исключений
+		// Fill the initial list of exceptions
 		this.Words = DOCUMENT_SPELLING_EXCEPTIONAL_WORDS;
 	}
 
@@ -147,11 +152,11 @@
 		if (!this.IsOn() || this.IsErrorsExceed())
 			return;
 
-		// Пока не обработались предыдущие параграфы, новые не стартуем
+		// Until the previous paragraphs are processed, we do not start new ones
 		if (!this.private_HaveWaitingParagraphs())
 		{
-			// Эта функция запускается в таймере, поэтому здесь сразу все параграфы не проверяем, чтобы не было
-			// притормоза большого, а запускаем по несколько штук.
+			// This function runs in a timer, so we do not check all paragraphs at once here, to avoid
+			// big slowdowns, but run several at a time.
 
 			let nCounter = 0;
 			for (let sId in this.CheckPara)
@@ -191,7 +196,7 @@
 	};
 	CDocumentSpellChecker.prototype.private_CheckErrorsExceed = function()
 	{
-		// TODO: Послать сообщение
+		// TODO: Send a message
 		if (this.GetErrorsCount() > DOCUMENT_SPELLING_MAX_ERRORS)
 			this.ErrorsExceed = true;
 	};
@@ -245,7 +250,7 @@
 	};
 
 	/**
-	 * Класс, содержащий информацию
+	 * A class containing information
 	 * @constructor
 	 */
 	function CWaitingInfo(arrWords, arrLangs, nRecalcId)
