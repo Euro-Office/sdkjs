@@ -101,10 +101,14 @@ const allTests = [
 	'common/fonts/font-like-names.html',
 	'common/fonts/specialized-fonts.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
+	'common/dark-mode/dark-mode.html',
 
 	'pdf/comments/navigation.html',
 	'pdf/annotations/annotations.html',
 	'pdf/forms/listbox.html',
+	'pdf/forms/fields.html',
+
+	'pdf/watermark/watermark.html',
 
 	'word/unit-tests/paragraphContentPos.html',
 	'word/unit-tests/deleted-text-recovery.html',

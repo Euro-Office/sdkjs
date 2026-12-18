@@ -75,9 +75,11 @@
 		return this.sendEvent.apply(this, arguments);
 	};
 
-	AscCommon.baseEditorsApi.prototype["asc_setLocalRestrictions"] = function(value, is_from_app)
+	// owner: the name of the lock holder, if the app knows it
+	AscCommon.baseEditorsApi.prototype["asc_setLocalRestrictions"] = function(value, is_from_app, owner)
 	{
-		this.localRestrintions = value;
+		this.localRestrictions = value;
+		this.localRestrictionsOwner = owner || "";
 		if (value !== Asc.c_oAscLocalRestrictionType.None)
 			this.asc_addRestriction(Asc.c_oAscRestrictionType.View);
 		else
@@ -90,9 +92,13 @@
 	};
 	AscCommon.baseEditorsApi.prototype["asc_getLocalRestrictions"] = function()
 	{
-		if (undefined === this.localRestrintions)
+		if (undefined === this.localRestrictions)
 			return Asc.c_oAscLocalRestrictionType.None;
-		return this.localRestrintions;
+		return this.localRestrictions;
+	};
+	AscCommon.baseEditorsApi.prototype["asc_getLocalRestrictionsOwner"] = function()
+	{
+		return this.localRestrictionsOwner || "";
 	};
 
 	AscCommon.baseEditorsApi.prototype["startExternalConvertation"] = function(type)

@@ -190,6 +190,59 @@
 		assert.strictEqual(sheet.GetRange("A1").GetRowHeight(), 30, "GetRowHeight returns the value that was set");
 	});
 
+	QUnit.test("SetColumnWidth", function (assert) {
+		const sheet = AscTest.JsApi.GetActiveSheet();
+		sheet.worksheet.workbook.maxDigitWidth = 7;
+
+		// Number argument — column index (0-based)
+		assert.strictEqual(sheet.SetColumnWidth(0, 10), true, "SetColumnWidth(0, 10) returns true");
+		assert.strictEqual(sheet.GetRange("A1").GetColumnWidth(), 10, "Column A has width 10 after SetColumnWidth(0, 10)");
+
+		// Numeric string — same as number
+		assert.strictEqual(sheet.SetColumnWidth("1", 12), true, 'SetColumnWidth("1", 12) returns true');
+		assert.strictEqual(sheet.GetRange("B1").GetColumnWidth(), 12, 'Column B (index 1) has width 12 after SetColumnWidth("1", 12)');
+
+		// Single column letter
+		assert.strictEqual(sheet.SetColumnWidth("C", 15), true, 'SetColumnWidth("C", 15) returns true');
+		assert.strictEqual(sheet.GetRange("C1").GetColumnWidth(), 15, 'Column C has width 15 after SetColumnWidth("C", 15)');
+
+		// Single column range "X:X"
+		assert.strictEqual(sheet.SetColumnWidth("D:D", 20), true, 'SetColumnWidth("D:D", 20) returns true');
+		assert.strictEqual(sheet.GetRange("D1").GetColumnWidth(), 20, 'Column D has width 20 after SetColumnWidth("D:D", 20)');
+
+		// Multi-column range "X:Y"
+		assert.strictEqual(sheet.SetColumnWidth("E:G", 25), true, 'SetColumnWidth("E:G", 25) returns true');
+		assert.strictEqual(sheet.GetRange("E1").GetColumnWidth(), 25, 'Column E has width 25 after SetColumnWidth("E:G", 25)');
+		assert.strictEqual(sheet.GetRange("F1").GetColumnWidth(), 25, 'Column F has width 25 after SetColumnWidth("E:G", 25)');
+		assert.strictEqual(sheet.GetRange("G1").GetColumnWidth(), 25, 'Column G has width 25 after SetColumnWidth("E:G", 25)');
+
+		// Untouched column keeps its previous width
+		assert.notStrictEqual(sheet.GetRange("H1").GetColumnWidth(), 25, "Column H is not affected by SetColumnWidth(\"E:G\", 25)");
+
+		// Row ranges are not columns
+		const widthOfB = sheet.GetRange("B1").GetColumnWidth();
+		assert.strictEqual(sheet.SetColumnWidth("1:3", 30), false, 'SetColumnWidth("1:3", 30) returns false');
+		assert.strictEqual(sheet.SetColumnWidth("$1:$3", 30), false, 'SetColumnWidth("$1:$3", 30) returns false');
+		assert.strictEqual(sheet.GetRange("B1").GetColumnWidth(), widthOfB, "A row range leaves the columns unchanged");
+
+		// Cell range sets the columns it spans
+		assert.strictEqual(sheet.SetColumnWidth("I1:J5", 22), true, 'SetColumnWidth("I1:J5", 22) returns true');
+		assert.strictEqual(sheet.GetRange("J1").GetColumnWidth(), 22, 'Column J has width 22 after SetColumnWidth("I1:J5", 22)');
+
+		// Multi-letter column reference
+		assert.strictEqual(sheet.SetColumnWidth("AA", 18), true, 'SetColumnWidth("AA", 18) returns true');
+		assert.strictEqual(sheet.GetRange("AA1").GetColumnWidth(), 18, 'Column AA has width 18 after SetColumnWidth("AA", 18)');
+
+		// Arbitrary invalid string — returns false and does not change any column width
+		const widthA = sheet.GetRange("A1").GetColumnWidth();
+		const widthC = sheet.GetRange("C1").GetColumnWidth();
+		const widthAA = sheet.GetRange("AA1").GetColumnWidth();
+		assert.strictEqual(sheet.SetColumnWidth("not_a_range", 99), false, 'SetColumnWidth("not_a_range", 99) returns false');
+		assert.strictEqual(sheet.GetRange("A1").GetColumnWidth(), widthA, "Column A width unchanged after invalid range");
+		assert.strictEqual(sheet.GetRange("C1").GetColumnWidth(), widthC, "Column C width unchanged after invalid range");
+		assert.strictEqual(sheet.GetRange("AA1").GetColumnWidth(), widthAA, "Column AA width unchanged after invalid range");
+	});
+
 	QUnit.test("SetDisplayGridlines", function (assert) {
 		const sheet = AscTest.JsApi.GetActiveSheet();
 
@@ -270,6 +323,69 @@
 
 		assert.strictEqual(sheet.SetPrintGridlines(false), true, "SetPrintGridlines returns true");
 		assert.strictEqual(sheet.GetPrintGridlines(), false, "GetPrintGridlines returns false after SetPrintGridlines(false)");
+	});
+
+	function recordFreezePane(fn) {
+		const proto = AscCommonExcel.WorksheetView.prototype;
+		const freezePane = proto.freezePane;
+		const calls = [];
+		// The test page has no visible sheet view to freeze, so record the call instead
+		proto.freezePane = function () { calls.push([this.model.getName()].concat(Array.prototype.slice.call(arguments))); };
+		try {
+			fn();
+		} finally {
+			proto.freezePane = freezePane;
+		}
+		return calls;
+	}
+
+	QUnit.test("FreezeActiveRange", function (assert) {
+		const sheet = AscTest.JsApi.GetActiveSheet();
+		const calls = recordFreezePane(function () {
+			sheet.GetRange("C3").Select();
+			sheet.FreezeActiveRange();
+		});
+		sheet.GetRange("A1").Select();
+		assert.deepEqual(calls, [[sheet.GetName(), null, 2, 2]], "Freezes panes at the active cell C3");
+	});
+
+	QUnit.test("FreezeActiveRange on an inactive sheet freezes that sheet", function (assert) {
+		const active = AscTest.JsApi.GetActiveSheet();
+		const other = AscTest.JsApi.AddSheet("TestFreeze_" + Date.now());
+		active.SetActive();
+		other.worksheet.selectionRange.activeCell = new AscCommon.CellBase(4, 3);
+		try {
+			assert.strictEqual(AscTest.Editor.wb.getWorksheet().model.getName(), active.GetName(), "Precondition: the first sheet is the active view");
+			const calls = recordFreezePane(function () { other.FreezeActiveRange(); });
+			assert.deepEqual(calls, [[other.GetName(), null, 3, 4]], "Freezes the sheet it is called on at its own active cell D5");
+			assert.strictEqual(AscTest.Editor.wb.getWorksheet().model.getName(), active.GetName(), "The active sheet does not change");
+		} finally {
+			other.Delete();
+		}
+	});
+
+	QUnit.test("Builder classes are exported", function (assert) {
+		["ApiDrawing", "ApiWorksheet", "ApiRange", "ApiName", "ApiAutoFilter", "ApiColor", "ApiWorkbook",
+			"ApiPivotTable", "ApiPivotField", "ApiPivotDataField", "ApiPivotItem", "ApiPivotFilters"].forEach(function (name) {
+			assert.strictEqual(typeof AscBuilder.Cell[name], "function", "AscBuilder.Cell." + name + " is exported");
+		});
+		assert.ok(AscTest.JsApi.GetActiveSheet() instanceof AscBuilder.Cell.ApiWorksheet, "Exported ApiWorksheet is the class of the sheet objects");
+	});
+
+	QUnit.test("GetComments: comments get the workbook view without an editor this (bug 80503)", function (assert) {
+		const comments = AscTest.Editor.wbModel.aComments;
+		const data = new Asc.asc_CCommentData();
+		data.asc_putText("Comment for bug 80503");
+		data.asc_putDocumentFlag(true);
+		comments.push(data);
+		try {
+			const result = AscBuilder.Cell.Api.GetComments.call({});
+			const found = result.filter(function (comment) { return comment.GetText() === "Comment for bug 80503"; });
+			assert.strictEqual(found.length, 1, "GetComments returns the comment");
+			assert.ok(found.length && found[0].WB === AscTest.Editor.wb, "Returned comment holds the workbook view, needed by SetText and Delete");
+		} finally {
+			comments.splice(comments.indexOf(data), 1);
+		}
 	});
 
 	QUnit.test("Delete", function (assert) {

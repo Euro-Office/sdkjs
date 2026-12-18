@@ -123,6 +123,7 @@
     CSignatureField.prototype.Reset = function() {
     };
 	
+    CSignatureField.prototype.WriteToBinary = function(memory) {};
     function MakeColorMoreGray(rgbColor, nPower) {
         // Get the values of the color components
         const r = rgbColor.r;

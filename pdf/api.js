@@ -624,8 +624,8 @@
 			doc.StartAction(AscDFH.historydescription_Document_AddLetter);
 		}
 
-		let docContent = textController.GetDocContent();
 		let result = textController.EnterText(codePoints);
+		let docContent = textController.GetDocContent();
 		
 		if (null == drController.getTargetTextObject() && false == textController.IsForm()) {
 			if (textController.IsAnnot() && textController.IsFreeText()) {
@@ -728,7 +728,10 @@
 			}
 
 			let oContent = textController.GetDocContent();
-
+			if (!oContent) {
+				return false;
+			}
+			
 			let oldText = "";
 			for (let index = 0, count = oldCodePoints.length; index < count; ++index) {
 				oldText += String.fromCodePoint(oldCodePoints[index]);
@@ -782,7 +785,9 @@
 			return false;
 		}
 
-		oDoc.EditPage(oViewer.currentPage);
+		if (!oDoc.EditPage(oViewer.currentPage)) {
+			oDoc.FinalizeAction(true);
+		}
 	};
 	PDFEditorApi.prototype.asc_AddPage = function(nPos) {
 		let oViewer = this.getDocumentRenderer();
@@ -817,6 +822,56 @@
 			oDoc.RemovePages(aPages);
         }, AscDFH.historydescription_Pdf_RemovePage, this, aPages);
 	};
+	/**
+	 * Puts a picture (e.g. a rendered watermark text, as a data URL) centred on every page
+	 * @param {string} sUrl
+	 */
+	PDFEditorApi.prototype.asc_AddWatermarkImage = function(sUrl) {
+		this.AddImageUrl([sUrl], undefined, undefined, {isWatermark: true});
+	};
+	/**
+	 * Removes the watermark pictures added by asc_AddWatermarkImage from every page (one undo step)
+	 */
+	PDFEditorApi.prototype.asc_RemoveWatermark = function() {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc || !this.asc_HasWatermark())
+			return;
+
+		oDoc.BlurActiveObject();
+		oDoc.DoAction(function() {
+			removeWatermarkPictures(oDoc);
+		}, AscDFH.historydescription_Pdf_ContextMenuRemove);
+	};
+	/**
+	 * Whether a page has a watermark picture added by asc_AddWatermarkImage
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_HasWatermark = function() {
+		let oDoc = this.getPDFDoc();
+		if (!oDoc)
+			return false;
+
+		for (let nPage = 0, nCount = oDoc.GetPagesCount(); nPage < nCount; ++nPage) {
+			if (oDoc.GetPageInfo(nPage).drawings.some(isWatermarkPicture))
+				return true;
+		}
+		return false;
+	};
+
+	// the watermark pictures carry this name and the "no select" lock, so they don't catch clicks meant for the page
+	const WATERMARK_PICTURE_NAME = "Watermark";
+	function isWatermarkPicture(oDrawing) {
+		let oNvPr = oDrawing.IsImage && oDrawing.IsImage() && oDrawing.getUniNvProps && oDrawing.getUniNvProps();
+		return !!(oNvPr && oNvPr.cNvPr && oNvPr.cNvPr.name === WATERMARK_PICTURE_NAME && oDrawing.getNoSelect());
+	}
+	function removeWatermarkPictures(oDoc) {
+		for (let nPage = 0, nCount = oDoc.GetPagesCount(); nPage < nCount; ++nPage) {
+			let oPageInfo = oDoc.GetPageInfo(nPage);
+			oPageInfo.drawings.filter(isWatermarkPicture).forEach(function(oDrawing) {
+				oPageInfo.RemoveDrawing(oDrawing.GetId());
+			});
+		}
+	}
 	PDFEditorApi.prototype.asc_CanRemovePages = function(aPages) {
 		let oViewer = this.getDocumentRenderer();
 		let oDoc = this.getPDFDoc();
@@ -1901,13 +1956,13 @@
 
 				let aActionsFormat = [{
 					"S": AscPDF.ACTIONS_TYPES.JavaScript,
-					"JS": 'AFTime_FormatEx(' + nFormat + ');'
+					"JS": 'AFTime_Format(' + nFormat + ');'
 				}]
 				oField.SetActions(AscPDF.PDF_TRIGGERS_TYPES.Format, aActionsFormat);
 
 				let aActionsKeystroke = [{
 					"S": AscPDF.ACTIONS_TYPES.JavaScript,
-					"JS": 'AFTime_KeystrokeEx(' + nFormat + ');'
+					"JS": 'AFTime_Keystroke(' + nFormat + ');'
 				}];
 				oField.SetActions(AscPDF.PDF_TRIGGERS_TYPES.Keystroke, aActionsKeystroke);
 				if (oField.IsCanCommit()) {
@@ -3509,27 +3564,22 @@
 		}
 		oDoc.SetTableProps(oPr);
 	};
-	PDFEditorApi.prototype.asc_DistributeTableCells = function(isHorizontally) {
-		let oDoc	= this.getPDFDoc();
-		let bResult	= false;
-
-		bResult = oDoc.DistributeTableCells(isHorizontally);
-		return bResult;
-	};
 	PDFEditorApi.prototype.remColumn = function() {
 		let oDoc = this.getPDFDoc();
-		oDoc.RemoveTableColumn();
-		return true;
+		return oDoc.DoAction(function() {
+			oDoc.RemoveTableColumn();
+		}, AscDFH.historydescription_Document_TableRemoveColumn);
 	};
 	PDFEditorApi.prototype.remTable = function() {
 		let oDoc = this.getPDFDoc();
+		let oController = oDoc.GetController();
 		let oObject = oDoc.GetActiveObject();
 		
 		if (oObject && oObject.IsDrawing() && oObject.IsGraphicFrame()) {
-			oDoc.CreateNewHistoryPoint();
-			oDoc.RemoveDrawing(oObject.GetId());
-			oDoc.TurnOffHistory();
-			return true;
+			oDoc.DoAction(function() {
+				oDoc.RemoveDrawing(oObject.GetId());
+				oController.resetSelection();
+			}, AscDFH.historydescription_Pdf_ContextMenuRemove);
 		}
 
 		return false;
@@ -3914,6 +3964,39 @@
 					}
 					else if (oOptionObject.GetType && oOptionObject.GetType() === AscPDF.FIELD_TYPES.button) {
 						oOptionObject.AddImage(oImage, oOptionObject.asc_curImageState);
+						return;
+					}
+					else if (oOptionObject.isWatermark) {
+						// the same picture centred on every page, at most 80 % of the page; one undo step.
+						// It replaces a watermark added before.
+						// On a page with /Rotate the picture is turned back (as CPDFDoc.AddImages does), so it reads
+						// upright on screen, and it fits the page as shown (width and height swapped at 90 and 270 degrees).
+						oDoc.BlurActiveObject();
+						oDoc.DoAction(function() {
+							removeWatermarkPictures(oDoc);
+							for (let nPage = 0, nCount = oDoc.GetPagesCount(); nPage < nCount; ++nPage) {
+								let nPageW = oDoc.GetPageWidthMM(nPage);
+								let nPageH = oDoc.GetPageHeightMM(nPage);
+								let nRotAngle = oDoc.Viewer ? oDoc.Viewer.getPageRotate(nPage) : 0;
+								let isSideways = (nRotAngle % 180) !== 0;
+								let nShownW = isSideways ? nPageH : nPageW;
+								let nShownH = isSideways ? nPageW : nPageH;
+								let nK = Math.min(0.8 * nShownW / oImage.Image.width, 0.8 * nShownH / oImage.Image.height);
+								let nW = oImage.Image.width * nK;
+								let nH = oImage.Image.height * nK;
+								let oPicture = new AscPDF.CPdfImage();
+								AscFormat.fillImage(oPicture, oImage.src, 0, 0, nW, nH);
+								let oXfrm = oPicture.getXfrm();
+								oXfrm.setOffX((nPageW - nW) / 2);
+								oXfrm.setOffY((nPageH - nH) / 2);
+								// the rotation turns the picture around its centre, so it stays centred on the page
+								if (nRotAngle !== 0)
+									oXfrm.setRot(-nRotAngle * Math.PI / 180);
+								oDoc.AddDrawing(oPicture, nPage);
+								oPicture.getUniNvProps().cNvPr.setName(WATERMARK_PICTURE_NAME);
+								oPicture.setLockValue(AscFormat.LOCKS_MASKS.noSelect, true);
+							}
+						}, AscDFH.historydescription_Presentation_AddFlowImage, oApi);
 						return;
 					}
 					else if (oOptionObject.isStamp) {
@@ -5333,6 +5416,9 @@
 	PDFEditorApi.prototype['asc_AddPage']                  = PDFEditorApi.prototype.asc_AddPage;
 	PDFEditorApi.prototype['asc_RemovePage']			   = PDFEditorApi.prototype.asc_RemovePage;
 	PDFEditorApi.prototype['asc_CanRemovePages']           = PDFEditorApi.prototype.asc_CanRemovePages;
+	PDFEditorApi.prototype['asc_AddWatermarkImage']        = PDFEditorApi.prototype.asc_AddWatermarkImage;
+	PDFEditorApi.prototype['asc_RemoveWatermark']          = PDFEditorApi.prototype.asc_RemoveWatermark;
+	PDFEditorApi.prototype['asc_HasWatermark']             = PDFEditorApi.prototype.asc_HasWatermark;
 	PDFEditorApi.prototype['asc_CanRotatePages']           = PDFEditorApi.prototype.asc_CanRotatePages;
 	PDFEditorApi.prototype['asc_CanPastePage']             = PDFEditorApi.prototype.asc_CanPastePage;
 	PDFEditorApi.prototype['asc_createSmartArt']		   = PDFEditorApi.prototype.asc_createSmartArt;
@@ -5543,7 +5629,6 @@
 	// table
 	PDFEditorApi.prototype['put_Table']						= PDFEditorApi.prototype.put_Table;
 	PDFEditorApi.prototype['tblApply']						= PDFEditorApi.prototype.tblApply;
-	PDFEditorApi.prototype['asc_DistributeTableCells']		= PDFEditorApi.prototype.asc_DistributeTableCells;
 	PDFEditorApi.prototype['remColumn']						= PDFEditorApi.prototype.remColumn;
 	PDFEditorApi.prototype['remTable']						= PDFEditorApi.prototype.remTable;
 	PDFEditorApi.prototype['asc_getTableStylesPreviews']	= PDFEditorApi.prototype.asc_getTableStylesPreviews;

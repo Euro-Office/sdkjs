@@ -121,6 +121,12 @@ var CPresentation = CPresentation || function(){};
     CCalculateInfo.prototype.GetSourceField = function() {
         return this.sourceField;
     };
+    CCalculateInfo.prototype.SetCurrentField = function(oField) {
+        this.currentField = oField;
+    };
+    CCalculateInfo.prototype.GetCurrentField = function() {
+        return this.currentField;
+    };
 	
 	/**
 	 * Main class for working with PDF structure
@@ -1808,6 +1814,8 @@ var CPresentation = CPresentation || function(){};
             oActiveObj.OnBlur();
         }
         else if (oActiveObj.IsForm()) {
+			Asc.editor.End_CompositeInput();
+			
             if (this.IsEditFieldsMode() && false == oActiveObj.IsInForm()) {
                 this.activeForm = null;
                 oActiveObj.asc_curImageState = undefined;
@@ -2377,7 +2385,7 @@ var CPresentation = CPresentation || function(){};
 
                                         bOldShowParaMarks = this.Api.ShowParaMarks;
                                         this.Api.ShowParaMarks = false;
-                                        oDocContentForDraw.Draw(oDocContentForDraw.GetAbsolutePage(), oGraphics);
+                                        oDocContentForDraw.Draw(0, oGraphics);
                                         this.Api.ShowParaMarks = bOldShowParaMarks;
                                     }
                                     sImageUrl = oCanvas.toDataURL("image/png");
@@ -3040,6 +3048,7 @@ var CPresentation = CPresentation || function(){};
     CPDFDoc.prototype.DoCalculateFields = function(oSourceField) {
         // when any field is changed (with commit), calculate is called for all of them
         let oThis = this;
+		let oCalcInfo = this.GetCalculateInfo();
 
         // A field write made while a sandboxed form-script result is applied
         // reaches here through the field setters, after the calculation that
@@ -3050,9 +3059,9 @@ var CPresentation = CPresentation || function(){};
             return;
         }
 
-        this.calculateInfo.SetIsInProgress(true);
-        this.calculateInfo.SetSourceField(oSourceField);
-        this.calculateInfo.ids.forEach(function(id) {
+        oCalcInfo.SetIsInProgress(true);
+        oCalcInfo.SetSourceField(oSourceField);
+        oCalcInfo.ids.forEach(function(id) {
             let oField = oThis.GetFieldByApIdx(id);
             if (!oField)
                 return;
@@ -3065,6 +3074,8 @@ var CPresentation = CPresentation || function(){};
             let oActionRunScript = oCalcTrigget ? oCalcTrigget.GetActions()[0] : null;
 
             if (oActionRunScript) {
+				oCalcInfo.SetCurrentField(oField);
+
                 oActionRunScript.RunScript();
                 if (oField.IsNeedCommit()) {
                     oField.SetNeedRecalc(true);
@@ -3072,8 +3083,10 @@ var CPresentation = CPresentation || function(){};
                 }
             }
         });
-        this.calculateInfo.SetIsInProgress(false);
-        this.calculateInfo.SetSourceField(null);
+		
+        oCalcInfo.SetIsInProgress(false);
+        oCalcInfo.SetSourceField(null);
+		oCalcInfo.SetCurrentField(null);
     };
     CPDFDoc.prototype.IsCalcFieldsLocked = function() {
         let oThis = this;
@@ -6367,9 +6380,23 @@ var CPresentation = CPresentation || function(){};
             }
         }
 
-        const fEndCallback = function() {
-			AscCommon.History.Add(new CChangesEmbedFontsMap(_this, sOldEmbedFontsMap, JSON.stringify(Asc.editor.embeddedFontsMap)));
+        const aFonts = [];
+        for (let sFont in oFontMap) {
+            if (oFontMap.hasOwnProperty(sFont)) {
+                aFonts.push(new AscFonts.CFont(sFont));
+            }
+        }
 
+		AscCommon.History.Add(new CChangesEmbedFontsMap(_this, sOldEmbedFontsMap, JSON.stringify(Asc.editor.embeddedFontsMap)));
+
+		for (let idx = 0; idx < aPageDrawings.length; idx++) {
+			const drawing = aPageDrawings[idx];
+			drawing.SetFromScan(true);
+			this.AddDrawing(drawing, nPage, idx);
+			drawing.SetNeedRecalc(true);
+		}
+
+        const fEndCallback = function() {
             _this.FinalizeAction();
             _this.Viewer.file.removeSelection();
             _this.Viewer.paint(function() {
@@ -6377,13 +6404,9 @@ var CPresentation = CPresentation || function(){};
             });
             Asc.editor.canSave = true;
         };
-
-        const aFonts = [];
-        for (let sFont in oFontMap) {
-            if (oFontMap.hasOwnProperty(sFont)) {
-                aFonts.push(new AscFonts.CFont(sFont));
-            }
-        }
+        const fLoadAndFinish = function() {
+            Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+        };
 
         if (allImages.length > 0) {
             AscCommon.sendImgUrls(Asc.editor, allImages, function(data) {
@@ -6401,20 +6424,12 @@ var CPresentation = CPresentation || function(){};
                     _file.nativeFile["changeImageUrl"](allImages[nIdx], AscCommon.g_oDocumentUrls.imagePath2Local(data[nIdx].path));
                 }
 
-                Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+                fLoadAndFinish();
             });
         }
         else {
-
-            Asc.editor.pre_Paste(aFonts, oLoadUrls, fEndCallback);
+            fLoadAndFinish();
         }
-
-		for (let idx = 0; idx < aPageDrawings.length; idx++) {
-			const drawing = aPageDrawings[idx];
-			drawing.SetFromScan(true);
-			this.AddDrawing(drawing, nPage, idx);
-			drawing.SetNeedRecalc(true);
-		}
 
         return true;
     };
@@ -7538,6 +7553,7 @@ var CPresentation = CPresentation || function(){};
             result = Function.apply(oTable, args);
             if (oTable.Content.length === 0) {
                 this.RemoveDrawing(oTable.Parent.GetId());
+				oController.resetSelection();
                 return result;
             }
         }
@@ -8943,7 +8959,11 @@ var CPresentation = CPresentation || function(){};
 		if (textController.IsNeedRecalc())
 			return;
 		
-		textController.GetDocContent().RecalculateCurPos();
+		let docContent = textController.GetDocContent();
+		if (!docContent)
+			return;
+
+		docContent.RecalculateCurPos();
 		this.NeedUpdateTarget = false;
 	};
 	CPDFDoc.prototype.SetTextSelectionType = function(type){};
@@ -9331,7 +9351,7 @@ var CPresentation = CPresentation || function(){};
 		else if (activeAnnot && ((activeAnnot.IsFreeText() && activeAnnot.IsInTextBox()) || (activeAnnot.IsLine() && activeAnnot.IsDoCaption()))) {
 			return activeAnnot;
 		}
-		else if (activeDrawing && activeDrawing.GetDocContent()) {
+		else if (activeDrawing && (activeDrawing.GetDocContent() || oController.getTargetTextObject())) {
 			return activeDrawing;
 		}
 		
@@ -9914,6 +9934,12 @@ var CPresentation = CPresentation || function(){};
                 });
             }
         }
+
+		// on copy page with field with format value
+		if (oMeta && oMeta["formatValue"]) {
+			oForm.SetFormatValue(oMeta["formatValue"], true);
+		}
+
         AscPDF.FillActionsFromJSON(oForm, formJson['AA']);
 
         return oForm;
@@ -10324,6 +10350,11 @@ var CPresentation = CPresentation || function(){};
 	function CPDFCompositeInput(textController, pdfDocument) {
 		this.textController = textController;
 		this.runInput       = new AscWord.RunCompositeInput(false);
+		
+		if (textController.IsDrawing() && textController.IsGraphicFrame() && textController.graphicObject.Selection.Use) {
+			textController.graphicObject.Remove(1, true, undefined, true);
+		}
+
 		this.contentState   = textController.GetDocContent().GetSelectionState();
 		this.pdfDocument    = pdfDocument;
 		this.startPoint     = -1;
