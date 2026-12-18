@@ -1888,6 +1888,8 @@ var editor;
   };
 
   spreadsheet_api.prototype.asyncFontsDocumentEndLoaded = function(blockType) {
+    // Words shaped while a font was still loading used a fallback font
+    AscCommonExcel.wordShapeCache.clear();
     this.sync_EndAction(undefined === blockType ? c_oAscAsyncActionType.BlockInteraction : blockType, c_oAscAsyncAction.LoadDocumentFonts);
 
     if (this.asyncMethodCallback !== undefined) {
@@ -1904,6 +1906,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asyncFontEndLoaded = function(font) {
+    AscCommonExcel.wordShapeCache.clear();
     this.sync_EndAction(c_oAscAsyncActionType.Information, c_oAscAsyncAction.LoadFont);
   };
 
