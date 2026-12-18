@@ -13771,7 +13771,7 @@
 				}
 			}
 			if (nFlags & (1 << 6)) {
-				bIsField = this.NewCreated && this.NewCreated instanceof Date;
+				bIsField = this.NewCreated instanceof Date;
 				Writer.WriteBool(bIsField);
 				if (bIsField) {
 					Writer.WriteString2(this.NewCreated.toISOString().slice(0, 19) + 'Z');
@@ -13806,14 +13806,14 @@
 				}
 			}
 			if (nFlags & (1 << 11)) {
-				bIsField = this.NewLastPrinted && this.NewLastPrinted instanceof Date;
+				bIsField = this.NewLastPrinted instanceof Date;
 				Writer.WriteBool(bIsField);
 				if (bIsField) {
 					Writer.WriteString2(this.NewLastPrinted.toISOString().slice(0, 19) + 'Z');
 				}
 			}
 			if (nFlags & (1 << 12)) {
-				bIsField = this.NewModified && this.NewModified instanceof Date;
+				bIsField = this.NewModified instanceof Date;
 				Writer.WriteBool(bIsField);
 				if (bIsField) {
 					Writer.WriteString2(this.NewModified.toISOString().slice(0, 19) + 'Z');
@@ -13996,6 +13996,10 @@
 		};
 
 		AscDFH.changesFactory[AscDFH.historyitem_CoreProperties] = CChangesCorePr;
+		AscDFH.changesFactory[AscDFH.historyitem_Core_LastModifiedByRemoved] = CChangesDrawingsBool;
+		drawingsChangesMap[AscDFH.historyitem_Core_LastModifiedByRemoved] = function (oClass, value) {
+			oClass.lastModifiedByRemoved = value;
+		};
 
 		function CCore() {
 			AscFormat.CBaseFormatObject.call(this);
@@ -14014,6 +14018,8 @@
 			this.subject = null;
 			this.title = null;
 			this.version = null;
+			// "last modified by" was removed on purpose, the save must not write the current user again
+			this.lastModifiedByRemoved = false;
 
 			this.Lock = new AscCommon.CLock();
 			this.lockType = AscCommon.c_oAscLockTypes.kLockTypeNone;
@@ -14142,7 +14148,7 @@
 
 			s._WriteString2(0, this.title);
 			s._WriteString2(1, this.creator);
-			if (api && api.DocInfo) {
+			if (api && api.DocInfo && !this.lastModifiedByRemoved) {
 				s._WriteString2(2, api.DocInfo.get_UserName());
 			}
 			var revision = 0;
@@ -14293,6 +14299,14 @@
 			this.version = oProps.version;
 		};
 
+		/**
+		 * Keeps "last modified by" out of the saved file, the save writes the current user otherwise
+		 * @param {boolean} isRemoved
+		 */
+		CCore.prototype.setLastModifiedByRemoved = function (isRemoved) {
+			AscCommon.History.Add(new CChangesDrawingsBool(this, AscDFH.historyitem_Core_LastModifiedByRemoved, this.lastModifiedByRemoved, isRemoved));
+			this.lastModifiedByRemoved = isRemoved;
+		};
 		CCore.prototype.setCategory = function (sCategory) {
 			const coreCopy = this.copy();
 			coreCopy.asc_putCategory(sCategory);
