@@ -233,9 +233,9 @@ $(function ()
 		assert.deepEqual(rendered, [0, 0], "Both are formatted as the epoch");
 	});
 
-	QUnit.test("A stamp creation date that is not a finite number is rejected", function (assert)
+	QUnit.test("A stamp creation date that is not a valid timestamp is rejected", function (assert)
 	{
-		[NaN, Infinity, -Infinity, "1"].forEach(function (date)
+		[NaN, Infinity, -Infinity, "1", 1e16, 1e21].forEach(function (date)
 		{
 			assert.throws(function () { createStamp(date); }, "Rejected: " + String(date));
 		});

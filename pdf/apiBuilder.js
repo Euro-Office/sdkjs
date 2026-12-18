@@ -844,8 +844,8 @@
 		}
 
 		if (creationDate != null) {
-			if (!Number.isFinite(creationDate)) {
-				AscBuilder.throwException("The creationDate parameter must be a number");
+			if (!Number.isFinite(creationDate) || isNaN(new Date(creationDate).getTime())) {
+				AscBuilder.throwException("The creationDate parameter must be a valid timestamp");
 			}
 		}
 		
