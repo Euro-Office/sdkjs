@@ -495,6 +495,30 @@ $(function ()
 		assert.deepEqual(getReviewNames(paragraph).concat(getReviewNames(lockedParagraph)), ["Author|", "Author|"], "Then the authors are replaced");
 	});
 
+	QUnit.test("A paragraph or table without changes that another user edits does not block the command", function (assert)
+	{
+		AscTest.ClearDocument();
+
+		let paragraph = AscTest.CreateParagraph();
+		logicDocument.PushToContent(paragraph);
+		paragraph.AddToContentToEnd(createRun("added", reviewtype_Add, "Alice"));
+		let lockedParagraph = AscTest.CreateParagraph();
+		logicDocument.PushToContent(lockedParagraph);
+		lockedParagraph.AddToContentToEnd(createRun("plain text"));
+		let lockedTable = AscTest.CreateTable(2, 2);
+		logicDocument.PushToContent(lockedTable);
+
+		let api = createApi([]);
+
+		lockedParagraph.Lock.Set_Type(AscCommon.c_oAscLockTypes.kLockTypeOther, false);
+		lockedTable.Lock.Set_Type(AscCommon.c_oAscLockTypes.kLockTypeOther, false);
+		assert.strictEqual(Asc.asc_docs_api.prototype.asc_RemovePersonalInformation.call(api, "Author"), true, "Locked elements without an author: the information is removed");
+		assert.deepEqual(getReviewNames(paragraph), ["Author|"], "The author of the change is replaced");
+		assert.deepEqual(getReviewNames(lockedParagraph), [], "The locked paragraph is left as it was");
+		lockedParagraph.Lock.Set_Type(AscCommon.c_oAscLockTypes.kLockTypeNone, false);
+		lockedTable.Lock.Set_Type(AscCommon.c_oAscLockTypes.kLockTypeNone, false);
+	});
+
 	QUnit.test("Users who may not change the authors of others cannot remove personal information", function (assert)
 	{
 		AscTest.ClearDocument();
