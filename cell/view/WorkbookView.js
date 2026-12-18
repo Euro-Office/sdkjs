@@ -4180,9 +4180,10 @@
   	if (!ws.getHidden()) {
 		var pageOptionsMap = adjustPrint ? adjustPrint.asc_getPageOptionsMap() : null;
   		var pagePrintOptions = pageOptionsMap && pageOptionsMap[index] ? pageOptionsMap[index] : ws.PagePrintOptions;
-  		wsView.calcPagesPrint(pagePrintOptions, onlySelection, index, printPagesData.arrPages, null, adjustPrint, null, skipEmptyPages);
+  		var printScale = wsView.calcPagesPrint(pagePrintOptions, onlySelection, index, printPagesData.arrPages, null, adjustPrint, null,
+			skipEmptyPages);
 		if (!printPagesData.blankPage) {
-			printPagesData.blankPage = wsView.getBlankPrintPage(pagePrintOptions, index);
+			printPagesData.blankPage = wsView.getBlankPrintPage(pagePrintOptions, index, printScale);
 		}
   	}
   };

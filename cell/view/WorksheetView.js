@@ -4025,8 +4025,9 @@ function isAllowPasteLink(pastedWb) {
 	};
 
 	// The blank page printed when no sheet has a page: the page size, orientation and scale of the page
-	// options the sheet was laid out with, as _calcPagesPrint takes them.
-	WorksheetView.prototype.getBlankPrintPage = function (pageOptions, indexWorksheet) {
+	// options the sheet was laid out with, as _calcPagesPrint takes them. opt_printScale is what calcPagesPrint
+	// returned for them: the scale in percent of a fit to page, which wins over the saved scale.
+	WorksheetView.prototype.getBlankPrintPage = function (pageOptions, indexWorksheet, opt_printScale) {
 		let pageSetup = pageOptions ? pageOptions.asc_getPageSetup() : null;
 		let pageWidth, pageHeight, pageOrientation;
 		if (pageSetup instanceof asc_CPageSetup) {
@@ -4049,11 +4050,13 @@ function isAllowPasteLink(pastedWb) {
 		let blankPage = new asc_CPagePrint();
 		blankPage.pageWidth = pageWidth;
 		blankPage.pageHeight = pageHeight;
-		blankPage.scale = this._getPageOptionsScale(pageOptions);
+		blankPage.scale = opt_printScale ? opt_printScale / 100 : this._getPageOptionsScale(pageOptions);
 		blankPage.indexWorksheet = indexWorksheet;
 		return blankPage;
 	};
 
+	// Lays out the print pages of the sheet into arrPages. Returns the scale in percent they were laid out with when a fit
+	// to page gives one that differs from the scale of pageOptions, or a falsy value for that scale.
     WorksheetView.prototype.calcPagesPrint = function (pageOptions, printOnlySelection, indexWorksheet, arrPages, arrRanges, adjustPrint, doNotRecalc, skipEmptyPages) {
 		var range, maxCell, t = this;
 		// a different print area may arrive in the options. done for the case when the area in the model changes during co-editing
@@ -4232,6 +4235,8 @@ function isAllowPasteLink(pastedWb) {
 			this._calcHeaderColumnWidth();
 			this._calcHeaderRowHeight();
 		}
+
+		return tempPrintScale;
 	};
 
     WorksheetView.prototype.printForOleObject = function (oRange) {

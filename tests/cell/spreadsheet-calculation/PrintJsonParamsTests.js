@@ -909,6 +909,52 @@ $(function () {
 		});
 	});
 
+	QUnit.test("A sheet fitted to pages gives the blank page the fitted scale, not the saved one", function (assert) {
+		withHeaderFooter(function () {
+			let wbView = api.wb;
+			let ws = api.wbModel.getWorksheet(0);
+			let wsView = wbView.getWorksheet(0);
+			let pageSetup = ws.PagePrintOptions.pageSetup;
+			let saved = {
+				fitToPage: !!(ws.sheetPr && ws.sheetPr.FitToPage), fitToWidth: pageSetup.fitToWidth, fitToHeight: pageSetup.fitToHeight
+			};
+			// print runs at zoom 1 (_executeWithoutZoom); the view of this harness has no drawing context to ask
+			wsView.getZoom = function () {
+				return 1;
+			};
+			// recalcPrintScale asks the view handlers for the view mode; this harness's view has none
+			let handlers = wsView.handlers;
+			wsView.handlers = handlers || {trigger: function () {}};
+			try {
+				// saved with fit to 2 pages wide by 3 tall and a scale of 70 (withHeaderFooter)
+				ws.setFitToPage(true);
+				pageSetup.fitToWidth = 2;
+				pageSetup.fitToHeight = 3;
+				let fittedScale = wsView.calcPrintScale(2, 3);
+				assert.notStrictEqual(fittedScale, 70, "the fit gives another scale than the saved one");
+				// The print panel's entry for the sheet, as asc_getPageOptions(sheet, true) loads it: the saved scale.
+				// Laying out the pages updates the sheet's own scale to the fitted one, not this entry.
+				let adjustPrint = new Asc.asc_CAdjustPrint();
+				adjustPrint.asc_setPageOptionsMap({0: ws.PagePrintOptions.clone(ws)});
+				let printPagesData = new AscCommonExcel.CPrintPagesData();
+
+				wbView._calcPagesPrintSheet(0, printPagesData, false, adjustPrint, null);
+
+				let blankPage = printPagesData.blankPage;
+				assert.strictEqual(printPagesData.arrPages.length, 0, "the empty sheet adds no page");
+				assert.strictEqual(pageSetup.asc_getScale(), fittedScale, "the sheet's own page setup gets the fitted scale");
+				assert.strictEqual(adjustPrint.asc_getPageOptionsMap()[0].pageSetup.asc_getScale(), 70, "the entry keeps the saved scale");
+				assert.strictEqual(blankPage && blankPage.scale, fittedScale / 100, "the blank page has the fitted scale, like the pages");
+			} finally {
+				delete wsView.getZoom;
+				wsView.handlers = handlers;
+				ws.setFitToPage(saved.fitToPage);
+				pageSetup.fitToWidth = saved.fitToWidth;
+				pageSetup.fitToHeight = saved.fitToHeight;
+			}
+		});
+	});
+
 	QUnit.test("The blank page of an empty print gets the header and footer", function (assert) {
 		withHeaderFooter(function () {
 			// No sheet has a print page: printSheets prints one blank page, of the sheet laid out.
