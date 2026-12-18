@@ -42,15 +42,15 @@
 var c_oAscRevisionsChangeType = Asc.c_oAscRevisionsChangeType;
 
 /**
- * Базовый класс для работы с содержимым документа (параграфы и таблицы).
+ * Base class for working with the document content (paragraphs and tables).
  * @constructor
  */
 function CDocumentContentBase()
 {
 	this.Id = null;
 
-	this.StartPage = 0; // Номер стартовой страницы в родительском классе
-	this.CurPage   = 0; // Номер текущей страницы
+	this.StartPage = 0; // Number of the start page in the parent class
+	this.CurPage   = 0; // Current page number
 
 	this.Content = [];
 
@@ -69,7 +69,7 @@ CDocumentContentBase.prototype.GetApi = function()
 	return Asc.editor;
 };
 /**
- * Получаем ссылку на основной объект документа
+ * Get a reference to the main document object
  * @returns {CDocument}
  */
 CDocumentContentBase.prototype.GetLogicDocument = function()
@@ -85,7 +85,7 @@ CDocumentContentBase.prototype.getDrawingDocument = function()
 	return api && api.getDrawingDocument();
 };
 /**
- * Получаем тип активной части документа.
+ * Get the type of the active part of the document.
  * @returns {(docpostype_Content | docpostype_HdrFtr | docpostype_DrawingObjects | docpostype_Footnotes)}
  */
 CDocumentContentBase.prototype.GetDocPosType = function()
@@ -93,7 +93,7 @@ CDocumentContentBase.prototype.GetDocPosType = function()
 	return this.CurPos.Type;
 };
 /**
- * Выставляем тип активной части документа.
+ * Set the type of the active part of the document.
  * @param {(docpostype_Content | docpostype_HdrFtr | docpostype_DrawingObjects | docpostype_Footnotes | docpostype_Endnotes)} nType
  */
 CDocumentContentBase.prototype.SetDocPosType = function(nType)
@@ -118,7 +118,7 @@ CDocumentContentBase.prototype.getController = function(type)
 	return controller;
 };
 /**
- * Обновляем индексы элементов.
+ * Update the element indices.
  */
 CDocumentContentBase.prototype.Update_ContentIndexing = function()
 {
@@ -137,8 +137,8 @@ CDocumentContentBase.prototype.UpdateContentIndexing = function()
 	return this.Update_ContentIndexing();
 };
 /**
- * Получаем массив всех автофигур.
- * @param {Array} arrDrawings - Если задан массив, тогда мы дополняем данный массив и возвращаем его.
+ * Get an array of all autoshapes.
+ * @param {Array} arrDrawings - If an array is given, then we append to this array and return it.
  * @returns {Array}
  */
 CDocumentContentBase.prototype.GetAllDrawingObjects = function(arrDrawings)
@@ -160,8 +160,8 @@ CDocumentContentBase.prototype.GetAllDrawingObjects = function(arrDrawings)
 	return arrDrawings;
 };
 /**
- * Получаем массив URL всех картинок в документе.
- * @param {Array} arrUrls - Если задан массив, тогда мы дополняем данный массив и возвращаем его.
+ * Get an array of the URLs of all images in the document.
+ * @param {Array} arrUrls - If an array is given, then we append to this array and return it.
  * @returns {Array}
  */
 CDocumentContentBase.prototype.Get_AllImageUrls = function(arrUrls)
@@ -179,8 +179,8 @@ CDocumentContentBase.prototype.Get_AllImageUrls = function(arrUrls)
 	return arrUrls;
 };
 /**
- * Переназначаем ссылки на картинки.
- * @param {Object} mapUrls - Мап, в котором ключ - это старая ссылка, а значение - новая.
+ * Reassign the references to images.
+ * @param {Object} mapUrls - A map in which the key is the old reference and the value is the new one.
  */
 CDocumentContentBase.prototype.Reassign_ImageUrls = function(mapUrls)
 {
@@ -322,10 +322,10 @@ CDocumentContentBase.prototype.FindParaWithOutlineLvl = function (nOutlineLvl, b
 };
 
 /**
- * Находим отрезок сносок, заданный между сносками.
- * @param {?CFootEndnote} oFirstFootnote - если null, то иещм с начала документа
- * @param {?CFootEndnote} oLastFootnote - если null, то ищем до конца документа
- * @param {boolean} [isEndnotes=false] - собираем концевые сноски или нет
+ * Find the range of footnotes defined between footnotes.
+ * @param {?CFootEndnote} oFirstFootnote - if null, then search from the beginning of the document
+ * @param {?CFootEndnote} oLastFootnote - if null, then search to the end of the document
+ * @param {boolean} [isEndnotes=false] - whether we collect endnotes or not
  */
 CDocumentContentBase.prototype.GetFootnotesList = function(oFirstFootnote, oLastFootnote, isEndnotes)
 {
@@ -344,7 +344,7 @@ CDocumentContentBase.prototype.GetFootnotesList = function(oFirstFootnote, oLast
 // Private area
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
- * Сообщаем, что нужно провести переиндексацию элементов начиная с заданного.
+ * Report that the elements need to be reindexed starting from the given one.
  * @param StartPos
  */
 CDocumentContentBase.prototype.private_ReindexContent = function(StartPos)
@@ -353,7 +353,7 @@ CDocumentContentBase.prototype.private_ReindexContent = function(StartPos)
 		this.ReindexStartPos = StartPos;
 };
 /**
- * Специальная функция для расчета пустого параграфа с разрывом секции.
+ * A special function for calculating an empty paragraph with a section break.
  * @param Element
  * @param PrevElement
  * @param PageIndex
@@ -368,23 +368,23 @@ CDocumentContentBase.prototype.private_RecalculateEmptySectionParagraph = functi
 	var ___X = LastVisibleBounds.X + LastVisibleBounds.W;
 	var ___Y = LastVisibleBounds.Y;
 
-	// Чтобы у нас знак разрыва секции рисовался красиво и где надо делаем небольшую хитрость:
-	// перед пересчетом данного параграфа меняем в нем в скомпилированных настройках прилегание и
-	// отступы, а после пересчета помечаем, что настройки нужно скомпилировать заново.
+	// So that the section break mark is drawn nicely and where needed, we use a small trick:
+	// before recalculating this paragraph we change the alignment and indents in its compiled settings,
+	// and after the recalculation we mark that the settings need to be compiled again.
 	var CompiledPr           = Element.Get_CompiledPr2(false).ParaPr;
 	CompiledPr.Jc            = align_Left;
 	CompiledPr.Ind.FirstLine = 0;
 	CompiledPr.Ind.Left      = 0;
 	CompiledPr.Ind.Right     = 0;
 
-	// Делаем предел по X минимум 10 мм, чтобы всегда было видно элемент разрыва секции
+	// Make the X limit at least 10 mm, so that the section break element is always visible
 	Element.Reset(___X, ___Y, Math.max(___X + 10, LastVisibleBounds.XLimit), 10000, PageIndex, ColumnIndex, ColumnsCount);
 	Element.Recalculate_Page(0);
 
 	Element.Recalc_CompiledPr();
 
-	// Меняем насильно размер строки и страницы данного параграфа, чтобы у него границы попадания и
-	// селект были ровно такие же как и у последней строки предыдущего элемента.
+	// We forcibly change the line and page size of this paragraph so that its hit-test boundaries and
+	// selection are exactly the same as those of the last line of the previous element.
 	Element.Pages[0].Y             = ___Y;
 	Element.Lines[0].Top           = 0;
 	Element.Lines[0].Y             = LastVisibleBounds.BaseLine;
@@ -394,11 +394,11 @@ CDocumentContentBase.prototype.private_RecalculateEmptySectionParagraph = functi
 	return Element.Get_SectionPr() ? recalcresult_NextSection : recalcresult_NextElement;
 };
 /**
- * Передвигаем курсор (от текущего положения) к началу ссылки на сноску
- * @param isNext двигаемся вперед или назад
- * @param isCurrent находимся ли мы в текущем объекте
- * @param isStepFootnote {boolean} - ищем сноски на странице
- * @param isStepEndnote {boolean} - ищем концевые сноски
+ * Move the cursor (from the current position) to the start of the footnote reference
+ * @param isNext whether we move forward or backward
+ * @param isCurrent whether we are in the current object
+ * @param isStepFootnote {boolean} - search for footnotes on the page
+ * @param isStepEndnote {boolean} - search for endnotes
  * @returns {boolean}
  * @constructor
  */
@@ -526,8 +526,8 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 			EndPos   = Temp;
 		}
 
-		// Проверим, пустой ли селект в конечном элементе (для случая, когда конечный элемент параграф, и в нем
-		// не заселекчен знак конца параграфа)
+		// Check whether the selection in the end element is empty (for the case when the end element is a paragraph and in it
+		// the paragraph end mark is not selected)
 		if (StartPos !== EndPos && true === this.Content[EndPos].IsSelectionEmpty(true))
 			EndPos--;
 
@@ -543,7 +543,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 			if (this.Content[StartPos].IsParagraph() && !this.Content[StartPos].IsSelectedAll())
 				oDirectParaPr = this.Content[StartPos].GetDirectParaPr();
 
-			// TODO: Сделать для таблиц
+			// TODO: Do it for tables
 			if (oDirectParaPr)
 			{
 				for (var nIndex = StartPos; nIndex <= EndPos; ++nIndex)
@@ -574,7 +574,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 				}
 				else
 				{
-					// В остальных ситуация мы не отслеживаем изменения
+					// In other situations we do not track changes
 					var isLocalTrackRevisions = oLogicDocument.GetLocalTrackRevisions();
 					oLogicDocument.SetLocalTrackRevisions(false);
 					this.Content[StartPos].RemoveTableCells();
@@ -583,7 +583,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 			}
 			else
 			{
-				// Сначала проводим обычное удаление по выделению
+				// First perform the ordinary deletion by the selection
 				for (var nIndex = StartPos; nIndex <= EndPos; ++nIndex)
 				{
 					var oElement = this.Content[nIndex];
@@ -596,7 +596,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 
 			this.RemoveSelection();
 
-			// Удаляем параграфы, если они были ранее добавлены в рецензировании этим же пользователем
+			// Delete paragraphs if they were previously added in review (track changes) by the same user
 			for (var nIndex = _nEndPos; nIndex >= StartPos; --nIndex)
 			{
 				var oElement = this.Content[nIndex];
@@ -609,8 +609,8 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 					if ((reviewtype_Add === nReviewType && oReviewInfo.IsCurrentUser())
 						|| (reviewtype_Remove === nReviewType && oReviewInfo.IsPrevAddedByCurrentUser()))
 					{
-						// Если параграф пустой, тогда удаляем параграф, если не пустой, тогда объединяем его со
-						// следующим параграф. Если следующий элемент таблица, тогда ничего не делаем.
+						// If the paragraph is empty, then delete the paragraph; if it is not empty, then merge it with the
+						// next paragraph. If the next element is a table, then do nothing.
 						if (oElement.IsEmpty())
 						{
 							this.RemoveFromContent(nIndex, 1);
@@ -638,7 +638,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 				}
 				else if (oElement.IsTable())
 				{
-					// После принятия изменений у нас могла остаться пустая таблица, такую мы должны удалить
+					// After accepting changes an empty table may have remained; we must delete such a table
 					if (oElement.GetRowsCount() <= 0)
 					{
 						this.RemoveFromContent(nIndex, 1, false);
@@ -718,7 +718,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 						}
 						else if (type_Paragraph === StartType && type_Paragraph === EndType && true === bOnTextAdd)
 						{
-							// Встаем в конец параграфа и удаляем 1 элемент (чтобы соединить параграфы)
+							// Go to the end of the paragraph and delete 1 element (to merge the paragraphs)
 							this.Content[StartPos].MoveCursorToEndPos(false, false);
 							this.Remove(1, true);
 						}
@@ -759,8 +759,8 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 
 						if (type_Table === StartType)
 						{
-							// У нас обязательно есть элемент после таблицы (либо снова таблица, либо параграф)
-							// Встаем в начало следующего элемента.
+							// There is necessarily an element after the table (either a table again, or a paragraph)
+							// Go to the start of the next element.
 							this.CurPos.ContentPos = StartPos + 1;
 							this.Content[StartPos + 1].MoveCursorToStartPos(false);
 						}
@@ -796,8 +796,8 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 				{
 					if (true === bOnTextAdd && !isRemoveOnDrag)
 					{
-						// Удаляем весь промежуточный контент, начальный элемент и конечный элемент, если это
-						// таблица, поскольку таблица не может быть последним элементом в документе удаляем без проверок.
+						// Delete all the intermediate content, the start element and the end element, if it is a
+						// table, since a table cannot be the last element in the document, delete without checks.
 						if (type_Paragraph !== EndType)
 							this.Internal_Content_Remove(StartPos, EndPos - StartPos + 1);
 						else
@@ -811,8 +811,8 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 					}
 					else
 					{
-						// Удаляем весь промежуточный контент, начальный и конечный параграфы
-						// При таком удалении надо убедиться, что в документе останется хотя бы один элемент
+						// Delete all the intermediate content, the start and end paragraphs
+						// With such deletion we must make sure that at least one element remains in the document
 						if (0 === StartPos && (EndPos - StartPos + 1) >= this.Content.length)
 						{
 							this.Internal_Content_Add(0, this.private_CreateNewParagraph());
@@ -824,7 +824,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 							this.Internal_Content_Remove(StartPos, EndPos - StartPos + 1);
 						}
 
-						// Выставляем текущую позицию
+						// Set the current position
 						if (StartPos >= this.Content.length)
 						{
 							this.CurPos.ContentPos = this.Content.length - 1;
@@ -853,10 +853,10 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 				{
 					if ((!bOnTextAdd || isRemoveOnDrag) && (isParagraphMarkRemove || ((isRemoveOnDrag || Count > 0 || StartPos < this.Content.length - 1) && this.Content[StartPos].IsEmpty())))
 					{
-						// В ворде параграфы объединяются только когда у них все настройки совпадают.
-						// (почему то при изменении и обратном изменении настроек параграфы перестают объединятся)
-						// Пока у нас параграфы будут объединяться всегда и настройки будут браться из первого
-						// параграфа, кроме случая, когда первый параграф полностью удаляется.
+						// In Word, paragraphs are merged only when all their settings match.
+						// (for some reason, after changing a setting and changing it back, paragraphs stop being merged)
+						// For now our paragraphs will always be merged and the settings will be taken from the first
+						// paragraph, except when the first paragraph is deleted completely.
 
 						if (this.Content.length > 1
 							&& (true === this.Content[StartPos].IsEmpty()
@@ -864,10 +864,10 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 						{
 							this.Internal_Content_Remove(StartPos, 1);
 
-							// Выставляем текущую позицию
+							// Set the current position
 							if (StartPos >= this.Content.length)
 							{
-								// Документ не должен заканчиваться таблицей, поэтому здесь проверку не делаем
+								// The document must not end with a table, so we do not check here
 								this.CurPos.ContentPos = this.Content.length - 1;
 								this.Content[this.CurPos.ContentPos].MoveCursorToEndPos(false, false);
 							}
@@ -879,7 +879,7 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 						}
 						else if (this.CurPos.ContentPos < this.Content.length - 1 && type_Paragraph === this.Content[this.CurPos.ContentPos].GetType() && type_Paragraph === this.Content[this.CurPos.ContentPos + 1].GetType())
 						{
-							// Соединяем текущий и предыдущий параграфы
+							// Merge the current and previous paragraphs
 							this.Content[StartPos].Concat(this.Content[StartPos + 1]);
 							this.Internal_Content_Remove(StartPos + 1, 1);
 						}
@@ -968,21 +968,21 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 							{
 								if (true === this.Content[nCurContentPos - 1].IsEmpty() && undefined === this.Content[nCurContentPos - 1].GetNumPr())
 								{
-									// Просто удаляем предыдущий параграф
+									// Simply delete the previous paragraph
 									this.Internal_Content_Remove(nCurContentPos - 1, 1);
 									nCurContentPos--;
 									this.Content[nCurContentPos].MoveCursorToStartPos(false);
 								}
 								else
 								{
-									// Соединяем текущий и предыдущий параграфы
+									// Merge the current and previous paragraphs
 									var Prev = this.Content[nCurContentPos - 1];
 
-									// Смещаемся в конец до объединения параграфов, чтобы курсор стоял в месте
-									// соединения.
+									// Move to the end before merging the paragraphs, so that the cursor stands at the place of
+									// the merge.
 									Prev.MoveCursorToEndPos(false, false);
 
-									// Запоминаем новую позицию курсора, после совмещения параграфов
+									// Remember the new cursor position, after merging the paragraphs
 									Prev.Concat(this.Content[nCurContentPos]);
 									this.Internal_Content_Remove(nCurContentPos, 1);
 									nCurContentPos--;
@@ -1063,13 +1063,13 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 							{
 								if (true === this.Content[nCurContentPos].IsEmpty())
 								{
-									// Просто удаляем текущий параграф
+									// Simply delete the current paragraph
 									this.Internal_Content_Remove(nCurContentPos, 1);
 									this.Content[nCurContentPos].MoveCursorToStartPos(false);
 								}
 								else
 								{
-									// Соединяем текущий и следующий параграфы
+									// Merge the current and next paragraphs
 									var Cur = this.Content[nCurContentPos];
 									Cur.Concat(this.Content[nCurContentPos + 1]);
 									this.Internal_Content_Remove(nCurContentPos + 1, 1);
@@ -1141,8 +1141,8 @@ CDocumentContentBase.prototype.private_Remove = function(Count, isRemoveWholeEle
 						}
 						else
 						{
-							// Если данный параграф пустой, последний, не единственный и идущий перед
-							// ним элемент не таблица, удаляем его
+							// If this paragraph is empty, last, not the only one, and the element before
+							// it is not a table, delete it
 							this.Internal_Content_Remove(nCurContentPos, 1);
 							nCurContentPos--;
 							this.Content[nCurContentPos].MoveCursorToEndPos(false, false);
@@ -1431,8 +1431,8 @@ CDocumentContentBase.prototype.FindNextFillingForm = function(isNext, isCurrent,
 	return null;
 };
 /**
- * Данный запрос может прийти из внутреннего элемента(параграф, таблица), чтобы узнать происходил ли выделение в
- * пределах одного элеменета.
+ * This request may come from an inner element (paragraph, table), to find out whether the selection took place within
+ * one element.
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.IsSelectedSingleElement = function()
@@ -1452,7 +1452,7 @@ CDocumentContentBase.prototype.GetOutlineParagraphs = function(arrOutline, oPr)
 	return arrOutline;
 };
 /**
- * Обновляем список закладок
+ * Update the list of bookmarks
  * @param oManager
  */
 CDocumentContentBase.prototype.UpdateBookmarks = function(oManager)
@@ -1484,7 +1484,7 @@ CDocumentContentBase.prototype.SetSelectionByContentPositions = function(StartDo
 	}
 };
 /**
- * Получем количество элементов
+ * Get the number of elements
  * @return {number}
  */
 CDocumentContentBase.prototype.GetElementsCount = function()
@@ -1492,7 +1492,7 @@ CDocumentContentBase.prototype.GetElementsCount = function()
 	return this.Content.length;
 };
 /**
- * Получаем элемент по заданной позици
+ * Get the element at the given position
  * @param nIndex
  * @returns {?CDocumentContentElementBase}
  */
@@ -1504,7 +1504,7 @@ CDocumentContentBase.prototype.GetElement = function(nIndex)
 	return null;
 };
 /**
- * Добавляем новый элемент (с записью в историю)
+ * Add a new element (with a record in the history)
  * @param nPos
  * @param oItem
  * @param {boolean} [isCorrectContent=true]
@@ -1514,7 +1514,7 @@ CDocumentContentBase.prototype.AddToContent = function(nPos, oItem, isCorrectCon
 	this.Add_ToContent(nPos, oItem, isCorrectContent);
 };
 /**
- * Добавляем элемент в конец
+ * Add an element to the end
  * @param oItem
  * @param isCorrectContent {boolean}
  */
@@ -1523,7 +1523,7 @@ CDocumentContentBase.prototype.PushToContent = function(oItem, isCorrectContent)
 	return this.AddToContent(this.GetElementsCount(), oItem, isCorrectContent);
 };
 /**
- * Удаляем заданное количество элементов (с записью в историю)
+ * Delete the given number of elements (with a record in the history)
  * @param {number} nPos
  * @param {number} [nCount=1]
  * @param {boolean} [isCorrectContent=true]
@@ -1536,7 +1536,7 @@ CDocumentContentBase.prototype.RemoveFromContent = function(nPos, nCount, isCorr
 	this.Remove_FromContent(nPos, nCount, isCorrectContent);
 };
 /**
- * Меняет содержимое (с записью в историю)
+ * Replaces the content (with a record in the history)
  * @param {array} aContent
  */
 CDocumentContentBase.prototype.ReplaceContent = function(aContent)
@@ -1548,9 +1548,9 @@ CDocumentContentBase.prototype.ReplaceContent = function(aContent)
 	this.Remove_FromContent(i, this.Content.length - aContent.length, false);
 };
 /**
- * Получаем текущий TableOfContents, это может быть просто поле или поле вместе с оберткой Sdt
- * @param isUnique ищем с параметром Unique = true
- * @param isCheckFields Проверять ли TableOfContents, заданные через сложные поля
+ * Get the current TableOfContents, it can be just a field or a field together with an Sdt wrapper
+ * @param isUnique search with the parameter Unique = true
+ * @param isCheckFields Whether to check TableOfContents defined via complex fields
  * @returns {CComplexField | CBlockLevelSdt | null}
  */
 CDocumentContentBase.prototype.GetTableOfContents = function(isUnique, isCheckFields)
@@ -1576,7 +1576,7 @@ CDocumentContentBase.prototype.GetTablesOfFigures = function(arrComplexFields)
 	}
 };
 /**
- * Добавляем заданный текст в текущей позиции
+ * Add the given text at the current position
  * @param {String} sText
  * @param {AscWord.CTextPr} textPr
  */
@@ -1601,7 +1601,7 @@ CDocumentContentBase.prototype.AddText = function(sText, textPr)
 	oParagraph.Add(oRun);
 };
 /**
- * Проверяем находимся ли мы заголовке хоть какой-либо таблицы
+ * Check whether we are in the header of any table at all
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.IsTableHeader = function()
@@ -1609,14 +1609,14 @@ CDocumentContentBase.prototype.IsTableHeader = function()
 	return false;
 };
 /**
- * Получаем родительский класс
+ * Get the parent class
  */
 CDocumentContentBase.prototype.GetParent = function()
 {
 	return null;
 };
 /**
- * Получаем последний параграф в данном контенте, если последний элемент не параграф, то запрашиваем у него
+ * Get the last paragraph in this content; if the last element is not a paragraph, then request it from that element
  * @returns {?Paragraph}
  */
 CDocumentContentBase.prototype.GetLastParagraph = function()
@@ -1627,7 +1627,7 @@ CDocumentContentBase.prototype.GetLastParagraph = function()
 	return this.Content[this.Content.length - 1].GetLastParagraph();
 };
 /**
- * Получаем первый параграф в данном контенте, если первый элемент не параграф, то запрашиваем у него
+ * Get the first paragraph in this content; if the first element is not a paragraph, then request it from that element
  * @returns {?Paragraph}
  * @constructor
  */
@@ -1639,7 +1639,7 @@ CDocumentContentBase.prototype.GetFirstParagraph = function()
 	return this.Content[0].GetFirstParagraph();
 };
 /**
- * Получаем параграф, следующий за данным элементом
+ * Get the paragraph following this element
  * @returns {?Paragraph}
  */
 CDocumentContentBase.prototype.GetNextParagraph = function()
@@ -1651,7 +1651,7 @@ CDocumentContentBase.prototype.GetNextParagraph = function()
 	return null;
 };
 /**
- * Получаем параграф, идущий перед данным элементом
+ * Get the paragraph preceding this element
  * @returns {?Paragraph}
  */
 CDocumentContentBase.prototype.GetPrevParagraph = function()
@@ -1663,7 +1663,7 @@ CDocumentContentBase.prototype.GetPrevParagraph = function()
 	return null;
 };
 /**
- * Находимся ли мы в колонтитуле
+ * Whether we are in a header/footer
  * @param {boolean} [bReturnHdrFtr=false]
  * @returns {?CHeaderFooter | boolean}
  */
@@ -1675,7 +1675,7 @@ CDocumentContentBase.prototype.IsHdrFtr = function(bReturnHdrFtr)
 	return false;
 };
 /**
- * Находимся ли мы в сноске
+ * Whether we are in a footnote
  * @param {boolean} [bReturnFootnote=false]
  * @returns {?CFootEndnote | boolean}
  */
@@ -1687,7 +1687,7 @@ CDocumentContentBase.prototype.IsFootnote = function(bReturnFootnote)
 	return false;
 };
 /**
- * Находимся ли мы в концевой сноске
+ * Whether we are in an endnote
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.IsEndnote = function()
@@ -1695,7 +1695,7 @@ CDocumentContentBase.prototype.IsEndnote = function()
 	return false;
 };
 /**
- * Проверяем находимся ли мы в последней ячейке таблицы
+ * Check whether we are in the last cell of a table
  * @param {boolean} isSelection
  * @returns {boolean}
  */
@@ -1704,7 +1704,7 @@ CDocumentContentBase.prototype.IsLastTableCellInRow = function(isSelection)
 	return false;
 };
 /**
- * Получаем ссылку на главный класс нумерации
+ * Get a reference to the main numbering class
  * @returns {?AscWord.CNumbering}
  */
 CDocumentContentBase.prototype.GetNumbering = function()
@@ -1712,7 +1712,7 @@ CDocumentContentBase.prototype.GetNumbering = function()
 	return null;
 };
 /**
- * Получаем верхний класс CDocumentContent
+ * Get the top CDocumentContent class
  * @returns {CDocumentContentBase}
  */
 CDocumentContentBase.prototype.GetTopDocumentContent = function()
@@ -1720,7 +1720,7 @@ CDocumentContentBase.prototype.GetTopDocumentContent = function()
 	return this;
 };
 /**
- * Получаем массив параграфов по заданному критерию
+ * Get an array of paragraphs by the given criterion
  * @param oProps
  * @param [arrParagraphs=undefined]
  * @returns {Paragraph[]}
@@ -1733,8 +1733,8 @@ CDocumentContentBase.prototype.GetAllParagraphs = function(oProps, arrParagraphs
 	return arrParagraphs;
 };
 /**
- * Получаем массив всех параграфов с заданной нумерацией
- * NB: массив НЕ отсортирован по позиции в документе (для сортировки, если нужно, вызывать метод AscWord.sortByDocumentPosition)
+ * Get an array of all paragraphs with the given numbering
+ * NB: the array is NOT sorted by position in the document (for sorting, if needed, call the AscWord.sortByDocumentPosition method)
  * @param oNumPr {AscWord.NumPr | AscWord.NumPr[]}
  * @returns {Paragraph[]}
  */
@@ -1748,7 +1748,7 @@ CDocumentContentBase.prototype.GetAllParagraphsByNumbering = function(oNumPr)
 	return this.GetAllParagraphs({Numbering : true, NumPr : oNumPr});
 };
 /**
- * Получаем массив параграфов из списка заданных стилей
+ * Get an array of paragraphs from the list of given styles
  * @param arrStylesId {string[]}
  * @returns {Paragraph[]}
  */
@@ -1757,7 +1757,7 @@ CDocumentContentBase.prototype.GetAllParagraphsByStyle = function(arrStylesId)
 	return this.GetAllParagraphs({Style : true, StylesId : arrStylesId});
 };
 /**
- * Получаем массив таблиц по заданному критерию
+ * Get an array of tables by the given criterion
  * @param oProps
  * @param [arrTables=undefined]
  * @returns {Paragraph[]}
@@ -1770,9 +1770,9 @@ CDocumentContentBase.prototype.GetAllTables = function(oProps, arrTables)
 	return arrTables;
 };
 /**
- * Выделяем заданную нумерацию
+ * Select the given numbering
  * @param oNumPr {AscWord.NumPr}
- * @param oPara {Paragraph} - текущий парограф
+ * @param oPara {Paragraph} - current paragraph
  */
 CDocumentContentBase.prototype.SelectNumbering = function(oNumPr, oPara)
 {
@@ -1847,7 +1847,7 @@ CDocumentContentBase.prototype.SelectNumberingSingleParagraph = function(para)
 	}
 };
 /**
- * Проверяем является ли текущее выделение выделением нумерации
+ * Check whether the current selection is a numbering selection
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.IsNumberingSelection = function()
@@ -1855,7 +1855,7 @@ CDocumentContentBase.prototype.IsNumberingSelection = function()
 	return !!(this.IsSelectionUse() && this.Selection.Flag === selectionflag_Numbering);
 };
 /**
- * Убираем селект с нумерации
+ * Remove the selection from the numbering
  */
 CDocumentContentBase.prototype.RemoveNumberingSelection = function()
 {
@@ -1863,7 +1863,7 @@ CDocumentContentBase.prototype.RemoveNumberingSelection = function()
 		this.RemoveSelection();
 };
 /**
- * Рассчитываем значение нумерованного списка для заданной нумерации
+ * Calculate the numbered list value for the given numbering
  * @param oPara {Paragraph}
  * @param oNumPr {AscWord.NumPr}
  * @param [isUseReview=false] {boolean}
@@ -1878,7 +1878,7 @@ CDocumentContentBase.prototype.CalculateNumberingValues = function(oPara, oNumPr
 	return oTopDocument.GetNumberingInfo(null, oPara, oNumPr, true === isUseReview);
 };
 /**
- * Вплоть до заданного параграфа ищем последнюю похожую нумерацию
+ * Up to the given paragraph, look for the last similar numbering
  * @param oContinueEngine {CDocumentNumberingContinueEngine}
  */
 CDocumentContentBase.prototype.GetSimilarNumbering = function(oContinueEngine)
@@ -1892,7 +1892,7 @@ CDocumentContentBase.prototype.GetSimilarNumbering = function(oContinueEngine)
 	}
 };
 /**
- * Обновляем позиции курсора и селекта во время добавления элементов
+ * Update the cursor and selection positions during the addition of elements
  * @param nPosition {number}
  * @param [nCount=1] {number}
  */
@@ -1923,7 +1923,7 @@ CDocumentContentBase.prototype.private_UpdateSelectionPosOnAdd = function(nPosit
 	this.CurPos.ContentPos  = Math.max(0, Math.min(this.Content.length - 1, this.CurPos.ContentPos));
 };
 /**
- * Обновляем позиции курсора и селекта во время удаления элементов
+ * Update the cursor and selection positions during the deletion of elements
  * @param nPosition {number}
  * @param nCount {number}
  */
@@ -1987,9 +1987,9 @@ CDocumentContentBase.prototype.private_UpdateSelectionPosOnRemove = function(nPo
 	this.CurPos.ContentPos  = Math.max(0, Math.min(this.Content.length - 1, this.CurPos.ContentPos));
 };
 /**
- * Соединяем параграф со следующим в заданной позиции
+ * Merge the paragraph with the next one at the given position
  * @param nPosition {number}
- * @param isUseConcatedStyle {boolean} использовать ли стиль присоединяемого параграфа для итогового параграфа
+ * @param isUseConcatedStyle {boolean} whether to use the style of the attached paragraph for the resulting paragraph
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.ConcatParagraphs = function(nPosition, isUseConcatedStyle)
@@ -2005,7 +2005,7 @@ CDocumentContentBase.prototype.ConcatParagraphs = function(nPosition, isUseConca
 	return false;
 };
 /**
- * Специальная функция удаления параграфа во время приема/отклонения изменений
+ * A special function for deleting a paragraph during accepting/rejecting changes
  * @param {number} nPosition
  */
 CDocumentContentBase.prototype.RemoveParagraphForReview = function(nPosition)
@@ -2022,9 +2022,9 @@ CDocumentContentBase.prototype.RemoveParagraphForReview = function(nPosition)
 			let parent = this.GetParent();
 			if (parent && parent instanceof AscWord.CBlockLevelSdt)
 			{
-				// Если после принятия других изменений контент не пустой, то не удаляем ничего,
-				// но если он пустой и нужно было удалить последний параграф в нем, то удаляем его,
-				// чтобы при проверке выше удалялись блочные контролы с пустым содержимым
+				// If after accepting other changes the content is not empty, then delete nothing,
+				// but if it is empty and the last paragraph in it had to be deleted, then delete it,
+				// so that during the check above block controls with empty content are deleted
 				if (parent.IsEmpty())
 					this.RemoveFromContent(0, 1, false);
 			}
@@ -2051,8 +2051,8 @@ CDocumentContentBase.prototype.RemoveParagraphForReview = function(nPosition)
 	}
 };
 /**
- * Пробегаемся по все ранам с заданной функцией
- * @param fCheck - функция проверки содержимого рана
+ * Run through all runs with the given function
+ * @param fCheck - the function for checking the run content
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.CheckRunContent = function(fCheck)
@@ -2178,7 +2178,7 @@ CDocumentContentBase.prototype.private_AcceptRevisionChanges = function(nType, b
 				}
 				else if (oElement.IsTable())
 				{
-					// После принятия изменений у нас могла остаться пустая таблица, такую мы должны удалить
+					// After accepting changes an empty table may have remained; we must delete such a table
 					if (oElement.GetRowsCount() <= 0)
 					{
 						this.RemoveFromContent(nCurPos, 1, false);
@@ -2293,7 +2293,7 @@ CDocumentContentBase.prototype.private_RejectRevisionChanges = function(nType, b
 				}
 				else if (oElement.IsTable())
 				{
-					// После принятия изменений у нас могла остаться пустая таблица, такую мы должны удалить
+					// After accepting changes an empty table may have remained; we must delete such a table
 					if (oElement.GetRowsCount() <= 0)
 					{
 						this.RemoveFromContent(nCurPos, 1, false);
@@ -2309,7 +2309,7 @@ CDocumentContentBase.prototype.private_RejectRevisionChanges = function(nType, b
 	}
 };
 /**
- * Вычисляем ли мы сейчас нижнюю границу секции для случая, когда следующая секция расположена на той же странице
+ * Whether we are currently calculating the bottom boundary of the section for the case when the next section is located on the same page
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.IsCalculatingContinuousSectionBottomLine = function()
@@ -2317,7 +2317,7 @@ CDocumentContentBase.prototype.IsCalculatingContinuousSectionBottomLine = functi
 	return false;
 };
 /**
- * Проверяем, начинается ли заданная страница с заданного элемента
+ * Check whether the given page starts with the given element
  * @param nCurPage
  * @param nElementIndex
  * @returns {boolean}
@@ -2330,7 +2330,7 @@ CDocumentContentBase.prototype.IsFirstElementOnPage = function(nCurPage, nElemen
 	return (this.Pages[nCurPage].Pos === nElementIndex);
 };
 /**
- * Является ли данный элемент первым на странице, с которой начинается
+ * Whether this element is the first on the page it starts on
  * @param {number} nElementPos
  * @returns {boolean}
  */
@@ -2349,7 +2349,7 @@ CDocumentContentBase.prototype.IsElementStartOnNewPage = function(nElementPos)
 	return false;
 };
 /**
- * Вычисляем EndInfo для всех параграфаов
+ * Calculate EndInfo for all paragraphs
  */
 CDocumentContentBase.prototype.RecalculateEndInfo = function()
 {
@@ -2359,7 +2359,7 @@ CDocumentContentBase.prototype.RecalculateEndInfo = function()
 	}
 };
 /**
- * Является ли данный контент блочным контролом
+ * Whether this content is a block control
  * @returns {boolean}
  */
 CDocumentContentBase.prototype.IsBlockLevelSdtContent = function()
@@ -2367,7 +2367,7 @@ CDocumentContentBase.prototype.IsBlockLevelSdtContent = function()
 	return false;
 };
 /**
- * По заданному объекту получаем индекс данного объекта, либо элменента, внутри которого находится данный объект
+ * By the given object, get the index of this object, or of the element inside which this object is located
  * @param {CFlowTable | CFlowParagraph} oFlow
  * @param {number} X
  * @param {number} Y
@@ -2412,8 +2412,8 @@ CDocumentContentBase.prototype.private_GetContentIndexByFlowObject = function(oF
 	return -1;
 };
 /**
- * Получаем верхний док контент, который используется для пересчета плавающих объектов и различных переносов.
- * Как правило это нужно, если данный класс - это CBlockLevelSdt
+ * Get the top doc content that is used for recalculating floating objects and various breaks.
+ * As a rule this is needed if this class is a CBlockLevelSdt
  * @returns {?CDocumentContent}
  */
 CDocumentContentBase.prototype.GetDocumentContentForRecalcInfo = function()
@@ -2564,7 +2564,7 @@ CDocumentContentBase.prototype.UpdateInterfaceParaPr = function()
 	if (paraPr.Shd && paraPr.Shd.Unifill)
 		paraPr.Shd.Unifill.check(this.GetTheme(), this.GetColorMap());
 	
-	// Если мы находимся внутри автофигуры, тогда нам надо проверить лок параграфа, в котором находится автофигура
+	// If we are inside an autoshape, then we need to check the lock of the paragraph in which the autoshape is located
 	if (logicDocument && logicDocument.IsDocumentEditor())
 	{
 		if(docpostype_DrawingObjects === logicDocument.GetDocPosType() && true !== paraPr.Locked)
@@ -2584,7 +2584,7 @@ CDocumentContentBase.prototype.CanAddDropCap = function()
 	return false;
 };
 /**
- * Считаем количество элементов в рамке, начиная с заданного
+ * Count the number of elements in the frame, starting from the given one
  * @param nStartIndex
  * @returns {number}
  */
@@ -2798,7 +2798,7 @@ CDocumentContentBase.prototype.getSpeechDescription = function(prevState, action
 	if (action && (action.type !== AscCommon.SpeakerActionType.keyDown || action.event.KeyCode < 33 || action.event.KeyCode > 40))
 		return null;
 	
-	// В данном метод предполагается, что curState равен this.GetSelectionState()
+	// In this method it is assumed that curState is equal to this.GetSelectionState()
 	let curState = this.GetSelectionState();
 	if (!prevState.length || !curState.length)
 		return null;
@@ -2926,7 +2926,7 @@ CDocumentContentBase.prototype.getSpeechDescription = function(prevState, action
 						|| (AscWord.CompareDocumentPositions(prevInfo.selectionStart, prevInfo.selectionEnd) >= 0
 							&& AscWord.CompareDocumentPositions(prevInfo.selectionStart, curInfo.selectionEnd) < 0)))
 				{
-					// TODO: Нужно ли посылать два ивента?
+					// TODO: Is it necessary to send two events?
 					// this.setSelectionStateSilent(prevState);
 					// type     = AscCommon.SpeechWorkerCommands.TextUnselected;
 					// obj.text = this.GetSelectedText(false);
@@ -2967,8 +2967,8 @@ CDocumentContentBase.prototype.getSelectionInfo = function()
 	};
 };
 /**
- * Данный метод отличается от обычного GetContentPosition, тем что для класса CDocument он возвращает полную позицию
- * с учетом того, где находится содержимое (основная часть, колонтитул, сноска)
+ * This method differs from the ordinary GetContentPosition in that for the CDocument class it returns the full position
+ * taking into account where the content is located (main part, header/footer, footnote)
  * @param {boolean} isSelection
  * @param {boolean} isStart
  * @returns {Array}
@@ -3052,7 +3052,7 @@ CDocumentContentBase.prototype.IsAllowSectionBreak = function()
 	return (!this.IsTableCellContent() && (this.GetLogicDocument() === this.GetTopDocumentContent()));
 };
 /**
- * Данный метод должен вызываться ПОСЛЕ добавления элементов в контент (выставление родительского, индексации и прочее)
+ * This method must be called AFTER adding elements to the content (setting the parent, indexing, etc.)
  * @param {AscWord.CDocumentContentElementBase[]} items
  */
 CDocumentContentBase.prototype.UpdateSectionsAfterAdd = function(items)
@@ -3070,7 +3070,7 @@ CDocumentContentBase.prototype.UpdateSectionsAfterAdd = function(items)
 	logicDocument.GetSections().UpdateOnAdd(items);
 };
 /**
- * Данный метод должен вызываться ДО удаления элементов из контента
+ * This method must be called BEFORE deleting elements from the content
  * @param {AscWord.CDocumentContentElementBase[]} items
  * @param {boolean} checkHdrFtr
  */

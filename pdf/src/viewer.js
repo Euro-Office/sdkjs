@@ -105,12 +105,12 @@
 		Page : 2
 	};
 
-	// класс страницы.
-	// isPainted - значит она когда-либо рисовалась и дорисовалась до конца (шрифты загружены)
-	// links - гиперссылки. они запрашиваются ТОЛЬКО у страниц на экране и у отрисованных страниц.
-	// так как нет смысла запрашивать ссылки у невидимых страниц и у страниц, которые мы в данный момент не можем отрисовать
-	// text - текстовые команды. они запрашиваются всегда, если есть какая-то страница без текстовых команд
-	// страницы на экране в приоритете.
+	// page class.
+	// isPainted - means it was drawn at some time and drawing was completed (fonts are loaded)
+	// links - hyperlinks. they are requested ONLY for pages on screen and for drawn pages.
+	// since there is no point in requesting links for invisible pages and for pages that we cannot draw at the moment
+	// text - text commands. they are always requested if there is any page without text commands
+	// pages on screen have priority.
 	function CPageInfo()
 	{
 		this.Id = null;
@@ -119,9 +119,9 @@
 			AscCommon.g_oTableId.Add(this, this.Id);
 		}
 		
-		this.annotsContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
-        this.fieldsContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
-        this.drawingsContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+		this.annotsContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
+        this.fieldsContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
+        this.drawingsContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
 		this.isPainted				= false;
 		this.links					= null;
@@ -307,7 +307,7 @@
         
         AscCommon.History.Add(new CChangesPDFDocumentFieldsContent(this, nPos, [oField], false));
 
-		// удаляем из родителя
+		// remove from the parent
         let oParent = oField.GetParent();
         if (!isOnMove && oParent) {
             oParent.RemoveKid(oField);
@@ -465,7 +465,7 @@
 	{
 		this.pages = [];
 
-		// все страницы ДО this.countCurrentPage должны иметь текстовые команды
+		// all pages BEFORE this.countCurrentPage must have text commands
 		this.countTextPages = 0;
 	}
 	CDocumentPagesInfo.prototype.setCount = function(count)
@@ -816,8 +816,6 @@
 		this.touchManager = null;
 
 		this.isXP = ((AscCommon.AscBrowser.userAgent.indexOf("windowsxp") > -1) || (AscCommon.AscBrowser.userAgent.indexOf("chrome/49") > -1)) ? true : false;
-		if (!this.isXP && AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isIeEdge)
-			this.isXP = true;
 
 		if (this.isXP)
 		{
@@ -897,20 +895,11 @@
 		this.UseRequestAnimationFrame = AscCommon.AscBrowser.isChrome;
 		this.RequestAnimationFrame    = (function()
 		{
-			return window.requestAnimationFrame ||
-				window.webkitRequestAnimationFrame ||
-				window.mozRequestAnimationFrame ||
-				window.oRequestAnimationFrame ||
-				window.msRequestAnimationFrame || null;
+			return window.requestAnimationFrame || null;
 		})();
 		this.CancelAnimationFrame     = (function()
 		{
-			return window.cancelRequestAnimationFrame ||
-				window.webkitCancelAnimationFrame ||
-				window.webkitCancelRequestAnimationFrame ||
-				window.mozCancelRequestAnimationFrame ||
-				window.oCancelRequestAnimationFrame ||
-				window.msCancelRequestAnimationFrame || null;
+			return window.cancelAnimationFrame || null;
 		})();
 		if (this.UseRequestAnimationFrame)
 		{
@@ -949,12 +938,12 @@
 
 		this.timer = function()
 		{
-			// в порядке важности
+			// in order of importance
 
-			// 1) отрисовка
-			// 2) гиперссылки для видимых (и уже отрисованных!) страниц
-			// 3) табнейлы (если надо)
-			// 4) текстовые команды
+			// 1) drawing
+			// 2) hyperlinks for visible (and already drawn!) pages
+			// 3) thumbnails (if needed)
+			// 4) text commands
 
 			var isViewerTask = oThis.isRepaint;
 			if (oThis.isRepaint)
@@ -1115,13 +1104,13 @@
 		{
 			if (this.moduleState == ModuleState.Loaded)
 			{
-				// все загружено - ок
+				// all loaded - ok
 				return true;
 			}
 			
 			if (this.moduleState == ModuleState.Loading)
 			{
-				// загружается
+				// loading
 				return false;
 			}
 
@@ -1130,7 +1119,7 @@
 			var scriptElem = document.createElement('script');
 			scriptElem.onerror = function()
 			{
-				// TODO: пробуем грузить несколько раз
+				// TODO: try loading several times
 			};
 
 			var _t = this;
@@ -1140,22 +1129,7 @@
 			
 			var basePath = window["AscViewer"]["baseEngineUrl"];
 			
-			var useWasm = false;
-			var webAsmObj = window["WebAssembly"];
-			if (typeof webAsmObj === "object")
-			{
-				if (typeof webAsmObj["Memory"] === "function")
-				{
-					if ((typeof webAsmObj["instantiateStreaming"] === "function") || (typeof webAsmObj["instantiate"] === "function"))
-						useWasm = true;
-				}
-			}
-
-			var src = basePath;
-			if (useWasm)
-				src += "drawingfile.js";
-			else
-				src += "drawingfile_ie.js";
+			var src = basePath + "drawingfile.js";
 
 			scriptElem.setAttribute('src', src);
 			scriptElem.setAttribute('type','text/javascript');
@@ -1333,7 +1307,7 @@
 			let _t = this;
 			let oDoc = this.getPDFDoc();
 
-			// в интерфейсе есть проблема - нужно посылать onDocumentContentReady после setAdvancedOptions
+			// there is a problem in the interface - onDocumentContentReady needs to be sent after setAdvancedOptions
 			setTimeout(function(){
 
 				if (!_t.isStarted)
@@ -1446,7 +1420,7 @@
 			var _t = this;
 			if (this.file.isNeedPassword())
 			{
-				// при повторном вводе пароля - проблемы в интерфейсе, если синхронно
+				// when the password is entered again - problems in the interface, if synchronous
 				setTimeout(function(){
 					_t.sendEvent("onNeedPassword");
 				}, 100);
@@ -1499,7 +1473,7 @@
 
 			this.Api.WordControl.m_oOverlayApi = this.overlay;
 
-			// TODO: Надо перенести в нормальное место
+			// TODO: This needs to be moved to a proper place
 			let isLoad = AscCommon.g_oIdCounter.IsLoad();
 			AscCommon.g_oIdCounter.Set_Load(true);
 
@@ -1650,7 +1624,7 @@
 
 		this.clearZoomCoord = function()
 		{
-			// нужно очищать, чтобы при любом ресайзе мы не скролились к последней сохранённой точке
+			// must be cleared so that on any resize we do not scroll to the last saved point
 			this.zoomCoordinate = null;
 		};
 
@@ -1754,7 +1728,7 @@
 			let nPage		= oActiveObj ? oActiveObj.GetPage() : undefined;
 
 			this.checkVisiblePages();
-			// выход из активного объекта если сместились на другую страницу
+			// exit the active object if we moved to another page
 			if (oActiveObj && !(nPage >= this.startVisiblePage && nPage <= this.endVisiblePage)) {
 				oDoc.BlurActiveObject();
 			}
@@ -1770,15 +1744,22 @@
 			if (posY < 0) {
 				posY = 0;
 			}
+			else if (posY > this.scrollMaxY) {
+				posY = this.scrollMaxY;
+			}
+			
 			if (posX < 0) {
 				posX = 0;
+			}
+			else if (posX > this.scrollMaxX) {
+				posX = this.scrollMaxX;
 			}
 			
 			this.m_oScrollVerApi.scrollToY(posY);
 			this.m_oScrollHorApi.scrollToX(posX);
 
 			this.checkVisiblePages();
-			// выход из активного объекта если сместились на другую страницу
+			// exit the active object if we moved to another page
 			if (oActiveObj && !(nPage >= this.startVisiblePage && nPage <= this.endVisiblePage)) {
 				oDoc.BlurActiveObject();
 			}
@@ -1831,7 +1812,7 @@
 			if (!this.file || !this.file.isValid())
 				return;
 
-			// здесь картинки не обнуляем
+			// we do not reset the images here
 			for (let i = 0, len = this.file.pages.length; i < len; i++)
 			{
 				if (!this.drawingPages[i])
@@ -1861,7 +1842,7 @@
 			}
 
 			function isLandscape(angle) {
-				// Углы поворота, указывающие на ландшафтную ориентацию
+				// Rotation angles indicating landscape orientation
 				const landscapeAngles = [90, 270];
 				return landscapeAngles.includes(angle);
 			}
@@ -1875,7 +1856,7 @@
 				if (pageW > this.documentWidth)
 					this.documentWidth = pageW;
 			}
-			// прибавим немного
+			// add a little
 			this.documentWidth += (4 * AscCommon.AscBrowser.retinaPixelRatio) >> 0;
 
 			var curTop = this.betweenPages + this.offsetTop;
@@ -1924,7 +1905,7 @@
 			if (!pageObject)
 				return null;
 
-			// после конвертации не даем кликать линки на странице
+			// after conversion we do not allow clicking links on the page
 			if (this.file.pages[pageObject.index].isRecognized) {
 				return null;
 			}
@@ -1989,12 +1970,12 @@
 
 			const nPage	= pageObject.index;
 
-			// координаты клика на странице в MM
+			// coordinates of the click on the page in MM
 			let pageObjectMM = this.getPageByCoords2(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
 
 			let page = this.pagesInfo.pages[nPage];
 			
-			// если есть заселекченная shape base аннотация под мышкой, залезающая на другую страницу
+			// if there is a selected shape base annotation under the mouse, extending onto another page
 			if (oDoc.mouseDownAnnot) {
 				let oController = oDoc.GetController();
 				let oActiveAnnot = oDoc.mouseDownAnnot;
@@ -2017,7 +1998,7 @@
 
 			if (page.annots)
 			{
-				// сначала ищем text annot (sticky note)
+				// first look for text annot (sticky note)
 				for (let i = page.annots.length -1; i >= 0; i--)
 				{
 					let oAnnot = page.annots[i];
@@ -2047,7 +2028,7 @@
 					if (true !== bGetHidden && oAnnot.IsHidden() == true || oAnnot.IsComment())
 						continue;
 
-					// у draw аннотаций ищем по path
+					// for draw annotations look by path
 					if (oAnnot.IsShapeBased())
 					{
 						let isHitted = false;
@@ -2065,7 +2046,7 @@
 					if (pageObject.x >= oAnnot._rect[0] && pageObject.x <= oAnnot._rect[0] + nAnnotWidth &&
 						pageObject.y >= oAnnot._rect[1] && pageObject.y <= oAnnot._rect[1] + nAnnotHeight)
 					{
-						// у маркап аннотаций ищем по quads (т.к. rect too wide)
+						// for markup annotations look by quads (since rect too wide)
 						if (oAnnot.IsTextMarkup())
 						{
 							if (oAnnot.IsInQuads(pageObject.x, pageObject.y))
@@ -2081,7 +2062,7 @@
 				return false;
 			}
 
-			// не даем взаимодействовать с документом пока не произошла отрисовка
+			// do not allow interaction with the document until drawing has happened
 			return this.scheduledRepaintTimer == null && this.isRepaint != true && this.initPaintDone == true && !this.isCMapLoading &&
 				(!Asc.editor.getPDFDoc().CollaborativeEditing.Get_GlobalLock() || Asc.editor.isViewMode);
 		};
@@ -2290,11 +2271,11 @@
 			{
 				if (oThis.getPDFDoc().mouseDownLinkObject)
 				{
-					// если нажали на ссылке - то не зажимаем лапу
+					// if a link was clicked - then do not engage the hand tool
 					oThis.setCursorType("pointer");
 					return;
 				}
-				// режим лапы. просто начинаем режим Active - зажимаем лапу
+				// hand tool mode. just start Active mode - engage the hand tool
 				oThis.MouseHandObject.X = oThis.mouseDownCoords.X;
 				oThis.MouseHandObject.Y = oThis.mouseDownCoords.Y;
 				oThis.MouseHandObject.Active = true;
@@ -2351,7 +2332,7 @@
 
 			if (!e)
 			{
-				// здесь - имитируем моус мув ---------------------------
+				// here - we simulate mouse move ---------------------------
 				e   = {};
 				e.pageX = AscCommon.global_mouseEvent.X;
 				e.pageY = AscCommon.global_mouseEvent.Y;
@@ -2408,7 +2389,7 @@
 				}
 			}
 
-			// если было нажатие - то отжимаем
+			// if there was a press - then release
 			if (wasMouseDown && (!oDoc.GetActiveObject() || Asc.editor.IsLinkTool() || Asc.editor.IsRedactTool())) {
 				let pageObjectLogic = oThis.getPageByCoords2(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
 				oThis.file.onMouseUp(pageObjectLogic.index, pageObjectLogic.x, pageObjectLogic.y);
@@ -2470,7 +2451,7 @@
 			{
 				if (oThis.canMovePageByHand())
 				{
-					// двигаем рукой
+					// move with the hand tool
 					oThis.setCursorType(AscCommon.Cursors.Grabbing);
 
 					var scrollX = AscCommon.global_mouseEvent.X - oThis.MouseHandObject.X;
@@ -2504,10 +2485,10 @@
 			{
 				if (oThis.getPDFDoc().mouseDownLinkObject)
 				{
-					// селект начат на ссылке. смотрим, нужно ли начать реально селект
+					// selection started on a link. see whether we need to actually start the selection
 					if (oThis.isMouseDown)
 					{
-						// вышли за eps
+						// went beyond eps
 						oThis.getPDFDoc().mouseDownLinkObject = null;
 						oThis.setCursorType("default");
 					}
@@ -2521,7 +2502,7 @@
 				{
 					if (oThis.canSelectPageText())
 					{
-						// нажатая мышка - курсор всегда default (так как за eps вышли)
+						// mouse pressed - the cursor is always default (since we went beyond eps)
 						oThis.setCursorType("default");
 
 						let pageObjectLogic = oThis.getPageByCoords2(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
@@ -2600,7 +2581,7 @@
 				if (values.y) oThis.m_oScrollVerApi.scrollBy(0, values.y, false);
 			}
 
-			// здесь - имитируем моус мув ---------------------------
+			// here - we simulate mouse move ---------------------------
 			var _e   = {};
 			_e.pageX = AscCommon.global_mouseEvent.X;
 			_e.pageY = AscCommon.global_mouseEvent.Y;
@@ -2681,7 +2662,7 @@
 
 			if (scrollXVal != 0 || scrollYVal != 0)
 			{
-				// здесь - имитируем моус мув ---------------------------
+				// here - we simulate mouse move ---------------------------
 				var _e   = {};
 				_e.pageX = AscCommon.global_mouseEvent.X;
 				_e.pageY = AscCommon.global_mouseEvent.Y;
@@ -2981,7 +2962,7 @@
 				
 				if (yPos < pageB && yMax > pageT)
 				{
-					// страница на экране
+					// page on screen
 
 					if (-1 == lStartPage)
 						lStartPage = i;
@@ -2989,7 +2970,7 @@
 				}
 				else
 				{
-					// страница не видна - выкидываем из кэша
+					// page is not visible - remove it from the cache
 					if (page.Image)
 					{
 						if (this.file.cacheManager)
@@ -3058,7 +3039,7 @@
 
 			for (let i = this.startVisiblePage; i <= this.endVisiblePage; i++)
 			{
-				// отрисовываем страницу
+				// draw the page
 				let page = this.drawingPages[i];
 				if (!page)
 					break;
@@ -3107,7 +3088,7 @@
 							bRedrawAnnotsOnMainLayer = true;
 						}
 
-						// нельзя кэшировать с вотермарком - так как есть поворот
+						// cannot cache with a watermark - since there is rotation
 						//if (this.Api.watermarkDraw)
 						//	this.Api.watermarkDraw.Draw(page.Image.getContext("2d"), w, h);
 					}
@@ -3197,7 +3178,7 @@
 			this.updateCurrentPage(this.pageDetector.getCurrentPage(this.currentPage));
 			let oActiveObj	= oDoc.GetActiveObject();
 
-			// выход из активного объекта если сместились на другую страницу
+			// exit the active object if we moved to another page
 			if (oActiveObj && this.pageDetector.pages.map(function(item) {
 				return item.num;
 			}).includes(oActiveObj.GetPage()) == false) {
@@ -3210,7 +3191,7 @@
 			oDoc.UpdateInterface(true);
 			oDoc.UpdateInterfaceTracks();
 
-			// Обязательно делаем в конце, т.к. во время отрисовки происходит пересчет
+			// Must be done at the end, since recalculation happens during drawing
 			this._checkTargetUpdate();
 
 			this.initPaintDone = true;
@@ -3313,7 +3294,7 @@
 					ctx.rotate(angleRad);
 					ctx.drawImage(imagePage, 0, 0, imgWidth, imgHeight, 0, -h >> 1, w, h);
 					break;
-				default: // 0 градусов, по умолчанию
+				default: // 0 degrees, by default
 					ctx.drawImage(imagePage,  0, 0, imgWidth, imgHeight, cx - (w >> 1), yInd, w, h);
 					break;
 			}
@@ -3387,7 +3368,7 @@
 			{
 				while (this.pagesInfo.countTextPages < pagesCount)
 				{
-					// мы могли уже получить команды, так как видимые страницы в приоритете
+					// we may have already received the commands, since visible pages have priority
 					if (null != this.file.pages[this.pagesInfo.countTextPages].text)
 					{
 						this.pagesInfo.countTextPages++;
@@ -3545,7 +3526,7 @@
 
 		this.isCanCopy = function()
 		{
-			// TODO: нужно прерываться после первого же символа
+			// TODO: need to stop after the very first character
 			var text_format = { Text : "" };
 			this.Copy(text_format);
 			text_format.Text = text_format.Text.replace(new RegExp("\n", 'g'), "");
@@ -3814,7 +3795,7 @@
 					bRetValue = true;
 				}
 			}
-			else if ( e.KeyCode == 36 ) // клавиша Home
+			else if ( e.KeyCode == 36 ) // Home key
 			{
 				if (oController.getTargetDocContent()) {
 					if (e.CtrlKey) {
@@ -4036,7 +4017,7 @@
 					}
 				}
 				else {
-					// рисуем на отдельном канвасе, кешируем
+					// draw on a separate canvas, cache
 					let tmpCanvas		= page.ImageForms ? page.ImageForms : document.createElement('canvas');
 					let tmpCanvasCtx	= tmpCanvas.getContext('2d');
 					
@@ -4141,7 +4122,7 @@
 					}
 				}
 				else {
-					// рисуем на отдельном канвасе, кешируем
+					// draw on a separate canvas, cache
 					let tmpCanvas		= page.ImageAnnots ? page.ImageAnnots : document.createElement('canvas');
 					let tmpCanvasCtx	= tmpCanvas.getContext('2d');
 					
@@ -4225,7 +4206,7 @@
 					}
 				}
 				else {
-					// рисуем на отдельном канвасе, кешируем
+					// draw on a separate canvas, cache
 					let tmpCanvas		= page.ImageDrawings ? page.ImageDrawings : document.createElement('canvas');
 					let tmpCanvasCtx	= tmpCanvas.getContext('2d');
 					
@@ -4279,7 +4260,7 @@
 					if (field.IsNeedDrawHighlight())
 						field.DrawHighlight(oCtx);
 
-					// маркеры
+					// markers
 					if (field.GetType() == AscPDF.FIELD_TYPES.combobox)
 						field.DrawMarker(oCtx);
 					else if (field.GetType() == AscPDF.FIELD_TYPES.text && field.IsDateFormat()) {
@@ -4291,7 +4272,7 @@
 
 		oCtx.restore();
 	};
-	// возвращает видимый рект страницы (процентах от полной), не учитывая поворот
+	// returns the visible rect of the page (in percent of the full one), not taking rotation into account
 	CHtmlPage.prototype.getViewingRect = function(nPage) {
 		let oPageDetector = this.pageDetector;
 
@@ -4334,7 +4315,7 @@
 			b : b
 		};
 	};
-	// возвращает видимый рект страницы (процентах от полной) учитывая поворот
+	// returns the visible rect of the page (in percent of the full one) taking rotation into account
 	CHtmlPage.prototype.getViewingRect2 = function(nPage) {
 		let oViewRect = this.getViewingRect(nPage);
 		let nRotAngle = this.getPageRotate(nPage);
@@ -4598,8 +4579,8 @@
 		else if (this.zoomMode === ZoomMode.Page)
 			this.zoom = this.calculateZoomToHeight();
 		
-		// в мобильной версии мы будем получать координаты от MobileTouchManager (до этого момента они уже должны быть) и не нужно их запоминать, так как мы перетрём нужные нам значения
-		// ну а если их нет и зум произошёл не от тача, то запоминаем их как при обычном зуме
+		// in the mobile version we will receive the coordinates from MobileTouchManager (they should already exist by then) and there is no need to remember them, since we would overwrite the values we need
+		// and if they are absent and the zoom did not come from a touch, then remember them as with a regular zoom
 		if (!this.zoomCoordinate)
 			this.fixZoomCoord( (this.width >> 1), (this.height >> 1) );
 		
@@ -4693,7 +4674,7 @@
 		if (this.zoomCoordinate && this.isDocumentContentReady && Asc.editor.isDocumentLoadComplete)
 		{
 			var newPoint = this.ConvertCoordsToCursor(this.zoomCoordinate.x, this.zoomCoordinate.y, this.zoomCoordinate.index);
-			// oldsize используется чтобы при смене ориентации экрана был небольшой скролл
+			// oldsize is used so that there is a small scroll when the screen orientation changes
 			var shiftX = this.Api.isMobileVersion ? ( (oldsize.w - this.width) >> 1) : 0;
 			var shiftY = this.Api.isMobileVersion ? ( (oldsize.h - this.height) >> 1) : 0;
 			var newScrollX = this.scrollX + newPoint.x - this.zoomCoordinate.xShift + shiftX;
@@ -4779,7 +4760,7 @@
 		let aPagesInfo	= this.pagesInfo.pages;
 		let oFile		= this.file;
 
-		// по информации аннотаций определим какие были удалены
+		// from the annotation information determine which ones were deleted
 		let oDoc = this.getPDFDoc();
 		oDoc.BlurActiveObject();
 		oDoc.RecalculateAll();
@@ -4998,20 +4979,20 @@
 
 					oMemory.WriteByte(167); // shape start
 
-					// тут будет длина комманд
+					// the length of the commands will be here
 					let nStartPos = oMemory.GetCurPosition();
 					oMemory.Skip(4);
 
-					// тут будет длина xml строки
+					// the length of the xml string will be here
 					let nStrLengthPos = oMemory.GetCurPosition();
 					oMemory.Skip(4);
 
 					oTextShape.WriteToBinary(oMemory);
 
-					// запись длины xml строки
+					// writing the length of the xml string
 					let nEndPos = oMemory.GetCurPosition();
 					oMemory.Seek(nStrLengthPos);
-					oMemory.WriteLong(nEndPos - nStrLengthPos - 4); // вычитаем 4 так как должна быть длина строки, без учета команды длины
+					oMemory.WriteLong(nEndPos - nStrLengthPos - 4); // subtract 4 since it must be the string length, not counting the length command
 					oMemory.Seek(nEndPos);
 
 					let aRedactIds = oTextShape.GetRedactIds();
@@ -5020,17 +5001,17 @@
 						oMemory.WriteString(id);
 					});
 
-					// запись длины комманд
+					// writing the length of the commands
 					nEndPos = oMemory.GetCurPosition();
 					oMemory.Seek(nStartPos);
 					oMemory.WriteLong(nEndPos - nStartPos);
 					oMemory.Seek(nEndPos);
 
-					// запись графики
+					// writing the graphics
 					oTextShape.draw(oRenderer); 
 
 					oMemory.WriteByte(168); // shape end
-					oMemory.WriteLong(4); // для обратной совместимости
+					oMemory.WriteLong(4); // for backward compatibility
 				}
 			}
 
@@ -5198,17 +5179,17 @@
 			return bNeedEdit;
 		}
 
-		// сначала edit исходных страниц
+		// first edit the source pages
 		for (let i = 0; i < aPagesInfo.length; i++) {
 			if (checkNeedEditOrigPage(i)) {
 				writePageInfo.call(this, [AscPDF.CommandType.editPage, i], oFile.pages[i].originIndex);
 			}
 		}
 
-		// составляем порядок операций удаления/добавления страниц
+		// compose the order of page delete/add operations
 		let aOrder = generateOperations(oFile.originalPagesCount, oFile.pages);
 
-		// пишем по порядку
+		// write in order
 		for (let i = 0; i < aOrder.length; i++) {
 			writePageInfo.call(this, aOrder[i], undefined);
 		}
@@ -5272,12 +5253,12 @@
 
 			let nEndPos = oMemory.GetCurPosition();
 			
-			// количество изменённых родителей
+			// number of changed parents
 			oMemory.Seek(nPosForParentLenght);
 			oMemory.WriteLong(nParents);
 			oMemory.Seek(nEndPos);
 
-			// пишем изображения
+			// write the images
 			oMemory.WriteLong(oMemory.images.length);
 			for (let i = 0; i < oMemory.images.length; i++) {
 				oMemory.WriteStringA(oMemory.images[i]);
@@ -5285,12 +5266,12 @@
 
 			nEndPos = oMemory.GetCurPosition();
 
-			// длина комманд с информацией о родителях, CO и картинках
+			// length of the commands with information about parents, CO and images
 			oMemory.Seek(nPosForLenght);
 			oMemory.WriteLong(nEndPos - nPosForLenght);
 			oMemory.Seek(nEndPos);
 
-			// Общая длина комманд
+			// Total length of the commands
 			oMemory.Seek(nStartPos);
 			oMemory.WriteLong(nEndPos - nStartPos);
 			oMemory.Seek(nEndPos);
@@ -5308,7 +5289,7 @@
 		let aPagesInfo	= this.pagesInfo.pages;
 		let oFile		= this.file;
 
-		// по информации аннотаций определим какие были удалены
+		// from the annotation information determine which ones were deleted
 		let oDoc = this.getPDFDoc();
 		oDoc.BlurActiveObject();
 		
@@ -5622,17 +5603,17 @@
 			return bNeedEdit;
 		}
 
-		// сначала edit исходных страниц
+		// first edit the source pages
 		for (let i = 0; i < aPagesInfo.length; i++) {
 			if (checkNeedEditOrigPage(i)) {
 				writePageInfo.call(this, [AscPDF.CommandType.editPage, i], oFile.pages[i].originIndex);
 			}
 		}
 
-		// составляем порядок операций удаления/добавления страниц
+		// compose the order of page delete/add operations
 		let aOrder = generateOperations(oFile.originalPagesCount, oFile.pages);
 
-		// пишем по порядку
+		// write in order
 		for (let i = 0; i < aOrder.length; i++) {
 			writePageInfo.call(this, aOrder[i], undefined);
 		}
@@ -5696,12 +5677,12 @@
 
 			let nEndPos = oMemory.GetCurPosition();
 			
-			// количество изменённых родителей
+			// number of changed parents
 			oMemory.Seek(nPosForParentLenght);
 			oMemory.WriteLong(nParents);
 			oMemory.Seek(nEndPos);
 
-			// пишем изображения
+			// write the images
 			oMemory.WriteLong(oMemory.images.length);
 			for (let i = 0; i < oMemory.images.length; i++) {
 				oMemory.WriteStringA(oMemory.images[i]);
@@ -5709,12 +5690,12 @@
 
 			nEndPos = oMemory.GetCurPosition();
 
-			// длина комманд с информацией о родителях, CO и картинках
+			// length of the commands with information about parents, CO and images
 			oMemory.Seek(nPosForLenght);
 			oMemory.WriteLong(nEndPos - nPosForLenght);
 			oMemory.Seek(nEndPos);
 
-			// Общая длина комманд
+			// Total length of the commands
 			oMemory.Seek(nStartPos);
 			oMemory.WriteLong(nEndPos - nStartPos);
 			oMemory.Seek(nEndPos);
@@ -5727,7 +5708,7 @@
 
 	function CCurrentPageDetector(w, h)
 	{
-		// размеры окна
+		// window sizes
 		this.width = w;
 		this.height = h;
 
@@ -5749,7 +5730,7 @@
 			currentVisibleH = Math.min(this.height, page.y + page.h) - Math.max(0, page.y);
 			if (currentVisibleH == page.h)
 			{
-				// первая полностью видимая страница
+				// first fully visible page
 				pageNum = i;
 				break;
 			}

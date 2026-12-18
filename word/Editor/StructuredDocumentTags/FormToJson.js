@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Функция конвертации формы в Json представление
+	 * Function for converting a form to a Json representation
 	 * @param oForm
 	 * @returns {object}
 	 */
@@ -58,7 +63,7 @@
 	}
 
 	/**
-	 * Создание формы по Json объекту
+	 * Creating a form from a Json object
 	 * @param json
 	 * @param {?AscWord.CInlineLevelSdt} form
 	 * @returns {?CInlineLevelSdt}
@@ -111,7 +116,7 @@
 	}
 
 	/**
-	 * Получем массив всех юниковод, используемых в заданной форме
+	 * Get an array of all unicodes used in the given form
 	 * @param json
 	 * @returns {Array.number}
 	 */
@@ -331,7 +336,7 @@
 	}
 	function JsonToPicture(json)
 	{
-		// TODO: Реализовать
+		// TODO: Implement
 		return null;
 	}
 	function AppendString(buffer, string)

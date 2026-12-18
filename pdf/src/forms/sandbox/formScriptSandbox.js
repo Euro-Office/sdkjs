@@ -214,7 +214,6 @@
 
 		var out = { event: null, writes: null, apiCalls: apiCalls, error: null };
 		try {
-			// eslint-disable-next-line no-new-func
 			var fn = Function.apply(null, argNames.concat([String(input.script)]));
 			fn.apply(doc, argVals);
 		} catch (e) {

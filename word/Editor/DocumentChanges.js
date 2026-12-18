@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Document_AddItem]                         = CChangesDocumentAddItem;
@@ -55,7 +60,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Document_PageColor]                    
 
 AscDFH.changesFactory[AscDFH.historyitem_Document_DisconnectEveryone]              = CChangesDocumentDisconnectEveryone;
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Document_AddItem]                = [
 	AscDFH.historyitem_Document_AddItem,
@@ -315,7 +320,7 @@ CChangesDocumentRemoveItem.prototype.Load = function(Color)
 	{
 		var Pos = oDocument.m_oContentChanges.Check(AscCommon.contentchanges_Remove, true !== this.UseArray ? this.Pos : this.PosArray[nIndex]);
 
-		// действие совпало, не делаем его
+		// the action matched, do not perform it
 		if (false === Pos)
 			continue;
 		

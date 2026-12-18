@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 const DecToHex = function (n) {
     let hex = n.toString(16);
     return hex.length === 1 ? "0" + hex : hex;
@@ -273,7 +278,7 @@ $(function () {
             var fc = r.GetFormatConditions();
             var db = fc.AddDatabar();
             assert.ok(db, "Data bar created");
-            assert.strictEqual(db.GetType(), "xlDatabar", "Type is xlDatabar");
+            assert.strictEqual(db.GetType(), "xlDataBar", "Type is xlDataBar");
 
             db.SetAxisPosition("xlDataBarAxisMidpoint");
             assert.strictEqual(

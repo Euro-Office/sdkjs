@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined) {
@@ -242,7 +247,7 @@
 
 			ClearRasterMemory : function()
 			{
-				// быстрая очистка всей памяти (убирание всех дыр)
+				// fast clearing of all memory (removing all holes)
 				if (null == this.RasterMemory || null == this.m_oFontsCache)
 					return;
 
@@ -308,7 +313,7 @@
 
 				this.SetStringGID(true);
 
-				// это SetString
+				// this is SetString
 				var string = this.m_oGlyphString;
 				this.m_pFont.codePointsForGid = codepoints;
 
@@ -337,7 +342,7 @@
 				if (!this.m_pFont)
 					return false;
 
-				// это SetString
+				// this is SetString
 				var string = this.m_oGlyphString;
 
 				string.m_fX = fX + string.m_fTransX;
@@ -361,7 +366,7 @@
 				if (!this.m_pFont)
 					return false;
 
-				// это SetString
+				// this is SetString
 				var string = this.m_oGlyphString;
 
 				string.m_fX = fX + string.m_fTransX;
@@ -387,7 +392,7 @@
 
 				this.SetStringGID(isGid);
 
-				// это SetString
+				// this is SetString
 				var string = this.m_oGlyphString;
 
 				string.m_fX = fX + string.m_fTransX;

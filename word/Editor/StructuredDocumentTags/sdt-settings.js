@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс с глобальными настройками для всех контейнеров
+	 * Class with global settings for all containers
 	 * @constructor
 	 */
 	function SdtGlobalSettings()
@@ -47,7 +52,7 @@
 		this.ShowHighlight = false;
 	}
 	/**
-	 * Проверяем все ли параметры выставлены по умолчанию
+	 * Check whether all parameters are set to defaults
 	 * @returns {boolean}
 	 */
 	SdtGlobalSettings.prototype.IsDefault = function()
@@ -85,7 +90,7 @@
 	};
 	
 	/**
-	 * Класс с глобальными настройками для всех специальных форм
+	 * Class with global settings for all special forms
 	 * @constructor
 	 */
 	function SpecialFormsGlobalSettings()
@@ -102,7 +107,7 @@
 		return oSettings;
 	};
 	/**
-	 * Проверяем все ли параметры выставлены по умолчанию
+	 * Check whether all parameters are set to defaults
 	 * @returns {boolean}
 	 */
 	SpecialFormsGlobalSettings.prototype.IsDefault = function()

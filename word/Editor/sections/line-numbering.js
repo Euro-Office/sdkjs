@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -48,9 +53,9 @@
 	 */
 	function SectionLnNumType(nCountBy, nDistance, nStart, nRestartType)
 	{
-		// Если задан сам класс, но в нем не задан CountBy, считаем, что нумерация строк не задана
+		// If the class itself is set but CountBy is not set in it, we consider that line numbering is not set
 		this.CountBy  = undefined !== nCountBy ? nCountBy : undefined;
-		this.Distance = undefined !== nDistance && null !== nDistance ? nDistance : undefined; // В твипсах
+		this.Distance = undefined !== nDistance && null !== nDistance ? nDistance : undefined; // In twips
 		this.Start    = undefined !== nStart && 0 !== nStart ? nStart : undefined;
 		this.Restart  = undefined !== nRestartType && Asc.c_oAscLineNumberRestartType.NewPage !== nRestartType ? nRestartType : undefined;
 	}

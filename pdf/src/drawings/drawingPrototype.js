@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -42,7 +47,7 @@
 	 * @constructor
     */
     function CPdfDrawingPrototype() {
-        this._isFromScan = false;   // флаг, что был прочитан из скана страницы 
+        this._isFromScan = false;   // flag that it was read from the page scan 
 
         this._doc           = undefined;
         this._needRecalc    = true;
@@ -207,7 +212,7 @@
                     let nRangeStart = oRange.StartPos;
                     let nRangeEnd   = oRange.EndPos;
                     
-                    // Если пересечение пустое с селектом, тогда пропускаем данный отрезок
+                    // If the intersection with the selection is empty, skip this segment
                     if (nStartInPara > nRangeEnd || nEndInPara < nRangeStart)
                         continue;
                     
@@ -247,10 +252,10 @@
                 
                 let isTextMatrixUse = ((null != oTextTr) && !global_MatrixTransformer.IsIdentity(oTextTr));
                 if (isTextMatrixUse) {
-                    let oPt1 = oTextTr.TransformPoint(x, y);            // левый верхний
-                    let oPt2 = oTextTr.TransformPoint(x + w, y);        // правый верхний
-                    let oPt3 = oTextTr.TransformPoint(x + w, y + h);    // правый нижний
-                    let oPt4 = oTextTr.TransformPoint(x, y + h);        // левый нижний
+                    let oPt1 = oTextTr.TransformPoint(x, y);            // top left
+                    let oPt2 = oTextTr.TransformPoint(x + w, y);        // top right
+                    let oPt3 = oTextTr.TransformPoint(x + w, y + h);    // bottom right
+                    let oPt4 = oTextTr.TransformPoint(x, y + h);        // bottom left
 
                     let nKoeff = oViewer.getDrawingPageScale(nPage) * g_dKoef_pix_to_mm;
 

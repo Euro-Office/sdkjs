@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -169,7 +174,7 @@
 			else
 				this.selectionRanges.push({x : this.x, w : w, y : this.y, h : this.h});
 			
-			// TODO: Сейчас мы используем начальный типа символа, нужно использовать тип расчитанный алгоритомом bidi
+			// TODO: Currently we use the initial character type, we need to use the type calculated by the bidi algorithm
 			if (element === this.beginElement)
 			{
 				this.beginInfo = {

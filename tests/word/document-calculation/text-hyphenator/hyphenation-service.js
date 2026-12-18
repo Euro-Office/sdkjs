@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 const AscHyphenation = {};
 
 (function(window)
 {
-	// Это тестовые функции, которые должны быть заменены на нормальные
+	// These are test functions that should be replaced with proper ones
 	let BUFFER_STRING = "";
 	
 	AscHyphenation.addCodePoint = function(codePoint)

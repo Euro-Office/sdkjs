@@ -95,7 +95,7 @@
 		if (!Array.isArray(arrRuns))
 			return null;
 			
-		var min_pos_Index = 0; // Индекс рана в массиве, с которого начнется выделение
+		var min_pos_Index = 0; // Index of the run in the array from which the selection starts
 
 		var MinPos = arrRuns[0].Run.GetDocumentPositionFromObject();
 
@@ -139,7 +139,7 @@
 		if (!Array.isArray(arrRuns))
 			return null;
 			
-		var max_pos_Index = 0; // Индекс рана в массиве, на котором закончится
+		var max_pos_Index = 0; // Index of the run in the array at which it ends
 
 		var MaxPos = arrRuns[0].Run.GetDocumentPositionFromObject();
 
@@ -287,37 +287,37 @@
 		switch (sWrapType)
 		{
 			case 'open':
-				// пробелов нет в начале
+				// no spaces at the start
 				if (nFirstNonSpaceChar === 0)
 					return sSyblols + sText
-				// строка из пробелов
+				// string of spaces
 				else if (nFirstNonSpaceChar === -1)
 					return sText + sSyblols
-				// в начале строки есть пробелы
+				// there are spaces at the start of the string
 				else if (nFirstNonSpaceChar !== -1)
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar);
 			case 'close':
-				// пробелов нет в конце
+				// no spaces at the end
 				if (nSpaceCharsCountOnEnd === 0)
 					return sText + sSyblols;
-				// строка из пробелов
+				// string of spaces
 				else if (nFirstNonSpaceChar === -1)
 					return sSyblols + sText;
-				// в конце строки есть пробелы
+				// there are spaces at the end of the string
 				else if (nSpaceCharsCountOnEnd !== 0)
 					return sText.slice(0, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
 			case 'wholly':
 			default:
-				// пробелов нет в начале и нет в конце
+				// no spaces at the start and none at the end
 				if (nFirstNonSpaceChar === 0 && nSpaceCharsCountOnEnd === 0)
 					return sSyblols + sText + sSyblols;
-				// пробелов нет в начале и есть в конце
+				// no spaces at the start and there are at the end
 				else if (nFirstNonSpaceChar === 0 && nSpaceCharsCountOnEnd !== 0)
 					return sSyblols + sText.slice(0, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
-				// пробелы есть в начале и нет в конце
+				// there are spaces at the start and none at the end
 				else if (nFirstNonSpaceChar !== 0 && nSpaceCharsCountOnEnd === 0)
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar) + sSyblols;
-				// пробелы есть в начале и есть в конце
+				// there are spaces at the start and at the end
 				else if (nFirstNonSpaceChar !== 0 && nSpaceCharsCountOnEnd !== 0)
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
 		}
@@ -407,7 +407,7 @@
 				sOutputText += this.HandleChildElement(oDocument.GetElement(nElm), 'html');
 		}
 
-		// рендер html тагов
+		// render html tags
 		if (!this.Config.renderHTMLTags) {
 			sOutputText = private_EscapeHtml(sOutputText);
 		}
@@ -454,10 +454,10 @@
 			if (sNumId)
 				isBulleted = oDocument.Numbering.GetNum(sNumId).GetLvl().IsBulleted();
 
-			// если markdown, то маркируем список без тегов списка
+			// if markdown, mark the list without list tags
 			if (oCMarkdownConverter.Config.convertType === 'markdown' && !oCMarkdownConverter.isTableCellContent)
 			{
-				// маркированный/нумерованный получают соответсвующие символы для markdown.
+				// bulleted/numbered lists get the corresponding characters for markdown.
 				if (sNumId && isBulleted)
 					sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '* ', 'open');
 				else
@@ -473,26 +473,26 @@
 					
 				if (!oCMarkdownConverter.isTableCellContent)
 				{
-					// отступы для уровней нумерации
+					// indents for numbering levels
 					for (var nLvl = 0; nLvl < oNumPr.Lvl; nLvl++)
 						sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '   ', 'open');
 				}
 			}
 			else if (oCMarkdownConverter.Config.convertType === 'html' || oCMarkdownConverter.isTableCellContent)
 			{
-				// если имеем новый уровень маркерованного/нумерованного списка выше текущего, помечаем это в oCMarkdownConverter.currNumberingLvl
-				// и открываем новый список для нового уровня
+				// if we have a new bulleted/numbered list level above the current one, mark this in oCMarkdownConverter.currNumberingLvl
+				// and open a new list for the new level
 				if (oCMarkdownConverter.currNumberingLvl < oNumPr.Lvl)
 				{
 					oCMarkdownConverter.currNumberingLvl = oNumPr.Lvl;
 
-					// маркированный/нумерованный получают соответсвующие теги для html.
+					// bulleted/numbered lists get the corresponding tags for html.
 					if (isBulleted)
 					{
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Item, 'wholly');
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Bulleted + '\n', 'open');
 
-						// запоминаем открытые списки
+						// remember the open lists
 						oCMarkdownConverter.openedListsHtml.push(oCMarkdownConverter.HtmlTags.Numberring.Bulleted);
 					}
 					else
@@ -500,7 +500,7 @@
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Item, 'wholly');
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Numbered + '\n', 'open');
 
-						// запоминаем открытые списки
+						// remember the open lists
 						oCMarkdownConverter.openedListsHtml.push(oCMarkdownConverter.HtmlTags.Numberring.Numbered);
 					}
 				}
@@ -511,8 +511,8 @@
 					sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Item, 'wholly');
 				}
 
-				// если следующий параграф не содержит нумерованный/маркированный список или уровень списка меньше текущего,
-				// то закрываем текущий список
+				// if the next paragraph does not contain a numbered/bulleted list or the list level is lower than the current one,
+				// then close the current list
 				var nNextParaNumberingLvl = GetParaNumberingLvl(oPara.Paragraph.GetNextParagraph());
 				if (nNextParaNumberingLvl < oCMarkdownConverter.currNumberingLvl)
 				{
@@ -522,8 +522,8 @@
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, '\n' + oCMarkdownConverter.HtmlTags.Numberring.Numbered, 'close');
 					oCMarkdownConverter.openedListsHtml.shift();
 
-					// == -1 означает, что следующего параграфа не существует или нет нумерации,
-					// значит нужно закрыть все открытые списки
+					// == -1 means that the next paragraph does not exist or has no numbering,
+					// so all open lists must be closed
 					if (nNextParaNumberingLvl == -1)
 					{
 						for (var nList = 0, nCount = oCMarkdownConverter.openedListsHtml.length; nList < nCount; nList++)
@@ -540,8 +540,8 @@
 
 		function SetHeading(sOutputText)
 		{
-			// определяем уровень heading у параграфа для Markdown, Title и Subtitle тоже учитываем
-			// далее выставляем # соответсвенно уровню.
+			// determine the heading level of the paragraph for Markdown, Title and Subtitle are also taken into account
+			// then set # according to the level.
 			var oStyle = oDocument.Get_Styles().Get(oPara.Paragraph.Pr.PStyle);
 			var nHeadingLvl;
 
@@ -560,7 +560,7 @@
 
 			if (nHeadingLvl !== -1)
 			{
-				// понижаем уровень заголовка, если указано в конфиге (h1 -> h2)
+				// lower the heading level if specified in the config (h1 -> h2)
 				if (oCMarkdownConverter.Config.demoteHeadings && nHeadingLvl === 0)
 					nHeadingLvl = 1;
 
@@ -597,8 +597,8 @@
 			var sLastRunFont  = null;
 			var oTempRun      = null;
 
-			// если первый ран с текстом и последний имеют моноширинный шрифт, считаем, что это строка кода.
-			// находим
+			// if the first run with text and the last one have a monospaced font, consider it a code line.
+			// find
 			for (var nElm = 0, nElmsCount = oParagraph.GetElementsCount(); nElm < nElmsCount; nElm++)
 			{
 				oTempRun = oParagraph.GetElement(nElm);
@@ -643,14 +643,14 @@
 			if (oCMarkdownConverter.Config.convertType === 'markdown')
 			{
 				sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '\n' + oCMarkdownConverter.MdSymbols.CodeLine + '\n', 'open');
-				// если следующий параграф не с кодом или имеется нумерация или параграф стилизован, то закрываем блок кода
+				// if the next paragraph is not code, or has numbering, or the paragraph is styled, then close the code block
 				if (!IsCodeLine(oPara.GetNext()) || GetParaNumberingLvl(oPara.GetNext().Paragraph) !== -1 || oPara.GetNext().Paragraph.Pr.PStyle != undefined)
 					sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '\n' + oCMarkdownConverter.MdSymbols.CodeLine + '\n', 'close');
 			}
 			else if (oCMarkdownConverter.Config.convertType === 'html')
 			{
 				sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, '\n' + oCMarkdownConverter.HtmlTags.CodeLine.replace('>', ' class="prettyprint">') + '\n', 'open');
-				// если следующий параграф не с кодом или имеется нумерация или параграф стилизован, то закрываем блок кода
+				// if the next paragraph is not code, or has numbering, or the paragraph is styled, then close the code block
 				if (!IsCodeLine(oPara.GetNext()) || GetParaNumberingLvl(oPara.GetNext().Paragraph) !== -1 || oPara.GetNext().Paragraph.Pr.PStyle != undefined)
 					sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, '\n' + oCMarkdownConverter.HtmlTags.CodeLine + '\n', 'close');
 			}
@@ -674,7 +674,7 @@
 			oNumPr           = oPara.Paragraph.GetNumPr();
 		var oCMarkdownConverter = this;
 
-		// если не будет нумерации, тогда проверим на заголовки (одновременно и то и другое в конвертации не применяется)
+		// if there is no numbering, then check for headings (both at once are not applied in the conversion)
 		if (oNumPr)
 		{
 			sNumId = oNumPr.NumId;
@@ -712,27 +712,27 @@
 			this.isQuoteLine = false;
 		}
 
-		// обработка дочерних элементов
+		// process child elements
 		var sOutputText = '';
 		for (var nElm = 0, nElmsCount = oPara.GetElementsCount(); nElm < nElmsCount; nElm++)
 			sOutputText += this.HandleChildElement(oPara.GetElement(nElm), sType);
 
-		// вызываем для закрытия тега нумерованного/маркированного списка после обработки дочерних элементов
+		// called to close the numbered/bulleted list tag after processing child elements
 		if (this.isNumbering)
 		{
 			if (this.isQuoteLine)
 				sOutputText = SetQuote(sOutputText);
 			sOutputText = SetNumbering(sOutputText);
 		}
-		// вызываем для закрытия заголовка после обработки дочерних элементов
+		// called to close the heading after processing child elements
 		else if (this.isHeading)
 			sOutputText = SetHeading(sOutputText);
-		// вызываем для закрытия блока кода после обработки дочерних элементов
+		// called to close the code block after processing child elements
 		else if (this.isCodeBlock)
 			sOutputText = SetCodeBlock(sOutputText);
 		else if (this.isQuoteLine)
 			sOutputText = SetQuote(sOutputText);
-		// закрытие тега парагарфа, тег добавляем только в случае, если это не нумерованный список/заголовок/блок кода.
+		// closing the paragraph tag, the tag is added only if this is not a numbered list/heading/code block.
 		else if ((this.Config.convertType === "html" && !this.isTableCellContent) && !this.isNumbering && !this.isHeading && !this.isCodeBlock)
 			sOutputText = this.WrapInTag(sOutputText, this.HtmlTags.Paragraph, 'wholly');
 		if (HaveSepLine(oPara.Paragraph) && this.Config.convertType === "html")
@@ -948,7 +948,7 @@
 		var sOutputText    = GetText.call(this, oRun.Run);
 		var oTextPr        = oRun.Run.Get_CompiledPr();
 
-		// находим все картинки и их позиции в строке
+		// find all pictures and their positions in the string
 		for (var nDrawing = 0; nDrawing < arrAllDrawings.length; nDrawing ++)
 		{
 			if (arrAllDrawings[nDrawing].IsPicture())
@@ -964,7 +964,7 @@
 		if (!this.isCodeBlock)
 		{
 			var oRunNext, oRunPrev;
-			// возможно текст в ране представляет собой блок кода, обрабатываем это
+			// the text in the run may be a code block, process this
 			if (private_isMonospaceFont(oTextPr.FontFamily.Name))
 			{
 				oRunNext     = oRun.private_GetNextInParent();
@@ -2809,7 +2809,7 @@
 		else
 			return "";
 
-		// numbering и styles в конце, потому что сначала нужно обойти все параграфы
+		// numbering and styles at the end, because all paragraphs must be traversed first
 		if (bWriteNumberings)
 			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (bWriteStyles)
@@ -5471,10 +5471,10 @@
 		var LogicDocument = new CDocument(undefined, false);
 		AscCommon.History.Document = oDocument;
 
-		// Копируем стили, они все одинаковые для всех документов
+		// Copy the styles, they are all the same for all documents
 		LogicDocument.Styles = oDocument.Styles.Copy();
 
-		// Нумерацию придется повторить для каждого отдельного файла
+		// The numbering has to be repeated for each separate file
 		LogicDocument.Numbering.Clear();
 
 		LogicDocument.DrawingDocument = oDocument.DrawingDocument;
@@ -5488,7 +5488,7 @@
 		var OverallIndex = 0;
 		oDocument.ForceCopySectPr = true;
 
-		// Подменяем ссылку на менеджер полей, чтобы скопированные поля регистрировались в новом классе
+		// Replace the reference to the field manager so that the copied fields are registered in the new class
 		oDocument.FieldsManager = LogicDocument.FieldsManager;
 		var NewNumbering = oDocument.Numbering.CopyAllNums(LogicDocument.Numbering);
 
@@ -5811,13 +5811,13 @@
 				if (oStyle)
 				{
 					var nExistingStyle = oDocument.Styles.GetStyleIdByName(oStyle.Name);
-					// если такого стиля нет - добавляем новый
+					// if there is no such style - add a new one
 					if (nExistingStyle === null)
 						oDocument.Styles.Add(oStyle);
 					else
 					{
 						var oExistingStyle = oDocument.Styles.Get(nExistingStyle);
-						// если стили идентичны, стиль не добавляем
+						// if the styles are identical, do not add the style
 						if (!oStyle.IsEqual(oExistingStyle))
 						{
 							oStyle.Set_Name("Custom_Style " + AscCommon.g_oIdCounter.Get_NewId());
@@ -5883,7 +5883,7 @@
 		if (typeof(author) !== "string")
 			author = "";
 		
-		// Если element не является массивом, определяем параграф это или документ
+		// If element is not an array, determine whether it is a paragraph or a document
 		if (!Array.isArray(element))
 		{
 			if (element instanceof ApiParagraph || element instanceof ApiDocument || element instanceof ApiRange ||
@@ -5893,18 +5893,18 @@
 					return element.AddComment(text, author, userId);
 				}
 		}
-		// Проверка на массив с ранами
+		// Check for an array of runs
 		else if (Array.isArray(element))
 		{
-			// Если хотя бы один элемент массива не является раном, или хотя бы один ран не принадлежит 
-			// ни одному параграфу - не добавляем комментарий
+			// If at least one element of the array is not a run, or at least one run does not belong 
+			// to any paragraph - do not add the comment
 			for (var Index = 0; Index < element.length; Index++)
 			{
 				if (!(element[Index] instanceof ApiRun))
 					return null;
 			}
 			
-			// Если раны из принципиально разных контекcтов (из тела и хедера(или футера) то комментарий не добавляем)
+			// If the runs are from fundamentally different contexts (from the body and from the header (or footer)), do not add the comment
 			for (Index = 1; Index < element.length; Index++)
 			{
 				if (element[0].Run.GetDocumentPositionFromObject()[0].Class !== element[Index].Run.GetDocumentPositionFromObject()[0].Class)
@@ -7135,8 +7135,8 @@
 		oStyle.uiPriority = 1;
 		var oStyles       = this.Document.Get_Styles();
 
-		// Если у нас есть стиль с данным именем, тогда мы старый стиль удаляем, а новый добавляем со старым Id,
-		// чтобы если были ссылки на старый стиль - теперь они стали на новый.
+		// If we have a style with this name, then we delete the old style and add the new one with the old Id,
+		// so that if there were references to the old style, they now point to the new one.
 		var sOldId    = oStyles.GetStyleIdByName(sStyleName);
 		var oOldStyle = oStyles.Get(sOldId);
 		if (null != sOldId && oOldStyle)
@@ -7510,7 +7510,7 @@
 
 				var nType = oChange.get_Type();
 				var oElement = {};
-				// TODO: Посмотреть почем Value приходит массивом.
+				// TODO: Find out why Value comes as an array.
 				if (c_oAscRevisionsChangeType.TextAdd === nType)
 				{
 					oElement = {
@@ -7625,11 +7625,11 @@
 		sReplace = sReplace.replaceAll('\t', "^t");
 		sReplace = sReplace.replaceAll('\v', "^l");
 		sReplace = sReplace.replaceAll('\f', "^m");
-		// TODO: ^p пока не поддерживается для замены
+		// TODO: ^p is not supported for replacement yet
 		//sReplace = sReplace.replaceAll('\r', "^p");
 		sReplace = sReplace.replaceAll('\x0e', "^n");
 		sReplace = sReplace.replaceAll('\x1e', "^~");
-		// TODO: Сделать поддержку softHyphen
+		// TODO: Add support for softHyphen
 		//sReplace = sReplace.replaceAll('\x1f', "");
 		
 		this.Document.ReplaceSearchElement(sReplace, true, null, false);
@@ -8028,7 +8028,7 @@
 			userInfo.put_Id(userId);
 			userInfo.put_FullName(assistantName);
 			
-			AscCommon.setUserColorById(userId, {r : 8, g: 145, b: 178}, {r : 8, g: 145, b: 178});
+			AscCommon.setUserColorById(userId, {r : 8, g: 145, b: 178});
 		}
 		else
 		{
@@ -9357,36 +9357,30 @@
 	ApiDocument.prototype.GetStatistics = function()
 	{
 		let oLogicDocument = this.Document;
-		
-		oLogicDocument.Statistics.StartPos = 0;
-        oLogicDocument.Statistics.CurPage  = 0;
 
-        oLogicDocument.Statistics.Pages           = 0;
-        oLogicDocument.Statistics.Words           = 0;
-        oLogicDocument.Statistics.Paragraphs      = 0;
-        oLogicDocument.Statistics.SymbolsWOSpaces = 0;
-        oLogicDocument.Statistics.SymbolsWhSpaces = 0;
+		// own statistics object: always the default rules, and a count running in the interface is not disturbed
+		let oStats = new AscWord.CStatistics(oLogicDocument);
 
-		oLogicDocument.Statistics.Update_Pages(oLogicDocument.Pages.length);
+		oStats.Update_Pages(oLogicDocument.Pages.length);
 		for (let CurPage = 0, PagesCount = oLogicDocument.Pages.length; CurPage < PagesCount; ++CurPage)
 		{
-			oLogicDocument.DrawingObjects.documentStatistics(CurPage, oLogicDocument.Statistics);
+			oLogicDocument.DrawingObjects.documentStatistics(CurPage, oStats);
 		}
 
 		let Count = oLogicDocument.Content.length;
-		for (let Index = oLogicDocument.Statistics.StartPos; Index < Count; ++Index)
+		for (let Index = 0; Index < Count; ++Index)
 		{
 			let Element = oLogicDocument.Content[Index];
-			Element.CollectDocumentStatistics(oLogicDocument.Statistics);
+			Element.CollectDocumentStatistics(oStats);
 		}
 
 		return {
-            "PageCount"      : oLogicDocument.Statistics.Pages,
-            "WordsCount"     : oLogicDocument.Statistics.Words,
-            "ParagraphCount" : oLogicDocument.Statistics.Paragraphs,
-            "SymbolsCount"   : oLogicDocument.Statistics.SymbolsWOSpaces,
-            "SymbolsWSCount" : oLogicDocument.Statistics.SymbolsWhSpaces
-        }
+			"PageCount"      : oStats.Pages,
+			"WordsCount"     : oStats.Words,
+			"ParagraphCount" : oStats.Paragraphs,
+			"SymbolsCount"   : oStats.SymbolsWOSpaces,
+			"SymbolsWSCount" : oStats.SymbolsWhSpaces
+		}
 	};
 	/**
 	 * Returns a number of pages in the current document.
@@ -13746,7 +13740,7 @@
 
 		if (!this.Table.IsRecalculated())
 		{
-			// Reset делаем для случая, когда таблица вообще ни разу не пересчитывалась
+			// Reset is done for the case when the table has never been recalculated at all
 			this.Table.Reset(0, 0, 100, 100, 0, 0, 1);
 			this.Table.Recalculate_Grid();
 		}
@@ -27389,7 +27383,7 @@
 			else
 				logicDocument.RemoveSelection();
 
-			// вставка оставшихся параграфов из textStrings
+			// insertion of the remaining paragraphs from textStrings
 			var oParaParent   = arrSelectedParas[0].Parent;
 			var nIndexToPaste = arrSelectedParas[arrSelectedParas.length - 1].Index + 1;
 			var isPres        = !arrSelectedParas[0].bFromDocument;
@@ -29277,7 +29271,7 @@
 		
 		this["Form"](apiForm);
 		
-		// Внутрь формы не даем заходить
+		// Do not allow entering inside the form
 		return true;
 	};
 	ApiDocumentVisitor.prototype.run = function(run, isStart)
@@ -30784,8 +30778,8 @@
 		return result;
 	}
 	/**
-	 * В проверке на лок, которую мы делаем после выполнения скрипта, нужно различать действия сделанные через
-	 * разрешенные методы, и действия, которые пользователь пытался сам сделать с формами
+	 * In the lock check that we do after the script is executed, we need to distinguish between actions done through
+	 * allowed methods and actions that the user tried to do on the forms by themselves
 	 * @param fn
 	 * @param t
 	 * @returns {*}
@@ -30914,7 +30908,7 @@
 
 	function private_PushElementToParagraph(oPara, oElement)
 	{
-		// Добавляем не в конец из-за рана с символом конца параграфа TODO: ParaEnd
+		// Add not to the end because of the run with the paragraph end character TODO: ParaEnd
 		oPara.Add_ToContent(oPara.Content.length - 1, oElement);
 		oPara.CorrectContent(undefined, undefined, true);
 	}
@@ -30970,7 +30964,7 @@
 		else if (oElement instanceof AscWord.Table)
 			return new ApiTable(oElement);
 		
-		// Такого не должно быть (возможно стоит выбросить исключение)
+		// This should not happen (maybe an exception should be thrown)
 		return null;
 	}
 
@@ -31711,9 +31705,9 @@
 		// oDocument.GetHistory().TurnOn();
 		// oDocument.StartAction();
 
-		// TODO: В билдере не создаются точки истории, которые нужны для контролирования того, что нужно пересчитать.
-		//       Поэтому пока мы все время вынуждены вести расчет с начала документа. Чтобы этого избежать можно
-		//       создавать точки после расчета и финализировать их перед следующим (и включить саму историю)
+		// TODO: History points, which are needed to control what has to be recalculated, are not created in the builder.
+		//       Therefore, for now we are forced to always calculate from the beginning of the document. To avoid this, we can
+		//       create points after the calculation and finalize them before the next one (and enable the history itself)
 		oDocument.RecalculateAllAtOnce(true, nPage);
 
 		while (nOffCount > 0)

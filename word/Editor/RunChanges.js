@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_ParaRun_AddItem]               = CChangesRunAddItem;
@@ -92,7 +97,7 @@ AscDFH.changesFactory[AscDFH.historyitem_ParaRun_RTL]                   = CChang
 AscDFH.changesFactory[AscDFH.historyitem_ParaRun_MathMetaData]          = CChangesRunMathMetaData;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Dependency map of changes
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_ParaRun_AddItem]           = [
 	AscDFH.historyitem_ParaRun_AddItem,
@@ -250,7 +255,7 @@ AscDFH.changesRelationMap[AscDFH.historyitem_ParaRun_RTL] = [
 AscDFH.changesRelationMap[AscDFH.historyitem_ParaRun_MathMetaData] = [AscDFH.historyitem_ParaRun_MathMetaData];
 
 /**
- * Общая функция для загрузки измнения настроек текста
+ * Common function for loading a change of text settings
  */
 function private_ParaRunChangesLoadTextPr(color)
 {
@@ -259,7 +264,7 @@ function private_ParaRunChangesLoadTextPr(color)
 		this.Class.setCollPrChangeColor(color);
 }
 /**
- * Общая функция объединения изменений, которые зависят только от себя и AscDFH.historyitem_ParaRun_TextPr
+ * Common function for merging changes that depend only on themselves and AscDFH.historyitem_ParaRun_TextPr
  * @param oChange
  * @returns {boolean}
  */
@@ -274,7 +279,7 @@ function private_ParaRunChangesOnMergeTextPr(oChange)
 	return true;
 }
 /**
- * Общая функция объединения изменений, которые зависят от себя, AscDFH.historyitem_ParaRun_TextPr,
+ * Common function for merging changes that depend on themselves, AscDFH.historyitem_ParaRun_TextPr,
  * AscDFH.historyitem_ParaRun_RFonts
  * @param oChange
  * @returns {boolean}
@@ -290,7 +295,7 @@ function private_ParaRunChangesOnMergeRFontsTextPr(oChange)
 	return true;
 }
 /**
- * Общая функция объединения изменений, которые зависят от себя, AscDFH.historyitem_ParaRun_TextPr,
+ * Common function for merging changes that depend on themselves, AscDFH.historyitem_ParaRun_TextPr,
  * AscDFH.historyitem_ParaRun_Lang
  * @param oChange
  * @returns {boolean}
@@ -467,12 +472,12 @@ CChangesRunRemoveItem.prototype.Load = function()
 	{
 		var nChangesPos = oRun.m_oContentChanges.Check(AscCommon.contentchanges_Remove, this.PosArray[Index]);
 
-		// действие совпало, не делаем его
+		// the action matched, we do not perform it
 		if (false === nChangesPos)
 			continue;
 
-		// В большинстве случаев удаления идут подряд и не меняются, т.е. их позиции у другого клиента тоже идут подряд
-		// Для улучшения производительности мы объединяем подряд идущие удаления
+		// In most cases deletions go one after another and do not change, i.e. their positions at another client also go one after another
+		// To improve performance we merge deletions that go one after another
 		if (null === nLastChangesPos)
 		{
 			nLastChangesPos = nChangesPos;
@@ -700,13 +705,13 @@ CChangesRunHighLight.prototype.Type = AscDFH.historyitem_ParaRun_HighLight;
 CChangesRunHighLight.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is "none" New ?
 	// 4-bit : Is undefined New ?
 	// 5-bit : Is "none" New ?
-	// Variable(?CDocumentColor) : New (если 2 и 3 биты нулевые)
-	// Variable(?CDocumentColor) : Old (если 4 и 5 биты нулевые)
+	// Variable(?CDocumentColor) : New (if the 2nd and 3rd bits are zero)
+	// Variable(?CDocumentColor) : Old (if the 4th and 5th bits are zero)
 
 	var nFlags = 0;
 
@@ -734,13 +739,13 @@ CChangesRunHighLight.prototype.WriteToBinary = function(Writer)
 CChangesRunHighLight.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is "none" New ?
 	// 4-bit : Is undefined New ?
 	// 5-bit : Is "none" New ?
-	// Variable(?CDocumentColor) : New (если 2 и 3 биты нулевые)
-	// Variable(?CDocumentColor) : Old (если 4 и 5 биты нулевые)
+	// Variable(?CDocumentColor) : New (if the 2nd and 3rd bits are zero)
+	// Variable(?CDocumentColor) : Old (if the 4th and 5th bits are zero)
 
 	var nFlags = Reader.GetLong();
 
@@ -1139,7 +1144,7 @@ CChangesRunRFontsAscii.prototype.Type = AscDFH.historyitem_ParaRun_RFonts_Ascii;
 CChangesRunRFontsAscii.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1167,7 +1172,7 @@ CChangesRunRFontsAscii.prototype.WriteToBinary = function(Writer)
 CChangesRunRFontsAscii.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1229,7 +1234,7 @@ CChangesRunRFontsHAnsi.prototype.Type = AscDFH.historyitem_ParaRun_RFonts_HAnsi;
 CChangesRunRFontsHAnsi.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1257,7 +1262,7 @@ CChangesRunRFontsHAnsi.prototype.WriteToBinary = function(Writer)
 CChangesRunRFontsHAnsi.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1319,7 +1324,7 @@ CChangesRunRFontsCS.prototype.Type = AscDFH.historyitem_ParaRun_RFonts_CS;
 CChangesRunRFontsCS.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1347,7 +1352,7 @@ CChangesRunRFontsCS.prototype.WriteToBinary = function(Writer)
 CChangesRunRFontsCS.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1409,7 +1414,7 @@ CChangesRunRFontsEastAsia.prototype.Type = AscDFH.historyitem_ParaRun_RFonts_Eas
 CChangesRunRFontsEastAsia.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1437,7 +1442,7 @@ CChangesRunRFontsEastAsia.prototype.WriteToBinary = function(Writer)
 CChangesRunRFontsEastAsia.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -2351,10 +2356,10 @@ CChangesRunOnEndSplit.prototype.Load = function()
 	if (AscCommon.CollaborativeEditing)
 		AscCommon.CollaborativeEditing.OnEnd_SplitRun(this.NextRun);
 	
-	// TODO: На самом деле метки могут обновиться неправильно, если ран, который разделил другой пользователь
-	//       был изменен текущим пользователем. Для правильной работы нужно при прогоне этого изменения через
-	//       CChangesRunAddItem/CChangesRunRemoveItem обновлялась позиция тут. Пока оставляем так, потому что
-	//       ситуация крайне редкая, да и метки после любого изменения должны через время обновится сами.
+	// TODO: In fact the marks may be updated incorrectly if a run that was split by another user
+	//       was changed by the current user. For correct operation, when running this change through
+	//       CChangesRunAddItem/CChangesRunRemoveItem the position should be updated here. For now we leave it like this, because
+	//       the situation is extremely rare, and the marks should update themselves after some time after any change.
 	this.Class.private_UpdateMarksOnSplit(this.Pos, this.NextRun);
 };
 CChangesRunOnEndSplit.prototype.CreateReverseChange = function()
@@ -2523,7 +2528,7 @@ CChangesRunMathForcedBreak.prototype.Merge = function(oChange)
 };
 CChangesRunMathForcedBreak.prototype.CheckLock = private_ParagraphContentChangesCheckLock;
 /**
- * Базовый класс для изменений ссылок на шрифт из темы
+ * Base class for changes of references to a font from the theme
  * @constructor
  */
 function CChangesRunRFontsThemeBase()
@@ -2531,7 +2536,7 @@ function CChangesRunRFontsThemeBase()
 CChangesRunRFontsThemeBase.prototype.WriteToBinary = function(oWriter)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -2559,7 +2564,7 @@ CChangesRunRFontsThemeBase.prototype.WriteToBinary = function(oWriter)
 CChangesRunRFontsThemeBase.prototype.ReadFromBinary = function(oReader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New

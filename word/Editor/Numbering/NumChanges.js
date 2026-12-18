@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Num_LvlOverrideChange] = CChangesNumLvlOverrideChange;
 AscDFH.changesFactory[AscDFH.historyitem_Num_AbstractNum]       = CChangesNumAbstractNum;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Num_LvlOverrideChange] = [
 	AscDFH.historyitem_Num_LvlOverrideChange
@@ -135,7 +140,7 @@ CChangesNumLvlOverrideChange.prototype.Load = function(Color)
 	var oNum = this.Class;
 	oNum.LvlOverride[this.Lvl] = this.New;
 
-	// Сразу нельзя запускать пересчет, т.к. возможно еще не все ссылки проставлены
+	// Recalculation cannot be run right away, since possibly not all references have been set yet
 	AscCommon.CollaborativeEditing.Add_EndActions(this.Class, {Lvl : this.Lvl});
 };
 CChangesNumLvlOverrideChange.prototype.CreateReverseChange = function()

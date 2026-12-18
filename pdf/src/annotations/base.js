@@ -48,7 +48,7 @@
     */
     function CAnnotationBase(sName, nType, aOrigRect, oDoc)
     {
-        // если аннотация не shape based
+        // if the annotation is not shape based
         if (this.Id == undefined) {
             this.Id = AscCommon.g_oIdCounter.Get_NewId();
             if ((AscCommon.g_oIdCounter.m_bLoad || AscCommon.History.CanAddChanges())) {
@@ -65,7 +65,7 @@
         this._contents              = undefined;
         this._creationDate          = undefined;
         this._modDate               = undefined;
-        this._delay                 = false; // пока не используется
+        this._delay                 = false; // not used yet
         this._doc                   = undefined;
         this._inReplyTo             = undefined;
         this._intent                = undefined;
@@ -89,10 +89,10 @@
         this._rectDiff              = undefined;
         this._popupIdx              = undefined;
         this._meta                  = {};
-        this._replies               = []; // тут будут храниться ответы (text аннотации)
+        this._replies               = []; // replies (text annotations) will be stored here
 
         // internal
-        this._bDrawFromStream   = false; // нужно ли рисовать из стрима
+        this._bDrawFromStream   = false; // whether to draw from the stream
         this._originView = {
             normal:     null,
             mouseDown:  null,
@@ -765,21 +765,11 @@
         if (!oApInfoTmp)
             return null;
 
-        let supportImageDataConstructor = (AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isIeEdge) ? false : true;
-
         let ctx             = canvas.getContext("2d");
         let mappedBuffer    = oFile.getUint8ClampedArray(oApInfoTmp["retValue"], 4 * nWidth * nHeight);
         let imageData       = null;
 
-        if (supportImageDataConstructor)
-        {
-            imageData = new ImageData(mappedBuffer, nWidth, nHeight);
-        }
-        else
-        {
-            imageData = ctx.createImageData(nWidth, nHeight);
-            imageData.data.set(mappedBuffer, 0);                    
-        }
+        imageData = new ImageData(mappedBuffer, nWidth, nHeight);
         if (ctx)
             ctx.putImageData(imageData, 0, 0);
         
@@ -941,7 +931,7 @@
         }
         else {
             this._needRecalc = true;
-            // note: movingCopy флаг означает, что объект был скопирован для отрисовки на overlay
+            // note: the movingCopy flag means that the object was copied for drawing on the overlay
             if (bSkipAddToRedraw != true && this.movingCopy != true)
                 this.AddToRedraw();
         }
@@ -1794,7 +1784,7 @@
     CAnnotationBase.prototype.WriteToBinaryBase2 = function(memory) {
         let nType = this.GetType();
         if ((nType < 18 && nType != 1 && nType != 15) || nType == 25) {
-            // запишем флаги в конце
+            // write the flags at the end
             memory.annotFlags   = 0;
             memory.posForFlags  = memory.GetCurPosition();
             memory.Skip(4);
@@ -1857,7 +1847,7 @@
                     if (aRC[i]["rtl"]) {
                         nStyle |= (1 << 7);
                     }
-                    // запись флагов настроек шрифта
+                    // writing the font settings flags
                     let nEndPos = memory.GetCurPosition();
                     memory.Seek(nFontStylePos);
                     memory.WriteLong(nStyle);
@@ -1897,7 +1887,7 @@
     CAnnotationBase.prototype.ReadFromBinaryBase2 = function(memory) {
         let nType = this.GetType();
         if ((nType < 18 && nType != 1 && nType != 15) || nType == 25) {
-            // Чтение флагов
+            // Reading the flags
             memory.annotFlags = memory.GetLong();
     
             let nPopupIdx = null;
@@ -1978,20 +1968,20 @@
         }
     };
     CAnnotationBase.prototype.WriteRenderToBinary = function(memory) {
-        // пока только для основанных на фигурах
+        // for now only for shape-based ones
         if (false == this.IsShapeBased() || this.IsNeedDrawFromStream() || !memory.docRenderer || (memory.isForSplit || memory.isCopyPaste)) {
             return;
         }
 
-        // тут будет длина комманд
+        // the length of the commands will be here
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
         memory.docRenderer.ClearCacheProps();
-        this.draw(memory.docRenderer); // для каждой страницы инициализируется свой renderer
+        this.draw(memory.docRenderer); // a separate renderer is initialized for each page
         memory.docRenderer.ClearCacheProps();
 
-        // запись длины комманд
+        // writing the length of the commands
         let nEndPos = memory.GetCurPosition();
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
@@ -2006,14 +1996,14 @@
     }
 
     function ParsePDFDate(sDate) {
-        // Регулярное выражение для извлечения компонентов даты
+        // Regular expression for extracting the date components
         let regex = /D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})([Z\+\-=]?)(\d{2})?'?(\d{2})?/;
 
-        // Используем регулярное выражение для извлечения компонентов даты
+        // Use the regular expression to extract the date components
         let match = sDate.match(regex);
 
         if (match) {
-            // Извлекаем компоненты даты из совпадения
+            // Extract the date components from the match
             let year = parseInt(match[1]);
             let month = parseInt(match[2]);
             let day = parseInt(match[3]);
@@ -2024,12 +2014,12 @@
             let timeZoneOffsetHours = parseInt(match[8]);
             let timeZoneOffsetMinutes = parseInt(match[9]);
 
-            // Создаем объект Date с извлеченными компонентами даты
+            // Create a Date object with the extracted date components
             let date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
 
-            // Учитываем смещение времени
+            // Take the time offset into account
             if (timeZoneSign === 'Z' || timeZoneSign === '=' || !timeZoneSign) {
-                // Если указано "Z" или "=", это означает UTC
+                // If "Z" or "=" is specified, it means UTC
             } else if (timeZoneSign === '+') {
                 date.setHours(date.getHours() - timeZoneOffsetHours);
                 date.setMinutes(date.getMinutes() - timeZoneOffsetMinutes);
@@ -2061,7 +2051,7 @@
         return sValue;
     }
 
-    // переопределение методов cshape
+    // overriding the cshape methods
     CAnnotationBase.prototype.canRotate = function() {
         return false;
     };
@@ -2125,23 +2115,11 @@
 
     window["AscPDF"].startMultiplyMode = function(ctx)
     {
-        if (!AscCommon.AscBrowser.isIE)
-            ctx.globalCompositeOperation = "multiply";
-        else
-        {
-            ctx._multiplyGlobalAlpha = ctx.globalAlpha;
-            ctx.globalAlpha = 0.3 * ctx._multiplyGlobalAlpha;
-        }
+        ctx.globalCompositeOperation = "multiply";
     };
     window["AscPDF"].endMultiplyMode = function(ctx)
     {
-        if (!AscCommon.AscBrowser.isIE)
-            ctx.globalCompositeOperation = "source-over";
-        else
-        {
-            ctx.globalAlpha = ctx._multiplyGlobalAlpha;
-            delete ctx._multiplyGlobalAlpha;
-        }
+        ctx.globalCompositeOperation = "source-over";
     };
 
 })();

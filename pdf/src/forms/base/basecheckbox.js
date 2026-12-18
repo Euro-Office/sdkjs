@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -50,7 +55,7 @@
         this._exportValue   = "Yes";
         this._chStyle       = AscPDF.CHECKBOX_STYLES.check;
         this._checked       = false;
-        this._options       = undefined; // используется для храненния export values дочерних полей
+        this._options       = undefined; // used for storing the export values of child fields
         this._textSize      = 0;
         
         // states
@@ -213,7 +218,7 @@
                 let r     = R/2.5;
                 let pts   = 5;
                 let step  = Math.PI/pts;
-                let start = -Math.PI/2 + rot;  // «вверх» + учёт поворота страницы
+                let start = -Math.PI/2 + rot;  // "up" + taking the page rotation into account
 
                 oGraphicsPDF.BeginPath();
                 for (let i = 0; i < pts*2; i++) {
@@ -275,7 +280,7 @@
 
     //     this.content.Recalculate_Page(0, true);
 
-    //     // подгоняем размер галочки
+    //     // fit the size of the check mark
     //     let nCharH = this.ProcessAutoFitContent();
         
     //     let oRect = this.getFormRelRect();
@@ -329,21 +334,11 @@
 
         nRetValue = isChecked ? oApInfoTmp["Yes"]["retValue"] : oApInfoTmp["Off"]["retValue"];
 
-        let supportImageDataConstructor = (AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isIeEdge) ? false : true;
-
         let ctx             = canvas.getContext("2d");
         let mappedBuffer    = oFile.getUint8ClampedArray(nRetValue, 4 * nWidth * nHeight);
         let imageData       = null;
 
-        if (supportImageDataConstructor)
-        {
-            imageData = new ImageData(mappedBuffer, nWidth, nHeight);
-        }
-        else
-        {
-            imageData = ctx.createImageData(nWidth, nHeight);
-            imageData.data.set(mappedBuffer, 0);                    
-        }
+        imageData = new ImageData(mappedBuffer, nWidth, nHeight);
         if (ctx)
             ctx.putImageData(imageData, 0, 0);
         
@@ -372,7 +367,7 @@
         this.DrawPressed();
         
         let oOnFocus = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (false == isInFocus && oOnFocus && oOnFocus.Actions.length > 0)
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this);
         else
@@ -770,7 +765,7 @@
     CBaseCheckBoxField.prototype.WriteToBinary = function(memory) {
         memory.WriteByte(AscCommon.CommandType.ctAnnotField);
 
-        // длина комманд
+        // length of the commands
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
@@ -779,8 +774,8 @@
 
         // checked
         let isChecked = this.IsChecked();
-        // не пишем значение, если есть родитель с такими же видджет полями,
-        // т.к. значение будет хранить родитель
+        // do not write the value if there is a parent with the same widget fields,
+        // since the parent will store the value
         let oParent = this.GetParent(true);
         if (oParent == null) {
             memory.fieldDataFlags |= (1 << 9);
@@ -822,13 +817,13 @@
         }
         let nEndPos = memory.GetCurPosition();
 
-        // запись флагов
+        // writing the flags
         memory.Seek(memory.posForWidgetFlags);
         memory.WriteLong(memory.widgetFlags);
         memory.Seek(memory.posForFieldDataFlags);
         memory.WriteLong(memory.fieldDataFlags);
 
-        // запись длины комманд
+        // writing the length of the commands
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
         memory.Seek(nEndPos);
@@ -842,24 +837,10 @@
     <path d='M5.2381 8.8L4 11.8L7.71429 16C12.0476 9.4 13.2857 8.2 17 4C14.5238 4 9.77778 8.8 7.71429 11.8L5.2381 8.8Z' fill='black'/>\
     </svg>";
 
-    function toBase64(str) {
-		return window.btoa(unescape(encodeURIComponent(str)));
-	}
-	
 	function getSvgImage(svg) {
 		let image = new Image();
-		if (!AscCommon.AscBrowser.isIE || AscCommon.AscBrowser.isIeEdge) {
-			image.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-		}
-		else {
-			image.src = "data:image/svg+xml;base64," + toBase64(svg);
-			image.onload = function() {
-				// Почему-то IE не определяет размеры сам
-				this.width = 20;
-				this.height = 20;
-			};
-		}
-		
+		image.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+
 		return image;
 	}
 

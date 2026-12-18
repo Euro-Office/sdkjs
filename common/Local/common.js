@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined)
@@ -70,9 +75,11 @@
 		return this.sendEvent.apply(this, arguments);
 	};
 
-	AscCommon.baseEditorsApi.prototype["asc_setLocalRestrictions"] = function(value, is_from_app)
+	// owner: the name of the lock holder, if the app knows it
+	AscCommon.baseEditorsApi.prototype["asc_setLocalRestrictions"] = function(value, is_from_app, owner)
 	{
-		this.localRestrintions = value;
+		this.localRestrictions = value;
+		this.localRestrictionsOwner = owner || "";
 		if (value !== Asc.c_oAscLocalRestrictionType.None)
 			this.asc_addRestriction(Asc.c_oAscRestrictionType.View);
 		else
@@ -85,9 +92,13 @@
 	};
 	AscCommon.baseEditorsApi.prototype["asc_getLocalRestrictions"] = function()
 	{
-		if (undefined === this.localRestrintions)
+		if (undefined === this.localRestrictions)
 			return Asc.c_oAscLocalRestrictionType.None;
-		return this.localRestrintions;
+		return this.localRestrictions;
+	};
+	AscCommon.baseEditorsApi.prototype["asc_getLocalRestrictionsOwner"] = function()
+	{
+		return this.localRestrictionsOwner || "";
 	};
 
 	AscCommon.baseEditorsApi.prototype["startExternalConvertation"] = function(type)
@@ -442,7 +453,7 @@ window["UpdateInstallPlugins"] = function()
 		var _len = _pluginsCur["pluginsData"].length;
 		for (var i = 0; i < _len; i++)
 		{
-			// TODO: здесь нужно прокинуть флаг isSystemInstall, указывающий на то, что этот плагин нельзя удалить, он не в папке пользователя
+			// TODO: the isSystemInstall flag needs to be passed through here, indicating that this plugin cannot be removed, it is not in the user's folder
 			//_pluginsCur["pluginsData"][i]["isSystemInstall"] = (k == 0) ? true : false;
 			_pluginsCur["pluginsData"][i]["baseUrl"] = _pluginsCur["url"] + _pluginsCur["pluginsData"][i]["guid"].substring(4) + "/";
 			_plugins["pluginsData"].push(_pluginsCur["pluginsData"][i]);
@@ -790,7 +801,7 @@ _proto.prototype["pluginMethod_OnEncryption"] = function(obj)
 AscCommon.getBinaryArray = getBinaryArray;
 // -------------------------------------------
 
-// меняем среду
+// change the environment
 //AscBrowser.isSafari = false;
 //AscBrowser.isSafariMacOs = false;
 //window.USER_AGENT_SAFARI_MACOS = false;

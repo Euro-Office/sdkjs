@@ -30,6 +30,11 @@
  *
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -54,7 +59,7 @@
 		this.curRanges    = null;
 		
 		this.plugins = {};
-		this.startedPlugins = {}; // По ключу-гуиду плагину храним параграфы, которые нужно обработать после загрузки плагина
+		this.startedPlugins = {}; // Paragraphs that need to be processed after the plugin is loaded are stored by the plugin's guid key
 	}
 	TextAnnotatorEventManager.prototype.init = function()
 	{
@@ -75,7 +80,7 @@
 		
 		this.sendPara[paraId] = "" + this.logicDocument.GetRecalcId();
 		
-		// Не посылаем сразу сообщение, чтобы не посылать их на каждое действие при быстром наборе
+		// We do not send the message immediately, so as not to send them on every action during fast typing
 		if (this.waitPara[paraId])
 			clearTimeout(this.waitPara[paraId]);
 		
@@ -90,11 +95,11 @@
 		if (!this.hasPluginListeners())
 			return;
 		
-		// TODO: Надо проверить, нужно ли вообще ивент отправлять
+		// TODO: Need to check whether the event needs to be sent at all
 		
-		// Чтобы не было моргания при быстром изменении параграфа, мы не чистим метки сразу при изменении.
-		// Поэтому, отправляем в плагин новые позиции меток, чтобы плагин сам решал обновить всю разметку или
-		// просто удалить какие-то метки
+		// To avoid flickering during fast paragraph changes, we do not clear the marks immediately on change.
+		// Therefore, we send the plugin the new positions of the marks so that the plugin itself decides whether to update the whole markup or
+		// just remove some marks
 		
 		let obj = this.textAnnotator.getEventObject(paragraph);
 		let paraId = paragraph.GetId();

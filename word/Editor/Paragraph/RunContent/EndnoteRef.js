@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс представляющий номер сноски внутри сноски.
-	 * @param {CFootEndnote} oEndnote - Ссылка на сноску.
+	 * A class representing the footnote number inside a footnote.
+	 * @param {CFootEndnote} oEndnote - Reference to the endnote.
 	 * @constructor
 	 * @extends {AscWord.CRunEndnoteReference}
 	 */

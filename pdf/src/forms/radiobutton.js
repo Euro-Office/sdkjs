@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -67,7 +72,7 @@
         let bFromOpt = false;
         let sExportValue;
         
-        // если есть массив опт, то value в 99% случаев - это индекс в массиве opt (export values)
+        // if there is an opt array, then in 99% of cases value is an index in the opt array (export values)
         if (aOptions && aOptions[value]) {
             sExportValue = aOptions[value];
             bFromOpt = true;
@@ -89,7 +94,7 @@
         else {
             let oFirstField = null;
             aFields.forEach(function(field, index) {
-                // выставляем по индексу из Opt
+                // set by index from Opt
                 if (bFromOpt) {
                     if (index == value) {
                         field.SetChecked(true);
@@ -99,7 +104,7 @@
                     }
                 }
                 else {
-                    // оставляем отмеченным только первую если не по индексу из Opt
+                    // leave only the first one checked if not by index from Opt
                     if (oFirstField == null && field.GetExportValue() == sExportValue) {
                         field.SetChecked(true);
                         oFirstField = field;

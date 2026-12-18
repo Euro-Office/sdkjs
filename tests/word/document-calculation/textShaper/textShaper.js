@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function () {
@@ -177,7 +182,7 @@ $(function () {
 			3,
 			1);
 
-		// Проверяем диакритический знак, который не складывается шейпером
+		// Check a diacritical mark that is not combined by the shaper
 		Test("á",
 			[AscWord.CODEPOINT_TYPE.BASE, AscWord.CODEPOINT_TYPE.BASE],
 			1,

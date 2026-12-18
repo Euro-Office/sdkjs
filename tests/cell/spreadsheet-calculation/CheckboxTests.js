@@ -251,6 +251,25 @@ $(function () {
 		assert.strictEqual(getFlag("D2"), false, "D2 without checkbox read back");
 	});
 
+	QUnit.test("preserved sheets survive binary write and read", function (assert) {
+		var bytes = new Uint8Array([1, 0, 2, 255, 7]);
+		api.wbModel.preservedSheets = bytes;
+		try {
+			var readBack = function (data) {
+				var wb = new AscCommonExcel.Workbook(undefined, undefined, false);
+				wb.DrawingDocument = api.wbModel.DrawingDocument;
+				AscFormat.ExecuteNoHistory(function () {
+					new AscCommonExcel.BinaryFileReader().Read(data, wb);
+				});
+				return wb;
+			};
+			var wb = readBack(new AscCommonExcel.BinaryFileWriter(api.wbModel).Write());
+			assert.deepEqual(Array.from(wb.preservedSheets || []), Array.from(bytes), "bytes come back unchanged");
+		} finally {
+			api.wbModel.preservedSheets = null;
+		}
+	});
+
 	QUnit.test("toggle is blocked on a protected sheet for locked cells", function (assert) {
 		reset();
 		select("A1");

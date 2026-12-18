@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
 {
 	/**
-	 * Класс работающий с общей историей в совместном редактировании
+	 * Class working with the shared history in co-editing
 	 * @param {AscCommon.CCollaborativeEditingBase} coEditing
 	 * @constructor
 	 */
@@ -46,18 +51,18 @@
 	{
 		this.CoEditing = coEditing;
 
-		this.Changes   = []; // Список всех изменений
-		this.ChangesSplitByPoints = [] // Список изменений разделенных по точкам
-		this.OwnRanges = []; // Диапазоны собственных изменений
+		this.Changes   = []; // List of all changes
+		this.ChangesSplitByPoints = [] // List of changes split by points
+		this.OwnRanges = []; // Ranges of own changes
 
-		this.SyncIndex      = -1; // Позиция в массиве изменений, которые согласованы с сервером
-		this.curChangeIndex = -1; // Текущая позиция в массиве изменений разделенных по точкам
-		//this.StepTextPoint = undefined; //Позиция предыдущего состояния
+		this.SyncIndex      = -1; // Position in the array of changes that are agreed with the server
+		this.curChangeIndex = -1; // Current position in the array of changes split by points
+		// this.StepTextPoint = undefined; // Position of the previous state
 		
 		this.textRecovery = null;
 	}
 	/**
-	 * Разделяем изменения ревизии для отображения истории ревизии
+	 * Split the revision changes to display the revision history
 	 */
 	CCollaborativeHistory.prototype.SplitChangesByPoints = function ()
 	{
@@ -94,8 +99,8 @@
 		this.textRecovery = null;
 	};
 	/**
-	 * Перемещаемся по истории ревизии на заданную точку
-	 * @param {number} pointIndex - Позиция на которую необходимо переместится
+	 * Move through the revision history to the given point
+	 * @param {number} pointIndex - Position to move to
 	 * @constructor
 	 */
 	CCollaborativeHistory.prototype.NavigationRevisionHistoryByStep = function(pointIndex)
@@ -129,17 +134,17 @@
 	};
 	CCollaborativeHistory.prototype.AddOwnChanges = function(ownChanges, deleteIndex)
 	{
-		// TODO: При удалении изменений не удаляются OwnRanges, которые могли ссылаться на эти изменения
-		//       Надо проверить насколько это корректно
+		// TODO: When deleting changes, OwnRanges that may have referred to these changes are not deleted
+		//       Need to check how correct this is
 
 		if (null !== deleteIndex)
 			this.Changes.length = this.SyncIndex + deleteIndex;
 		else
 			this.SyncIndex = this.Changes.length;
 
-		// TODO: Пока мы делаем это как одну точку, которую надо откатить. Надо пробежаться по массиву и разбить его
-		//       по отдельным действиям. В принципе, данная схема срабатывает в быстром совместном редактировании,
-		//       так что как правило две точки не успевают попасть в одно сохранение.
+		// TODO: For now we do this as a single point that has to be rolled back. We need to go through the array and split it
+		//       into separate actions. In principle, this scheme works in fast co-editing,
+		//       so as a rule two points do not manage to get into one save.
 		if (ownChanges.length > 0)
 		{
 			this.OwnRanges.push(new COwnRange(this.Changes.length, ownChanges.length));
@@ -209,9 +214,9 @@
 		return changes;
 	};
 	/**
-	 * Откатываем заданное количество действий
+	 * Roll back the given number of actions
 	 * @param {number} count
-	 * @returns {[]} возвращаем массив откаченных действий
+	 * @returns {[]} return the array of rolled back actions
 	 */
 	CCollaborativeHistory.prototype.UndoGlobalChanges = function(count)
 	{
@@ -250,8 +255,8 @@
 		return changeArray;
 	};
 	/**
-	 * Отменяем все действия, попавшие в последнюю точку истории
-	 * @returns {[]} возвращаем массив отмененных действий
+	 * Cancel all actions that fell into the last history point
+	 * @returns {[]} return the array of cancelled actions
 	 */
 	CCollaborativeHistory.prototype.UndoGlobalPoint = function()
 	{
@@ -274,7 +279,7 @@
 		return count ? this.UndoGlobalChanges(count) : [];
 	};
 	/**
-	 * Получаем количество позиций истории в текущей ревизии
+	 * Get the number of history positions in the current revision
 	 * @return {number}
 	 * @constructor
 	 */
@@ -284,7 +289,7 @@
 		return this.ChangesSplitByPoints.length;
 	};
 	/**
-	 * Получаем текущую позицию в истории ревизии
+	 * Get the current position in the revision history
 	 * @return {number}
 	 */
 	CCollaborativeHistory.prototype.GetGlobalPointIndex = function()
@@ -293,9 +298,9 @@
 		return this.curChangeIndex;
 	};
 	/**
-	 * Перемещаемся на нужную точку истории ревизии
-	 * @param nPos - позиция в истории
-	 * @return {boolean} - был ли произведен переход на данную позицию
+	 * Move to the needed point of the revision history
+	 * @param nPos - position in the history
+	 * @return {boolean} - whether the transition to this position was made
 	 */
 	CCollaborativeHistory.prototype.MoveToPoint = function(nPos)
 	{
@@ -313,8 +318,8 @@
 		this.textRecovery = new AscCommon.DeletedTextRecovery(logicDocument);
 	};
 	/**
-	 * Отображаем удаленный текст для данный точки в истории ревизии
-	 * @return {boolean} - был ли отображен удаленный текст
+	 * Display the deleted text for this point in the revision history
+	 * @return {boolean} - whether the deleted text was displayed
 	 */
 	CCollaborativeHistory.prototype.RecoverDeletedText = function()
 	{
@@ -322,7 +327,7 @@
 		return this.textRecovery.RecoverDeletedText();
 	};
 	/**
-	 * Отменить отображение удаленного текста в данной точке истории ревизии
+	 * Cancel the display of the deleted text at this point of the revision history
 	 * @return {boolean}
 	 */
 	CCollaborativeHistory.prototype.UndoDeletedTextRecovery = function()
@@ -341,16 +346,16 @@
 		return this.CoEditing.Get_CollaborativeMarks();
 	}
 	/**
-	 * Отменяем собственные последние действия, прокатывая их через чужие
-	 * @returns {[]} возвращаем массив новых действий
+	 * Cancel our own last actions, running them through the other users' ones
+	 * @returns {[]} return the array of new actions
 	 */
 	CCollaborativeHistory.prototype.UndoOwnPoint = function()
 	{
-		// Формируем новую пачку действий, которые будут откатывать нужные нам действия
+		// Form a new batch of actions that will roll back the actions we need
 		let reverseChanges = this.GetReverseOwnChanges();
 		if (reverseChanges.length <= 0)
 		{
-			//чтобы не было бесконечного saving(пересмотреть чтобы работало без saveChanges)
+			// so that there is no infinite saving (review so that it works without saveChanges)
 			this.saveChanges([]);
 			return [];
 		}
@@ -361,8 +366,8 @@
 			reverseChanges[index].CheckNeedRecalculate();
 		}
 
-		// Создаем точку в истории. Делаем действия через обычные функции (с отключенным пересчетом), которые пишут в
-		// историю. Сохраняем список изменений в новой точке, удаляем данную точку.
+		// Create a point in the history. Perform the actions through the usual functions (with recalculation disabled), which write to
+		// the history. Save the list of changes in the new point, delete this point.
 
 		let historyPoint = this.CreateLocalHistoryPointByReverseChanges(reverseChanges);
 		let changesToSend = [], changesToRecalc = [];
@@ -415,7 +420,7 @@
 		return changes;
 	};
 	/**
-	 * Проверяем, что последнее изменение в документе - это ввод заданного символа
+	 * Check that the last change in the document is the input of the given character
 	 * @param {AscWord.CRun} run
 	 * @param {number} inRunPos
 	 * @param {?number} codePoint
@@ -442,11 +447,11 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	CCollaborativeHistory.prototype.GetReverseOwnChanges = function()
 	{
-		// На первом шаге мы заданнуюю пачку изменений коммутируем с последними измениями. Смотрим на то какой набор
-		// изменений у нас получается.
-		// Объектная модель у нас простая: класс, в котором возможно есть массив элементов(тоже классов), у которого воможно
-		// есть набор свойств. Поэтому у нас ровно 2 типа изменений: изменения внутри массива элементов, либо изменения
-		// свойств. Изменения этих двух типов коммутируют между собой, изменения разных классов тоже коммутируют.
+		// At the first step we commute the given batch of changes with the latest changes. We look at what set of
+		// changes we get.
+		// Our object model is simple: a class, which possibly has an array of elements (also classes), which possibly
+		// has a set of properties. Therefore there are exactly 2 types of changes: changes inside the array of elements, or changes of
+		// properties. Changes of these two types commute with each other, changes of different classes also commute.
 
 		if (this.OwnRanges.length <= 0)
 			return [];
@@ -485,7 +490,7 @@
 			else if (oChange.IsSpreadsheetChange())
 			{
 				let _oChange = oChange.Copy();
-				//удобнее сначала создавать обратное изменение
+				// it is more convenient to create the reverse change first
 				let oReverseChange = _oChange.CreateReverseChange();
 				if (oReverseChange) {
 					if (this.CommuteRelated(oClass, oReverseChange, nPosition + nCount))
@@ -495,9 +500,9 @@
 					}
 					else
 					{
-						//todo для автофигур не надо скрывать всю точку
-						//в таблицах не принимается вся точка
-						//например при вставка столбца копируется заливка соседнего столбца
+						// todo for autoshapes there is no need to hide the whole point
+						// in tables the whole point is not accepted
+						// for example when inserting a column the fill of the neighboring column is copied
 						arrReverseChanges = [];
 						for (let i = nCount - 1; i > nIndex; --i)
 						{
@@ -508,7 +513,7 @@
 				}
 				else if(null !== oReverseChange)
 				{
-					//ничего не делаем если есть изменения которые не готовы
+					// do nothing if there are changes that are not ready
 					arrReverseChanges = [];
 					for (let i = nCount - 1; i > nIndex; --i)
 					{
@@ -520,7 +525,7 @@
 			}
 			else
 			{
-				let _oChange = oChange; // TODO: Тут надо бы сделать копирование
+				let _oChange = oChange; // TODO: Copying should be done here
 
 				if (this.CommutePropertyChange(oClass, _oChange, nPosition + nCount))
 				{
@@ -634,18 +639,18 @@
 	};
 	CCollaborativeHistory.prototype.CommutePropertyChange = function(oClass, oChange, nStartPosition)
 	{
-		// В GoogleDocs если 2 пользователя исправляют одно и тоже свойство у одного и того же класса, тогда Undo работает
-		// у обоих. Например, первый выставляет параграф по центру (изначально по левому), второй после этого по правому
-		// краю. Тогда на Undo первого пользователя возвращает параграф по левому краю, а у второго по центру, неважно в
-		// какой последовательности они вызывают Undo.
-		// Далем как у них: т.е. изменения свойств мы всегда откатываем, даже если данное свойсво менялось в последующих
-		// изменениях.
+		// In GoogleDocs if 2 users change the same property of the same class, then Undo works
+		// for both. For example, the first sets the paragraph to center (initially left), the second after that to right
+		// alignment. Then on Undo the first user's paragraph returns to left alignment, and the second's to center, no matter
+		// in what order they call Undo.
+		// We do the same as them: i.e. property changes we always roll back, even if this property was changed in
+		// subsequent changes.
 
-		// Здесь вариант: свойство не откатываем, если оно менялось в одном из последующих действий. (для работы этого
-		// варианта нужно реализовать функцию IsRelated у всех изменений).
+		// Here is a variant: do not roll back the property if it was changed in one of the subsequent actions. (for this
+		// variant to work, the IsRelated function must be implemented for all changes).
 
-		// // Значит это изменение свойства. Пробегаемся по всем следующим изменениям и смотрим, менялось ли такое
-		// // свойство у данного класса, если да, тогда данное изменение невозможно скоммутировать.
+		// // This means this is a property change. Go through all the following changes and see whether such a
+		// // property of this class was changed; if so, this change cannot be commuted.
 		// for (var nIndex = nStartPosition, nOverallCount = this.Changes.length; nIndex < nOverallCount; ++nIndex)
 		// {
 		// 	var oTempChange = this.Changes[nIndex];
@@ -670,8 +675,8 @@
 
 		let pointIndex = localHistory.CreateNewPointToCollectChanges(AscDFH.historydescription_Collaborative_Undo);
 		
-		// До вызова данного метода мы все изменения reverseChanges прогнали через Load, где
-		// изменения позиций из-за этих изменений уже были отмечены
+		// Before calling this method we ran all the reverseChanges through Load, where
+		// the position changes caused by these changes have already been marked
 		this.CoEditing.StopTrackingPositions();
 		for (let index = 0, count = reverseChanges.length; index < count; ++index)
 		{
@@ -691,9 +696,9 @@
 	{
 		let oLogicDocument = this.CoEditing.GetLogicDocument();
 
-		// Может так случиться, что в каких-то классах DocumentContent удалились все элементы, либо
-		// в классе Paragraph удалился знак конца параграфа. Нам необходимо проверить все классы на корректность, и если
-		// нужно, добавить дополнительные изменения.
+		// It may happen that in some DocumentContent classes all the elements were deleted, or
+		// in the Paragraph class the paragraph end mark was deleted. We need to check all classes for correctness, and if
+		// needed, add additional changes.
 
 		var mapDrawings         = {};
 		var mapDocumentContents = {};
@@ -992,7 +997,7 @@
 	};
 	//------------------------------------------------------------------------------------------------------------------
 	/**
-	 * Отрезок собственных изменений в общем массиве
+	 * Segment of own changes in the common array
 	 * @param position
 	 * @param length
 	 * @constructor

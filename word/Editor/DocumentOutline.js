@@ -33,10 +33,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
- * Класс для работы со структурой документа
+ * Class for working with the document structure
  * @param {CDocument} oLogicDocument
  */
 function CDocumentOutline(oLogicDocument)
@@ -92,7 +97,7 @@ CDocumentOutline.prototype.CheckParagraph = function(oParagraph)
 };
 CDocumentOutline.prototype.Update = function()
 {
-	// TODO: Надо проверить нумерацию
+	// TODO: The numbering needs to be checked
 
 	var arrParagraphs = [];
 	for (var sId in this.ParagraphsToUpdate)
@@ -342,8 +347,8 @@ CDocumentOutline.prototype.InsertHeader = function(nIndex, isBefore)
 	var nPos   = this.private_GetPositionForInsertHeaderBefore(isBefore ? nIndex : this.private_GetNextSiblingOrHigher(nIndex));
 	var nLevel = this.GetLevel(nIndex);
 
-	// Локов особо проверять не нужно, т.к. мы добавляем параграф в верхний класс, но возможно есть глобальный лок,
-	// так что проверка нужна все равно, но без типа изменения.
+	// Locks need not be checked closely, since we add the paragraph to the top-level class, but there may be a global lock,
+	// so the check is still needed, but without the change type.
 	if (false === this.LogicDocument.Document_Is_SelectionLocked(changestype_None))
 	{
 		this.LogicDocument.StartAction(AscDFH.historydescription_Document_AddElementToOutline);
@@ -369,8 +374,8 @@ CDocumentOutline.prototype.InsertSubHeader = function(nIndex)
 	if (nLevel >= 8)
 		return;
 
-	// Локов особо проверять не нужно, т.к. мы добавляем параграф в верхний класс, но возможно есть глобальный лок,
-	// так что проверка нужна все равно, но без типа изменения.
+	// Locks need not be checked closely, since we add the paragraph to the top-level class, but there may be a global lock,
+	// so the check is still needed, but without the change type.
 	if (false === this.LogicDocument.Document_Is_SelectionLocked(changestype_None))
 	{
 		this.LogicDocument.StartAction(AscDFH.historydescription_Document_AddElementToOutline);
@@ -453,7 +458,7 @@ CDocumentOutline.prototype.UpdateCurrentPosition = function(arrDocPos)
 	{
 		var oParagraph = this.Elements[nIndex].Paragraph;
 
-		// Такое может случиться только для первого элемента списка
+		// This can only happen for the first list item
 		if (!oParagraph)
 			continue;
 
