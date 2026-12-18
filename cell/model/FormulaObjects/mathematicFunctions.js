@@ -129,7 +129,7 @@ function (window, undefined) {
 					}
 					return new cNumber(sum);
 				} else {
-					return new cError(cErrorType.wrong_value_type);
+					return new cError(cErrorType.not_available);
 				}
 			} else {
 				if (a.length == b.length && a[0] && b[0] && a[0].length == b[0].length && a[0][0] && b[0][0] && a[0][0].length == b[0][0].length) {
@@ -146,7 +146,7 @@ function (window, undefined) {
 					}
 					return new cNumber(sum);
 				} else {
-					return new cError(cErrorType.wrong_value_type);
+					return new cError(cErrorType.not_available);
 				}
 			}
 		}
@@ -5682,17 +5682,16 @@ function (window, undefined) {
 				resArr[i] = [[arg[i]]];
 			}
 
-			let matrixSize = arg[i].getDimensions();
-
-			row = Math.max(matrixSize.row, row);
-			col = Math.max(matrixSize.col, col);
-
-			if (row !== matrixSize.row || col !== matrixSize.col) {
-				return new cError(cErrorType.not_numeric);
-			}
-
 			if (cElementType.error === arg[i].type) {
 				return arg[i];
+			}
+
+			const matrixSize = arg[i].getDimensions();
+			if (i === 0) {
+				row = matrixSize.row;
+				col = matrixSize.col;
+			} else if (row !== matrixSize.row || col !== matrixSize.col) {
+				return new cError(cErrorType.wrong_value_type);
 			}
 		}
 
