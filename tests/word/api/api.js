@@ -342,6 +342,31 @@ $(function () {
 		
 	});
 	
+	QUnit.test("Backspace after apply bold to selection (bug 66602)", function(assert)
+	{
+		AscTest.ClearDocument();
+
+		let p = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, p);
+
+		let run = AscTest.CreateRun();
+		p.AddToContentToEnd(run);
+		run.AddText("Bold test");
+
+		AscTest.MoveCursorToParagraph(p, true);
+		AscTest.MoveCursorRight(true, false, 4);
+		logicDocument.AddToParagraph(new AscCommonWord.ParaTextPr({Bold: true}));
+		AscTest.MoveCursorRight(false, false, 6);
+
+		AscTest.PressKey(AscTest.Key.backspace);
+
+		logicDocument.SelectAll();
+		let text = logicDocument.GetSelectedText(false, {ParaSeparator : ""});
+		logicDocument.RemoveSelection();
+
+		assert.strictEqual(text, "Bold tes", "Backspace should delete the last 't' in 'test'");
+	});
+
 	QUnit.test("Get text/selected text", function(assert)
 	{
 		AscTest.ClearDocument();
@@ -602,6 +627,52 @@ $(function () {
 		assert.strictEqual(logicDocument.GetSelectionStatistics().PageCount, 3, "Select all");
 	});
 
+	QUnit.test("PDF outline of a page selection", function (assert)
+	{
+		// the outline reports its changes to the interface, the test editor has none
+		["Update", "UpdateAdd", "UpdateChange", "UpdateRemove", "CurrentPosition"].forEach(function(name)
+		{
+			if (!editor["sync_OnDocumentOutline" + name])
+				editor["sync_OnDocumentOutline" + name] = function() {};
+		});
+
+		AscTest.ClearDocument();
+		let headingStyle = logicDocument.GetStyles().GetDefaultHeading(0);
+		["First", "Second", "Third"].forEach(function(text, index)
+		{
+			let p = CreateParagraphWithText(text);
+			p.SetParagraphStyleById(headingStyle);
+			p.Set_PageBreakBefore(index > 0);
+			logicDocument.AddToContent(index, p);
+		});
+		// text before the first heading gets an outline entry without a paragraph and without a position
+		logicDocument.AddToContent(0, CreateParagraphWithText("Intro"));
+		AscTest.Recalculate();
+		assert.strictEqual(logicDocument.GetPagesCount(), 3, "Document has three pages");
+
+		function getOutline(pageMap)
+		{
+			let headings = [];
+			let renderer = new AscCommon.CDocumentRenderer();
+			renderer.Memory = {
+				WriteByte : function() {},
+				GetCurPosition : function() {return 0;},
+				Skip : function() {},
+				Seek : function() {},
+				WriteDouble : function() {},
+				WriteLong : function(value) {headings.push(value);},
+				WriteString : function(text) {headings.push(text);}
+			};
+			renderer.AddHeadings(logicDocument, true, pageMap);
+			return headings;
+		}
+
+		// count, then level, page and title for each heading (the frame length is written last)
+		assert.deepEqual(getOutline(undefined).slice(0, 10), [3, 0, 0, "First", 0, 1, "Second", 0, 2, "Third"], "Whole document");
+		assert.deepEqual(getOutline([undefined, 0, 1]).slice(0, 7), [2, 0, 0, "Second", 0, 1, "Third"], "Pages 2-3 only");
+		assert.deepEqual(getOutline([0]).slice(0, 4), [1, 0, 0, "First"], "First page only");
+	});
+
 	QUnit.test("Selection in a header has no page count", function (assert)
 	{
 		AscTest.ClearDocument();
@@ -632,4 +703,55 @@ $(function () {
 		let stats = logicDocument.GetSelectionStatistics();
 		assert.deepEqual(Object.assign({}, info), stats, "Returns the selection statistics");
 	});
+	QUnit.test("Macro recorder records Tab in a table only for text", function (assert)
+	{
+		AscTest.ClearDocument();
+		let table = AscTest.CreateTable(1, 2);
+		logicDocument.AddToContent(0, table);
+		let cellParagraph = table.GetRow(0).GetCell(0).GetContent().GetElement(0);
+		let drawing = AscTest.CreateImage(10, 10);
+		let run = AscTest.CreateRun();
+		run.Add_ToContent(0, drawing);
+		cellParagraph.AddToContent(0, run);
+		AscTest.Recalculate();
+
+		let steps = [];
+		let recorder = new AscCommon.MacroRecorder({
+			editorId : AscCommon.c_oEditorId.Word,
+			getLogicDocument : function() {return logicDocument;}
+		});
+		recorder.addStepData = function(name) {steps.push(name);};
+		recorder.initEvents();
+		let pressTab = function()
+		{
+			steps.length = 0;
+			recorder.onKeyDown({KeyCode : 9, IsShift : function() {return false;}, IsCtrl : function() {return false;}});
+			return steps.slice();
+		};
+
+		AscTest.MoveCursorToParagraph(cellParagraph, false);
+		assert.deepEqual(pressTab(), ["moveCursorRight"], "Tab in cell text moves to the next cell");
+
+		logicDocument.SelectDrawings([drawing], logicDocument);
+		assert.ok(logicDocument.GetCurrentTable(), "The selected picture is inside the table");
+		assert.deepEqual(pressTab(), [], "Tab with a picture in the cell selected is not recorded as a move");
+
+		let textBox = new ParaDrawing(20, 10, null, logicDocument.GetDrawingDocument(), logicDocument, null);
+		let shapeTrack = new AscFormat.NewShapeTrack("rect", 0, 0, logicDocument.theme, null, null, null, 0);
+		shapeTrack.track({}, 20, 10);
+		let shape = shapeTrack.getShape(true, logicDocument.GetDrawingDocument(), null);
+		shape.setBDeleted(false);
+		shape.setParent(textBox);
+		textBox.Set_GraphicObject(shape);
+		shape.createTextBody();
+		run.Add_ToContent(1, textBox);
+		AscTest.Recalculate();
+		let textBoxContent = shape.getDocContent();
+		textBoxContent.MoveCursorToStartPos(false);
+		textBoxContent.Set_CurrentElement(0, true);
+		assert.ok(logicDocument.IsDrawingSelected() && logicDocument.GetCurrentTable(), "The cursor is in a text box inside the table");
+		assert.deepEqual(pressTab(), [], "Tab in a text box in the cell is not recorded as a move");
+		logicDocument.RemoveSelection();
+	});
+
 });
