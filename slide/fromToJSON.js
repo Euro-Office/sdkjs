@@ -3645,7 +3645,7 @@
 
 		oTransition.TransitionType           = nTransType;
 		oTransition.TransitionOption         = transOption;
-		oTransition.TransitionDuration       = oParsedTransition["transDur"];
+		oTransition.put_TransitionDuration(oParsedTransition["transDur"]);
 		oTransition.SlideAdvanceOnMouseClick = oParsedTransition["advClick"];
 		oTransition.SlideAdvanceAfter        = oParsedTransition["advAfter"];
 		oTransition.SlideAdvanceDuration     = oParsedTransition["advDur"];
