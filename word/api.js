@@ -7589,6 +7589,76 @@ background-repeat: no-repeat;\
 		}
 	};
 
+	/**
+	 * Changes the author name of comments, as one undo step, only with asc_setAuthorOverride(true). The user ids stay,
+	 * so the comments can still be edited by their writer.
+	 * Only comments and replies the user may edit are changed: the edit permission of the host for comments
+	 * (permissions.commentGroups) and, with isOwnOnly (permissions.editCommentAuthorOnly), only the user's own ones.
+	 * @param {string} sName the new name
+	 * @param {string[]} [arrIds] the comments to change, only their own author; without ids every comment and reply
+	 * @param {boolean} [isOwnOnly] only comments and replies written by the current user
+	 * @returns {boolean} false when nothing was changed: no permission, or a comment is locked by another user
+	 */
+	asc_docs_api.prototype.asc_ChangeCommentAuthor = function(sName, arrIds, isOwnOnly)
+	{
+		let oLogicDocument = this.private_GetLogicDocument();
+		if (!this.isAuthorOverride || !oLogicDocument || !sName)
+			return false;
+
+		let t      = this;
+		let oAll   = oLogicDocument.Comments.GetAllComments();
+		let isAll  = !arrIds;
+
+		function canChange(oData)
+		{
+			return t.private_CanChangeCommentAuthor(oData.m_sUserId, oData.m_sUserName, isOwnOnly);
+		}
+
+		// renames what may be changed; false when nothing in it may be changed
+		function rename(oData)
+		{
+			let isChanged = false;
+			if (canChange(oData))
+			{
+				oData.m_sUserName = t.private_GetNewCommentAuthor(oData.m_sUserName, sName);
+				oData.m_sInitials = "";
+				isChanged = true;
+			}
+			if (isAll)
+			{
+				oData.m_aReplies.forEach(function(oReply) {
+					isChanged = rename(oReply) || isChanged;
+				});
+			}
+			return isChanged;
+		}
+
+		let arrUse = (arrIds || Object.keys(oAll)).filter(function(sId) {
+			return oAll[sId] && oAll[sId].GetData() && rename(oAll[sId].GetData().Copy());
+		});
+		if (!arrUse.length)
+			return false;
+
+		for (let nIndex = 0; nIndex < arrUse.length; ++nIndex)
+		{
+			if (false !== oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_None, {
+				Type : AscCommon.changestype_2_Comment,
+				Id   : arrUse[nIndex]
+			}, false, oLogicDocument.IsEditCommentsMode()))
+				return false;
+		}
+
+		oLogicDocument.StartAction(AscDFH.historydescription_Document_ChangeComment);
+		arrUse.forEach(function(sId) {
+			let oData = oAll[sId].GetData().Copy();
+			rename(oData);
+			oAll[sId].SetData(oData);
+		});
+		oLogicDocument.FinalizeAction();
+
+		arrUse.forEach(function(sId) {t.sync_ChangeCommentData(sId, oAll[sId].GetData());});
+		return true;
+	};
 	asc_docs_api.prototype.asc_changeComment = function(Id, AscCommentData)
 	{
 		var oLogicDocument = this.WordControl.m_oLogicDocument;
@@ -15533,6 +15603,7 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['asc_addComment']                            = asc_docs_api.prototype.asc_addComment;
 	asc_docs_api.prototype['asc_removeComment']                         = asc_docs_api.prototype.asc_removeComment;
 	asc_docs_api.prototype['asc_changeComment']                         = asc_docs_api.prototype.asc_changeComment;
+	asc_docs_api.prototype['asc_ChangeCommentAuthor']                   = asc_docs_api.prototype.asc_ChangeCommentAuthor;
 	asc_docs_api.prototype['asc_selectComment']                         = asc_docs_api.prototype.asc_selectComment;
 	asc_docs_api.prototype['asc_GotoComment']                           = asc_docs_api.prototype.asc_GotoComment;
 	asc_docs_api.prototype['asc_showComment']                           = asc_docs_api.prototype.asc_showComment;
