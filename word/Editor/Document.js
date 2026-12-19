@@ -18098,6 +18098,58 @@ CDocument.prototype.Get_MailMergeFieldValue = function(nIndex, sName)
 
 	return this.MailMergeMap[nIndex][sName];
 };
+/**
+ * Fills the MERGEFIELD complex fields of a merged letter with its record. Simple fields are registered in the fields
+ * manager when they are copied, complex fields are not, so they are looked up in the letter's elements: their
+ * paragraphs, also in tables, content controls and text boxes, their footnotes, and the headers and footers of
+ * their sections.
+ * @param {Array} elements the letter's elements in the merged document
+ * @param {Object} record the field values of the letter
+ */
+CDocument.prototype.private_ReplaceComplexMailMergeFields = function(elements, record)
+{
+	let paragraphs = [];
+	elements.forEach(function(element)
+	{
+		element.GetAllParagraphs({All : true}, paragraphs);
+
+		let sectPr = element.IsParagraph() ? element.Get_SectionPr() : null;
+		if (sectPr)
+		{
+			sectPr.GetAllHdrFtrs().forEach(function(hdrFtr)
+			{
+				hdrFtr.GetContent().GetAllParagraphs({All : true}, paragraphs);
+			});
+		}
+	});
+
+	// The paragraphs of the footnotes are added to the list while it is read
+	let fields = [];
+	for (let index = 0; index < paragraphs.length; ++index)
+	{
+		paragraphs[index].ProcessComplexFields();
+		paragraphs[index].CheckRunContent(function(run)
+		{
+			run.Content.forEach(function(item)
+			{
+				if (para_FieldChar === item.Type && item.IsBegin() && item.GetComplexField())
+					fields.push(item.GetComplexField());
+				else if (para_FootnoteReference === item.Type || para_EndnoteReference === item.Type)
+					item.GetFootnote().GetAllParagraphs({All : true}, paragraphs);
+			});
+		});
+	}
+
+	fields.forEach(function(field)
+	{
+		let instruction = field.GetInstruction();
+		if (!instruction || AscWord.fieldtype_MERGEFIELD !== instruction.GetType())
+			return;
+
+		let value = record[instruction.GetName()];
+		field.ReplaceWithText(undefined === value || null === value ? "" : "" + value);
+	});
+};
 CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 {
 	var nStartIndex = (undefined !== _nStartIndex ? Math.max(0, _nStartIndex) : 0);
@@ -18135,6 +18187,8 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 
 	for (var Index = nStartIndex; Index <= nEndIndex; Index++)
 	{
+		var LetterStart = OverallIndex;
+
 		// Replace the reference to the field manager so that the copied fields are registered in the new class
 		this.FieldsManager = LogicDocument.FieldsManager;
 		var NewNumbering = this.Numbering.CopyAllNums(LogicDocument.Numbering);
@@ -18169,6 +18223,7 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 		LogicDocument.Content[OverallIndex++] = SectionPara;
 
 		LogicDocument.FieldsManager.Replace_MailMergeFields(this.MailMergeMap[Index]);
+		this.private_ReplaceComplexMailMergeFields(LogicDocument.Content.slice(LetterStart, OverallIndex), this.MailMergeMap[Index]);
 	}
 
 	this.CopyNumberingMap = null;
@@ -18182,6 +18237,10 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 	LogicDocument.SectPr.Copy(this.SectPr, true);
 	LogicDocument.SectPr.Set_Type(c_oAscSectionBreakType.Continuous);
 	LogicDocument.FieldsManager.Replace_MailMergeFields(this.MailMergeMap[nEndIndex]);
+	LogicDocument.SectPr.GetAllHdrFtrs().forEach(function(hdrFtr)
+	{
+		this.private_ReplaceComplexMailMergeFields(hdrFtr.GetContent().Content, this.MailMergeMap[nEndIndex]);
+	}, this);
 
 	for (var Index = 0, Count = LogicDocument.Content.length; Index < Count; Index++)
 	{

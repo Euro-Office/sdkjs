@@ -136,6 +136,7 @@ const allTests = [
 	'word/forms/forms.html',
 	'word/forms/complexForm.html',
 	'word/mail-merge/header-footer.html',
+	'word/mail-merge/complex-fields.html',
 	'word/numbering/numberingApplicator.html',
 	'word/numbering/numberingCalculation.html',
 	'word/numbering/numberingAutocorrect.html',
