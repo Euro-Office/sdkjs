@@ -704,6 +704,10 @@ CDocumentFieldsManager.prototype.Replace_MailMergeFields = function(Map)
             oField.Replace_MailMerge(Map[FieldName]);
         }
     }
+
+    // The fields are gone from the document now. Keeping them here would replace them again
+    // for each following record.
+    this.m_oMailMergeFields = {};
 };
 CDocumentFieldsManager.prototype.Restore_MailMergeTemplate = function()
 {

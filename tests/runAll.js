@@ -135,6 +135,7 @@ const allTests = [
 	'word/drawings/groupShapeTables.html',
 	'word/forms/forms.html',
 	'word/forms/complexForm.html',
+	'word/mail-merge/merged-document.html',
 	'word/numbering/numberingApplicator.html',
 	'word/numbering/numberingCalculation.html',
 	'word/numbering/numberingAutocorrect.html',
