@@ -7978,6 +7978,23 @@ CStyles.prototype =
             Styles.Style[StyleId] = this.Style[StyleId].Copy();
         }
 
+        // new CStyles() comes with its own default styles: keep only those this one lacks. Names are
+        // compared as UpdateDefaultStyleLinks does, without case and spaces.
+        let nameToId = new Map();
+        for (let styleId in this.Style)
+        {
+            nameToId.set(this.Style[styleId].GetName(true), styleId);
+        }
+        for (let styleId in Styles.Style)
+        {
+            let ownId = nameToId.get(Styles.Style[styleId].GetName(true));
+            if (this.Style[styleId] || !ownId)
+                continue;
+
+            delete Styles.Style[styleId];
+            Styles.RemapIdReferences(styleId, ownId);
+        }
+
         Styles.OnChangeDefaultTextPr();
 		Styles.UpdateDefaultStyleLinks();
         return Styles;
