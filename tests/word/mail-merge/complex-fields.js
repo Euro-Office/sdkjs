@@ -6,7 +6,7 @@ $(function () {
 
 	const records = [{ Name : 'Anna', City : 'Ishøj' }, { Name : 'Bo', City : 'Vallensbæk' }];
 
-	// Adds a run to the paragraph. Its items are text, {instr : '...'} for field code and field chars.
+	// Adds a run to the paragraph. Its items are text, {instr : '...'} for field code, field chars and other run elements.
 	function addRun(paragraph, items, bold)
 	{
 		const run = AscTest.CreateRun();
@@ -25,7 +25,8 @@ $(function () {
 			else
 			{
 				run.AddToContent(-1, item);
-				item.SetRun(run);
+				if (item.SetRun)
+					item.SetRun(run);
 			}
 		});
 		paragraph.AddToContent(paragraph.Content.length - 1, run);
@@ -169,5 +170,66 @@ $(function () {
 		assert.deepEqual(headers, ['Anna', 'Bo'], 'headers of the letters');
 		assert.strictEqual(AscTest.GetParagraphText(merged.SectPr.Get_Header_Default().GetContent().GetElement(0)), 'Bo',
 			'header of the final section');
+	});
+
+	// The footnotes of a letter, as texts
+	function footnotes(merged)
+	{
+		const result = [];
+		merged.Content.forEach(function (element) {
+			element.IsParagraph() && element.CheckRunContent(function (run) {
+				run.Content.forEach(function (item) {
+					if (para_FootnoteReference === item.Type)
+						result.push(AscTest.GetParagraphText(item.GetFootnote().GetElement(0)));
+				});
+			});
+		});
+		return result;
+	}
+
+	QUnit.test('fills a footnote whose reference follows a field in the same run', function (assert) {
+		const paragraph = newTemplate();
+		const footnote = logicDocument.Footnotes.CreateFootnote();
+		addComplexField(footnote.GetElement(0), 'City');
+
+		const chars = fieldChars();
+		addRun(paragraph, [chars.begin, { instr : ' MERGEFIELD Name ' }, chars.separate, '«Name»', chars.end,
+			new AscWord.CRunFootnoteReference(footnote)]);
+
+		const merged = logicDocument.Get_MailMergedDocument();
+		assert.deepEqual(letters(merged), ['Anna', 'Bo']);
+		assert.deepEqual(footnotes(merged), ['Ishøj', 'Vallensbæk']);
+	});
+
+	QUnit.test('a field nested in the code of another field becomes code', function (assert) {
+		const paragraph = newTemplate();
+		const outer = fieldChars();
+		const inner = fieldChars();
+		addRun(paragraph, [outer.begin, { instr : ' IF ' }, inner.begin, { instr : ' MERGEFIELD Name ' }, inner.separate,
+			'«Name»', inner.end, { instr : ' = "Anna" "yes" "no" ' }, outer.separate, 'no', outer.end]);
+
+		const letter = logicDocument.Get_MailMergedDocument().Content[0];
+		assert.strictEqual(AscTest.GetParagraphText(letter), 'no', 'the result of the outer field is kept');
+
+		letter.ProcessComplexFields();
+		const begins = [];
+		letter.CheckRunContent(function (run) {
+			run.Content.forEach(function (item) {
+				if (para_FieldChar === item.Type && item.IsBegin())
+					begins.push(item);
+			});
+		});
+		assert.strictEqual(begins.length, 1, 'only the outer field is left');
+		assert.strictEqual(begins[0].GetComplexField().GetInstructionLine().replace(/\s+/g, ' ').trim(),
+			'IF Anna = "Anna" "yes" "no"', 'the value is part of its code');
+	});
+
+	QUnit.test('a field named as a property of every object is empty without a value', function (assert) {
+		const paragraph = newTemplate();
+		addRun(paragraph, ['Hello ']);
+		addComplexField(paragraph, 'constructor');
+		addComplexField(paragraph, 'toString');
+
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello ', 'Hello ']);
 	});
 });

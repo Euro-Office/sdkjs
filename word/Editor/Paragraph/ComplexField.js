@@ -1995,9 +1995,10 @@ CComplexField.prototype.RemoveField = function()
  * It works without a selection, so also in a document that is not shown, such as the letters of a mail merge.
  * Only a field that begins and ends in the same paragraph element is replaced.
  * @param {string} text
+ * @param {boolean} [isCode] the field is in the code of another field, so the text becomes part of that code
  * @returns {boolean} whether the field was replaced
  */
-CComplexField.prototype.ReplaceWithText = function(text)
+CComplexField.prototype.ReplaceWithText = function(text, isCode)
 {
 	let beginRun = this.BeginChar ? this.BeginChar.GetRun() : null;
 	let endRun   = this.EndChar ? this.EndChar.GetRun() : null;
@@ -2015,7 +2016,10 @@ CComplexField.prototype.ReplaceWithText = function(text)
 
 	let run = new AscWord.ParaRun(beginRun.GetParagraph(), false);
 	run.Set_Pr(this.private_GetResultRun(parent).Pr.Copy());
-	run.AddText(text);
+	if (isCode)
+		run.AddInstrText(text);
+	else
+		run.AddText(text);
 
 	// Split off what comes before and after the field, so that it fills whole runs
 	if (endIndex + 1 < endRun.Content.length)

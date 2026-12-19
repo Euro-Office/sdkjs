@@ -18100,13 +18100,42 @@ CDocument.prototype.Get_MailMergeFieldValue = function(nIndex, sName)
 };
 /**
  * Fills the MERGEFIELD complex fields of a merged letter with its record. Simple fields are registered in the fields
- * manager when they are copied, complex fields are not, so they are looked up in the letter's elements: their
- * paragraphs, also in tables, content controls and text boxes, their footnotes, and the headers and footers of
- * their sections.
+ * manager when they are copied, complex fields are not, so they are looked up in the letter's elements.
  * @param {Array} elements the letter's elements in the merged document
  * @param {Object} record the field values of the letter
  */
 CDocument.prototype.private_ReplaceComplexMailMergeFields = function(elements, record)
+{
+	let fields = this.private_GetComplexFieldsForMailMerge(elements);
+
+	// A field in the code of another field, such as IF, becomes part of that code
+	let inCode = [];
+	fields.forEach(function(field)
+	{
+		inCode = inCode.concat(field.InstructionCF);
+	});
+
+	fields.forEach(function(field)
+	{
+		let instruction = field.GetInstruction();
+		if (!instruction || AscWord.fieldtype_MERGEFIELD !== instruction.GetType())
+			return;
+
+		let name  = instruction.GetName();
+		let value = Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
+		field.ReplaceWithText(undefined === value || null === value ? "" : "" + value, -1 !== inCode.indexOf(field));
+	});
+};
+/**
+ * The complex fields of a letter: in its paragraphs, also in tables, content controls and text boxes, in its
+ * footnotes, and in the headers and footers of its sections. A field is filled by splitting the runs around it,
+ * which copies what follows it in its run, footnote references and drawings with their content. So the fields come
+ * before the paragraph that holds their footnote or text box: footnotes first, and text boxes are already listed
+ * before the paragraph that holds them.
+ * @param {Array} elements
+ * @returns {CComplexField[]}
+ */
+CDocument.prototype.private_GetComplexFieldsForMailMerge = function(elements)
 {
 	let paragraphs = [];
 	elements.forEach(function(element)
@@ -18124,31 +18153,26 @@ CDocument.prototype.private_ReplaceComplexMailMergeFields = function(elements, r
 	});
 
 	// The paragraphs of the footnotes are added to the list while it is read
-	let fields = [];
+	let mainCount  = paragraphs.length;
+	let fields     = [];
+	let noteFields = [];
 	for (let index = 0; index < paragraphs.length; ++index)
 	{
+		let list = index < mainCount ? fields : noteFields;
 		paragraphs[index].ProcessComplexFields();
 		paragraphs[index].CheckRunContent(function(run)
 		{
 			run.Content.forEach(function(item)
 			{
 				if (para_FieldChar === item.Type && item.IsBegin() && item.GetComplexField())
-					fields.push(item.GetComplexField());
+					list.push(item.GetComplexField());
 				else if (para_FootnoteReference === item.Type || para_EndnoteReference === item.Type)
 					item.GetFootnote().GetAllParagraphs({All : true}, paragraphs);
 			});
 		});
 	}
 
-	fields.forEach(function(field)
-	{
-		let instruction = field.GetInstruction();
-		if (!instruction || AscWord.fieldtype_MERGEFIELD !== instruction.GetType())
-			return;
-
-		let value = record[instruction.GetName()];
-		field.ReplaceWithText(undefined === value || null === value ? "" : "" + value);
-	});
+	return noteFields.concat(fields);
 };
 CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 {
