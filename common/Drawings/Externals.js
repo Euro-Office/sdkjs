@@ -591,6 +591,7 @@
         this.id         = id || "";
         this.thumbnail  = thumbnail || 0;
         this.NeedStyles = style || (fontstyle_mask_regular | fontstyle_mask_italic | fontstyle_mask_bold | fontstyle_mask_bolditalic);
+        this.usedInDocument = false;
     }
 
     CFont.prototype["asc_getFontId"] = CFont.prototype.asc_getFontId = function() { return this.id; };
@@ -602,6 +603,12 @@
     CFont.prototype["asc_getFontThumbnail"] = CFont.prototype.asc_getFontThumbnail = function() { return this.thumbnail; };
     // for compatibility
     CFont.prototype["asc_getFontType"] = CFont.prototype.asc_getFontType = function() { return 1; };
+    // A font for another script than Latin, Greek or Cyrillic, for formulas or for emoji, that the document didn't use
+    // when it was opened. The font picker keeps a font listed once the cursor has been in text with it.
+    CFont.prototype["asc_isSpecialized"] = CFont.prototype.asc_isSpecialized = function()
+    {
+        return !this.usedInDocument && !!AscFonts.g_fontApplication && AscFonts.g_fontApplication.IsSpecializedFont(this.name);
+    };
 
     var ImageLoadStatus =
     {
