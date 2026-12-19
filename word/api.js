@@ -9943,6 +9943,63 @@ background-repeat: no-repeat;\
 			});
 		}
 	};
+	/**
+	 * Lets the user pick a CSV/TXT file of mail merge recipients and passes it to callback
+	 * as asc_CAdvancedOptions for the text import dialog. Works without a server, so the
+	 * desktop app can load recipients from a local file.
+	 */
+	asc_docs_api.prototype.asc_StartMailMergeFromTextFile = function(callback)
+	{
+		this._getTextFromFile(null, callback);
+	};
+	/**
+	 * Starts mail merge from the bytes of a CSV/TXT file, decoded with the code page and split
+	 * with the delimiters of textOptions (asc_CTextOptions). The first row holds the field names.
+	 * A file that isn't text or holds no values sends MailMergeLoadFile, as a failed load does
+	 * online, and keeps the current recipients.
+	 */
+	asc_docs_api.prototype.asc_StartMailMergeFromText = function(data, textOptions)
+	{
+		var t = this;
+		this.asc_decodeBuffer(data, textOptions.asc_getCodePage(), function(text) {
+			var list = null;
+			// A NUL character doesn't occur in a text file, only in binary files such as xlsx or images
+			if (text && -1 === text.indexOf("\u0000"))
+			{
+				try
+				{
+					list = t.asc_parseText(text, textOptions);
+				}
+				catch (e)
+				{
+					list = null;
+				}
+			}
+
+			if (!hasMailMergeValues(list))
+			{
+				t.sendEvent("asc_onError", c_oAscError.ID.MailMergeLoadFile, c_oAscError.Level.NoCritical);
+				return;
+			}
+			t.asc_StartMailMergeByList(list);
+		});
+	};
+	function hasMailMergeValues(aList)
+	{
+		if (!Array.isArray(aList))
+			return false;
+
+		for (var nRow = 0; nRow < aList.length; ++nRow)
+		{
+			var aRow = aList[nRow];
+			for (var nCol = 0; aRow && nCol < aRow.length; ++nCol)
+			{
+				if ("string" === typeof aRow[nCol] && "" !== aRow[nCol].trim())
+					return true;
+			}
+		}
+		return false;
+	}
 	function trimMailMergeList(aList) {
 		// Handle empty or invalid lists
 		if (!aList || !aList.length || aList.length <= 0)
@@ -15659,6 +15716,8 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['asc_AddPageCount']                          = asc_docs_api.prototype.asc_AddPageCount;
 	asc_docs_api.prototype['asc_StartMailMerge']                        = asc_docs_api.prototype.asc_StartMailMerge;
 	asc_docs_api.prototype['asc_StartMailMergeByList']                  = asc_docs_api.prototype.asc_StartMailMergeByList;
+	asc_docs_api.prototype['asc_StartMailMergeFromTextFile']            = asc_docs_api.prototype.asc_StartMailMergeFromTextFile;
+	asc_docs_api.prototype['asc_StartMailMergeFromText']                = asc_docs_api.prototype.asc_StartMailMergeFromText;
 	asc_docs_api.prototype['asc_GetReceptionsCount']                    = asc_docs_api.prototype.asc_GetReceptionsCount;
 	asc_docs_api.prototype['asc_GetMailMergeFieldsNameList']            = asc_docs_api.prototype.asc_GetMailMergeFieldsNameList;
 	asc_docs_api.prototype['asc_AddMailMergeField']                     = asc_docs_api.prototype.asc_AddMailMergeField;
