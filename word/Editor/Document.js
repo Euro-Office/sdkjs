@@ -18241,7 +18241,7 @@ CDocument.prototype.private_PreviewComplexMailMergeFields = function(record)
 
 			let name  = instruction.GetName();
 			let value = Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
-			if (field.ShowPreviewText(undefined === value || null === value ? "" : "" + value))
+			if (field.ShowPreviewText(instruction.GetMergedText(value, field.GetResultLang())))
 				previewed.push(field);
 		});
 	});
@@ -18313,7 +18313,7 @@ CDocument.prototype.Get_MailMergeReceptionsList = function()
 		for (var nHeaderIndex = 0; nHeaderIndex < nHeadersCount; nHeaderIndex++)
 		{
 			var sValue = oReception[aHeaders[nHeaderIndex]];
-			aReception.push(sValue ? sValue : "");
+			aReception.push(undefined === sValue || null === sValue ? "" : sValue); // a value 0 stays
 		}
 
 		aList.push(aReception);
@@ -18353,7 +18353,7 @@ CDocument.prototype.private_ReplaceComplexMailMergeFields = function(elements, r
 
 		let name  = instruction.GetName();
 		let value = Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
-		field.ReplaceWithText(undefined === value || null === value ? "" : "" + value, -1 !== inCode.indexOf(field));
+		field.ReplaceWithText(instruction.GetMergedText(value, field.GetResultLang()), -1 !== inCode.indexOf(field));
 	});
 };
 /**

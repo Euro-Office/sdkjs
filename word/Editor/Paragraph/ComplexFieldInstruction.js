@@ -2101,6 +2101,13 @@ CFieldInstructionParser.prototype.private_ReadADDIN = function()
 	if (this.private_ReadTillEnd())
 		this.Result.SetValue(this.Buffer);
 };
+// The MERGEFIELD switches that take a text, and the instruction methods that keep it
+CFieldInstructionParser.MERGEFIELD_SWITCHES = {
+	'b' : 'SetTextBefore',
+	'f' : 'SetTextAfter',
+	'@' : 'SetDateFormat',
+	'#' : 'SetNumberFormat'
+};
 CFieldInstructionParser.prototype.private_ReadMERGEFIELD = function()
 {
 	this.Result = new AscWord.CFieldInstructionMERGEFIELD();
@@ -2108,6 +2115,25 @@ CFieldInstructionParser.prototype.private_ReadMERGEFIELD = function()
 	let arrArguments = this.private_ReadArguments();
 	if (arrArguments.length)
 		this.Result.SetName(arrArguments[0]);
+
+	// \b text before and \f text after a value that is not empty, \@ date and \# number format, \* general formatting
+	while (this.private_ReadNext())
+	{
+		if (!this.private_IsSwitch())
+			continue;
+
+		let letter = this.private_GetSwitchLetter().toLowerCase();
+		if ('*' === letter)
+		{
+			this.private_ReadGeneralFormatSwitch();
+			continue;
+		}
+
+		let setter = CFieldInstructionParser.MERGEFIELD_SWITCHES[letter];
+		let text   = setter ? this.private_ReadArgument() : null;
+		if (null !== text)
+			this.Result[setter](text);
+	}
 };
 CFieldInstructionParser.prototype.private_ReadFORMTEXT = function()
 {

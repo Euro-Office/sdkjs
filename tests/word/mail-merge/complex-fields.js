@@ -250,4 +250,13 @@ $(function () {
 
 		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Anna', 'Bo'], 'the merge replaces the whole result');
 	});
+
+	QUnit.test('a value 0 stays in the recipient list', function (assert) {
+		newTemplate();
+		editor.sync_HighlightMailMergeFields = function () {};
+		editor.sync_StartMailMerge = function () {};
+		Asc.asc_docs_api.prototype.asc_StartMailMergeByList.call({ WordControl : { m_oLogicDocument : logicDocument } },
+			[['Amount'], [0], ['0']]);
+		assert.deepEqual(logicDocument.Get_MailMergeReceptionsList(), [['Amount'], [0], ['0']]);
+	});
 });

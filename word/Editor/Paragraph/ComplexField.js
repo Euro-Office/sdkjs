@@ -2151,6 +2151,17 @@ CComplexField.prototype.private_IsPlainResult = function(items)
 	});
 };
 /**
+ * The language of the field's result, for dates and numbers
+ * @returns {number|undefined}
+ */
+CComplexField.prototype.GetResultLang = function()
+{
+	let beginRun = this.BeginChar ? this.BeginChar.GetRun() : null;
+	let parent   = beginRun ? beginRun.GetParent() : null;
+	let run      = parent ? this.private_GetResultRun(parent) : beginRun;
+	return run && run.GetParagraph() ? run.Get_CompiledPr(false).Lang.Val : undefined;
+};
+/**
  * The run where the result starts: after the separator, often in the next run
  * @param parent the element that holds the field
  * @returns {AscWord.ParaRun}
