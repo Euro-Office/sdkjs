@@ -18334,8 +18334,11 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 	// Add an additional paragraph at the very end for the last section of the document
 	var SectPara = new AscWord.Paragraph();
 	LogicDocument.Content[OverallIndex++] = SectPara;
-	LogicDocument.SectPr.Copy(this.SectPr);
+	// Its headers and footers are copies too, filled with the last letter's record:
+	// shared with the template, they would show the template's fields
+	LogicDocument.SectPr.Copy(this.SectPr, true);
 	LogicDocument.SectPr.Set_Type(c_oAscSectionBreakType.Continuous);
+	LogicDocument.FieldsManager.Replace_MailMergeFields(this.MailMergeMap[nEndIndex]);
 
 	for (var Index = 0, Count = LogicDocument.Content.length; Index < Count; Index++)
 	{
