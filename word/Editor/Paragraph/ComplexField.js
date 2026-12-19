@@ -1990,6 +1990,70 @@ CComplexField.prototype.RemoveField = function()
 	this.SelectField();
 	oDocument.Remove();
 };
+/**
+ * Replaces the whole field, code and result, with a run that holds the text and has the formatting of the result.
+ * It works without a selection, so also in a document that is not shown, such as the letters of a mail merge.
+ * Only a field that begins and ends in the same paragraph element is replaced.
+ * @param {string} text
+ * @param {boolean} [isCode] the field is in the code of another field, so the text becomes part of that code
+ * @returns {boolean} whether the field was replaced
+ */
+CComplexField.prototype.ReplaceWithText = function(text, isCode)
+{
+	let beginRun = this.BeginChar ? this.BeginChar.GetRun() : null;
+	let endRun   = this.EndChar ? this.EndChar.GetRun() : null;
+	let parent   = beginRun ? beginRun.GetParent() : null;
+	if (!endRun || !parent || parent !== endRun.GetParent())
+		return false;
+
+	let beginPos   = beginRun.GetPosInParent(parent);
+	let endPos     = endRun.GetPosInParent(parent);
+	let beginIndex = beginRun.GetElementPosition(this.BeginChar);
+	let endIndex   = endRun.GetElementPosition(this.EndChar);
+	if (-1 === beginPos || -1 === endPos || -1 === beginIndex || -1 === endIndex
+		|| beginPos > endPos || (beginPos === endPos && beginIndex > endIndex))
+		return false;
+
+	let run = new AscWord.ParaRun(beginRun.GetParagraph(), false);
+	run.Set_Pr(this.private_GetResultRun(parent).Pr.Copy());
+	if (isCode)
+		run.AddInstrText(text);
+	else
+		run.AddText(text);
+
+	// Split off what comes before and after the field, so that it fills whole runs
+	if (endIndex + 1 < endRun.Content.length)
+		endRun.Split2(endIndex + 1, parent, endPos);
+
+	if (beginIndex > 0)
+	{
+		beginRun.Split2(beginIndex, parent, beginPos);
+		++beginPos;
+		++endPos;
+	}
+
+	parent.Remove_FromContent(beginPos, endPos - beginPos + 1);
+	parent.Add_ToContent(beginPos, run);
+	return true;
+};
+/**
+ * The run where the result starts: after the separator, often in the next run
+ * @param parent the element that holds the field
+ * @returns {AscWord.ParaRun}
+ */
+CComplexField.prototype.private_GetResultRun = function(parent)
+{
+	let separateRun = this.SeparateChar ? this.SeparateChar.GetRun() : null;
+	if (!separateRun || separateRun.GetParent() !== parent)
+		return this.BeginChar.GetRun();
+
+	let nextRun = parent.Content[separateRun.GetPosInParent(parent) + 1];
+	if (separateRun.GetElementPosition(this.SeparateChar) === separateRun.Content.length - 1
+		&& nextRun instanceof AscWord.ParaRun)
+		return nextRun;
+
+	return separateRun;
+};
 CComplexField.prototype.RemoveFieldChars = function()
 {
 	if (this.BeginChar)

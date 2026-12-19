@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+$(function () {
+	const logicDocument = AscTest.CreateLogicDocument();
+
+	const records = [{ Name : 'Anna', City : 'Ishøj' }, { Name : 'Bo', City : 'Vallensbæk' }];
+
+	// Adds a run to the paragraph. Its items are text, {instr : '...'} for field code, field chars and other run elements.
+	function addRun(paragraph, items, bold)
+	{
+		const run = AscTest.CreateRun();
+		if (bold)
+			run.SetBold(true);
+
+		items.forEach(function (item) {
+			if (typeof item === 'string')
+			{
+				run.AddText(item);
+			}
+			else if (item.instr)
+			{
+				run.AddInstrText(item.instr);
+			}
+			else
+			{
+				run.AddToContent(-1, item);
+				if (item.SetRun)
+					item.SetRun(run);
+			}
+		});
+		paragraph.AddToContent(paragraph.Content.length - 1, run);
+		return run;
+	}
+
+	function fieldChars()
+	{
+		return {
+			begin    : new ParaFieldChar(fldchartype_Begin, logicDocument),
+			separate : new ParaFieldChar(fldchartype_Separate, logicDocument),
+			end      : new ParaFieldChar(fldchartype_End, logicDocument)
+		};
+	}
+
+	// A complex merge field with each part in its own run and a bold result
+	function addComplexField(paragraph, name)
+	{
+		const chars = fieldChars();
+		addRun(paragraph, [chars.begin]);
+		addRun(paragraph, [{ instr : ' MERGEFIELD ' + name + ' \\* MERGEFORMAT ' }]);
+		addRun(paragraph, [chars.separate]);
+		addRun(paragraph, ['«' + name + '»'], true);
+		addRun(paragraph, [chars.end]);
+	}
+
+	function addSimpleField(paragraph, name)
+	{
+		const field = new AscCommonWord.ParaField(AscWord.fieldtype_MERGEFIELD, [name], []);
+		const run = AscTest.CreateRun();
+		run.AddText('«' + name + '»');
+		field.Add_ToContent(0, run);
+		logicDocument.Register_Field(field);
+		paragraph.AddToContent(paragraph.Content.length - 1, field);
+	}
+
+	function newTemplate()
+	{
+		AscTest.ClearDocument();
+		logicDocument.FieldsManager = new CDocumentFieldsManager();
+		logicDocument.MailMergeMap = records;
+		const paragraph = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, paragraph);
+		return paragraph;
+	}
+
+	// The texts of the merged letters: the paragraphs that do not end a section
+	function letters(merged)
+	{
+		return merged.Content.filter(function (element, index) {
+			return element.IsParagraph() && !element.Get_SectionPr() && index < merged.Content.length - 1;
+		}).map(AscTest.GetParagraphText);
+	}
+
+	QUnit.module('Get_MailMergedDocument: complex merge fields');
+
+	QUnit.test('fills a complex field whose parts are in their own runs', function (assert) {
+		const paragraph = newTemplate();
+		addRun(paragraph, ['Hello ']);
+		addComplexField(paragraph, 'Name');
+
+		const merged = logicDocument.Get_MailMergedDocument();
+		assert.deepEqual(letters(merged), ['Hello Anna', 'Hello Bo']);
+		assert.ok(AscTest.GetParagraphText(paragraph).indexOf('«Name»') !== -1, 'the template keeps its field');
+	});
+
+	QUnit.test('the value keeps the formatting of the result', function (assert) {
+		const paragraph = newTemplate();
+		addRun(paragraph, ['Hello ']);
+		addComplexField(paragraph, 'Name');
+
+		const letter = logicDocument.Get_MailMergedDocument().Content[0];
+		const valueRun = letter.Content.find(function (run) { return run.GetText && 'Anna' === run.GetText(); });
+		assert.ok(valueRun, 'the value is a run of its own');
+		assert.strictEqual(valueRun && valueRun.Get_CompiledPr(false).Bold, true, 'bold as the result');
+	});
+
+	QUnit.test('fills a complex field that shares its run with other text', function (assert) {
+		const paragraph = newTemplate();
+		const chars = fieldChars();
+		addRun(paragraph, ['Hello ', chars.begin, { instr : ' MERGEFIELD Name ' }, chars.separate, '«Name»', chars.end, '!']);
+
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello Anna!', 'Hello Bo!']);
+	});
+
+	QUnit.test('a field without a value in the record is emptied', function (assert) {
+		const paragraph = newTemplate();
+		addRun(paragraph, ['Hello ']);
+		addComplexField(paragraph, 'Missing');
+
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello ', 'Hello ']);
+	});
+
+	QUnit.test('simple and complex fields in the same letter', function (assert) {
+		const paragraph = newTemplate();
+		addSimpleField(paragraph, 'Name');
+		addRun(paragraph, [', ']);
+		addComplexField(paragraph, 'City');
+
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Anna, Ishøj', 'Bo, Vallensbæk']);
+	});
+
+	QUnit.test('fills complex fields in a table, a footnote and the header', function (assert) {
+		newTemplate();
+
+		const table = AscTest.CreateTable(1, 1);
+		logicDocument.AddToContent(0, table);
+		const cellParagraph = table.GetRow(0).GetCell(0).GetContent().GetElement(0);
+		addComplexField(cellParagraph, 'Name');
+
+		const footnote = logicDocument.Footnotes.CreateFootnote();
+		addComplexField(footnote.GetElement(0), 'City');
+		const footnoteRun = addRun(logicDocument.GetElement(1), ['Note']);
+		footnoteRun.AddToContent(footnoteRun.GetElementsCount(), new AscWord.CRunFootnoteReference(footnote));
+
+		const header = AscTest.CreateDefaultHeader(logicDocument.GetFinalSectPr());
+		addComplexField(header.GetElement(0), 'Name');
+
+		const merged = logicDocument.Get_MailMergedDocument();
+		const tables = merged.Content.filter(function (element) { return element.IsTable(); });
+		assert.deepEqual(tables.map(function (t) {
+			return AscTest.GetParagraphText(t.GetRow(0).GetCell(0).GetContent().GetElement(0));
+		}), ['Anna', 'Bo'], 'table cells');
+
+		const footnotes = [];
+		merged.Content.forEach(function (element) {
+			element.IsParagraph() && element.CheckRunContent(function (run) {
+				run.Content.forEach(function (item) {
+					if (para_FootnoteReference === item.Type)
+						footnotes.push(AscTest.GetParagraphText(item.GetFootnote().GetElement(0)));
+				});
+			});
+		});
+		assert.deepEqual(footnotes, ['Ishøj', 'Vallensbæk'], 'footnotes');
+
+		const headers = merged.Content.filter(function (element) {
+			return element.IsParagraph() && element.Get_SectionPr();
+		}).map(function (element) {
+			return AscTest.GetParagraphText(element.Get_SectionPr().Get_Header_Default().GetContent().GetElement(0));
+		});
+		assert.deepEqual(headers, ['Anna', 'Bo'], 'headers of the letters');
+		assert.strictEqual(AscTest.GetParagraphText(merged.SectPr.Get_Header_Default().GetContent().GetElement(0)), 'Bo',
+			'header of the final section');
+	});
+
+	// The footnotes of a letter, as texts
+	function footnotes(merged)
+	{
+		const result = [];
+		merged.Content.forEach(function (element) {
+			element.IsParagraph() && element.CheckRunContent(function (run) {
+				run.Content.forEach(function (item) {
+					if (para_FootnoteReference === item.Type)
+						result.push(AscTest.GetParagraphText(item.GetFootnote().GetElement(0)));
+				});
+			});
+		});
+		return result;
+	}
+
+	QUnit.test('fills a footnote whose reference follows a field in the same run', function (assert) {
+		const paragraph = newTemplate();
+		const footnote = logicDocument.Footnotes.CreateFootnote();
+		addComplexField(footnote.GetElement(0), 'City');
+
+		const chars = fieldChars();
+		addRun(paragraph, [chars.begin, { instr : ' MERGEFIELD Name ' }, chars.separate, '«Name»', chars.end,
+			new AscWord.CRunFootnoteReference(footnote)]);
+
+		const merged = logicDocument.Get_MailMergedDocument();
+		assert.deepEqual(letters(merged), ['Anna', 'Bo']);
+		assert.deepEqual(footnotes(merged), ['Ishøj', 'Vallensbæk']);
+	});
+
+	QUnit.test('a field nested in the code of another field becomes code', function (assert) {
+		const paragraph = newTemplate();
+		const outer = fieldChars();
+		const inner = fieldChars();
+		addRun(paragraph, [outer.begin, { instr : ' IF ' }, inner.begin, { instr : ' MERGEFIELD Name ' }, inner.separate,
+			'«Name»', inner.end, { instr : ' = "Anna" "yes" "no" ' }, outer.separate, 'no', outer.end]);
+
+		const letter = logicDocument.Get_MailMergedDocument().Content[0];
+		assert.strictEqual(AscTest.GetParagraphText(letter), 'no', 'the result of the outer field is kept');
+
+		letter.ProcessComplexFields();
+		const begins = [];
+		letter.CheckRunContent(function (run) {
+			run.Content.forEach(function (item) {
+				if (para_FieldChar === item.Type && item.IsBegin())
+					begins.push(item);
+			});
+		});
+		assert.strictEqual(begins.length, 1, 'only the outer field is left');
+		assert.strictEqual(begins[0].GetComplexField().GetInstructionLine().replace(/\s+/g, ' ').trim(),
+			'IF Anna = "Anna" "yes" "no"', 'the value is part of its code');
+	});
+
+	QUnit.test('a field named as a property of every object is empty without a value', function (assert) {
+		const paragraph = newTemplate();
+		addRun(paragraph, ['Hello ']);
+		addComplexField(paragraph, 'constructor');
+		addComplexField(paragraph, 'toString');
+
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello ', 'Hello ']);
+	});
+});
