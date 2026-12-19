@@ -12712,6 +12712,14 @@ ParaRun.prototype.Search = function(ParaSearch)
 {
 	this.SearchMarks = [];
 
+	// Euro-Office: hidden deleted text of the editable final view is not found (Replace would change it); a match does
+	// not run across it
+	if (this.IsHiddenInReview())
+	{
+		ParaSearch.Reset();
+		return;
+	}
+
 	var Para         = ParaSearch.Paragraph;
 	var SearchEngine = ParaSearch.SearchEngine;
 	var Type         = ParaSearch.Type;

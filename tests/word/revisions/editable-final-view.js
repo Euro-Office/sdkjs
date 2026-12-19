@@ -405,4 +405,220 @@ $(function ()
 			[[reviewtype_Common, "Keep"], [reviewtype_Remove, "DEL"], [reviewtype_Add, "Ins"]],
 			"a selection without hidden text is removed for real");
 	});
+	// the text of the paragraph with the cursor
+	function where()
+	{
+		let paragraph = logicDocument.GetCurrentParagraph(true);
+		return paragraph ? AscTest.GetParagraphText(paragraph) : null;
+	}
+
+	function createDeletedParagraph(text)
+	{
+		let paragraph = AscTest.CreateParagraph();
+		paragraph.AddToContentToEnd(createRun(text, reviewtype_Remove));
+		let info = new AscWord.ReviewInfo();
+		info.UserName = "Anna";
+		info.UserId   = "anna";
+		info.DateTime = 1000;
+		paragraph.SetReviewTypeWithInfo(reviewtype_Remove, info);
+		return paragraph;
+	}
+
+	// optional "Before" / the given number of fully deleted paragraphs / "After"
+	function setupHiddenParagraphs(count, withBefore)
+	{
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		AscTest.SetTrackRevisions(false);
+		AscTest.ClearDocument();
+
+		let before = null;
+		if (withBefore)
+		{
+			before = AscTest.CreateParagraph();
+			before.AddToContentToEnd(createRun("Before"));
+			logicDocument.PushToContent(before);
+		}
+
+		let hidden = [];
+		for (let index = 0; index < count; ++index)
+		{
+			let paragraph = createDeletedParagraph("Gone" + index);
+			logicDocument.PushToContent(paragraph);
+			hidden.push(paragraph);
+		}
+
+		let after = AscTest.CreateParagraph();
+		after.AddToContentToEnd(createRun("After"));
+		logicDocument.PushToContent(after);
+
+		AscTest.Recalculate();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		return {before : before, hidden : hidden, after : after};
+	}
+
+	QUnit.test("The cursor steps over any number of hidden paragraphs", function (assert)
+	{
+		let s = setupHiddenParagraphs(150, true);
+
+		AscTest.MoveCursorToParagraph(s.before, false);
+		AscTest.MoveCursorRight();
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "right from 'Before' goes over 150 hidden paragraphs to 'After'");
+		assert.ok(s.after.IsCursorAtBegin(), "at its start");
+
+		AscTest.MoveCursorLeft();
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.before), "left goes back to 'Before'");
+		assert.ok(s.before.IsCursorAtEnd(), "at its end");
+
+		logicDocument.MoveCursorDown(false, false);
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "down goes to 'After'");
+
+		AscTest.MoveCursorToParagraph(s.before, false);
+		logicDocument.MoveCursorRight(true, false);
+		logicDocument.MoveCursorRight(true, false);
+		assert.strictEqual(AscTest.GetParagraphText(logicDocument.GetCurrentParagraph(false, null, {EndInSelection : true})), "After",
+			"Shift+Right twice (the paragraph mark, then the next character) selects into 'After'");
+	});
+
+	QUnit.test("Hidden paragraphs at the start of the document do not trap the cursor", function (assert)
+	{
+		let s = setupHiddenParagraphs(3, false);
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "switching to the view moves the cursor out of a hidden paragraph");
+
+		logicDocument.MoveCursorToStartOfDocument();
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "Ctrl+Home goes to the first visible paragraph");
+		assert.ok(s.after.IsCursorAtBegin(), "at its start");
+
+		logicDocument.MoveCursorUp(false, false);
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "Up stays in the first visible paragraph");
+
+		AscTest.MoveCursorLeft();
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "Left stays in the first visible paragraph");
+
+		logicDocument.MoveCursorToStartOfLine(false);
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "Home stays");
+
+		let bounds = s.after.GetPageBounds(0);
+		AscTest.ClickMouseButton(bounds.Left + 5, 0, 0);
+		assert.strictEqual(where(), AscTest.GetParagraphText(s.after), "a click at the top of the page goes to the first visible paragraph");
+
+		AscTest.EnterText("X");
+		assert.strictEqual(AscTest.GetParagraphText(s.after).indexOf("X") !== -1, true, "typing lands in the visible text");
+		assert.ok(s.hidden.every(function(paragraph) { return AscTest.GetParagraphText(paragraph).indexOf("X") === -1; }),
+			"and not in a hidden paragraph");
+	});
+
+	QUnit.test("A hidden paragraph at the start of a table cell does not trap the cursor", function (assert)
+	{
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		AscTest.SetTrackRevisions(false);
+		AscTest.ClearDocument();
+
+		let before = AscTest.CreateParagraph();
+		before.AddToContentToEnd(createRun("Before"));
+		logicDocument.PushToContent(before);
+
+		let table = AscTest.CreateTable(1, 1);
+		let cellContent = table.GetRow(0).GetCell(0).GetContent();
+		cellContent.AddToContent(0, createDeletedParagraph("Gone"));
+		let cell = cellContent.Content[1];
+		cell.AddToContentToEnd(createRun("Cell"));
+		logicDocument.PushToContent(table);
+
+		let after = AscTest.CreateParagraph();
+		after.AddToContentToEnd(createRun("After"));
+		logicDocument.PushToContent(after);
+		AscTest.Recalculate();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		assert.ok(cellContent.Content[0].IsHiddenInReview(), "the first paragraph of the cell is hidden");
+
+		AscTest.MoveCursorToParagraph(before, false);
+		AscTest.MoveCursorRight();
+		assert.strictEqual(where(), AscTest.GetParagraphText(cell), "right from 'Before' goes into the visible text of the cell");
+
+		AscTest.MoveCursorToParagraph(before, false);
+		logicDocument.MoveCursorDown(false, false);
+		assert.strictEqual(where(), AscTest.GetParagraphText(cell), "down from 'Before' too");
+	});
+
+	function search(text)
+	{
+		if (!logicDocument.Api.sync_SearchEndCallback)
+			logicDocument.Api.sync_SearchEndCallback = function() {};
+
+		let props = new AscCommon.CSearchSettings();
+		props.SetText(text);
+		return logicDocument.Search(props, false).Count;
+	}
+
+	QUnit.test("Find does not find hidden deleted text", function (assert)
+	{
+		let s = setup();
+		assert.strictEqual(search("DEL"), 1, "with markup deleted text is found");
+
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		assert.strictEqual(search("DEL"), 0, "in the editable final view it is not found");
+		assert.strictEqual(search("Keep"), 2, "visible text is found");
+
+		setupDeletedParagraph();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		assert.strictEqual(search("Gone"), 0, "nor the text of a hidden paragraph");
+
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		assert.strictEqual(search("Gone"), 1, "back with markup it is found again");
+	});
+
+	function copiedText()
+	{
+		let content = logicDocument.GetSelectedContent(false, {SkipHiddenInReview : true});
+		return content.Elements.map(function(element)
+		{
+			return AscTest.GetParagraphText(element.Element);
+		});
+	}
+
+	QUnit.test("Copy leaves out hidden deleted text", function (assert)
+	{
+		let s = setup();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		logicDocument.SelectAll();
+		assert.deepEqual(copiedText(), ["KeepInsEnd", "KeepInsEnd"], "the copied text is the text you see");
+
+		let d = setupDeletedParagraph();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		logicDocument.SelectAll();
+		assert.deepEqual(copiedText(), ["Before", "After"], "a hidden paragraph is left out");
+
+		logicDocument.SetDisplayModeInReview(mode.Edit, false);
+		logicDocument.SelectAll();
+		assert.deepEqual(copiedText(), ["Before", "Gone", "After"], "with markup everything is copied as before");
+	});
+
+	function selectedChange()
+	{
+		return logicDocument.GetSelectedText(false);
+	}
+
+	QUnit.test("Next and previous change step over hidden deletions", function (assert)
+	{
+		let s = setup();
+		logicDocument.TrackRevisionsManager.ClearCurrentChange();
+		logicDocument.SetDisplayModeInReview(mode.FinalEditable, false);
+		AscTest.MoveCursorToParagraph(s.paragraph, true);
+
+		logicDocument.GetNextRevisionChange();
+		assert.strictEqual(selectedChange(), "Ins", "next change is the insertion, not the hidden deletion before it");
+
+		logicDocument.GetNextRevisionChange();
+		assert.strictEqual(selectedChange(), "Ins", "there is no further visible change: it stays");
+
+		logicDocument.GetPrevRevisionChange();
+		assert.strictEqual(selectedChange(), "Ins", "previous change skips the deletion as well");
+
+		s = setup();
+		logicDocument.TrackRevisionsManager.ClearCurrentChange();
+		AscTest.MoveCursorToParagraph(s.paragraph, true);
+		logicDocument.GetNextRevisionChange();
+		assert.strictEqual(selectedChange(), "DEL", "with markup the deletion is the next change");
+	});
+
 });
