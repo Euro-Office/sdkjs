@@ -4,6 +4,10 @@
 $(function () {
 	const logicDocument = AscTest.CreateLogicDocument();
 
+	// The preview reports to the interface, which these tests do not have
+	editor.sync_PreviewMailMergeResult = function () {};
+	editor.sync_EndPreviewMailMergeResult = function () {};
+
 	const records = [{ Name : 'Anna', City : 'Ishøj' }, { Name : 'Bo', City : 'Vallensbæk' }];
 
 	// Adds a run to the paragraph. Its items are text, {instr : '...'} for field code, field chars and other run elements.
@@ -231,5 +235,19 @@ $(function () {
 		addComplexField(paragraph, 'toString');
 
 		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello ', 'Hello ']);
+	});
+
+	QUnit.test('a field in the result of a merge field', function (assert) {
+		const paragraph = newTemplate();
+		const merge = fieldChars();
+		const page = fieldChars();
+		addRun(paragraph, [merge.begin, { instr : ' MERGEFIELD Name ' }, merge.separate, page.begin, { instr : ' PAGE ' },
+			page.separate, '1', page.end, merge.end]);
+
+		logicDocument.Preview_MailMergeResult(0);
+		assert.strictEqual(AscTest.GetParagraphText(paragraph), '1', 'the preview leaves such a result as it is');
+		logicDocument.EndPreview_MailMergeResult();
+
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Anna', 'Bo'], 'the merge replaces the whole result');
 	});
 });

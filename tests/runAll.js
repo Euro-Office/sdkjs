@@ -141,6 +141,7 @@ const allTests = [
 	'word/mail-merge/merged-document.html',
 	'word/mail-merge/header-footer.html',
 	'word/mail-merge/complex-fields.html',
+	'word/mail-merge/preview.html',
 	'word/numbering/numberingApplicator.html',
 	'word/numbering/numberingCalculation.html',
 	'word/numbering/numberingAutocorrect.html',

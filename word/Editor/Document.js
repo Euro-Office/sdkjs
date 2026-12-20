@@ -1664,6 +1664,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     // Map for mail merge
     this.MailMergeMap             = null;
     this.MailMergePreview         = false;
+    this.ComplexMailMergePreview  = []; // complex merge fields that show a record in the preview
     this.MailMergeFieldsHighlight = false; // Whether to highlight all fields related to mail merge
     this.MailMergeFields          = [];
 
@@ -18201,9 +18202,80 @@ CDocument.prototype.Preview_MailMergeResult = function(Index)
 	}
 
 	this.FieldsManager.Update_MailMergeFields(this.MailMergeMap[Index]);
+	this.private_PreviewComplexMailMergeFields(this.MailMergeMap[Index]);
 	this.RecalculateFromStart(true);
 
 	this.Api.sync_PreviewMailMergeResult(Index);
+};
+/**
+ * Shows the record in the MERGEFIELD complex fields of the template for the preview. The simple fields are shown by
+ * the fields manager.
+ * @param {Object} record
+ */
+CDocument.prototype.private_PreviewComplexMailMergeFields = function(record)
+{
+	this.private_RestoreComplexMailMergePreview();
+
+	let elements = this.Content.slice();
+	this.SectPr.GetAllHdrFtrs().forEach(function(hdrFtr)
+	{
+		elements = elements.concat(hdrFtr.GetContent().Content);
+	});
+
+	let fields = this.private_GetComplexFieldsForMailMerge(elements);
+	let inCode = [];
+	fields.forEach(function(field)
+	{
+		inCode = inCode.concat(field.InstructionCF);
+	});
+
+	let previewed = this.ComplexMailMergePreview;
+	this.private_ChangeForMailMergePreview(function()
+	{
+		fields.forEach(function(field, index)
+		{
+			let instruction = field.GetInstruction();
+			if (!instruction || AscWord.fieldtype_MERGEFIELD !== instruction.GetType()
+				|| -1 !== inCode.indexOf(field) || index !== fields.indexOf(field))
+				return;
+
+			let name  = instruction.GetName();
+			let value = Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
+			if (field.ShowPreviewText(undefined === value || null === value ? "" : "" + value))
+				previewed.push(field);
+		});
+	});
+};
+CDocument.prototype.private_RestoreComplexMailMergePreview = function()
+{
+	let previewed = this.ComplexMailMergePreview;
+	this.ComplexMailMergePreview = [];
+	this.private_ChangeForMailMergePreview(function()
+	{
+		previewed.reverse().forEach(function(field)
+		{
+			field.RestorePreview();
+		});
+	});
+};
+/**
+ * Runs a change of the preview: without history, and the content taken out is kept, not deleted.
+ * @param {Function} change
+ */
+CDocument.prototype.private_ChangeForMailMergePreview = function(change)
+{
+	let preventPreDelete = this.PreventPreDelete;
+	this.PreventPreDelete = true;
+	AscCommon.History.TurnOff();
+	try
+	{
+		change();
+	}
+	finally
+	{
+		AscCommon.History.TurnOn();
+		this.PreventPreDelete = preventPreDelete;
+	}
 };
 CDocument.prototype.EndPreview_MailMergeResult = function()
 {
@@ -18214,6 +18286,7 @@ CDocument.prototype.EndPreview_MailMergeResult = function()
 	AscCommon.CollaborativeEditing.Set_GlobalLock(false);
 
 	this.FieldsManager.Restore_MailMergeTemplate();
+	this.private_RestoreComplexMailMergePreview();
 	this.RecalculateFromStart(true);
 
 	this.Api.sync_EndPreviewMailMergeResult();
