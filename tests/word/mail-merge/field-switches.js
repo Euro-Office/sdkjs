@@ -147,6 +147,18 @@ $(function () {
 		assert.strictEqual(text(' MERGEFIELD N \\# "#,##0.00" ', 'n/a', 1033), 'n/a', 'a value that is no number stays');
 	});
 
+	QUnit.test('a number below 1000 gets no group separator in front', function (assert) {
+		const text = function (line, value, lcid) { return parse(line).GetMergedText(value, lcid); };
+		assert.strictEqual(text(' MERGEFIELD N \\# "#,##0.00" ', '100', 1033), ' 100.00', 'a space for the empty #');
+		assert.strictEqual(text(' MERGEFIELD N \\# "#,##0.00" ', '1', 1033), ' 1.00');
+		assert.strictEqual(text(' MERGEFIELD N \\# "#,##0.00" ', '100', 1030), ' 100,00', 'Danish');
+		assert.strictEqual(text(' MERGEFIELD N \\# "#,##0.00" ', '9.996', 1033), ' 10.00', 'rounded up');
+		assert.strictEqual(text(' MERGEFIELD N \\# "0,000" ', '1', 1033), '0,001', 'zeros keep their separator');
+
+		const sheetFormat = AscCommon.oNumFormatCache.get('#,##0');
+		assert.strictEqual(sheetFormat.formatToWord(1, 15, AscCommon.g_aCultureInfos[1033]), '1', 'sheet formats are not changed');
+	});
+
 	QUnit.test('numbers from the data sources, in Danish and English', function (assert) {
 		const text = function (line, value, lcid) { return parse(line).GetMergedText(value, lcid); };
 		const amount = ' MERGEFIELD N \\# "#,##0.00" ';
@@ -155,6 +167,7 @@ $(function () {
 			assert.strictEqual(text(amount, -1234.5, 1030), '-1.234,50', 'a negative number');
 			assert.strictEqual(text(amount, '1234.5', 1030), '1.234,50', 'converted data: a point is the decimal separator');
 			assert.strictEqual(text(amount, '1234.500000', 1030), '1.234,50', 'converted CSV data');
+			assert.strictEqual(text(amount, '1.234', 1030), ' 1,23', 'converted data with three decimals stays a decimal');
 			assert.strictEqual(text(amount, '1.234,5', 1030), '1.234,50', 'Danish text');
 			assert.strictEqual(text(amount, '-1.234,5', 1030), '-1.234,50', 'negative Danish text');
 			assert.strictEqual(text(' MERGEFIELD N \\# 0 ', '2.5', 1030), '3', 'rounded half up');
