@@ -237,6 +237,39 @@ $(function () {
 		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello ', 'Hello ']);
 	});
 
+	QUnit.test('simple fields named as a property of every object', function (assert) {
+		const paragraph = newTemplate();
+		addRun(paragraph, ['Hello ']);
+		let error = null;
+		try
+		{
+			addSimpleField(paragraph, 'constructor');
+			addSimpleField(paragraph, 'toString');
+		}
+		catch (e)
+		{
+			error = String(e);
+		}
+		assert.strictEqual(error, null, 'the fields can be registered');
+
+		// Two letters: the copied fields are registered again for each letter
+		logicDocument.MailMergeMap = [{ Name : 'Anna', toString : 'own value' }, { Name : 'Bo', toString : 'second' }];
+		assert.deepEqual(letters(logicDocument.Get_MailMergedDocument()), ['Hello own value', 'Hello second'],
+			'only own values are used');
+		assert.strictEqual(logicDocument.Get_MailMergeFieldValue(0, 'constructor'), undefined, 'no inherited value');
+	});
+
+	QUnit.test('a recipient column named as a property of every object keeps its name', function (assert) {
+		newTemplate();
+		// The list is read by the API, which these tests have only in part
+		editor.sync_HighlightMailMergeFields = function () {};
+		editor.sync_StartMailMerge = function () {};
+		Asc.asc_docs_api.prototype.asc_StartMailMergeByList.call({ WordControl : { m_oLogicDocument : logicDocument } },
+			[['Name', 'constructor', '__proto__'], ['Anna', 'x', 'p']]);
+		assert.deepEqual(logicDocument.Get_MailMergeFieldsNameList(), ['Name', 'constructor', '__proto__']);
+		assert.strictEqual(logicDocument.Get_MailMergeFieldValue(0, '__proto__'), 'p', 'the value of the column __proto__');
+	});
+
 	QUnit.test('a field in the result of a merge field', function (assert) {
 		const paragraph = newTemplate();
 		const merge = fieldChars();

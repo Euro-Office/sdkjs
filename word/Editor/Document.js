@@ -654,7 +654,7 @@ function CDocumentFieldsManager()
 {
 	this.m_aFields = [];
 
-	this.m_oMailMergeFields = {};
+	this.m_oMailMergeFields = Object.create(null); // without a prototype, so a field can be named constructor
 
 	this.m_aComplexFields = [];
 	this.m_oCurrentComplexField = null;
@@ -683,6 +683,16 @@ CDocumentFieldsManager.prototype.Register_Field = function(oField)
         }
     }
 };
+/**
+ * The value of a merge field in a recipient's record. Only the record's own values count: a field named like a
+ * property of every object, such as constructor, has no value.
+ * @param {Object} record
+ * @param {string} name
+ */
+CDocumentFieldsManager.GetRecordValue = function(record, name)
+{
+	return record && Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
+};
 CDocumentFieldsManager.prototype.Update_MailMergeFields = function(Map)
 {
     for (var FieldName in this.m_oMailMergeFields)
@@ -690,7 +700,7 @@ CDocumentFieldsManager.prototype.Update_MailMergeFields = function(Map)
         for (var Index = 0, Count = this.m_oMailMergeFields[FieldName].length; Index < Count; Index++)
         {
             var oField = this.m_oMailMergeFields[FieldName][Index];
-            oField.Map_MailMerge(Map[FieldName]);
+            oField.Map_MailMerge(CDocumentFieldsManager.GetRecordValue(Map, FieldName));
         }
     }
 };
@@ -701,13 +711,13 @@ CDocumentFieldsManager.prototype.Replace_MailMergeFields = function(Map)
         for (var Index = 0, Count = this.m_oMailMergeFields[FieldName].length; Index < Count; Index++)
         {
             var oField = this.m_oMailMergeFields[FieldName][Index];
-            oField.Replace_MailMerge(Map[FieldName]);
+            oField.Replace_MailMerge(CDocumentFieldsManager.GetRecordValue(Map, FieldName));
         }
     }
 
     // The fields are gone from the document now. Keeping them here would replace them again
     // for each following record.
-    this.m_oMailMergeFields = {};
+    this.m_oMailMergeFields = Object.create(null);
 };
 CDocumentFieldsManager.prototype.Restore_MailMergeTemplate = function()
 {
@@ -18239,8 +18249,7 @@ CDocument.prototype.private_PreviewComplexMailMergeFields = function(record)
 				|| -1 !== inCode.indexOf(field) || index !== fields.indexOf(field))
 				return;
 
-			let name  = instruction.GetName();
-			let value = Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
+			let value = CDocumentFieldsManager.GetRecordValue(record, instruction.GetName());
 			if (field.ShowPreviewText(instruction.GetMergedText(value, field.GetResultLang())))
 				previewed.push(field);
 		});
@@ -18326,7 +18335,7 @@ CDocument.prototype.Get_MailMergeFieldValue = function(nIndex, sName)
 	if (null === this.MailMergeMap)
 		return null;
 
-	return this.MailMergeMap[nIndex][sName];
+	return CDocumentFieldsManager.GetRecordValue(this.MailMergeMap[nIndex], sName);
 };
 /**
  * Fills the MERGEFIELD complex fields of a merged letter with its record. Simple fields are registered in the fields
@@ -18351,8 +18360,7 @@ CDocument.prototype.private_ReplaceComplexMailMergeFields = function(elements, r
 		if (!instruction || AscWord.fieldtype_MERGEFIELD !== instruction.GetType())
 			return;
 
-		let name  = instruction.GetName();
-		let value = Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
+		let value = CDocumentFieldsManager.GetRecordValue(record, instruction.GetName());
 		field.ReplaceWithText(instruction.GetMergedText(value, field.GetResultLang()), -1 !== inCode.indexOf(field));
 	});
 };

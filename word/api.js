@@ -10005,7 +10005,7 @@ background-repeat: no-repeat;\
 		// If the name is empty, then we set its name to "F<column number>"
 		// If the name coincides, then we add a number to it so that the name becomes unique.
 
-		var UsedNames = {};
+		var UsedNames = Object.create(null); // without a prototype, so a column can be named constructor
 		for (var Pos = 0, Count = aFields.length; Pos < Count; Pos++)
 		{
 			if ("" === aFields[Pos])
@@ -10031,7 +10031,7 @@ background-repeat: no-repeat;\
 		for (var Index = 1, Count = aList.length; Index < Count; Index++)
 		{
 			var oSrcElement = aList[Index];
-			var oDstElement = {};
+			var oDstElement = Object.create(null); // without a prototype, so a column can be named __proto__
 			for (var FieldIndex = 0; FieldIndex < FieldsCount; FieldIndex++)
 			{
 				var sFieldName = aFields[FieldIndex];
