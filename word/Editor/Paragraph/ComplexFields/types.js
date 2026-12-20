@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -60,5 +65,13 @@
 	window['AscWord'].fieldtype_ADDIN        = 0x0014;
 	window['AscWord'].fieldtype_FORMCHECKBOX = 0x0015;
 	window['AscWord'].fieldtype_FORMDROPDOWN = 0x0016;
+	// Mail merge fields other than MERGEFIELD, kept but not evaluated yet
+	window['AscWord'].fieldtype_IF           = 0x0017;
+	window['AscWord'].fieldtype_NEXT         = 0x0018;
+	window['AscWord'].fieldtype_NEXTIF       = 0x0019;
+	window['AscWord'].fieldtype_SKIPIF       = 0x001A;
+	window['AscWord'].fieldtype_MERGEREC     = 0x001B;
+	window['AscWord'].fieldtype_MERGESEQ     = 0x001C;
+	window['AscWord'].fieldtype_FILLIN       = 0x001D;
 	
 })(window);

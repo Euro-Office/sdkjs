@@ -659,6 +659,12 @@ ParaField.prototype.GetInstructionLine = function()
 			name = "NOTEREF";
 			break;
 		}
+		default:
+		{
+			// IF, NEXT, SKIPIF and the other mail merge fields that are kept as they are
+			name = CFieldInstructionParser.GetOtherMailMergeFieldName(this.FieldType);
+			break;
+		}
 	}
 	if (name)
 	{

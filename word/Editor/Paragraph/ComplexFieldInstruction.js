@@ -551,6 +551,11 @@ CFieldInstructionASK.prototype.GetPromptText = function()
 
 	return this.PromptText;
 };
+CFieldInstructionASK.prototype.ToString = function()
+{
+	// Written back as it was read, as its switches are not kept
+	return this.InstructionLine;
+};
 
 /**
  * NUMPAGES field
@@ -1388,6 +1393,8 @@ CFieldInstructionParser.prototype.GetInstructionClass = function(sLine)
 	this.Result = null;
 
 	this.private_Parse();
+	// So that instructions kept as they are can be written back
+	this.Result.SetInstructionLine(sLine);
 
 	return this.Result;
 };
@@ -1421,7 +1428,7 @@ CFieldInstructionParser.prototype.private_Parse = function()
 	{
 		this.private_ReadTOC();
 	}
-	else if("ASC" === sBuffer)
+	else if("ASK" === sBuffer)
 	{
 		this.private_ReadASK();
 	}
@@ -1479,8 +1486,46 @@ CFieldInstructionParser.prototype.private_Parse = function()
 	}
 	else
 	{
-		this.private_ReadREF();
+		this.private_ReadOtherField(sBuffer);
 	}
+};
+// The mail merge fields other than MERGEFIELD, which are kept as they are
+CFieldInstructionParser.OTHER_MAIL_MERGE_FIELDS = {
+	'IF'       : AscWord.fieldtype_IF,
+	'NEXT'     : AscWord.fieldtype_NEXT,
+	'NEXTIF'   : AscWord.fieldtype_NEXTIF,
+	'SKIPIF'   : AscWord.fieldtype_SKIPIF,
+	'MERGEREC' : AscWord.fieldtype_MERGEREC,
+	'MERGESEQ' : AscWord.fieldtype_MERGESEQ,
+	'FILLIN'   : AscWord.fieldtype_FILLIN
+};
+/**
+ * The field code word of one of the other mail merge fields, or undefined for another field type
+ * @param {number} type
+ * @returns {string | undefined}
+ */
+CFieldInstructionParser.GetOtherMailMergeFieldName = function(type)
+{
+	for (let name in CFieldInstructionParser.OTHER_MAIL_MERGE_FIELDS)
+	{
+		if (CFieldInstructionParser.OTHER_MAIL_MERGE_FIELDS[name] === type)
+			return name;
+	}
+	return undefined;
+};
+/**
+ * A field whose type is not read above: one of the other mail merge fields, or else a bookmark name, which is a
+ * cross-reference without the word REF
+ * @param {string} sType the first word of the field code, in upper case
+ */
+CFieldInstructionParser.prototype.private_ReadOtherField = function(sType)
+{
+	let type = Object.prototype.hasOwnProperty.call(CFieldInstructionParser.OTHER_MAIL_MERGE_FIELDS, sType)
+		? CFieldInstructionParser.OTHER_MAIL_MERGE_FIELDS[sType] : undefined;
+	if (undefined === type)
+		return this.private_ReadREF();
+
+	this.Result = new AscWord.CFieldInstructionOtherMailMergeField(type);
 };
 CFieldInstructionParser.prototype.private_ReadNext = function()
 {

@@ -220,7 +220,28 @@
 		// The parser reads \" in quotes as a quotation mark and keeps every other backslash
 		return "\"" + text.replace(/"/g, "\\\"") + "\"";
 	}
+	/**
+	 * A mail merge field other than MERGEFIELD: IF, NEXT, NEXTIF, SKIPIF, MERGEREC, MERGESEQ or FILLIN. These are not
+	 * evaluated yet. Read as their own type they are not taken for cross-references, and updating them keeps their
+	 * result.
+	 * @constructor
+	 * @extends AscWord.FieldInstructionBase
+	 * @param {number} type
+	 */
+	function CFieldInstructionOtherMailMergeField(type)
+	{
+		AscWord.FieldInstructionBase.call(this);
+
+		this.Type = type;
+	}
+	CFieldInstructionOtherMailMergeField.prototype = Object.create(AscWord.FieldInstructionBase.prototype);
+	CFieldInstructionOtherMailMergeField.prototype.constructor = CFieldInstructionOtherMailMergeField;
+	CFieldInstructionOtherMailMergeField.prototype.ToString = function()
+	{
+		return this.InstructionLine;
+	};
 	//--------------------------------------------------------export----------------------------------------------------
 	window['AscWord'].CFieldInstructionMERGEFIELD = CFieldInstructionMERGEFIELD;
+	window['AscWord'].CFieldInstructionOtherMailMergeField = CFieldInstructionOtherMailMergeField;
 	
 })(window);

@@ -270,6 +270,47 @@ $(function () {
 		assert.strictEqual(logicDocument.Get_MailMergeFieldValue(0, '__proto__'), 'p', 'the value of the column __proto__');
 	});
 
+	QUnit.test('other mail merge fields keep their result when they are updated', function (assert) {
+		const codes = {
+			' IF "M" = "M" "Dear Mr." "Dear Ms." ' : AscWord.fieldtype_IF,
+			' NEXT '                                : AscWord.fieldtype_NEXT,
+			' NEXTIF "a" = "b" '                    : AscWord.fieldtype_NEXTIF,
+			' SKIPIF "a" = "a" '                    : AscWord.fieldtype_SKIPIF,
+			' MERGEREC '                            : AscWord.fieldtype_MERGEREC,
+			' MERGESEQ '                            : AscWord.fieldtype_MERGESEQ,
+			' FILLIN "Your name?" '                 : AscWord.fieldtype_FILLIN,
+			' ASK Name "Your name?" '               : AscWord.fieldtype_ASK
+		};
+		Object.keys(codes).forEach(function (code) {
+			const paragraph = newTemplate();
+			const chars = fieldChars();
+			addRun(paragraph, [chars.begin, { instr : code }, chars.separate, 'result', chars.end]);
+			AscTest.Recalculate();
+
+			const field = chars.begin.GetComplexField();
+			assert.strictEqual(field.GetInstruction().GetType(), codes[code], code.trim() + ': its own type, not a cross-reference');
+			const before = AscTest.GetParagraphText(paragraph);
+			field.Update(false, false);
+			assert.strictEqual(AscTest.GetParagraphText(paragraph), before, code.trim() + ': the same result after updating');
+			assert.strictEqual(field.GetInstruction().ToString(), code, code.trim() + ': written back as it was read');
+		});
+	});
+
+	QUnit.test('simple fields of the other mail merge types keep their instruction', function (assert) {
+		const codes = [' IF "M" = "M" "Dear Mr." "Dear Ms." ', ' NEXT ', ' NEXTIF "a" = "b" ', ' SKIPIF "a" = "a" ',
+			' MERGEREC ', ' MERGESEQ ', ' FILLIN "Your name?" '];
+		codes.forEach(function (code) {
+			const parser = new CFieldInstructionParser();
+			const field = new AscCommonWord.ParaField(AscWord.fieldtype_UNKNOWN);
+			parser.InitParaFieldArguments(parser.GetInstructionClass(code).Type, code, field);
+			const line = field.GetInstructionLine();
+			assert.strictEqual(new CFieldInstructionParser().GetInstructionClass(line).Type, field.FieldType,
+				code.trim() + ': written as "' + line + '"');
+		});
+		const ask = ' ASK Who "Your name?" ';
+		assert.strictEqual(new CFieldInstructionParser().GetInstructionClass(ask).ToString(), ask, 'ASK read by the parser alone');
+	});
+
 	QUnit.test('a field in the result of a merge field', function (assert) {
 		const paragraph = newTemplate();
 		const merge = fieldChars();
