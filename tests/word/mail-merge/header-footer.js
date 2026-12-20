@@ -74,4 +74,102 @@ $(function () {
 		assert.strictEqual(text(merged.SectPr.Get_Footer_Default()), 'Name2');
 		assert.strictEqual(text(templateHeader), '«Name»', 'the template keeps its field');
 	});
+
+	QUnit.test('Api.MailMerge ends the document with the last letter\'s header and footer', function (assert) {
+		letterWithHeaderAndFooter(2);
+		AscBuilder.Word.Api.MailMerge();
+
+		const all = sections(logicDocument);
+		assert.deepEqual(all.map(function (sectPr) { return text(sectPr.Get_Header_Default()); }),
+			['Name0', 'Name1', 'Name1'], 'headers of the letters and of the final section');
+		assert.strictEqual(text(logicDocument.SectPr.Get_Footer_Default()), 'Name1', 'footer of the final section');
+	});
+
+	// The texts of the document: its paragraphs, and the headers and footers of all its sections
+	function allTexts(document)
+	{
+		const texts = document.Content.filter(function (element) { return element.IsParagraph(); }).map(AscTest.GetParagraphText);
+		sections(document).forEach(function (sectPr) {
+			texts.push(text(sectPr.Get_Header_Default()), text(sectPr.Get_Footer_Default()));
+		});
+		return texts;
+	}
+
+	QUnit.test('Api.MailMerge letter by letter with the template restored in between', function (assert) {
+		letterWithHeaderAndFooter(2);
+		const Api = AscBuilder.Word.Api;
+		const template = Api.GetMailMergeTemplateDocContent();
+
+		Api.MailMerge(0, 0);
+		assert.ok(-1 !== allTexts(logicDocument).indexOf('Name0'), 'the first letter');
+
+		Api.ReplaceDocumentContent(template);
+		const final = logicDocument.SectPr;
+		assert.deepEqual([AscTest.GetParagraphText(logicDocument.Content[0]), text(final.Get_Header_Default()), text(final.Get_Footer_Default())],
+			['«Name»', '«Name»', '«Name»'], 'the template is back in the body, header and footer');
+
+		Api.MailMerge(1, 1);
+		const texts = allTexts(logicDocument);
+		assert.strictEqual(texts.join('|').indexOf('Name0'), -1, 'nothing of the first letter in the second: ' + texts.join('|'));
+		assert.ok(-1 !== texts.indexOf('Name1'), 'the second letter');
+	});
+
+	QUnit.test('ReplaceDocumentContent with other content keeps the final section', function (assert) {
+		letterWithHeaderAndFooter(1);
+		const header = logicDocument.SectPr.Get_Header_Default();
+		const content = new AscWord.CDocumentContent();
+		content.GetElement(0).AddToContentToEnd(AscTest.CreateRun());
+		AscBuilder.Word.Api.ReplaceDocumentContent(new AscBuilder.ApiDocumentContent(content));
+		assert.strictEqual(logicDocument.SectPr.Get_Header_Default(), header, 'the same header');
+		assert.strictEqual(text(header), '«Name»');
+	});
+
+	// A complex merge field at the end of the paragraph
+	function addComplexMergeField(paragraph, name)
+	{
+		const run = AscTest.CreateRun();
+		const chars = [fldchartype_Begin, fldchartype_Separate, fldchartype_End].map(function (type) {
+			return new ParaFieldChar(type, logicDocument);
+		});
+		run.AddToContent(-1, chars[0]);
+		run.AddInstrText(' MERGEFIELD ' + name + ' ');
+		run.AddToContent(-1, chars[1]);
+		run.AddText('«' + name + '»');
+		run.AddToContent(-1, chars[2]);
+		chars.forEach(function (char) { char.SetRun(run); });
+		paragraph.AddToContent(paragraph.Content.length - 1, run);
+	}
+
+	QUnit.test('Api.MailMerge letter by letter with complex fields, restoring the same template each time', function (assert) {
+		AscTest.ClearDocument();
+		logicDocument.FieldsManager = new CDocumentFieldsManager();
+		const body = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, body);
+		addComplexMergeField(body, 'Name');
+		const sectPr = logicDocument.GetFinalSectPr();
+		addComplexMergeField(AscTest.CreateDefaultHeader(sectPr).GetElement(0), 'Name');
+		const footer = new AscCommonWord.CHeaderFooter(logicDocument.HdrFtr, logicDocument, logicDocument.DrawingDocument, AscCommon.hdrftr_Footer);
+		sectPr.Set_Footer_Default(footer);
+		addComplexMergeField(footer.GetContent().GetElement(0), 'Name');
+		logicDocument.MailMergeMap = [{ Name : 'Clara' }, { Name : 'Anna' }, { Name : 'Bo' }];
+
+		const Api = AscBuilder.Word.Api;
+		const template = Api.GetMailMergeTemplateDocContent();
+		const names = ['Clara', 'Anna', 'Bo'];
+		[0, 1, 2, 2].forEach(function (index) {
+			Api.MailMerge(index, index);
+			const texts = allTexts(logicDocument).join('|');
+			names.forEach(function (name) {
+				assert.strictEqual(-1 !== texts.indexOf(name), name === names[index], names[index] + ': ' + name + ' in ' + texts);
+			});
+			const merged = logicDocument.SectPr;
+			assert.deepEqual([AscTest.GetParagraphText(logicDocument.Content[0]), text(merged.Get_Header_Default()), text(merged.Get_Footer_Default())],
+				[names[index], names[index], names[index]], names[index] + ' in the body, header and footer');
+
+			Api.ReplaceDocumentContent(template);
+			const final = logicDocument.SectPr;
+			assert.deepEqual([AscTest.GetParagraphText(logicDocument.Content[0]), text(final.Get_Header_Default()), text(final.Get_Footer_Default())],
+				['«Name»', '«Name»', '«Name»'], 'the template is back after ' + names[index]);
+		});
+	});
 });
