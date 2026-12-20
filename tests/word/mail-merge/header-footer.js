@@ -85,6 +85,41 @@ $(function () {
 		assert.strictEqual(text(logicDocument.SectPr.Get_Footer_Default()), 'Name1', 'footer of the final section');
 	});
 
+	QUnit.test('Api.MailMerge without recipients returns false and keeps the template', function (assert) {
+		const Api = AscBuilder.Word.Api;
+		[null, []].forEach(function (recipients) {
+			letterWithHeaderAndFooter(0);
+			logicDocument.MailMergeMap = recipients;
+			const name = recipients ? 'no records' : 'no data loaded';
+			assert.strictEqual(Api.MailMerge(), false, name + ': MailMerge()');
+			assert.strictEqual(Api.MailMerge(0, 0), false, name + ': MailMerge(0, 0)');
+			assert.strictEqual(AscTest.GetParagraphText(logicDocument.Content[0]), '«Name»', name + ': the template is left as it was');
+		});
+	});
+
+	QUnit.test('Api.MailMerge with an index that is not a whole number after it is cut to the list returns false and keeps the template', function (assert) {
+		const Api = AscBuilder.Word.Api;
+		[[0.5, 1], [0, 0.5], [NaN, 1], [0, NaN], ['bad', 1]].forEach(function (range) {
+			letterWithHeaderAndFooter(2);
+			const name = 'MailMerge(' + range.map(String).join(', ') + ')';
+			assert.strictEqual(Api.MailMerge(range[0], range[1]), false, name);
+			assert.strictEqual(AscTest.GetParagraphText(logicDocument.Content[0]), '«Name»', name + ': the template is left as it was');
+		});
+	});
+
+	QUnit.test('Api.MailMerge still takes an index range that is cut to the list, also a fraction that is cut away', function (assert) {
+		const Api = AscBuilder.Word.Api;
+		[[[0, Infinity], ['Name0', 'Name1']], [['1', '1'], ['Name1']], [[-5, 0], ['Name0']], [[-0.5, 0], ['Name0']], [[0, 1.5], ['Name0', 'Name1']]].forEach(function (item) {
+			letterWithHeaderAndFooter(2);
+			const range = item[0];
+			const name = 'MailMerge(' + range.map(function (value) { return 'string' === typeof value ? JSON.stringify(value) : String(value); }).join(', ') + ')';
+			assert.strictEqual(Api.MailMerge(range[0], range[1]), true, name);
+			const texts = logicDocument.Content.filter(function (element) { return element.IsParagraph(); })
+				.map(AscTest.GetParagraphText).filter(function (text) { return text; });
+			assert.deepEqual(texts, item[1], name + ': the letters');
+		});
+	});
+
 	// The texts of the document: its paragraphs, and the headers and footers of all its sections
 	function allTexts(document)
 	{

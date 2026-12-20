@@ -18420,6 +18420,10 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 	if (null === this.MailMergeMap || nStartIndex > nEndIndex || nStartIndex >= this.MailMergeMap.length)
 		return null;
 	
+	// A record is looked up by its index, so a fraction or NaN would merge letters without values
+	if (!Number.isInteger(nStartIndex) || !Number.isInteger(nEndIndex))
+		return null;
+
 	this.Api.macroRecorder.stop();
 	
 	AscCommon.History.TurnOff();

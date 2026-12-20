@@ -5599,6 +5599,8 @@
 	Api.MailMerge = function(startIndex, endIndex)
 	{
 		var oDocument = editor.private_GetLogicDocument();
+		if (!oDocument.Get_MailMergeReceptionsCount())
+			return false;
 
 		var _nStartIndex = (undefined !== startIndex ? Math.max(0, startIndex) : 0);
 		var _nEndIndex   = (undefined !== endIndex   ? Math.min(endIndex, oDocument.MailMergeMap.length - 1) : oDocument.MailMergeMap.length - 1);
