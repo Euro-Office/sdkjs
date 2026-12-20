@@ -209,12 +209,13 @@
 	}
 
 	/**
-	 * A switch text or name for the instruction. It is quoted only when it has to be: the parser reads \" in quotes as
-	 * a quotation mark, so a quoted text cannot end with a backslash.
+	 * An argument or switch text for a field instruction, as the parser reads it back. It is quoted only when it has
+	 * to be: when it is empty, holds a space, a tab or a quotation mark, or starts with a backslash. The parser reads \"
+	 * in quotes as a quotation mark and keeps every other backslash, so a quoted text cannot end with a backslash.
 	 */
 	function quote(text)
 	{
-		if (text && !/[\s"]/.test(text) && '\\' !== text.charAt(0))
+		if (text && !/[ \t"]/.test(text) && '\\' !== text.charAt(0))
 			return text;
 
 		// The parser reads \" in quotes as a quotation mark and keeps every other backslash
@@ -243,5 +244,6 @@
 	//--------------------------------------------------------export----------------------------------------------------
 	window['AscWord'].CFieldInstructionMERGEFIELD = CFieldInstructionMERGEFIELD;
 	window['AscWord'].CFieldInstructionOtherMailMergeField = CFieldInstructionOtherMailMergeField;
+	window['AscWord'].quoteFieldArgument = quote;
 	
 })(window);

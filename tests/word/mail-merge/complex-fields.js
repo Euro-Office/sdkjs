@@ -296,19 +296,113 @@ $(function () {
 		});
 	});
 
-	QUnit.test('simple fields of the other mail merge types keep their instruction', function (assert) {
-		const codes = [' IF "M" = "M" "Dear Mr." "Dear Ms." ', ' NEXT ', ' NEXTIF "a" = "b" ', ' SKIPIF "a" = "a" ',
-			' MERGEREC ', ' MERGESEQ ', ' FILLIN "Your name?" '];
-		codes.forEach(function (code) {
+	// Saves the document in the binary format and opens it again, as saving and reopening a file does
+	function saveAndReopen()
+	{
+		const api = logicDocument.DrawingDocument.m_oWordControl.m_oApi;
+		if (!api.macros)
+			api.macros = { GetData : function () { return null; } };
+		const data = new AscCommonWord.BinaryFileWriter(logicDocument).Write();
+		new AscCommonWord.BinaryFileReader(logicDocument, {}).Read(data);
+	}
+
+	// The simple fields of the document's paragraphs
+	function simpleFields()
+	{
+		const fields = [];
+		logicDocument.Content.forEach(function (element) {
+			if (element.IsParagraph())
+				element.Content.forEach(function (item) { if (item instanceof AscCommonWord.ParaField) fields.push(item); });
+		});
+		return fields;
+	}
+
+	QUnit.test('simple fields keep their code and result when saved and reopened', function (assert) {
+		const cases = [
+			[' IF 1 = 1 "" "No" ', AscWord.fieldtype_IF, 'an empty true branch'],
+			[' IF "A" = "B" "Yes" "" ', AscWord.fieldtype_IF, 'an empty false branch'],
+			[' IF "" = "A" "Yes" "No" ', AscWord.fieldtype_IF, 'an empty operand'],
+			[' IF "O\\"Neil" = "A" "Yes" "No" ', AscWord.fieldtype_IF, 'a quotation mark'],
+			[' NEXT ', AscWord.fieldtype_NEXT],
+			[' NEXTIF "a" = "b" ', AscWord.fieldtype_NEXTIF],
+			[' SKIPIF "a" = "a" ', AscWord.fieldtype_SKIPIF],
+			[' MERGEREC ', AscWord.fieldtype_MERGEREC],
+			[' MERGESEQ ', AscWord.fieldtype_MERGESEQ],
+			[' FILLIN "Cost\\Unit?" ', AscWord.fieldtype_FILLIN, 'a backslash'],
+			[' ASK Who "Cost\\Unit?" ', AscWord.fieldtype_ASK, 'a backslash'],
+			[' MERGEFIELD "Cost\\Unit" \\* Upper ', AscWord.fieldtype_MERGEFIELD, 'a backslash']
+		];
+		const paragraph = newTemplate();
+		const expected = cases.map(function (item) {
 			const parser = new CFieldInstructionParser();
 			const field = new AscCommonWord.ParaField(AscWord.fieldtype_UNKNOWN);
-			parser.InitParaFieldArguments(parser.GetInstructionClass(code).Type, code, field);
-			const line = field.GetInstructionLine();
-			assert.strictEqual(new CFieldInstructionParser().GetInstructionClass(line).Type, field.FieldType,
-				code.trim() + ': written as "' + line + '"');
+			parser.InitParaFieldArguments(parser.GetInstructionClass(item[0]).Type, item[0], field);
+			const run = AscTest.CreateRun();
+			run.AddText('result');
+			field.Add_ToContent(0, run);
+			paragraph.AddToContent(paragraph.Content.length - 1, field);
+			return { type : field.FieldType, args : field.Arguments.slice() };
 		});
-		const ask = ' ASK Who "Your name?" ';
-		assert.strictEqual(new CFieldInstructionParser().GetInstructionClass(ask).ToString(), ask, 'ASK read by the parser alone');
+
+		[1, 2].forEach(function (cycle) {
+			saveAndReopen();
+			const fields = simpleFields();
+			assert.strictEqual(fields.length, cases.length, 'cycle ' + cycle + ': all fields are there');
+			cases.forEach(function (item, index) {
+				const field = fields[index];
+				const name = 'cycle ' + cycle + ', ' + item[0].trim() + (item[2] ? ' (' + item[2] + ')' : '');
+				assert.strictEqual(field && field.FieldType, item[1], name + ': type');
+				assert.deepEqual(field && field.Arguments, expected[index].args, name + ': arguments');
+				assert.strictEqual(field && field.GetValue(), 'result', name + ': result');
+			});
+		});
+
+		logicDocument.MailMergeMap = [{ 'Cost\\Unit' : 'abc' }];
+		const merged = logicDocument.Get_MailMergedDocument();
+		assert.ok(-1 !== AscTest.GetParagraphText(merged.Content[0]).indexOf('ABC'), 'the merge field still finds its column');
+	});
+
+	QUnit.test('a switch directly after a quoted argument stays a switch when saved and reopened', function (assert) {
+		const cases = [
+			[' HYPERLINK "https://example.org/a"\\o "tip" ', AscWord.fieldtype_HYPERLINK, function (instruction) {
+				return instruction.GetLink() + ' | ' + instruction.GetToolTip();
+			}, 'https://example.org/a | tip'],
+			[' REF "Bookmark"\\h ', AscWord.fieldtype_REF, function (instruction) {
+				return instruction.GetBookmarkName() + ' | ' + instruction.GetHyperlink();
+			}, 'Bookmark | true'],
+			[' MERGEFIELD "Cost"\\* Upper ', AscWord.fieldtype_MERGEFIELD, function (instruction) {
+				return instruction.GetName() + ' | ' + instruction.TextFormat;
+			}, 'Cost | Upper'],
+			// A no-break space does not end an argument, so the path is not quoted and its last backslash stays
+			[' HYPERLINK C:\\a\u00a0b\\ \\o "tip" ', AscWord.fieldtype_HYPERLINK, function (instruction) {
+				return instruction.GetLink() + ' | ' + instruction.GetToolTip();
+			}, 'C:\\a\u00a0b\\ | tip']
+		];
+		const paragraph = newTemplate();
+		cases.forEach(function (item) {
+			const parser = new CFieldInstructionParser();
+			const field = new AscCommonWord.ParaField(AscWord.fieldtype_UNKNOWN);
+			parser.InitParaFieldArguments(parser.GetInstructionClass(item[0]).Type, item[0], field);
+			const run = AscTest.CreateRun();
+			run.AddText('result');
+			field.Add_ToContent(0, run);
+			paragraph.AddToContent(paragraph.Content.length - 1, field);
+		});
+
+		[1, 2].forEach(function (cycle) {
+			saveAndReopen();
+			const fields = simpleFields();
+			cases.forEach(function (item, index) {
+				const field = fields[index];
+				const name = 'cycle ' + cycle + ', ' + item[0].trim();
+				assert.strictEqual(field && field.FieldType, item[1], name + ': type');
+				assert.strictEqual(field && item[2](field.GetInstruction()), item[3], name + ': read as before');
+			});
+		});
+
+		logicDocument.MailMergeMap = [{ 'Cost' : 'abc' }];
+		const merged = logicDocument.Get_MailMergedDocument();
+		assert.ok(-1 !== AscTest.GetParagraphText(merged.Content[0]).indexOf('ABC'), 'the merge field still finds its column and its switch');
 	});
 
 	QUnit.test('a field in the result of a merge field', function (assert) {

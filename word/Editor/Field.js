@@ -669,17 +669,14 @@ ParaField.prototype.GetInstructionLine = function()
 	if (name)
 	{
 		Instr += name;
+		// Quoted as the parser reads it back: an empty argument stays, and a backslash is not doubled on each save
 		for (let i = 0; i < this.Arguments.length; ++i)
-		{
-			let argument = this.Arguments[i];
-			argument     = argument.replace(/(\\|")/g, "\\$1");
-			if (-1 != argument.indexOf(' '))
-			{
-				argument = "\"" + argument + "\"";
-			}
-			Instr += " " + argument;
-		}
-		Instr += this.Switches.join(" ")
+			Instr += " " + AscWord.quoteFieldArgument(this.Arguments[i]);
+		// A switch can follow a quoted argument directly ("Cost"\* Upper), and the argument may now be written unquoted
+		let switches = this.Switches.join(" ");
+		if (switches && !/^[ \t]/.test(switches))
+			Instr += " ";
+		Instr += switches;
 	}
 	return Instr;
 };
