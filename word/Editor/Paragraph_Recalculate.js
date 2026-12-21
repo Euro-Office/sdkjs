@@ -2424,8 +2424,24 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
 		let twX      = AscCommon.MMToTwips(X);
 		let twTabPos = AscCommon.MMToTwips(tab.Pos + startX);
 		
+		// A bar tab is a visual rule, not a stop for tab characters.
+		if (tab_Bar === tab.Value)
+			continue;
+
 		if ((true === NumTab && twX <= twTabPos) || (true !== NumTab && twX < twTabPos))
 		{
+			// Word list tabs behave like left tabs.
+			if (tab_Num === tab.Value)
+				return {
+					TabWidth     : tab.Pos + startX - X,
+					TabValue     : tab_Left,
+					DefaultTab   : false,
+					TabLeader    : tab.Leader,
+					TabRightEdge : false,
+					PageX        : startX,
+					PageXLimit   : endX
+				};
+
 			customTab = tab;
 			break;
 		}
@@ -3273,20 +3289,24 @@ CParaPage.prototype =
 
 function CParagraphRecalculateTabInfo()
 {
-    this.TabPos =  0;
-    this.X      =  0;
-    this.Value  = -1;
-    this.Item   = null;
+    this.TabPos               =  0;
+    this.X                    =  0;
+    this.Value                = -1;
+    this.Item                 = null;
+    this.DecimalTextWidth     =  0;
+    this.DecimalSeparatorWidth = -1;
 }
 
 CParagraphRecalculateTabInfo.prototype =
 {
     Reset : function()
     {
-        this.TabPos =  0;
-        this.X      =  0;
-        this.Value  = -1;
-        this.Item   = null;
+        this.TabPos                =  0;
+        this.X                     =  0;
+        this.Value                 = -1;
+        this.Item                  = null;
+        this.DecimalTextWidth      =  0;
+        this.DecimalSeparatorWidth = -1;
     }
 };
 

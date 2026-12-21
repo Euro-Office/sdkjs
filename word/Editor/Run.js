@@ -3947,6 +3947,23 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 					
 					let isBreakAfter = Item.IsSpaceAfter(textPr.RFonts.Hint);
 
+					if (PRS.LastTab && tab_Decimal === PRS.LastTab.Value)
+					{
+						// The separator starts at the stop (Word): record the width of the text before it,
+						// so measure before adding the separator itself.
+						if (PRS.LastTab.DecimalSeparatorWidth < 0)
+						{
+							var nCharCode = Item.GetCharCode();
+							var oNextItem = this.Content[Pos + 1];
+							var nNextCharCode = oNextItem && para_Text === oNextItem.Type ? oNextItem.GetCharCode() : 0;
+
+							if ((46 === nCharCode || 44 === nCharCode) && nNextCharCode >= 48 && nNextCharCode <= 57)
+								PRS.LastTab.DecimalSeparatorWidth = PRS.LastTab.DecimalTextWidth;
+						}
+
+						PRS.LastTab.DecimalTextWidth += GraphemeLen;
+					}
+
 					if (FirstItemOnLine
 						&& (X + SpaceLen + WordLen + GraphemeLen > XEnd
 							|| (PRS.IsNeedShapeFirstWord(PRS.Line) && PRS.IsLastElementInWord(this, Pos))))
@@ -4662,6 +4679,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 					PRS.LastTab.X            = X;
 					PRS.LastTab.Item         = Item;
 					PRS.LastTab.TabRightEdge = TabPos.TabRightEdge;
+					PRS.LastTab.DecimalTextWidth = 0;
+					PRS.LastTab.DecimalSeparatorWidth = -1;
 
 					var nCompatibilityMode = PRS.getCompatibilityMode();
 
@@ -6036,7 +6055,13 @@ ParaRun.prototype.private_RecalculateLastTab = function(LastTab, X, XEnd, Word, 
 		}
 
         var TabCalcW = 0;
-        if ( tab_Right === TabValue )
+        if ( tab_Decimal === TabValue )
+        {
+            // A decimal tab aligns the separator itself. Without a separator, Word falls back to a right tab.
+            var nDecimalOffset = LastTab.DecimalSeparatorWidth >= 0 ? LastTab.DecimalSeparatorWidth : TabRangeW;
+            TabCalcW = Math.max( TabPos - (TabStartX + nDecimalOffset), 0 );
+        }
+        else if ( tab_Right === TabValue )
             TabCalcW = Math.max( TabPos - (TabStartX + TabRangeW), 0 );
         else if ( tab_Center === TabValue )
             TabCalcW = Math.max( TabPos - (TabStartX + TabRangeW / 2), 0 );
