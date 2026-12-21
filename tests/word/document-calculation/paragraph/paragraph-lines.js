@@ -94,6 +94,21 @@ $(function () {
 		]);
 	});
 	
+	QUnit.test("Caret after trailing spaces", function (assert)
+	{
+		let width = charWidth * 3.5;
+		setText("12    ");
+		recalculate(width);
+		para.MoveCursorToEndPos(false);
+		checkLines(assert, para, ["12    "]);
+		assert.strictEqual(para.RecalculateCurPos().X, width, "Caret stays at the end of the line");
+
+		setText("12 ");
+		recalculate(width);
+		para.MoveCursorToEndPos(false);
+		assert.strictEqual(para.RecalculateCurPos().X, charWidth * 3, "Caret follows a space that fits");
+	});
+
 	QUnit.test("Test line breaks for Asian text", function (assert)
 	{
 		setText("你好世界! 你好世界! 你好世界! 你好世界! ");
