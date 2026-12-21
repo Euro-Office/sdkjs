@@ -3246,7 +3246,7 @@
 		};
 		function key(text) {
 			if (!keys.has(text)) {
-				keys.set(text, text.normalize("NFC").toUpperCase().replace(/[AÁDÐEÉIÍOÓUÚYÝZÞÆÖ]/g, letter => weights[letter]));
+				keys.set(text, text.normalize("NFC").toUpperCase().replace(/[A\u00C1D\u00D0E\u00C9I\u00CDO\u00D3U\u00DAY\u00DDZ\u00DE\u00C6\u00D6]/g, letter => weights[letter]));
 			}
 			return keys.get(text);
 		}
