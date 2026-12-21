@@ -10148,7 +10148,10 @@ function (window, undefined) {
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK.prototype.enabledToSingle = {"1": true};
+	// ties get the average of their positions (RANK.AVG) instead of the first one
+	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
+		var bAverage = this.bAverage;
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
 		var argClone = oArguments.args;
 
@@ -10183,7 +10186,7 @@ function (window, undefined) {
 				return new cError(cErrorType.wrong_value_type);
 			}
 
-			var res = rank(number, changedRef, order);
+			var res = rank(number, changedRef, order, bAverage);
 			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
 		};
 
@@ -10192,61 +10195,18 @@ function (window, undefined) {
 
 	/**
 	 * @constructor
-	 * @extends {AscCommonExcel.cBaseFunction}
+	 * @extends {cRANK}
 	 */
 	function cRANK_AVG() {
 	}
 
-	cRANK_AVG.prototype = Object.create(cBaseFunction.prototype);
+	cRANK_AVG.prototype = Object.create(cRANK.prototype);
 	cRANK_AVG.prototype.constructor = cRANK_AVG;
 	cRANK_AVG.prototype.name = 'RANK.AVG';
-	cRANK_AVG.prototype.argumentsMin = 2;
-	cRANK_AVG.prototype.argumentsMax = 3;
 	cRANK_AVG.prototype.isXLFN = true;
-	cRANK_AVG.prototype.arrayIndexes = {1: 1};
 	cRANK_AVG.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK_AVG.prototype.enabledToSingle = {"1": true};
-	cRANK_AVG.prototype.Calculate = function (arg) {
-		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
-		var argClone = oArguments.args;
-
-		//1 argument - array
-		argClone[0] = argClone[0].tocNumber();
-		argClone[2] = undefined !== argClone[2] ? argClone[2].tocNumber() : new cNumber(0);
-
-		var argError;
-		if (argError = this._checkErrorArg(argClone)) {
-			return argError;
-		}
-
-		var calcRank = function (argArray) {
-			var number = argArray[0];
-			var ref = argArray[1];
-			var order = argArray[2];
-
-			var changedRef = [];
-			for (var i = 0; i < ref.length; i++) {
-				for (var j = 0; j < ref[i].length; j++) {
-					if (ref[i][j] instanceof cError) {
-						return ref[i][j];
-					} else if (ref[i][j] instanceof cNumber) {
-						changedRef.push(ref[i][j].getValue());
-					} else if (ref[i][j] instanceof cBool) {
-						changedRef.push(ref[i][j].tocNumber().getValue());
-					}
-				}
-			}
-
-			if (!changedRef.length) {
-				return new cError(cErrorType.wrong_value_type);
-			}
-
-			var res = rank(number, changedRef, order, true);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
-		};
-
-		return this._findArrayInNumberArguments(oArguments, calcRank);
-	};
+	cRANK_AVG.prototype.bAverage = true;
 
 	/**
 	 * @constructor
