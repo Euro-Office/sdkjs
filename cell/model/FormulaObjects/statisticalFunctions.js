@@ -4016,7 +4016,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -4083,7 +4083,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -5021,6 +5021,9 @@ function (window, undefined) {
 				return new cError(cErrorType.not_numeric);
 			}
 
+			if (size === 1) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			var aFunc = new TDISTFUNCTION(alpha, size - 1, 2);
 			var oVal = iterateInverse(aFunc, size * 0.5, size);
 			var bConvError = oVal.bError;
@@ -7613,6 +7616,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 4) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -10747,6 +10753,8 @@ function (window, undefined) {
 						count++;
 					}
 				})
+			} else if (_arg instanceof cError) {
+				return _arg;
 			} else {
 				_arg = _arg.tocNumber();
 				if (_arg instanceof cNumber) {
@@ -10755,6 +10763,9 @@ function (window, undefined) {
 					count++;
 				}
 			}
+		}
+		if (count < 2) {
+			return new cError(cErrorType.division_by_zero);
 		}
 		var average = sum.getValue() / count, res = 0, av;
 		for (i = 0; i < member.length; i++) {
@@ -10899,6 +10910,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength === 0) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -11657,10 +11671,6 @@ function (window, undefined) {
 
 		function _var(x) {
 
-			if (x.length < 1) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
 			var tA = [], sumSQRDeltaX = 0, _x = 0, xLength = 0, i;
 			for (i = 0; i < x.length; i++) {
 
@@ -11674,6 +11684,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 2) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
