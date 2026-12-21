@@ -835,6 +835,34 @@ $(function () {
 		assert.strictEqual(array.getElementRowCol(0,2).getValue(), 30);
 
 	});
+
+	QUnit.test("Test: IF with fullCalcOnLoad", function (assert) {
+		const ws2 = getSecondSheet();
+		ws2.getRange2("B1").setValue("=IF(A1>A2,\"low\",\"high\")");
+		ws2.getRange2("A1").setValue("1");
+		ws2.getRange2("A2").setValue("2");
+		ws2._getCell(0, 1, function (cell) {
+			cell.setValueNumberInternal(0);
+		});
+
+		ws2._getCell(0, 1, function (cell) {
+			assert.strictEqual(cell.getFormula(), "IF(A1>A2,\"low\",\"high\")", "Test: formula is preserved");
+		});
+		assert.strictEqual(ws2.getRange2("B1").getValue(), "0", "Test: stale cached value is shown before init");
+
+		wb.calcPr = new AscCommonExcel.CCalcPr();
+		wb.calcPr.fullCalcOnLoad = true;
+		wb.init({}, false);
+		assert.strictEqual(ws2.getRange2("B1").getValue(), "high", "Test: fullCalcOnLoad recalculates stale formula cache");
+
+		ws2._getCell(0, 1, function (cell) {
+			cell.setValueNumberInternal(0);
+		});
+		wb.calcPr = new AscCommonExcel.CCalcPr();
+		wb.calcPr.fullCalcOnLoad = false;
+		wb.init({}, false);
+		assert.strictEqual(ws2.getRange2("B1").getValue(), "0", "Test: without fullCalcOnLoad stale formula cache stays");
+	});
     
 	QUnit.test("Test: \"IFERROR\"", function (assert) {
 

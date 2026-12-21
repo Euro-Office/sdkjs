@@ -573,9 +573,11 @@ $(function () {
 		const ws = wb.getWorksheet(0);
 
 		assert.strictEqual(wb.calcPr.fullCalcOnLoad, true, "Flag is read");
-		assert.deepEqual(getCellsToRecalc(wb), ["A4"], "Member without a value is marked, as before");
+		// ElixirOffice honours fullCalcOnLoad like Excel: every formula is recalculated while the workbook opens,
+		// so nothing is left to mark and cached values are replaced by calculated ones (see logicalTests).
+		assert.deepEqual(getCellsToRecalc(wb), [], "Everything was recalculated on open");
 		wb.dependencyFormulas.calcTree();
-		assert.deepEqual(getValues(ws, ["A4", "C3"]), ["0", "cached"], "Member is calculated, other cached values are kept");
+		assert.deepEqual(getValues(ws, ["A4", "C3"]), ["0", "x!"], "Member is calculated, cached values are recalculated");
 		assert.strictEqual(saveAndOpen(wb).calcPr.fullCalcOnLoad, true, "Flag is kept on save");
 	});
 
