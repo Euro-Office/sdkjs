@@ -1328,6 +1328,9 @@ function (window, undefined) {
 					}
 				}
 
+				if (fFirstPos < 0) {
+					return null;
+				}
 				if (!bFinished) {
 					fLastPos = i;
 				}
@@ -10186,8 +10189,8 @@ function (window, undefined) {
 				return new cError(cErrorType.wrong_value_type);
 			}
 
-			var res = rank(number, changedRef, order, bAverage);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
+			var res = rank(number, changedRef, order);
+			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.not_available);
 		};
 
 		return this._findArrayInNumberArguments(oArguments, calcRank);
