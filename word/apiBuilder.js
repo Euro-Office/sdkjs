@@ -289,12 +289,12 @@
 			case 'open':
 				// no spaces at the start
 				if (nFirstNonSpaceChar === 0)
-					return sSyblols + sText
+					return sSyblols + sText;
 				// string of spaces
 				else if (nFirstNonSpaceChar === -1)
-					return sText + sSyblols
+					return sText + sSyblols;
 				// there are spaces at the start of the string
-				else if (nFirstNonSpaceChar !== -1)
+				else
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar);
 			case 'close':
 				// no spaces at the end
@@ -304,7 +304,7 @@
 				else if (nFirstNonSpaceChar === -1)
 					return sSyblols + sText;
 				// there are spaces at the end of the string
-				else if (nSpaceCharsCountOnEnd !== 0)
+				else
 					return sText.slice(0, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
 			case 'wholly':
 			default:
@@ -318,7 +318,7 @@
 				else if (nFirstNonSpaceChar !== 0 && nSpaceCharsCountOnEnd === 0)
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar) + sSyblols;
 				// there are spaces at the start and at the end
-				else if (nFirstNonSpaceChar !== 0 && nSpaceCharsCountOnEnd !== 0)
+				else
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
 		}
 	};
@@ -1494,6 +1494,7 @@
 
 	/**
 	 * Returns a paragraph from all the paragraphs that are in the range.
+	 * @memberof ApiRange
 	 * @typeofeditors ["CDE"]
 	 * @param {Number} nPos - The paragraph position in the range.
 	 * @return {ApiParagraph | null} - returns null if position is invalid.
@@ -2868,6 +2869,7 @@
 
 	/**
      * Returns a Range object that represents the document part contained in the specified range.
+	 * @memberof ApiRange
      * @typeofeditors ["CDE"]
      * @param {Number} [Start=0] - Start position index in the current range.
      * @param {Number} [End=-1] - End position index in the current range (if <= 0, then the range is taken to the end).
@@ -3350,6 +3352,7 @@
 
 	/**
 	 * Sets the hyperlink address.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @param {string} sLink - The hyperlink address.
 	 * @returns {boolean}
@@ -3382,6 +3385,7 @@
 	};
 	/**
 	 * Sets the hyperlink display text.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @param {string} sDisplay - The text to display the hyperlink.
 	 * @returns {boolean}
@@ -3419,6 +3423,7 @@
 	};
 	/**
 	 * Sets the screen tip text of the hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @param {string} sScreenTipText - The screen tip text of the hyperlink.
 	 * @returns {boolean}
@@ -3435,6 +3440,7 @@
 	};
 	/**
 	 * Returns the hyperlink address.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {string} 
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetLinkedText.js
@@ -3445,6 +3451,7 @@
 	};
 	/**
 	 * Returns the hyperlink display text.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @returns {string} 
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetDisplayedText.js
@@ -3462,6 +3469,7 @@
 	};
 	/**
 	 * Returns the screen tip text of the hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {string} 
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetScreenTipText.js
@@ -3472,6 +3480,7 @@
 	};
 	/**
 	 * Returns the hyperlink element using the position specified.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @param {number} nPos - The position where the element which content we want to get must be located.
 	 * @returns {?ParagraphContent}
@@ -3489,6 +3498,7 @@
 	};
 	/**
 	 * Returns a number of elements in the current hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {number}
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetElementsCount.js
@@ -3499,6 +3509,7 @@
 	};
 	/**
 	 * Sets the default hyperlink style.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/SetDefaultStyle.js
@@ -3524,6 +3535,7 @@
 	};
 	/**
 	 * Returns a Range object that represents the document part contained in the specified hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @param {Number} Start - Start position index in the current element.
 	 * @param {Number} End - End position index in the current element.
@@ -3671,6 +3683,7 @@
 	/**
 	 * Class representing an image.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiImage(Image)
 	{
@@ -3683,6 +3696,7 @@
 	/**
 	 * Class representing an Ole object.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiOleObject(OleObject)
 	{
@@ -3695,6 +3709,7 @@
 	/**
 	 * Class representing a shape.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiShape(Shape)
 	{
@@ -3707,6 +3722,7 @@
 	/**
 	 * Class representing a chart.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 *
 	 */
 	function ApiChart(Chart)
@@ -3720,6 +3736,7 @@
 	/**
 	 * Class representing a group of drawings.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiGroup(oGroup){
 		ApiDrawing.call(this, oGroup);
@@ -3775,6 +3792,7 @@
 	/**
 	 * Class representing an RGB Color.
 	 * @constructor
+	 * @extends {ApiUniColor}
 	 */
 	function ApiRGBColor(r, g, b)
 	{
@@ -3786,6 +3804,7 @@
 	/**
 	 * Class representing a Scheme Color.
 	 * @constructor
+	 * @extends {ApiUniColor}
 	 */
 	function ApiSchemeColor(sColorId)
 	{
@@ -3817,6 +3836,7 @@
 	/**
 	 * Class representing a Preset Color.
 	 * @constructor
+	 * @extends {ApiUniColor}
 	 */
 	function ApiPresetColor(sPresetColor)
 	{
@@ -4169,23 +4189,7 @@
 	 * The available fill types.
 	 * @typedef {("solid" | "gradient" | "pattern" | "blip" | "nofill")} FillType
 	 */
-
-	/**
-	 * The available line dash types.
-	 * <b>"dash"</b> - 0: Dashed line.
-	 * <b>"dashDot"</b> - 1: Alternating dashes and dots.
-	 * <b>"dot"</b> - 2: Dotted line.
-	 * <b>"lgDash"</b> - 3: Long dashes.
-	 * <b>"lgDashDot"</b> - 4: Alternating long dashes and dots.
-	 * <b>"lgDashDotDot"</b> - 5: Alternating long dashes and double dots.
-	 * <b>"solid"</b> - 6: Solid line (no dashes).
-	 * <b>"sysDash"</b> - 7: System dash style.
-	 * <b>"sysDashDot"</b> - 8: System dash-dot style.
-	 * <b>"sysDashDotDot"</b> - 9: System dash-dot-dot style.
-	 * <b>"sysDot"</b> - 10: System dot style.
-	 * @typedef {("dash" | "dashDot" | "dot" | "lgDash" | "lgDashDot" | "lgDashDotDot" | "solid" | "sysDash" | "sysDashDot" | "sysDashDotDot" | "sysDot")} LineDashType
-	 */
-
+	
 	/**
 	* The available color scheme identifiers.
 	 * @typedef {("accent1" | "accent2" | "accent3" | "accent4" | "accent5" | "accent6" | "bg1" | "bg2" | "dk1" | "dk2"
@@ -4294,7 +4298,7 @@
 	 * Available dash type for line.
 	 * @typedef {"dash" | "dashDot" | "dot" | "lgDash" | "lgDashDot" | "lgDashDotDot" |
 	 * "solid" | "sysDash" | "sysDashDot" | "sysDashDotDot" | "sysDot"} DashType
-	 * @see office-js-api/Examples/Enumerations/LineDash.js
+	 * @see office-js-api/Examples/Enumerations/DashType.js
 	 */
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -5856,6 +5860,7 @@
 
 	/**
 	 * Returns a type of the ApiUnsupported class.
+	 * @memberof ApiUnsupported
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {"unsupported"}
 	 * @see office-js-api/Examples/{Editor}/ApiUnsupported/Methods/GetClassType.js
@@ -6444,8 +6449,6 @@
 			? doc.getCustomXmlManager()
 			: new AscWord.CustomXmlManager(null);
 	}
-	ApiCustomXmlParts.prototype = Object.create(ApiCustomXmlParts.prototype);
-	ApiCustomXmlParts.prototype.constructor = ApiCustomXmlParts;
 
 	/**
 	 * Adds a new custom XML part to the XML manager.
@@ -6563,8 +6566,6 @@
 		this.customXml        = customXMl;
 		this.customXmlManager = customXmlManager;
 	}
-	ApiCustomXmlPart.prototype = Object.create(ApiCustomXmlPart.prototype);
-	ApiCustomXmlPart.prototype.constructor = ApiCustomXmlPart;
 
 	/**
 	 * Returns a type of the ApiCustomXmlPart class.
@@ -6759,8 +6760,6 @@
 		this.CustomXmlPart    = xmlPart;
 		this.CustomXmlContent = xmlNode;
 	}
-	ApiCustomXmlNode.prototype = Object.create(ApiCustomXmlNode.prototype);
-	ApiCustomXmlNode.prototype.constructor = ApiCustomXmlNode;
 
 	/**
 	 * Returns a type of the ApiCustomXmlNode class.
@@ -7886,6 +7885,19 @@
 	 * @typedef {("text" | "checkBox" | "picture" | "comboBox" | "dropDownList" | "dateTime" | "radio" | "complex" | "signature")} FormSpecificType
 	 * @see office-js-api/Examples/Enumerations/FormSpecificType.js
 	 */
+
+	/** 
+	 * Option for radio groups, dropdowns and combo boxes.
+	 * @typedef {Object} ChoiceOption
+	 * @property {string} value - Stored value.
+	 * @property {string} label - Display text.
+	 */
+
+	/**
+	 * Option for checkbox
+	 * @typedef {boolean} CheckboxOption
+	 */
+
 	/**
 	 * Form data.
 	 * @typedef {Object} FormData
@@ -7895,11 +7907,8 @@
 	 * @property {FormSpecificType} type - The form type.
 	 * @property {string} [role] - The form role.
 	 * @property {string} [roleColor] - The form role color in hex format.
-	 * @property {Array.<{value: string, label: string}> | Array.<boolean>} [options] - The list of available options for the field.
+	 * @property {ChoiceOption[] | CheckboxOption[]} [options] - The list of available options for the field.
 	 * Present for checkboxes, radio button groups, dropdown lists, and combo boxes.
-	 * For <b>checkboxes</b> this is <b>[true, false]</b>.
-	 * For <b>radio buttons</b>, <b>dropdown lists</b>, and <b>combo boxes</b> each entry contains
-	 * a <b>value</b> (the stored value) and a <b>label</b> (the display text).
 	 * @property {string} [label] - The checkbox label. Present only for checkbox fields.
 	 * @property {string} [format] - The date format string (e.g. <b>MM/DD/YYYY</b>). Present only for date picker fields.
 	 * @property {string} [lang] - The date language/locale name (e.g. <b>en-US</b>). Present only for date picker fields.
@@ -14015,6 +14024,7 @@
 	};
 	/**
      * Sets the vertical alignment to the table.
+	 * @memberof ApiTable
      * @typeofeditors ["CDE"]
      * @param {String} sType - Vertical alignment type: may be "top" or "center" or "bottom".
      * @returns {boolean} - returns false if param is invalid.
@@ -18882,6 +18892,7 @@
 	};
 	/**
 	 * Returns a parent table cell that contains the graphic object.
+	 * @memberof ApiDrawing
 	 * @typeofeditors ["CDE"]
 	 * @return {ApiTableCell | null} - returns null if parent cell doesn't exist.
 	 * @see office-js-api/Examples/{Editor}/ApiDrawing/Methods/GetParentTableCell.js
@@ -18896,6 +18907,7 @@
 	};
 	/**
 	 * Deletes the current graphic object. 
+	 * @memberof ApiDrawing
 	 * @typeofeditors ["CDE"]
 	 * @return {boolean} - returns false if drawing object haven't parent.
 	 * @see office-js-api/Examples/{Editor}/ApiDrawing/Methods/Delete.js
@@ -19439,6 +19451,7 @@
 	};
 	/**
      * Returns the lock value for the specified lock type of the current drawing.
+	 * @memberof ApiDrawing
      * @typeofeditors ["CDE"]
 	 * @param {DrawingLockType} sType - Lock type in the string format.
      * @returns {boolean}
@@ -19459,6 +19472,7 @@
 
 	/**
      * Sets the lock value to the specified lock type of the current drawing.
+	 * @memberof ApiDrawing
      * @typeofeditors ["CDE"]
 	 * @param {DrawingLockType} sType - Lock type in the string format.
      * @param {boolean} bValue - Specifies if the specified lock is applied to the current drawing.
@@ -19627,7 +19641,7 @@
 	/**
 	 * Returns a type of the ApiOleObject class.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @returns {"oleObject"}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/GetClassType.js
 	 */
@@ -19639,7 +19653,7 @@
 	/**
 	 * Sets the data to the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @param {string} sData - The OLE object string data.
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/SetData.js
@@ -19656,7 +19670,7 @@
 	/**
 	 * Returns the string data from the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @returns {string}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/GetData.js
 	 */
@@ -19671,7 +19685,7 @@
 	/**
 	 * Sets the application ID to the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @param {string} sAppId - The application ID associated with the curent OLE object.
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/SetApplicationId.js
@@ -19688,7 +19702,7 @@
 	/**
 	 * Returns the application ID from the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @returns {string}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/GetApplicationId.js
 	 */
@@ -19733,15 +19747,15 @@
 	 * Sets the vertical alignment to the shape content where a paragraph or text runs can be inserted.
 	 * @memberof ApiShape
 	 * @typeofeditors ["CDE"]
-	 * @param {VerticalTextAlign} VerticalAlign - The type of the vertical alignment for the shape inner contents.
+	 * @param {VerticalTextAlign} verticalAlign - The type of the vertical alignment for the shape inner contents.
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiShape/Methods/SetVerticalTextAlign.js
 	 */
-	ApiShape.prototype.SetVerticalTextAlign = function(VerticalAlign)
+	ApiShape.prototype.SetVerticalTextAlign = function(verticalAlign)
 	{
 		if(this.Shape)
 		{
-			switch(VerticalAlign)
+			switch(verticalAlign)
 			{
 				case "top":
 				{
@@ -21684,6 +21698,7 @@
 	/**
 	 * Class representing a smart art.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiSmartArt(oGroup){
 		ApiDrawing.call(this, oGroup);
@@ -21835,7 +21850,7 @@
 	 * Gets the dash type of the stroke.
 	 * @memberof ApiStroke
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
-	 * @returns {LineDashType | null} - returns dash type ("solid", "dash", etc.) or null.
+	 * @returns {DashType | null} - returns dash type ("solid", "dash", etc.) or null.
 	 * @see office-js-api/Examples/{Editor}/ApiStroke/Methods/GetDashType.js
 	 */
 	ApiStroke.prototype.GetDashType = function()
@@ -23640,8 +23655,7 @@
 	ApiInlineLvlSdt.prototype.SetAppearance = function(type)
 	{
 		type = GetStringParameter(type, "boundingBox");
-		this.Sdt.SetAppearance();
-		
+
 		if (type === "hidden")
 			this.Sdt.SetAppearance(Asc.c_oAscSdtAppearance.Hidden);
 		else
@@ -26926,7 +26940,7 @@
 	/**
 	 * Replaces each paragraph (or text in cell) in the select with the corresponding text from an array of strings.
 	 * @memberof Api
-	 * @typeofeditors ["CDE", "CSE", "CPE"]
+	 * @typeofeditors ["CDE", "CFE", "CSE", "CPE"]
 	 * @param {string[]} textStrings - An array of replacement strings.
 	 * @param {string} [tab="\t"] - A character which is used to specify the tab in the source text.
 	 * @param {string} [newLine="\r\n"] - A character which is used to specify the line break character in the source text.
@@ -27420,7 +27434,7 @@
 	/**
 	 * Converts a document to Markdown or HTML text.
 	 * @memberof Api
-	 * @typeofeditors ["CDE"]
+	 * @typeofeditors ["CDE", "CFE"]
 	 * @param {"markdown" | "html"} [convertType="markdown"] - Conversion type.
 	 * @param {boolean} [htmlHeadings=false] - Defines if the HTML headings and IDs will be generated when the Markdown renderer of your target platform does not handle Markdown-style IDs.
 	 * @param {boolean} [base64img=false] - Defines if the images will be created in the base64 format.
@@ -30808,7 +30822,9 @@
 	/**
 	 * @param oApiRange
 	 * @param oTextPr
+	 * @typeofeditors ["CDE"]
 	 * @constructor
+	 * @extends {ApiTextPr}
 	 */
 	function ApiRangeTextPr(oApiRange, oTextPr)
 	{

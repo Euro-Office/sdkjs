@@ -6109,11 +6109,12 @@ var CPresentation = CPresentation || function(){};
             return null;
         }
 
-        if (!timeStamp) {
+        timeStamp = parseInt(timeStamp);
+        if (!Number.isFinite(timeStamp)) {
             timeStamp = new Date().getTime();
         }
 
-        const sDate = new Date(parseInt(timeStamp)).toLocaleDateString(AscPDF.stampsLocale, {
+        const sDate = new Date(timeStamp).toLocaleDateString(AscPDF.stampsLocale, {
             weekday: "short",
             year: "numeric",
             month: "short",
