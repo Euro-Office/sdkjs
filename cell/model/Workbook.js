@@ -16988,8 +16988,12 @@
 			g_cCalcRecursion.resetRecursionCounter();
 			return false;
 		}
-		if (g_cCalcRecursion.isCellChecked(this.ws.getId() + '_' + this.nRow + '_' + this.nCol)) {
-			return g_cCalcRecursion.getCheckedCell(this.ws.getId() + '_' + this.nRow + '_' + this.nCol);
+		// Every return path must undo the recursion counter step of the caller, the cached one too: a leaked step
+		// leaves the counter above the limit, ForceBacktracking stays set and no formula is calculated any more.
+		const sKey = this.ws.getId() + '_' + this.nRow + '_' + this.nCol;
+		if (g_cCalcRecursion.isCellChecked(sKey)) {
+			g_cCalcRecursion.resetRecursionCounter();
+			return g_cCalcRecursion.getCheckedCell(sKey);
 		}
 
 		if (oCellWithFormula.nRow == null && oCellWithFormula.nCol == null) {
@@ -17008,7 +17012,6 @@
 		const oFormulaParsed = this.getFormulaParsed();
 		const aRefElements = oFormulaParsed.getRefElements();
 		const oThis = this;
-		const sKey = this.ws.getId() + '_' + this.nRow + '_' + this.nCol;
 		let bRecursiveFormula = false;
 		oPassedCell = oPassedCell || {};
 		foreachRefElements(function (oRange) {
