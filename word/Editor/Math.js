@@ -3181,7 +3181,8 @@ ParaMath.prototype.HandleTab = function(isForward)
 };
 ParaMath.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag)
 {
-    return this.Root.SetContentSelection(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag);
+    this.Root.SetContentSelection(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag);
+    this.bSelectionUse = this.Root.Selection.Use;
 };
 ParaMath.prototype.SetContentPosition = function(DocPos, Depth, Flag)
 {

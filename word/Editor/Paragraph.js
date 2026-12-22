@@ -1428,15 +1428,17 @@ Paragraph.prototype.Get_ParaPosByContentPos = function(ContentPos)
  */
 Paragraph.prototype.GetFlatPos = function(contentPos)
 {
-	let rangePos = 0;
-	let endPos   = contentPos ? Math.max(0, Math.min(this.Content.length - 1, contentPos.Get(0))) : this.Content.length - 1;
-	for (let pos = 0; pos <= endPos; ++pos)
+	// ApiRange converts the position back with the same walk over the runs, equations included
+	let rangePos   = 0;
+	let isFirstRun = true;
+	this.CheckRunContent(function(run, startPos, endPos)
 	{
-		if (0 !== pos && this.Content[pos] instanceof ParaRun)
+		if (!isFirstRun)
 			rangePos++;
 		
-		rangePos += this.Content[pos].GetFlatPos(pos === endPos && contentPos ? contentPos : null, 1);
-	}
+		isFirstRun = false;
+		rangePos += endPos;
+	}, null, contentPos);
 	
 	return rangePos;
 };
