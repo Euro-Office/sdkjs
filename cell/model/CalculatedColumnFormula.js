@@ -18,7 +18,12 @@
 	// column holds a parsed copy that listens to dependency changes:
 	// - while that copy is valid, the string is its assembled text;
 	// - while it holds #REF!, the string is null, so a broken reference is never
-	//   saved, but the parsed copy stays so undo can bring the formula back.
+	//   saved, but the parsed copy stays, so an undo that reaches it restores it.
+	//
+	// The engine doesn't keep the string right through every edit (replacing the
+	// column's formulas, undoing a shift, moving or pasting the table), so the
+	// writer only writes it while a data cell of the column holds that formula.
+	// Otherwise it is left out, which is what happens without this file.
 
 	var PARSED_FIELD = "parsedCalculatedColumnFormula";
 	var WRAPPED_MARK = "euroOfficeCalculatedColumnFormula";
@@ -255,8 +260,8 @@
 		};
 	});
 
-	// Upstream nulls CalculatedColumnFormula when the totals cell changes; Excel
-	// keeps the two independent.
+	// Upstream nulls CalculatedColumnFormula when the totals cell changes, though
+	// the totals cell and the column's formula are separate settings.
 	wrap(TableColumn && TableColumn.prototype, "TableColumn", "cleanTotalsData", function (original) {
 		return function () {
 			var calculatedColumnFormula = this.CalculatedColumnFormula;
@@ -265,6 +270,110 @@
 			return res;
 		};
 	});
+
+	// A formula cell's text, or null. Array formulas don't count: the array flag
+	// of a definition is lost in conversion, so it would be saved as a normal one.
+	function getCellFormula(ws, row, col) {
+		var text = null;
+		ws._getCellNoEmpty(row, col, function (cell) {
+			if (cell && cell.isFormula() && !cell.getFormulaParsed().getArrayFormulaRef()) {
+				text = cell.getFormula();
+			}
+		});
+		return text;
+	}
+
+	function parseDetached(text, ws) {
+		var parsed = new AscCommonExcel.parserFormula(text, null, ws);
+		return parsed.parse() ? parsed : null;
+	}
+
+	// Whether some data cell of the column holds the definition's formula, its
+	// relative references read from the first data row.
+	function isHeldByColumn(ws, table, columnIndex, text) {
+		var firstRow = table.Ref.r1 + (table.isHeaderRow() ? 1 : 0);
+		var lastRow = table.Ref.r2 - (table.isTotalsRow() ? 1 : 0);
+		var col = table.Ref.c1 + columnIndex;
+		var definition = parseDetached(text, ws);
+		for (var row = firstRow; row <= lastRow; ++row) {
+			var formula = getCellFormula(ws, row, col);
+			if (null === formula) {
+				continue;
+			}
+			if (!definition) {
+				if (formula === text) {
+					return true;
+				}
+				continue;
+			}
+			var atRow = definition.clone();
+			atRow.changeOffset(new AscCommon.CellBase(row - firstRow, 0));
+			var expected = atRow.assemble(true);
+			if (formula === expected) {
+				return true;
+			}
+			// Same formula, spelled differently in the file.
+			var cellParsed = parseDetached(formula, ws);
+			if (cellParsed && cellParsed.assemble(true) === expected) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Takes the definitions no cell holds off the model for the length of a write
+	// and returns them, so they can be put back.
+	function withholdUnheld(wb) {
+		var withheld = [];
+		wb.forEach(function (ws) {
+			ws.TableParts.forEach(function (table) {
+				table.TableColumns.forEach(function (column, columnIndex) {
+					var text = column.CalculatedColumnFormula;
+					if (!text) {
+						return;
+					}
+					var held = false;
+					try {
+						held = isHeldByColumn(ws, table, columnIndex, text);
+					} catch (e) {
+						console.error("Euro-Office: calculated-column formula not written, it could not be checked: " + e);
+					}
+					if (!held) {
+						withheld.push({column: column, text: text});
+						column.CalculatedColumnFormula = null;
+					}
+				});
+			});
+		});
+		return withheld;
+	}
+
+	// The writer's methods are assigned in its constructor, so the constructor is
+	// what has to be wrapped. Every caller reaches it through AscCommonExcel.
+	var FileWriter = AscCommonExcel.BinaryFileWriter;
+	if ("function" === typeof FileWriter) {
+		var CheckedFileWriter = function () {
+			FileWriter.apply(this, arguments);
+			var writeMainTable = this.WriteMainTable;
+			// Called by Write with R1C1 mode off.
+			this.WriteMainTable = function () {
+				var withheld = withholdUnheld(this.wb);
+				try {
+					return writeMainTable.apply(this, arguments);
+				} finally {
+					withheld.forEach(function (entry) {
+						entry.column.CalculatedColumnFormula = entry.text;
+					});
+				}
+			};
+		};
+		CheckedFileWriter.prototype = FileWriter.prototype;
+		CheckedFileWriter[WRAPPED_MARK] = true;
+		window["AscCommonExcel"]["BinaryFileWriter"] = window["AscCommonExcel"].BinaryFileWriter = CheckedFileWriter;
+		installed.push("BinaryFileWriter");
+	} else {
+		missing.push("BinaryFileWriter");
+	}
 
 	if (missing.length) {
 		// Don't throw: the editor must still load. A unit test fails on this.
