@@ -4206,7 +4206,8 @@
     if (printType === Asc.c_oAscPrintType.ActiveSheets || activeSheetsArray) {
 		if (activeSheetsArray) {
 			for (i = 0; i < activeSheetsArray.length; ++i) {
-				if(adjustPrint.isOnlyFirstPage && i !== 0) {
+				// the first sheet may be hidden or have nothing to print: go on until a page exists
+				if (adjustPrint.isOnlyFirstPage && printPagesData.arrPages.length) {
 					break;
 				}
 				this._calcPagesPrintSheet(activeSheetsArray[i], printPagesData, false, adjustPrint, skipEmptyPages);
@@ -4218,7 +4219,8 @@
       // Number of sheets
       var countWorksheets = this.model.getWorksheetCount();
       for (i = 0; i < countWorksheets; ++i) {
-      	if(adjustPrint.isOnlyFirstPage && i !== 0) {
+      	// the first sheet may be hidden or have nothing to print: go on until a page exists
+      	if (adjustPrint.isOnlyFirstPage && printPagesData.arrPages.length) {
       		break;
 		}
       	this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint, skipEmptyPages);
