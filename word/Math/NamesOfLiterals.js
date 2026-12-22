@@ -2392,6 +2392,12 @@
 			oContext.ConcatToContent(oContext.Content.length, arrContentAfterConvert);
 		}
 	}
+	// Style of a script, scripts without own style get the default one
+	function GetScriptStyle(oTokens)
+	{
+		oTokens.style = oTokens.style || {};
+		return oTokens.style.subStyle || oTokens.style.supStyle || new MathTextAdditionalData();
+	}
 	// Find token in all types for convert
 	function SelectObject (oTokens, oContext)
 	{
@@ -2701,10 +2707,7 @@
 						let isSubSup = ((Array.isArray(oTokens.up) && oTokens.up.length > 0) || (!Array.isArray(oTokens.up) && oTokens.up !== undefined)) &&
 							((Array.isArray(oTokens.down) && oTokens.down.length > 0) || (!Array.isArray(oTokens.down) && oTokens.down !== undefined))
 
-						if (!oTokens.style)
-							return;
-
-						let oCurrentStyle = oTokens.style.subStyle ? oTokens.style.subStyle : oTokens.style.supStyle;
+						let oCurrentStyle = GetScriptStyle(oTokens);
 						let Pr = {};
 						Pr.ctrPrp = oCurrentStyle.style;
 
