@@ -130,6 +130,58 @@ $(function ()
 		doc.Document.SearchEngine.Clear();
 	});
 	
+	QUnit.test('Search with equations', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		// An earlier test leaves it on, then Delete only marks the text
+		AscTest.SetTrackRevisions(false);
+
+		// Every part is a text or an array with the text of an equation
+		function createParagraph(parts)
+		{
+			const apiParagraph = AscTest.JsApi.CreateParagraph();
+			doc.Push(apiParagraph);
+			parts.forEach(function(part)
+			{
+				if (!Array.isArray(part))
+					return apiParagraph.AddText(part);
+
+				const math = new ParaMath();
+				apiParagraph.Paragraph.AddToContentToEnd(math);
+				math.Root.Correct_Content();
+				AscMath.CUnicodeConverter(part[0], math.Root);
+				math.Root.Correct_Content(true);
+			});
+			return apiParagraph;
+		}
+		function checkSearch(parts, text)
+		{
+			const found = createParagraph(parts).Search(text);
+			assert.strictEqual(found.length, 1, "Search finds '" + text + "' in " + JSON.stringify(parts));
+			assert.strictEqual(found.length && found[0].GetText(), text, "Range has the found text");
+		}
+
+		checkSearch(["price ", ["a/b"], " is DRAFT text"], "DRAFT");
+		checkSearch(["price ", ["a/b"], " is DRAFT text"], "price");
+		checkSearch(["one ", ["a/b"], " two ", ["x_1^2"], " three four"], "two");
+		checkSearch(["one ", ["a/b"], " two ", ["x_1^2"], " three four"], "three");
+		checkSearch([["a/b"], " first"], "first");
+		checkSearch(["price ", ["abc/xyz"], " text"], "bc");
+		checkSearch(["price ", ["abc/xyz"], " text"], "xyz");
+
+		const apiParagraph = createParagraph(["price ", ["a/b"], " is DRAFT text"]);
+		const before = apiParagraph.GetText();
+		apiParagraph.Search("DRAFT")[0].Delete();
+		assert.ok(before.includes("DRAFT"), "Paragraph has the text before the deletion");
+		assert.strictEqual(apiParagraph.GetText(), before.replace("DRAFT", ""), "Delete removes only the found text");
+
+		const mathParagraph = createParagraph(["price ", ["abc/xyz"], " text"]);
+		mathParagraph.Search("bc")[0].Delete();
+		assert.strictEqual(mathParagraph.GetText(), "price a/xyz text\r\n", "Delete removes the match inside the equation");
+
+		doc.Document.SearchEngine.Clear();
+	});
+	
 	QUnit.test('SetColor, GetColor', function (assert) {
 		const hexColor = AscTest.JsApi.HexColor('#bada55');
 		const themeColor = AscTest.JsApi.ThemeColor('accent2');

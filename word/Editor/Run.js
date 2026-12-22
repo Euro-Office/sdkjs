@@ -6906,16 +6906,6 @@ ParaRun.prototype.Set_ParaContentPos = function(ContentPos, Depth)
 
     this.State.ContentPos = Pos;
 };
-/**
- * Function for converting a position inside the paragraph to a special position used in ApiRange
- * @param {AscWord.CParagraphContentPos} contentPos - if null -> returns the number of characters in the element.
- * @param {number} depth
- * @return {number}
- */
-ParaRun.prototype.GetFlatPos = function(contentPos, depth)
-{
-	return contentPos ? Math.max(0, Math.min(this.Content.length, contentPos.Get(depth))) : this.Content.length;
-};
 ParaRun.prototype.Get_PosByElement = function(Class, ContentPos, Depth, UseRange, Range, Line)
 {
     if ( this === Class )
