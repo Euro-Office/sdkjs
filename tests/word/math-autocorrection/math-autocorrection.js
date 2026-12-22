@@ -816,6 +816,46 @@ $(function () {
 			Test("I_(-1) ' ", [["ParaRun", ""], ["CDegreeSubSup", "I_(-1)^'"], ["ParaRun", ""]], false, "Check prime autocorrection for 80971 bug");
 		})
 
+		QUnit.module( "Prime after a converted block", function ()
+		{
+			// Test() skips missing blocks, so an emptied equation passes there: compare the whole content
+			function GetRootContent()
+			{
+				return Root.Content.map(function(element)
+				{
+					return [element.constructor.name, element.GetTextOfElement(0).GetText()];
+				});
+			}
+			function TestPrime(str, type, text)
+			{
+				QUnit.test(str, function (assert)
+				{
+					logicDocument.SetMathInputType(0);
+					AscMath.SetAutoConvertation(true);
+					Clear();
+					AddText(str);
+					assert.deepEqual(GetRootContent(), [["ParaRun", ""], [type, text], ["ParaRun", ""]], "Check equation content");
+				});
+			}
+
+			TestPrime("I_(-1) ' ", "CDegreeSubSup", "I_(-1)^'");
+			TestPrime("I_(-1) '' ", "CDegreeSubSup", "I_(-1)^''");
+			TestPrime("x^2 ' ", "CDegree", "(x^2)^'");
+			TestPrime("x^2 '' ", "CDegree", "(x^2)^''");
+			TestPrime("x^2 \\prime  ", "CDegree", "(x^2)^′");
+			TestPrime("x_1^2 ′ ", "CDegree", "(x_1^2)^′");
+			TestPrime("(a+b)'' ", "CDegree", "(a+b)^''");
+			TestPrime("(a+b)^2 '' ", "CDegree", "((a+b)^2)^''");
+
+			QUnit.test("Script token without style", function (assert)
+			{
+				let char = function(value) { return {type : AscMath.MathStructures.char, value : value}; };
+				AscMath.ConvertTokens({type : AscMath.MathStructures.sub_sub, value : char("x"), up : char("2")}, Root);
+				Root.Correct_Content(true);
+				assert.deepEqual(GetRootContent(), [["ParaRun", ""], ["CDegree", "x^2"], ["ParaRun", ""]], "Check equation content");
+			});
+		})
+
 		QUnit.module( "Radicals", function ()
 		{
 			QUnit.module( " convert radicals");
