@@ -1296,61 +1296,25 @@ function (window, undefined) {
 		return (u < 0 && w > 0) || (u > 0 && w < 0);
 	}
 
-	function rank(fVal, aSortArray, bAscending, bAverage) {
-		//sort array
-		aSortArray.sort(function sortArr(a, b) {
-			return a - b;
-		});
-
-		var nSize = aSortArray.length;
-		var res;
-
-		if (nSize == 0 /*|| nGlobalError != FormulaError::NONE*/) {
-			res = null;
-		} else {
-			if (fVal < aSortArray[0] || fVal > aSortArray[nSize - 1]) {
-				res = null;
-			} else {
-				var fLastPos = 0;
-				var fFirstPos = -1.0;
-				var bFinished = false;
-				var i;
-				for (i = 0; i < nSize && !bFinished /*&& nGlobalError == FormulaError::NONE*/; i++) {
-					if (aSortArray[i] === fVal) {
-						if (fFirstPos < 0) {
-							fFirstPos = i + 1.0;
-						}
-					} else {
-						if (aSortArray[i] > fVal) {
-							fLastPos = i;
-							bFinished = true;
-						}
-					}
-				}
-
-				if (fFirstPos < 0) {
-					return null;
-				}
-				if (!bFinished) {
-					fLastPos = i;
-				}
-				if (!bAverage) {
-					if (bAscending) {
-						res = fFirstPos;
-					} else {
-						res = nSize + 1.0 - fLastPos;
-					}
-				} else {
-					if (bAscending) {
-						res = (fFirstPos + fLastPos) / 2.0;
-					} else {
-						res = nSize + 1.0 - (fFirstPos + fLastPos) / 2.0;
-					}
-				}
+	// Returns the 1-based rank of fVal in aValues, or null if fVal is not in aValues.
+	// Ties get the first tied position, or the average of the tied positions if bAverage is set.
+	function rank(fVal, aValues, bAscending, bAverage) {
+		var nLess = 0, nEqual = 0;
+		for (var i = 0; i < aValues.length; i++) {
+			if (aValues[i] < fVal) {
+				nLess++;
+			} else if (aValues[i] === fVal) {
+				nEqual++;
 			}
 		}
 
-		return res;
+		if (nEqual === 0) {
+			return null;
+		}
+
+		// how many values come before fVal in the requested order
+		var nBefore = bAscending ? nLess : aValues.length - nLess - nEqual;
+		return bAverage ? nBefore + (nEqual + 1) / 2 : nBefore + 1;
 	}
 
 	function skew(x, bSkewp) {
