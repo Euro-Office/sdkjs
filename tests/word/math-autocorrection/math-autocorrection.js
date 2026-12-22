@@ -816,7 +816,7 @@ $(function () {
 			Test("I_(-1) ' ", [["ParaRun", ""], ["CDegreeSubSup", "I_(-1)^'"], ["ParaRun", ""]], false, "Check prime autocorrection for 80971 bug");
 		})
 
-		QUnit.module( "Prime after a converted block", function ()
+		QUnit.module( "Primes and script operators", function ()
 		{
 			// Test() skips missing blocks, so an emptied equation passes there: compare the whole content
 			function GetRootContent()
@@ -826,7 +826,7 @@ $(function () {
 					return [element.constructor.name, element.GetTextOfElement(0).GetText()];
 				});
 			}
-			function TestPrime(str, type, text)
+			function TestContent(str, arrResult)
 			{
 				QUnit.test(str, function (assert)
 				{
@@ -834,8 +834,12 @@ $(function () {
 					AscMath.SetAutoConvertation(true);
 					Clear();
 					AddText(str);
-					assert.deepEqual(GetRootContent(), [["ParaRun", ""], [type, text], ["ParaRun", ""]], "Check equation content");
+					assert.deepEqual(GetRootContent(), arrResult, "Check equation content");
 				});
+			}
+			function TestPrime(str, type, text)
+			{
+				TestContent(str, [["ParaRun", ""], [type, text], ["ParaRun", ""]]);
 			}
 
 			TestPrime("I_(-1) ' ", "CDegreeSubSup", "I_(-1)^'");
@@ -847,6 +851,37 @@ $(function () {
 			TestPrime("(a+b)'' ", "CDegree", "(a+b)^''");
 			TestPrime("(a+b)^2 '' ", "CDegree", "((a+b)^2)^''");
 
+			// Nothing to convert: the typed spaces stay
+			["n! =1 ", "n!  =1 ", "n! a b c ", "x' +y ", "x² + y² = z² ", "x₂ =1 "].forEach(function(str)
+			{
+				TestContent(str, [["ParaRun", str]]);
+			});
+			TestContent("1/2 n! ", [["ParaRun", ""], ["CFraction", "1/2"], ["ParaRun", "n! "]]);
+			TestContent("x^2+n! ", [["ParaRun", ""], ["CDegree", "x^2"], ["ParaRun", "+n! "]]);
+
+			QUnit.test("Error while checking the conversion", function (assert)
+			{
+				const converter = AscMath.CUnicodeConverter;
+				let calls = 0;
+				logicDocument.SetMathInputType(0);
+				AscMath.SetAutoConvertation(true);
+				Clear();
+				AddText("x^2 ");
+				AscMath.CUnicodeConverter = function() { calls++; throw new Error("expected"); };
+				try
+				{
+					AddText("'' ");
+				}
+				finally
+				{
+					AscMath.CUnicodeConverter = converter;
+				}
+
+				assert.strictEqual(calls, 1, "Only the check on the copy was tried");
+				assert.deepEqual(GetRootContent(), [["ParaRun", ""], ["CDegree", "x^2"], ["ParaRun", "'' "]], "Typed text and space are kept");
+				assert.strictEqual(AscCommon.History.IsOn(), true, "History is on");
+				assert.strictEqual(AscCommon.g_oTableId.IsOn(), true, "Table ids are on");
+			});
 			QUnit.test("Script token without style", function (assert)
 			{
 				let char = function(value) { return {type : AscMath.MathStructures.char, value : value}; };

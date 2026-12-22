@@ -6657,7 +6657,7 @@
 			return true;
 		}
 
-		if (oRuleLast && oRuleLast.type === MathLiterals.opScript.id && this.IsTrigger(this.oAbsoluteLastId))
+		if (oRuleLast && oRuleLast.type === MathLiterals.opScript.id && this.IsConvertible(oRuleLast))
 		{
 			this.BIFunctionProcessing(oRuleLast);
 			return true
@@ -7520,6 +7520,48 @@
 
 		this.SetCursorByConvertedData(this.oCMathContent);
 	};
+	/**
+	 * Check that a trigger was typed and, on a copy, that converting the block changes more than its spaces
+	 *
+	 * @param {PositionIsCMathContent} oLast
+	 * @returns {boolean}
+	 */
+	ProceedTokens.prototype.IsConvertible = function(oLast)
+	{
+		if (!this.IsTrigger(this.oAbsoluteLastId))
+			return false;
+
+		let oPreContent	= this.GetContentBlockBefore(oLast);
+		let oEndPos		= oPreContent.end.GetCopy();
+		oEndPos.IncreasePositionToCurPos();
+
+		try
+		{
+			let oMathCopy = AscFormat.ExecuteNoHistory(
+				function ()
+				{
+					let oCopy	= this.oCMathContent.Copy();
+					let oCurPos	= new AscWord.CParagraphContentPos();
+					this.oCMathContent.Get_ParaContentPos(false, false, oCurPos);
+					oCopy.Set_ParaContentPos(oCurPos, 0);
+
+					let oMathContent = CutContentFromEnd(oCopy, {oDelMark : oPreContent.start, oEndDelMark : oEndPos});
+					GetConvertContent(0, oMathContent, oCopy);
+					return oCopy;
+				},
+				this,
+				[]
+			);
+
+			return GetContentSignature(oMathCopy) !== GetContentSignature(this.oCMathContent);
+		}
+		catch (oError)
+		{
+			// Only the copy is broken: keep the typed content as it is
+			console.error(oError);
+			return false;
+		}
+	};
 	ProceedTokens.prototype.ProceedPreScript = function (oLast, oStartPos)
 	{
 		let oLastTemp = oLast.GetCopy();
@@ -7585,6 +7627,21 @@
 		return oNewPos;
 	}
 
+	/**
+	 * Kinds of the math elements and the text without spaces
+	 *
+	 * @param {CMathContent} oMathContent
+	 * @returns {string}
+	 */
+	function GetContentSignature(oMathContent)
+	{
+		return oMathContent.Content
+			.map(function(oElement) {
+				let strText = oElement.GetTextOfElement().GetText().replaceAll(" ", "");
+				return oElement.Type === para_Math_Run ? strText : "[" + oElement.kind + ":" + strText + "]";
+			})
+			.join("");
+	}
 	/**
 	 * Deletes letters at the given position
 	 * @param	{CMathContent} oContent - Content that will proceed.
