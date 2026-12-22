@@ -10115,7 +10115,6 @@ function (window, undefined) {
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK.prototype.enabledToSingle = {"1": true};
-	// ties get the average of their positions (RANK.AVG) instead of the first one
 	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
 		var bAverage = this.bAverage;
