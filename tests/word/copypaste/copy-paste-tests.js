@@ -69,6 +69,36 @@ $(function () {
 
 	AscCommon.g_font_loader.CheckFontsNeedLoading = function () {};
 
+	QUnit.test('Button paste falls back only when no paste event was handled', function (assert) {
+		const clipboard = Object.create(AscCommon.g_clipboardBase);
+		const pasted = [];
+		clipboard.Api = {
+			asc_enableKeyEvents: function () {},
+			asc_PasteData: function (format, text) { pasted.push(text); }
+		};
+		clipboard.inputContext = null;
+		clipboard.ClosureParams = {};
+		clipboard.LastCopyBinary = [{type: AscCommon.c_oAscClipboardDataFormat.Text, data: 'cached'}];
+		clipboard.isUseNewPaste = function () { return false; };
+		clipboard.isSupportExecCommand = function () { return true; };
+
+		const execCommand = document.execCommand;
+		try {
+			document.execCommand = function () {
+				clipboard.ClosureParams._e = new Event('paste');
+				return false;
+			};
+			assert.strictEqual(clipboard.Button_Paste(), true);
+			assert.deepEqual(pasted, []);
+
+			document.execCommand = function () { return false; };
+			clipboard.Button_Paste();
+			assert.deepEqual(pasted, ['cached']);
+		} finally {
+			document.execCommand = execCommand;
+		}
+	});
+
 	QUnit.test('Test: "callback tests paste plain text"', function (assert) {
 		initDocument();
 
