@@ -187,7 +187,7 @@
 		"cell/model/FormulaObjects/parserFormula.js | cBaseOperator.prototype.tryDoArraysOperation = function (operand1, operand2, func) {": 26,
 		"cell/model/FormulaObjects/parserFormula.js | cBaseType.prototype.toArray = function (putValue, checkOnError, fPrepareElem, bSaveBoolean) {": 23,
 		"cell/model/FormulaObjects/parserFormula.js | cError.prototype.toLocaleString = function () {": 26,
-		"cell/model/FormulaObjects/parserFormula.js | cStrucTable.prototype._parseVal = function (val) {": 23,
+		"cell/model/FormulaObjects/parserFormula.js | cStrucTable.prototype._parseVal = function (val) {": 21,
 		"cell/model/FormulaObjects/parserFormula.js | cStrucTable.prototype._toString = function (isLocal) {": 35,
 		"cell/model/FormulaObjects/parserFormula.js | cStrucTable.prototype._updateArea = function (bbox, toRef, bConvertTableFormulaToRef) {": 23,
 		"cell/model/FormulaObjects/parserFormula.js | const isRecursiveFormula = function (found_operand, parserFormula) {": 22,
