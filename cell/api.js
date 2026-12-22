@@ -107,6 +107,11 @@ var editor;
 	this.binBackgroundInOpenEnd = false;
 	// the end of the read waits for these fonts (_loadFonts keeps it if another load overlaps)
 	this.binBackgroundFontsDone = null;
+	// While the fonts of the sheets read later load: the callbacks waiting for that load, the read's first, then
+	// those of the loads that joined it (_loadFonts). Kept out of asyncMethodCallback, the one slot that
+	// FontPickerByCharacter.checkText and loadFonts write directly (a character typed, or text inserted by a plugin,
+	// in a font not loaded yet): asyncFontsDocumentEndLoaded runs these, then that slot.
+	this.binBackgroundFontCallbacks = null;
 	// the open warning (openErrors) during a background read: null until the open's end checks it, then whether it
 	// was shown. The sheets read later can add errors; the end of the read shows it then if it was not shown yet.
 	this.binBackgroundOpenWarning = null;
@@ -1942,7 +1947,22 @@ var editor;
   spreadsheet_api.prototype.asyncFontsDocumentEndLoaded = function(blockType) {
     this.sync_EndAction(undefined === blockType ? c_oAscAsyncActionType.BlockInteraction : blockType, c_oAscAsyncAction.LoadDocumentFonts);
 
-    if (this.asyncMethodCallback !== undefined) {
+    var readCallbacks = this.binBackgroundFontCallbacks;
+    if (readCallbacks) {
+      // The load of the fonts of the sheets read in the background (and of the loads that joined it) ends. The slot
+      // holds the callback of a load started during it (checkText), which the loader dropped as busy: it runs after
+      // them, as it would have at the end of its own load. Both are taken first: a callback that loads fonts again
+      // sets new ones (DeserializeHistory), which must wait for that new load.
+      var dropped = this.asyncMethodCallback;
+      this.binBackgroundFontCallbacks = null;
+      this.asyncMethodCallback = undefined;
+      for (var i = 0; i < readCallbacks.length; ++i) {
+        readCallbacks[i].call(this);
+      }
+      if (dropped !== undefined) {
+        dropped.call(this);
+      }
+    } else if (this.asyncMethodCallback !== undefined) {
       // Cleared before it runs: a font load it starts sets its own callback here, which must survive it (the end of
       // a background read applies the changes of other users, and they can need fonts: DeserializeHistory).
       var callback = this.asyncMethodCallback;
@@ -1968,10 +1988,7 @@ var editor;
    * @returns {boolean}
    */
   spreadsheet_api.prototype._isBinBackgroundFontsLoading = function() {
-    var pending = this.asyncMethodCallback;
-    // the read's callback, or one that already joined it (a second paste in the same load)
-    var isReadLoad = !!pending && (pending === this.binBackgroundFontsDone || true === pending.joinsBinBackgroundFonts);
-    return isReadLoad && this.FontLoader.isWorking();
+    return !!this.binBackgroundFontCallbacks && this.FontLoader.isWorking();
   };
 
   /**
@@ -1979,8 +1996,9 @@ var editor;
    * @param {Function} callback called once the fonts are loaded
    * @param {Asc.c_oAscAsyncActionType} [blockType] the action shown while they load, BlockInteraction (a modal
    *   mask) if not given
+   * @param {boolean} [opt_isBinBackgroundRead] the load of the end of a background read (_endBinBackgroundOpen)
    */
-  spreadsheet_api.prototype._loadFonts = function(fonts, callback, blockType) {
+  spreadsheet_api.prototype._loadFonts = function(fonts, callback, blockType, opt_isBinBackgroundRead) {
     if (window["NATIVE_EDITOR_ENJINE"]) {
       return callback.call(this);
     }
@@ -1988,38 +2006,33 @@ var editor;
     for (var i in fonts)
       arrLoadFonts.push(new AscFonts.CFont(i));
     AscFonts.FontPickerByCharacter.extendFonts(arrLoadFonts);
-    var pending = this.asyncMethodCallback;
     if (this._isBinBackgroundFontsLoading()) {
       // The end of a background read still loads its fonts, and the editor is usable meanwhile (no mask): a paste
-      // or a macro that needs fonts now would start a second load, which LoadDocumentFonts2 drops, and one
-      // callback slot would lose the read's. Its fonts join the running load instead (the loader works through
-      // fonts_loading until it is empty), and the end of that load calls both callbacks, the read's first.
+      // or a macro that needs fonts now would start a second load, which LoadDocumentFonts2 drops. Its fonts join
+      // the running load instead (the loader works through fonts_loading until it is empty), and the end of that
+      // load calls its callback after the read's (binBackgroundFontCallbacks).
       var loader = this.FontLoader;
       for (var j = 0; j < arrLoadFonts.length; ++j) {
         // starts the download now, as LoadDocumentFonts2 does for its fonts (CheckFontsNeedLoadingLoad)
         loader.AddLoadFonts(arrLoadFonts[j].name, 0x0F).CheckFontLoadStyles(loader);
       }
       // The read's load shows no mask, but the caller keeps the one it asked for: without it, the user can edit
-      // while the caller waits half done (DeserializeHistory: history off, formulas parsed without the locale),
-      // and a character typed in a font not loaded yet (FontPickerByCharacter.checkText) takes the one callback
-      // slot, so neither callback would ever run.
+      // while the caller waits half done (DeserializeHistory: history off, formulas parsed without the locale).
       var isBlock = undefined === blockType || c_oAscAsyncActionType.BlockInteraction === blockType;
       if (isBlock) {
         this.sync_StartAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadDocumentFonts);
       }
-      var own = callback;
-      var both = function() {
-        if (isBlock) {
-          this.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadDocumentFonts);
-        }
-        pending.call(this);
-        own.call(this);
-      };
-      both.joinsBinBackgroundFonts = true;
-      this.asyncMethodCallback = both;
+      this.binBackgroundFontCallbacks.push(!isBlock ? callback : function() {
+        this.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadDocumentFonts);
+        callback.call(this);
+      });
       return;
     }
-    this.asyncMethodCallback = callback;
+    if (opt_isBinBackgroundRead) {
+      this.binBackgroundFontCallbacks = [callback];
+    } else {
+      this.asyncMethodCallback = callback;
+    }
     // no callback of its own here: the loader ends through asyncFontsDocumentEndLoaded(blockType), which calls
     // asyncMethodCallback
     this.FontLoader.LoadDocumentFonts2(arrLoadFonts, blockType);
@@ -2551,7 +2564,7 @@ var editor;
 		// Information, not BlockInteraction: no modal "Loading fonts" mask in the middle of the session when the
 		// sheets read later need fonts the active one did not (CJK fallbacks). The load still ends through
 		// asyncFontsDocumentEndLoaded, which calls fontsDone.
-		this._loadFonts(wbModel._generateFontMap(), fontsDone, c_oAscAsyncActionType.Information);
+		this._loadFonts(wbModel._generateFontMap(), fontsDone, c_oAscAsyncActionType.Information, true);
 		// a load with nothing to fetch has called fontsDone already
 		fontsLoadedLater = this.binBackgroundFontsDone === fontsDone;
 		AscCommon.sendClientLog("debug", AscCommon.getClientInfoString("onDocumentContentReadyBackground", performance.now() - this.binBackgroundStart, AscCommon.getMemoryInfo()), this);
@@ -8510,6 +8523,11 @@ var editor;
 		return pivot;
 	};
 	spreadsheet_api.prototype.asc_refreshAllPivots = function(opt_confirmation) {
+		// as the refresh of one pivot (_changePivotWithLockExt): not while editing is off, e.g. during the
+		// background read, where the source rows of a sheet still to be read are missing from the cache
+		if (!this.canEdit()) {
+			return;
+		}
 		var t = this;
 		let pivotTables = [];
 		this.wbModel.forEach(function(ws) {
@@ -8637,8 +8655,10 @@ var editor;
 		});
 	};
 	spreadsheet_api.prototype._changePivotAndConnectedByPivotCacheWithLock = function (pivot, confirmation, onAction, onRepeat, updateSelection) {
-		// Global lock check
-
+		// Global lock check (in _isLockedPivotAndConnectedByPivotCache); no change while editing is off
+		if (!this.canEdit()) {
+			return;
+		}
 		var t = this;
 		var pivotTables = pivot.getPivotTablesConnectedByPivotCache();
 		this._isLockedPivotAndConnectedByPivotCache(pivotTables, function(res) {
