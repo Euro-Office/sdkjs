@@ -107,6 +107,9 @@ var editor;
 	this.binBackgroundInOpenEnd = false;
 	// the end of the read waits for these fonts (_loadFonts keeps it if another load overlaps)
 	this.binBackgroundFontsDone = null;
+	// the open warning (openErrors) during a background read: null until the open's end checks it, then whether it
+	// was shown. The sheets read later can add errors; the end of the read shows it then if it was not shown yet.
+	this.binBackgroundOpenWarning = null;
 
 	this.activeLocalization = null;
 
@@ -440,7 +443,11 @@ var editor;
 		});
 	};
 	spreadsheet_api.prototype._saveCheck = function() {
-		return (!this.isFrameEditor()
+		// No save while the sheets are read (as _autoSave): the save sends the changes and so removes the locks of
+		// other users (sendChanges), but their changes wait in the queue (CCollaborativeEditing.applyChanges). After
+		// the read this user could edit the cells another user changed.
+		return (!this.isBinBackgroundOpenReading()
+			&& !this.isFrameEditor()
 			&& c_oAscAdvancedOptionsAction.None === this.advancedOptionsAction
 			&& !this.isLongAction()
 			&& !this.isGroupActions()
@@ -1992,8 +1999,19 @@ var editor;
         // starts the download now, as LoadDocumentFonts2 does for its fonts (CheckFontsNeedLoadingLoad)
         loader.AddLoadFonts(arrLoadFonts[j].name, 0x0F).CheckFontLoadStyles(loader);
       }
+      // The read's load shows no mask, but the caller keeps the one it asked for: without it, the user can edit
+      // while the caller waits half done (DeserializeHistory: history off, formulas parsed without the locale),
+      // and a character typed in a font not loaded yet (FontPickerByCharacter.checkText) takes the one callback
+      // slot, so neither callback would ever run.
+      var isBlock = undefined === blockType || c_oAscAsyncActionType.BlockInteraction === blockType;
+      if (isBlock) {
+        this.sync_StartAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadDocumentFonts);
+      }
       var own = callback;
       var both = function() {
+        if (isBlock) {
+          this.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadDocumentFonts);
+        }
         pending.call(this);
         own.call(this);
       };
@@ -2149,6 +2167,7 @@ var editor;
 		this.binBackgroundRestriction = true;
 		this.incrementCounterActionRestriction(Asc.c_oAscRestrictionType.View);
 		this.binBackgroundStart = performance.now();
+		this.binBackgroundOpenWarning = null;
 	};
 	spreadsheet_api.prototype.decrementCounterActionRestriction = function()
 	{
@@ -2466,6 +2485,13 @@ var editor;
 		this._releaseBinBackgroundRestriction();
 		this.binBackgroundStarted = false;
 		this.sync_EndAction(Asc.c_oAscAsyncActionType.Information, Asc.c_oAscAsyncAction.BackgroundOpen);
+		// Formulas over a limit on the sheets read later were dropped (openErrors): warn as a synchronous open does.
+		// Not when the open's end has not checked yet (the read ends inside it, through a link to a cell): it warns
+		// then, for every sheet.
+		if (false === this.binBackgroundOpenWarning && 0 < wbModel.openErrors.length) {
+			this.binBackgroundOpenWarning = true;
+			this.sendEvent('asc_onError', c_oAscError.ID.OpenWarning, c_oAscError.Level.NoCritical);
+		}
 		if (0 < this.IsActionRestrictionCurrent) {
 			// Another restriction still holds editing (a disconnect): asked now, the external-link warning is
 			// dropped (canEdit) and the disabled interface ignores the selection's format. Both wait for its end
@@ -4198,6 +4224,7 @@ var editor;
 		if (0 < this.wbModel.openErrors.length) {
 			this.sendEvent('asc_onError', c_oAscError.ID.OpenWarning, c_oAscError.Level.NoCritical);
 		}
+		this.binBackgroundOpenWarning = 0 < this.wbModel.openErrors.length;
 
 		if (this.VersionHistory || this.frameManager.isFrameEditor()) {
 			if (this.VersionHistory && this.VersionHistory.changes) {

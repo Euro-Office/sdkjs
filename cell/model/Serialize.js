@@ -14234,7 +14234,9 @@
 		// All cells, or with this.backgroundOpen only the active sheet's, leaving the rest to this.backgroundReader
 		this.ReadSheetDataOnOpen = function(bwtr, wb)
 		{
-			if (this.backgroundOpen && !this.InitOpenManager.copyPasteObj.isCopyPaste) {
+			// fullCalcOnLoad asks for every formula to be calculated on open (Workbook.init): every sheet must be
+			// read by then
+			if (this.backgroundOpen && !this.InitOpenManager.copyPasteObj.isCopyPaste && !wb.calcPr.fullCalcOnLoad) {
 				var backgroundReader = new BinarySheetDataBackgroundReader(bwtr, this.InitOpenManager.oReadResult.sheetData, wb);
 				if (backgroundReader.readFirst()) {
 					if (!backgroundReader.hasActiveFormulaWithoutValue()) {
