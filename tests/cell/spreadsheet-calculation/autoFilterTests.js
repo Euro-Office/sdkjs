@@ -2728,6 +2728,41 @@ $(function () {
 		assert.strictEqual(calcColSaved(t.sheet), "B2*C2");
 	});
 
+	QUnit.test("Calculated column: a copy of the table is checked too", function (assert) {
+		let t = calcColSetup();
+		let copied = function () {
+			api.wbModel.setActive(t.sheet.getIndex());
+			let data = new AscCommonExcel.BinaryFileWriter(wb, new Asc.Range(0, 0, 4, 3)).Write();
+			let readWb = new AscCommonExcel.Workbook(undefined, undefined, false);
+			readWb.DrawingDocument = wb.DrawingDocument;
+			AscFormat.ExecuteNoHistory(function () {
+				new AscCommonExcel.BinaryFileReader(true).Read(data, readWb);
+			});
+			return calcColColumn(readWb.aWorksheets[0].TableParts[0], "Total").CalculatedColumnFormula;
+		};
+		assert.strictEqual(copied(), t.formula, "a definition the cells hold is copied");
+		calcColFill(t.sheet, "E", 2, 4, function (row) {
+			return "B" + row + "*1000";
+		});
+		assert.strictEqual(copied(), null, "a stale one is not");
+	});
+
+	QUnit.test("Calculated column: formulas hidden from the user don't count", function (assert) {
+		let t = calcColSetup();
+		let isProtected = t.sheet.isUserProtectedRangesIntersectionCell;
+		t.sheet.isUserProtectedRangesIntersectionCell = function (cell) {
+			return 4 === cell.nCol;
+		};
+		wb.checkProtectedValue = true;
+		try {
+			assert.strictEqual(calcColSaved(t.sheet), null);
+		} finally {
+			wb.checkProtectedValue = false;
+			t.sheet.isUserProtectedRangesIntersectionCell = isProtected;
+		}
+		assert.strictEqual(calcColSaved(t.sheet), t.formula, "a normal save keeps it");
+	});
+
 	QUnit.test("Calculated column: array formula cells don't count", function (assert) {
 		let t = calcColSetup(calcColNoFormula);
 		calcColDefine(t.sheet, "B2*C2");

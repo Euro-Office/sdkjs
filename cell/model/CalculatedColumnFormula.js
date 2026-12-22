@@ -273,10 +273,12 @@
 
 	// A formula cell's text, or null. Array formulas don't count: the array flag
 	// of a definition is lost in conversion, so it would be saved as a normal one.
+	// Nor do cells whose formula the writer withholds from this user's copy.
 	function getCellFormula(ws, row, col) {
 		var text = null;
 		ws._getCellNoEmpty(row, col, function (cell) {
-			if (cell && cell.isFormula() && !cell.getFormulaParsed().getArrayFormulaRef()) {
+			if (cell && cell.isFormula() && !cell.getFormulaParsed().getArrayFormulaRef() &&
+				!(ws.workbook.checkProtectedValue && ws.isUserProtectedRangesIntersectionCell(cell, null, null, Asc.c_oSerUserProtectedRangeType.View))) {
 				text = cell.getFormula();
 			}
 		});
@@ -294,6 +296,12 @@
 		var firstRow = table.Ref.r1 + (table.isHeaderRow() ? 1 : 0);
 		var lastRow = table.Ref.r2 - (table.isTotalsRow() ? 1 : 0);
 		var col = table.Ref.c1 + columnIndex;
+		// A table's range can be far taller than its data.
+		var data = ws.getColDataNoEmpty(col);
+		if (!data) {
+			return false;
+		}
+		lastRow = Math.min(lastRow, data.getMaxIndex());
 		var definition = parseDetached(text, ws);
 		for (var row = firstRow; row <= lastRow; ++row) {
 			var formula = getCellFormula(ws, row, col);
@@ -321,12 +329,16 @@
 		return false;
 	}
 
-	// Takes the definitions no cell holds off the model for the length of a write
-	// and returns them, so they can be put back.
-	function withholdUnheld(wb) {
-		var withheld = [];
-		wb.forEach(function (ws) {
+	// Takes the definitions no cell holds off the model for the length of a write,
+	// noting each in withheld so it can be put back. Looks only at the sheets and
+	// tables the writer is going to write: a copy takes the selection, not the book.
+	function withholdUnheld(writer, withheld) {
+		var isCopyPaste = writer.isCopyPaste;
+		writer.wb.forEach(function (ws) {
 			ws.TableParts.forEach(function (table) {
+				if (isCopyPaste && (ws.bExcludeHiddenRows || !isCopyPaste.isIntersect(table.Ref))) {
+					return;
+				}
 				table.TableColumns.forEach(function (column, columnIndex) {
 					var text = column.CalculatedColumnFormula;
 					if (!text) {
@@ -344,8 +356,7 @@
 					}
 				});
 			});
-		});
-		return withheld;
+		}, isCopyPaste, writer.InitSaveManager.writeOnlySelectedTabs);
 	}
 
 	// The writer's methods are assigned in its constructor, so the constructor is
@@ -357,8 +368,9 @@
 			var writeMainTable = this.WriteMainTable;
 			// Called by Write with R1C1 mode off.
 			this.WriteMainTable = function () {
-				var withheld = withholdUnheld(this.wb);
+				var withheld = [];
 				try {
+					withholdUnheld(this, withheld);
 					return writeMainTable.apply(this, arguments);
 				} finally {
 					withheld.forEach(function (entry) {
