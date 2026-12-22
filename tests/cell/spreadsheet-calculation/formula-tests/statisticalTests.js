@@ -32857,6 +32857,20 @@ $(function () {
 		});
 	});
 
+	QUnit.test("RANK.AVG returns the average rank for tied values", function (assert) {
+		ws.getRange2("A2:A6").fillData([["7"], ["3.5"], ["3.5"], ["1"], ["2"]]);
+
+		[
+			["RANK.AVG(3.5,A2:A6,1)", 3.5],
+			["RANK.AVG(3.5,A2:A6,0)", 2.5],
+			["SUM(RANK.AVG({3.5,7},A2:A6))", 3.5]
+		].forEach(function ([formula, expected]) {
+			oParser = new parserFormula(formula, "A1", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), expected, formula);
+		});
+	});
+
 	QUnit.test("Test: \"RANK\"", function (assert) {
 		ws.getRange2("A2").setValue("7");
 		ws.getRange2("A3").setValue("3.5");
