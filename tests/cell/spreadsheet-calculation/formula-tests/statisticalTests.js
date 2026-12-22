@@ -9370,6 +9370,23 @@ $(function () {
         ws.getRange2("F4").setValue("Green"); // Restore original value
     });
 
+	QUnit.test("COUNTIF distinguishes a blank cell reference from an empty string", function (assert) {
+		ws.getRange2("CC21").setValue("0");
+		ws.getRange2("CC22").setValue("abc");
+		ws.getRange2("CC23").setValue("");
+		ws.getRange2("CC24").setValue("");
+		ws.getRange2("CD21").setValue("");
+		AscCommonExcel.g_oCountIfCache.clean();
+
+		var blankReference = new parserFormula("COUNTIF(CC21:CC24,CD21)", "C2", ws);
+		assert.ok(blankReference.parse());
+		assert.strictEqual(blankReference.calculate().getValue(), 1, "blank criteria references match zero");
+
+		var emptyString = new parserFormula('COUNTIF(CC21:CC24,"")', "C2", ws);
+		assert.ok(emptyString.parse());
+		assert.strictEqual(emptyString.calculate().getValue(), 2, "explicit empty strings still match blank cells");
+	});
+
 	QUnit.test("Test: \"COUNTIF\"", function (assert) {
 
 		ws.getRange2("A1:J210").cleanAll();
