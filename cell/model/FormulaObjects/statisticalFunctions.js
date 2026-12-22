@@ -10189,7 +10189,7 @@ function (window, undefined) {
 				return new cError(cErrorType.wrong_value_type);
 			}
 
-			var res = rank(number, changedRef, order);
+			var res = rank(number, changedRef, order, bAverage);
 			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.not_available);
 		};
 
