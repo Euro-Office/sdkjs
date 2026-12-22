@@ -1089,7 +1089,8 @@ $(function () {
 				let began = [];
 				let drawn = printedHeaderFooterTexts(result.printPagesData, began);
 
-				assert.deepEqual(result.laidOut, [0], "the thumbnail lays out sheet 0 only");
+				// sheet 0 gives no page, so the thumbnail goes on to sheet 1, as the whole workbook print does
+				assert.deepEqual(result.laidOut, [0, 1], "the thumbnail lays out sheets until one has a page");
 				assert.strictEqual(result.printPagesData.arrPages.length, 0, "the empty sheet adds no page");
 				assert.strictEqual(blankPage && blankPage.indexWorksheet, 0, "the blank page is sheet 0's, not the active sheet's");
 				assert.deepEqual(began, [{width: 279.4, height: 215.9}], "one page, of the size of sheet 0's page");
@@ -1139,7 +1140,7 @@ $(function () {
 		});
 	});
 
-	QUnit.test("The thumbnail of a workbook with a hidden first sheet is a plain blank page", function (assert) {
+	QUnit.test("The thumbnail of a workbook with a hidden first sheet is the blank page of the first visible sheet", function (assert) {
 		withHeaderFooter(function () {
 			withSecondActiveSheet(function () {
 				let ws = api.wbModel.getWorksheet(0);
@@ -1156,10 +1157,17 @@ $(function () {
 				let drawn = printedHeaderFooterTexts(result.printPagesData, began);
 				let defaults = AscCommon.c_oAscPrintDefaultSettings;
 
-				assert.deepEqual(result.laidOut, [], "no sheet is laid out");
-				assert.notOk(result.printPagesData.blankPage, "no blank page of a sheet");
-				assert.deepEqual(began, [{width: defaults.PageWidth, height: defaults.PageHeight}], "one default page");
-				assert.deepEqual(drawn, [], "no header and footer of the active sheet 1");
+				let blankPage = result.printPagesData.blankPage;
+
+				// the hidden sheet 0 gives no page, so the thumbnail goes on to sheet 1, as the whole workbook print does
+				assert.deepEqual(result.laidOut, [1], "the first visible sheet is laid out");
+				assert.strictEqual(result.printPagesData.arrPages.length, 0, "the empty sheet adds no page");
+				assert.strictEqual(blankPage && blankPage.indexWorksheet, 1, "the blank page is sheet 1's");
+				assert.deepEqual(began, [{width: defaults.PageWidth, height: defaults.PageHeight}], "one page, of the size of sheet 1's page");
+				assert.deepEqual(drawn, [
+					{sheet: 1, text: "&CSecond header", footer: false},
+					{sheet: 1, text: "&CSecond footer", footer: true}
+				], "header and footer of sheet 1, nothing of the hidden sheet 0");
 			});
 		});
 	});
