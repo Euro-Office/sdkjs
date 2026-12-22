@@ -95,6 +95,18 @@ var editor;
     this.tmpGroupSeparator = null;
     this.tmpLocalization = null;
 	this.backgroundOpenFileSize = 3 * 1024 * 1024;//3mb
+	// Editor.bin: read only the active sheet before the first paint, the other sheets after it.
+	// Off with backgroundOpenBin = false or document.options.backgroundOpen = false.
+	this.backgroundOpenBin = true;
+	this.backgroundOpenBinSize = 8 * 1024 * 1024;
+	this.backgroundOpenSliceMs = 40;
+	this.binBackgroundReader = null;
+	// the read ended while another restriction held editing: _onBinBackgroundOpenEditable waits for its end
+	this.binBackgroundEditableWaits = false;
+	// _openDocumentEndCallback runs and asks about external links itself at its end
+	this.binBackgroundInOpenEnd = false;
+	// the end of the read waits for these fonts (_loadFonts keeps it if another load overlaps)
+	this.binBackgroundFontsDone = null;
 
 	this.activeLocalization = null;
 
@@ -399,6 +411,34 @@ var editor;
 
     this.downloadAs(c_oAscAsyncAction.DownloadAs, options);
   };
+	/**
+	 * Download and print (asc_Print comes here too) build the file from the whole workbook. During a background read
+	 * the rest is read first, and that starts loading the fonts of the sheets read later (_endBinBackgroundOpen):
+	 * a PDF built before they arrive has their text in fonts not loaded yet, characters on top of each other. The
+	 * download waits for that load, with its own action shown meanwhile (it blocks a second click), then goes on as
+	 * always.
+	 * @param {Asc.c_oAscAsyncAction} actionType
+	 * @param {Asc.asc_CDownloadOptions} options
+	 */
+	spreadsheet_api.prototype.downloadAs = function (actionType, options) {
+		this._completeBinBackgroundOpen();
+		if (!this._isBinBackgroundFontsLoading()) {
+			return AscCommon.baseEditorsApi.prototype.downloadAs.apply(this, arguments);
+		}
+		var t = this;
+		var wbModel = this.wbModel;
+		if (actionType) {
+			this.sync_StartAction(c_oAscAsyncActionType.BlockInteraction, actionType);
+		}
+		this._loadFonts({}, function () {
+			if (actionType) {
+				t.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, actionType);
+			}
+			if (t.wbModel === wbModel && t.isDocumentLoadComplete) {
+				AscCommon.baseEditorsApi.prototype.downloadAs.call(t, actionType, options);
+			}
+		});
+	};
 	spreadsheet_api.prototype._saveCheck = function() {
 		return (!this.isFrameEditor()
 			&& c_oAscAdvancedOptionsAction.None === this.advancedOptionsAction
@@ -1597,6 +1637,8 @@ var editor;
 
   spreadsheet_api.prototype._downloadAs = function(actionType, options, oAdditionalData, dataContainer, downloadType) {
     var fileType = options.fileType;
+    // the file is built from the model, which must hold every sheet
+    this._completeBinBackgroundOpen();
 
 	if (this.isCloudSaveAsLocalToDrawingFormat(actionType, fileType)) {
 	  var printPagesData, pdfPrinterMemory, t = this;
@@ -1692,6 +1734,8 @@ var editor;
   };
 
 	spreadsheet_api.prototype.asc_initPrintPreview = function (containerId, options) {
+		// the pages of every sheet
+		this._completeBinBackgroundOpen();
 		var curElem = document.getElementById(containerId);
 		if (curElem) {
 			var isInitCanvas = false;
@@ -1730,6 +1774,7 @@ var editor;
 	};
 
 	spreadsheet_api.prototype.asc_updatePrintPreview = function (options) {
+		this._completeBinBackgroundOpen();
 		this.wb.printPreviewState.isDrawPrintPreview = true;
 		var pages = this.wb.calcPagesPrint(options.advancedOptions);
 		this.wb.printPreviewState.setPages(pages);
@@ -1891,8 +1936,11 @@ var editor;
     this.sync_EndAction(undefined === blockType ? c_oAscAsyncActionType.BlockInteraction : blockType, c_oAscAsyncAction.LoadDocumentFonts);
 
     if (this.asyncMethodCallback !== undefined) {
-      this.asyncMethodCallback();
+      // Cleared before it runs: a font load it starts sets its own callback here, which must survive it (the end of
+      // a background read applies the changes of other users, and they can need fonts: DeserializeHistory).
+      var callback = this.asyncMethodCallback;
       this.asyncMethodCallback = undefined;
+      callback.call(this);
     } else {
       // Шрифты загрузились, возможно стоит подождать совместное редактирование
       this.FontLoadWaitComplete = true;
@@ -1907,16 +1955,56 @@ var editor;
     this.sync_EndAction(c_oAscAsyncActionType.Information, c_oAscAsyncAction.LoadFont);
   };
 
-  spreadsheet_api.prototype._loadFonts = function(fonts, callback) {
+  /**
+   * Whether the fonts of the sheets read in the background are still loading (started at the end of the read,
+   * _endBinBackgroundOpen). Text in a font not loaded yet is measured and drawn wrong.
+   * @returns {boolean}
+   */
+  spreadsheet_api.prototype._isBinBackgroundFontsLoading = function() {
+    var pending = this.asyncMethodCallback;
+    // the read's callback, or one that already joined it (a second paste in the same load)
+    var isReadLoad = !!pending && (pending === this.binBackgroundFontsDone || true === pending.joinsBinBackgroundFonts);
+    return isReadLoad && this.FontLoader.isWorking();
+  };
+
+  /**
+   * @param {Object} fonts
+   * @param {Function} callback called once the fonts are loaded
+   * @param {Asc.c_oAscAsyncActionType} [blockType] the action shown while they load, BlockInteraction (a modal
+   *   mask) if not given
+   */
+  spreadsheet_api.prototype._loadFonts = function(fonts, callback, blockType) {
     if (window["NATIVE_EDITOR_ENJINE"]) {
       return callback.call(this);
     }
-    this.asyncMethodCallback = callback;
     var arrLoadFonts = [];
     for (var i in fonts)
       arrLoadFonts.push(new AscFonts.CFont(i));
     AscFonts.FontPickerByCharacter.extendFonts(arrLoadFonts);
-    this.FontLoader.LoadDocumentFonts2(arrLoadFonts);
+    var pending = this.asyncMethodCallback;
+    if (this._isBinBackgroundFontsLoading()) {
+      // The end of a background read still loads its fonts, and the editor is usable meanwhile (no mask): a paste
+      // or a macro that needs fonts now would start a second load, which LoadDocumentFonts2 drops, and one
+      // callback slot would lose the read's. Its fonts join the running load instead (the loader works through
+      // fonts_loading until it is empty), and the end of that load calls both callbacks, the read's first.
+      var loader = this.FontLoader;
+      for (var j = 0; j < arrLoadFonts.length; ++j) {
+        // starts the download now, as LoadDocumentFonts2 does for its fonts (CheckFontsNeedLoadingLoad)
+        loader.AddLoadFonts(arrLoadFonts[j].name, 0x0F).CheckFontLoadStyles(loader);
+      }
+      var own = callback;
+      var both = function() {
+        pending.call(this);
+        own.call(this);
+      };
+      both.joinsBinBackgroundFonts = true;
+      this.asyncMethodCallback = both;
+      return;
+    }
+    this.asyncMethodCallback = callback;
+    // no callback of its own here: the loader ends through asyncFontsDocumentEndLoaded(blockType), which calls
+    // asyncMethodCallback
+    this.FontLoader.LoadDocumentFonts2(arrLoadFonts, blockType);
   };
 
   spreadsheet_api.prototype.openDocument = function(file) {
@@ -1941,6 +2029,7 @@ var editor;
   };
 
 	spreadsheet_api.prototype.asc_CloseFile = function () {
+		this._stopBinBackgroundOpen();
 		History.Clear();
 		g_oIdCounter.Clear();
 		g_oTableId.Clear();
@@ -1976,20 +2065,572 @@ var editor;
 		this.sendEvent("asc_onCloseFile");
 	};
 
-	spreadsheet_api.prototype.OpenDocumentFromBinNoInit = function(gObject)
+	/**
+	 * @param gObject Editor.bin
+	 * @param {boolean} [opt_backgroundOpen] read only the active sheet's cells now
+	 * @returns {Object|null} the BinarySheetDataBackgroundReader for the other sheets, if any
+	 */
+	spreadsheet_api.prototype.OpenDocumentFromBinNoInit = function(gObject, opt_backgroundOpen)
 	{
 		AscFonts.IsCheckSymbols = true;
 		var oBinaryFileReader = new AscCommonExcel.BinaryFileReader();
+		oBinaryFileReader.backgroundOpen = !!opt_backgroundOpen;
 		oBinaryFileReader.Read(gObject, this.wbModel);
 		AscFonts.IsCheckSymbols = false;
+		return oBinaryFileReader.backgroundReader;
 	};
 
 	spreadsheet_api.prototype.OpenDocumentFromBin = function(url, gObject)
 	{
+		// A reopen before the last open ended: asc_refreshFile reopens without asc_CloseFile while that open's fonts
+		// load, so its read (never started) still holds the restriction. Drop it, but not the queued changes:
+		// they are this open's first-load changes.
+		this.binBackgroundReader = null;
+		this.binBackgroundEditableWaits = false;
+		this._releaseBinBackgroundRestriction();
 		this.wbModel = new AscCommonExcel.Workbook(this.handlers, this, true);
 		this.initGlobalObjects(this.wbModel, gObject.length);
-		this.OpenDocumentFromBinNoInit(gObject);
+		var isBackgroundOpen = this._isBinBackgroundOpen(gObject);
+		if (isBackgroundOpen) {
+			// Before Read: Workbook.init already unlocks recalc (external references), and nothing may be
+			// calculated before every sheet is read. One calcTree runs at the end (_endBinBackgroundOpen).
+			this.wbModel.dependencyFormulas.holdRecal();
+		}
+		var backgroundReader = this.OpenDocumentFromBinNoInit(gObject, isBackgroundOpen);
+		if (isBackgroundOpen && !backgroundReader) {
+			// read at once after all: the open-time calcTree in WorkbookView calculates what is waiting
+			this.wbModel.dependencyFormulas.releaseRecal(true);
+		}
+		// Before _onEndOpen: when every font is loaded already (a reopen in the same page), the open ends inside it,
+		// and onDocumentContentReady starts the read only if it is set up.
+		if (backgroundReader) {
+			this._initBinBackgroundOpen(backgroundReader);
+		}
 		this._onEndOpen();
+	};
+
+	/**
+	 * Background open of Editor.bin (the binary counterpart of readRemainings): the first paint
+	 * needs only the active sheet's cells, the other sheets are read after it.
+	 */
+	spreadsheet_api.prototype._isBinBackgroundOpen = function(gObject)
+	{
+		if (!this.backgroundOpenBin || !gObject || gObject.length <= this.backgroundOpenBinSize) {
+			return false;
+		}
+		if (window["NATIVE_EDITOR_ENJINE"] || this.VersionHistory || this.frameManager.isFrameEditor()) {
+			return false;
+		}
+		// The mobile interface has no state for BackgroundOpen, and the desktop app saves and prints the
+		// model through paths of its own: both keep the synchronous open.
+		if (this.isMobileVersion || window["AscDesktopEditor"]) {
+			return false;
+		}
+		if (this.documentOpenOptions && false === this.documentOpenOptions["backgroundOpen"]) {
+			return false;
+		}
+		// Changes saved before this open are applied right after it, to the whole workbook.
+		return !this.collaborativeEditing.haveOtherChanges();
+	};
+	/**
+	 * @returns {boolean} true while the model may lack cells: from the open until the end of the background read
+	 * (or for good, if the read failed)
+	 */
+	spreadsheet_api.prototype.isBinBackgroundOpenReading = function()
+	{
+		return !!(this.binBackgroundReader || this.binBackgroundRestriction);
+	};
+	spreadsheet_api.prototype._initBinBackgroundOpen = function(reader)
+	{
+		this.binBackgroundReader = reader;
+		// No edits until the model is complete: the View restriction that sync_StartAction sets, held by the read
+		// until its end (see decrementCounterActionRestriction). The event itself is sent in
+		// _startBinBackgroundOpen, once the interface is ready for it.
+		this.binBackgroundRestriction = true;
+		this.incrementCounterActionRestriction(Asc.c_oAscRestrictionType.View);
+		this.binBackgroundStart = performance.now();
+	};
+	spreadsheet_api.prototype.decrementCounterActionRestriction = function()
+	{
+		// An action can end a restriction it did not start (onServerVersion ends Disconnect, which onDisconnect
+		// does not start while another restriction is on): it must not end the one the background read holds.
+		if (this.binBackgroundRestriction && this.IsActionRestrictionCurrent <= 1) {
+			return;
+		}
+		AscCommon.baseEditorsApi.prototype.decrementCounterActionRestriction.call(this);
+		if (this.binBackgroundEditableWaits && 0 === this.IsActionRestrictionCurrent) {
+			// One tick later: a disconnect for good ends its restriction first and only then makes the editor view
+			// only, or starts reloading the file (a new restriction). Then canEdit, or the count, says so.
+			var t = this;
+			setTimeout(function () {
+				if (t.binBackgroundEditableWaits && 0 === t.IsActionRestrictionCurrent) {
+					t._onBinBackgroundOpenEditable();
+				}
+			}, 0);
+		}
+	};
+	/**
+	 * What the interface asked while editing was off during the background read, once editing is back
+	 * (at the end of the read, or at the end of a restriction that outlasted it)
+	 */
+	spreadsheet_api.prototype._onBinBackgroundOpenEditable = function()
+	{
+		this.binBackgroundEditableWaits = false;
+		// the interface asked for the selection's format while editing was off: send it again
+		if (this.wb) {
+			this.wb._onWSSelectionChanged();
+		}
+		// asked at the open, when no edit was allowed. Unless the read ended inside the open's end (a link to a
+		// cell, autostart macros): that asks itself right after, and twice would show two warnings.
+		if (!this.binBackgroundInOpenEnd) {
+			this.onNeedUpdateExternalReferenceOnOpen();
+		}
+	};
+	spreadsheet_api.prototype.isActionWithRestriction = function()
+	{
+		// Only Disconnect is an action with a restriction (sync_StartAction): onDisconnect starts it unless it is
+		// already on. The background read's own count must not stop it, or the connection loss is never shown
+		// and editing comes back at the end of the read while offline.
+		var nOwn = this.binBackgroundRestriction ? 1 : 0;
+		return this.IsActionRestrictionCurrent > nOwn;
+	};
+	spreadsheet_api.prototype._releaseBinBackgroundRestriction = function()
+	{
+		if (this.binBackgroundRestriction) {
+			this.binBackgroundRestriction = false;
+			AscCommon.baseEditorsApi.prototype.decrementCounterActionRestriction.call(this);
+		}
+	};
+	spreadsheet_api.prototype._beforeEvalCommand = function()
+	{
+		// Macros and plugin commands work on the whole workbook
+		this._completeBinBackgroundOpen();
+		return AscCommon.baseEditorsApi.prototype._beforeEvalCommand.apply(this, arguments);
+	};
+	spreadsheet_api.prototype._startBinBackgroundOpen = function()
+	{
+		var t = this;
+		var reader = this.binBackgroundReader;
+		if (!reader || this.binBackgroundStarted) {
+			return;
+		}
+		this.binBackgroundStarted = true;
+		// The active sheet is complete, so the views keep their row counts (no wb.setIsPartialReading).
+		this.sendEvent('asc_onStartAction', Asc.c_oAscAsyncActionType.Information, Asc.c_oAscAsyncAction.BackgroundOpen);
+		var step = function() {
+			if (t.binBackgroundReader !== reader) {
+				return;
+			}
+			if (t._isBinBackgroundTabHidden()) {
+				// A hidden tab runs these timers once a second at most, later once a minute: the file would
+				// still be opening when the user comes back. Nobody sees the tab, so reading the rest at once
+				// freezes nothing they use.
+				try {
+					t._completeBinBackgroundOpen();
+				} catch (e) {
+					// reported by _failBinBackgroundOpen
+				}
+				return;
+			}
+			var deadline = performance.now() + t.backgroundOpenSliceMs;
+			try {
+				var elem;
+				while (performance.now() < deadline && (elem = reader.readNext(deadline))) {
+					t._updateAfterBinBackgroundRead(elem);
+				}
+			} catch (e) {
+				t._failBinBackgroundOpen(e);
+				return;
+			}
+			if (t.binBackgroundReader !== reader) {
+				// ended during the slice (_completeBinBackgroundOpen, _stopBinBackgroundOpen)
+				return;
+			}
+			if (reader.isDone()) {
+				t._endBinBackgroundOpen();
+			} else {
+				setTimeout(step, 0);
+			}
+		};
+		setTimeout(step, 0);
+	};
+	spreadsheet_api.prototype._isBinBackgroundTabHidden = function()
+	{
+		return typeof document !== "undefined" && "hidden" === document.visibilityState;
+	};
+	spreadsheet_api.prototype._updateAfterBinBackgroundRead = function(elem)
+	{
+		if (!this.wb || elem.r2 < elem.r1) {
+			return;
+		}
+		var ws = elem.ws;
+		var bbox = new Asc.Range(0, elem.r1, AscCommon.gc_nMaxCol0, elem.r2);
+		ws.onUpdateRanges([bbox]);
+		if (!elem.state) {
+			// the sheet is read: charts of the active sheet over it show its values (calculated ones at the end)
+			try {
+				this._updateChartsAfterBinBackgroundRead([ws]);
+			} catch (e) {
+				// The cells are right: a chart that cannot be refreshed must not fail the open. The end of the
+				// read refreshes the charts again (_endBinBackgroundOpen).
+				AscCommon.sendClientLog("error", "BackgroundOpen charts: " + (e && e.stack ? e.stack : e), this);
+			}
+			try {
+				this._updateSlicersAfterBinBackgroundRead([ws]);
+			} catch (e) {
+				// as for the charts: the end of the read refreshes the slicers again
+				AscCommon.sendClientLog("error", "BackgroundOpen slicers: " + (e && e.stack ? e.stack : e), this);
+			}
+			try {
+				this._updateControlsAfterBinBackgroundRead([ws]);
+			} catch (e) {
+				AscCommon.sendClientLog("error", "BackgroundOpen controls: " + (e && e.stack ? e.stack : e), this);
+			}
+			this._resetBinBackgroundSheetView(ws);
+		}
+		// Normally the active sheet is complete and the other tabs are disabled; a sheet shown anyway
+		// is redrawn with the rows read so far.
+		if (this.wbModel.getActiveWs() === ws) {
+			this.handlers.trigger("cleanCellCache", ws.getId(), [bbox], true);
+			this.wb._onScrollReinitialize(AscCommonExcel.c_oAscScrollType.ScrollVertical | AscCommonExcel.c_oAscScrollType.ScrollHorizontal);
+		}
+	};
+	/**
+	 * A view built for a sheet before it was read (_onUnlockCF builds one for every sheet with conditional
+	 * formatting when co-editing sends the first changes) laid its rows out and cached the text of its first screen
+	 * from empty cells: it is laid out again from the read cells, as History does for a sheet changed while another
+	 * is shown. The active sheet's view is kept up to date slice by slice instead.
+	 * @param {AscCommonExcel.Worksheet} ws a sheet read completely
+	 * @param {boolean} [opt_active] the active sheet's view too (its text was measured before its fonts loaded)
+	 */
+	spreadsheet_api.prototype._resetBinBackgroundSheetView = function(ws, opt_active)
+	{
+		if (!this.wb || (!opt_active && this.wbModel.getActiveWs() === ws) || !this.wb.getWorksheetById(ws.getId(), true)) {
+			return;
+		}
+		try {
+			// changeWorksheetUpdate would build a view for a sheet without one: only an existing view gets it
+			this.handlers.trigger("changeWorksheetUpdate", ws.getId(), {lockDraw: true, reinitRanges: true});
+			this.handlers.trigger("cleanCellCache", ws.getId(), [new Asc.Range(0, 0, AscCommon.gc_nMaxCol0, AscCommon.gc_nMaxRow0)], false, true);
+		} catch (e) {
+			// the cells are right: the view is built again when the user changes the sheet
+			AscCommon.sendClientLog("error", "BackgroundOpen view: " + (e && e.stack ? e.stack : e), this);
+		}
+	};
+	/**
+	 * List boxes and drop-downs of the active sheet take their items from their source cells at their first draw
+	 * and only again when those cells change (Workbook.handleDrawingsOnWorkbookChange), which the read does not
+	 * report: a control drawn before its source sheet was read keeps an empty or partial list. They take them again
+	 * the way a cell edit makes them (handleChangeRanges), and are drawn again. Only the view's items change.
+	 * @param {AscCommonExcel.Worksheet[]} aWorksheets the sheets whose cells changed
+	 */
+	spreadsheet_api.prototype._updateControlsAfterBinBackgroundRead = function(aWorksheets)
+	{
+		var activeWs = this.wb && this.wbModel.getActiveWs();
+		if (!activeWs) {
+			return;
+		}
+		var aRanges = aWorksheets.map(function (ws) {
+			return new AscCommonExcel.Range(ws, 0, 0, AscCommon.gc_nMaxRow0, AscCommon.gc_nMaxCol0);
+		});
+		var bHandled = false;
+		activeWs.handleDrawings(function (oDrawing) {
+			if (oDrawing.getObjectType() === AscDFH.historyitem_type_Control) {
+				bHandled = oDrawing.handleChangeRanges(aRanges) || bHandled;
+			}
+		});
+		if (bHandled) {
+			this.wb.onShowDrawingObjects();
+		}
+	};
+	/**
+	 * Table slicers of the active sheet keep the values of their table's column from their first draw
+	 * (CSlicerData.checkData), which may have come before the table's sheet was read or calculated: they read
+	 * them again, as after an edit of the table (Workbook.slicersUpdateAfterChangeTable). Only the active sheet
+	 * can have drawn one: the read disables the other tabs and ends before a sheet still to be read is shown.
+	 * The values are the view's only, not History's or the file's.
+	 * @param {AscCommonExcel.Worksheet[]} aWorksheets the sheets whose cells changed
+	 */
+	spreadsheet_api.prototype._updateSlicersAfterBinBackgroundRead = function(aWorksheets)
+	{
+		var activeWs = this.wb && this.wbModel.getActiveWs();
+		if (!activeWs || 0 === activeWs.aSlicers.length) {
+			return;
+		}
+		var tableNames = {};
+		aWorksheets.forEach(function (ws) {
+			ws.TableParts.forEach(function (table) {
+				tableNames[table.DisplayName] = true;
+			});
+		});
+		for (var i = 0; i < activeWs.aSlicers.length; ++i) {
+			var tableSlicerCache = activeWs.aSlicers[i].getTableSlicerCache();
+			if (tableSlicerCache && tableNames[tableSlicerCache.tableId]) {
+				activeWs.onSlicerUpdate(activeWs.aSlicers[i].name);
+			}
+		}
+	};
+	/**
+	 * WorkbookView.handleDrawingsOnWorkbookOpening for the charts of the active sheet only: they may have been
+	 * drawn before the cells they show were read or calculated. Charts on the other sheets are left as a
+	 * synchronous open leaves them, to be calculated when their sheet is shown, so the open does not fill their
+	 * caches (and the saved file).
+	 * @param {AscCommonExcel.Worksheet[]} aWorksheets the sheets whose cells changed
+	 */
+	spreadsheet_api.prototype._updateChartsAfterBinBackgroundRead = function(aWorksheets)
+	{
+		if (!this.wb) {
+			return;
+		}
+		var aRanges = aWorksheets.map(function (ws) {
+			return {
+				intersectionRange: new AscCommonExcel.Range(ws, 0, 0, AscCommon.gc_nMaxRow0, AscCommon.gc_nMaxCol0),
+				insideRange: new AscCommonExcel.Range(ws, 0, 0, AscCommon.gc_nMaxRow0, AscCommon.gc_nMaxCol0)
+			};
+		});
+		var aRefs = [];
+		var aCharts = [];
+		this.wbModel.getActiveWs().handleDrawings(function (oDrawing) {
+			if (oDrawing.getObjectType() === AscDFH.historyitem_type_ChartSpace) {
+				var nPrevLength = aRefs.length;
+				oDrawing.collectInsideAndIntersectionRefs(aRanges, aRefs);
+				if (aRefs.length > nPrevLength) {
+					aCharts.push(oDrawing);
+				}
+			}
+		});
+		if (0 === aCharts.length) {
+			return;
+		}
+		for (var i = 0; i < aRefs.length; ++i) {
+			aRefs[i].updateCacheAndCat();
+		}
+		for (i = 0; i < aCharts.length; ++i) {
+			// The first draw laid the axis labels out over empty cells, and the axes keep what it measured
+			// (params: label size 0, so no label skipped, rotated 90 degrees): lay them out again from scratch.
+			var oPlotArea = aCharts[i].chart && aCharts[i].chart.plotArea;
+			if (oPlotArea && oPlotArea.axId) {
+				for (var j = 0; j < oPlotArea.axId.length; ++j) {
+					oPlotArea.axId[j].params = null;
+				}
+			}
+			aCharts[i].onDataUpdateRecalc();
+			aCharts[i].recalculate();
+		}
+		this.wb.onShowDrawingObjects();
+	};
+	spreadsheet_api.prototype._endBinBackgroundOpen = function()
+	{
+		this.binBackgroundReader = null;
+		var wbModel = this.wbModel;
+		try {
+			wbModel.forEach(function (ws) {
+				ws.setDirtyConditionalFormatting(null);
+			});
+			// Conditional formatting drawn during the read can reach the sheets not read yet (a defined name,
+			// INDIRECT) and fill the lookup caches from them. calcTree clears them only after it calculates, and
+			// not at all when nothing waits.
+			this._cleanBinBackgroundLookupCaches();
+			// as the open-time calcTree in the WorkbookView constructor
+			var releaseRecal = function () {
+				wbModel.dependencyFormulas.releaseRecal();
+			};
+			AscCommonExcel.executeInR1C1Mode(false, releaseRecal);
+		} catch (e) {
+			// The values may be half calculated: stay view only and end the open with an error, as a failed read
+			this._failBinBackgroundOpen(e);
+			return false;
+		}
+		// Formulas without a cached value got theirs only now, on any sheet: refresh every chart of the active sheet
+		var aWorksheets = [];
+		wbModel.forEach(function (ws) {
+			aWorksheets.push(ws);
+		});
+		try {
+			this._updateChartsAfterBinBackgroundRead(aWorksheets);
+		} catch (e) {
+			// the cells are right, only a chart may show old values until it is drawn again
+			AscCommon.sendClientLog("error", "BackgroundOpen charts: " + (e && e.stack ? e.stack : e), this);
+		}
+		// the same for the slicers: sheets read all at once (_completeBinBackgroundOpen), values calculated now
+		try {
+			this._updateSlicersAfterBinBackgroundRead(aWorksheets);
+		} catch (e) {
+			AscCommon.sendClientLog("error", "BackgroundOpen slicers: " + (e && e.stack ? e.stack : e), this);
+		}
+		try {
+			this._updateControlsAfterBinBackgroundRead(aWorksheets);
+		} catch (e) {
+			AscCommon.sendClientLog("error", "BackgroundOpen controls: " + (e && e.stack ? e.stack : e), this);
+		}
+		this._releaseBinBackgroundRestriction();
+		this.binBackgroundStarted = false;
+		this.sync_EndAction(Asc.c_oAscAsyncActionType.Information, Asc.c_oAscAsyncAction.BackgroundOpen);
+		if (0 < this.IsActionRestrictionCurrent) {
+			// Another restriction still holds editing (a disconnect): asked now, the external-link warning is
+			// dropped (canEdit) and the disabled interface ignores the selection's format. Both wait for its end
+			// (decrementCounterActionRestriction).
+			this.binBackgroundEditableWaits = true;
+		} else {
+			this._onBinBackgroundOpenEditable();
+		}
+		// Fonts for the characters of the sheets read after the first paint, as after a paste. Then the
+		// changes that came in while reading and waited in the queue (see CCollaborativeEditing.applyChanges);
+		// applying them can load fonts too, through the same callback, so not before. In strict co-editing
+		// they wait for the user's Save, as always.
+		var t = this;
+		// true once the load goes on after _loadFonts returns: fonts had to be fetched
+		var fontsLoadedLater = false;
+		var fontsDone = function () {
+			if (t.binBackgroundFontsDone === fontsDone) {
+				t.binBackgroundFontsDone = null;
+			}
+			if (t.wbModel !== wbModel || !t.isDocumentLoadComplete) {
+				// closed or reopened while the fonts loaded: the queue is not this workbook's any more
+				return;
+			}
+			if (fontsLoadedLater) {
+				// A view built while they loaded (a sheet shown, printed or previewed right after the read ended) measured
+				// the text in fonts not loaded yet: characters on top of each other, kept in its text cache. Every
+				// existing view, the active one too, measures again; an open print preview draws its page again.
+				wbModel.forEach(function (ws) {
+					t._resetBinBackgroundSheetView(ws, true);
+				});
+				var printPreviewState = t.wb && t.wb.printPreviewState;
+				if (printPreviewState && printPreviewState.isStart() && printPreviewState.getCtx() && printPreviewState.getPages()) {
+					try {
+						t.asc_drawPrintPreview(printPreviewState.activePage);
+					} catch (e) {
+						AscCommon.sendClientLog("error", "BackgroundOpen print preview: " + (e && e.stack ? e.stack : e), t);
+					}
+				}
+			}
+			if (t.collaborativeEditing.haveOtherChanges()) {
+				if (t.collaborativeEditing.getFast()) {
+					// As Continue_FastCollaborativeEditing: only without own unsent changes. A macro or plugin
+					// command that ended the read may have edited while the fonts loaded; sendChanges would send
+					// those without the save lock. The autosave saves them first and then applies these.
+					if (!AscCommon.History.Have_Changes(true)) {
+						t.collaborativeEditing.applyChanges();
+						t.collaborativeEditing.sendChanges();
+					}
+				} else {
+					// A Save during the read cleared the interface's "updates" mark but applied nothing: show it again
+					t.syncCollaborativeChanges();
+				}
+			}
+			t.handlers.trigger("drawWS");
+		};
+		this.binBackgroundFontsDone = fontsDone;
+		// Information, not BlockInteraction: no modal "Loading fonts" mask in the middle of the session when the
+		// sheets read later need fonts the active one did not (CJK fallbacks). The load still ends through
+		// asyncFontsDocumentEndLoaded, which calls fontsDone.
+		this._loadFonts(wbModel._generateFontMap(), fontsDone, c_oAscAsyncActionType.Information);
+		// a load with nothing to fetch has called fontsDone already
+		fontsLoadedLater = this.binBackgroundFontsDone === fontsDone;
+		AscCommon.sendClientLog("debug", AscCommon.getClientInfoString("onDocumentContentReadyBackground", performance.now() - this.binBackgroundStart, AscCommon.getMemoryInfo()), this);
+		return true;
+	};
+	/**
+	 * Reads what is left at once: for work that needs the whole workbook (download, print, find, macros,
+	 * a sheet still to be read). Throws if the read fails, after reporting it.
+	 */
+	spreadsheet_api.prototype._completeBinBackgroundOpen = function()
+	{
+		var reader = this.binBackgroundReader;
+		if (!reader && this.binBackgroundRestriction) {
+			// the read failed (_failBinBackgroundOpen): the model lacks cells, nothing may be built from it
+			throw new Error("BackgroundOpen failed: the workbook is incomplete");
+		}
+		if (!reader || !this.wb) {
+			return;
+		}
+		try {
+			reader.readAll();
+		} catch (e) {
+			this._failBinBackgroundOpen(e);
+			throw e;
+		}
+		if (!this.binBackgroundStarted) {
+			this.binBackgroundStarted = true;
+			this.sendEvent('asc_onStartAction', Asc.c_oAscAsyncActionType.Information, Asc.c_oAscAsyncAction.BackgroundOpen);
+		}
+		var t = this;
+		this.wbModel.forEach(function (ws) {
+			ws.onUpdateRanges([new Asc.Range(0, 0, AscCommon.gc_nMaxCol0, AscCommon.gc_nMaxRow0)]);
+			t._resetBinBackgroundSheetView(ws);
+		});
+		if (!this._endBinBackgroundOpen()) {
+			throw new Error("BackgroundOpen failed at its end");
+		}
+	};
+	/**
+	 * Find reads what is left only if it looks at a sheet still to be read: a search in one sheet or a range
+	 * (the default, and it runs at each key typed) must not wait for every sheet and the closing calculation.
+	 * @param {Asc.asc_CFindOptions} [options]
+	 */
+	spreadsheet_api.prototype._completeBinBackgroundOpenForFind = function(options)
+	{
+		var reader = this.binBackgroundReader;
+		if (reader && this.wbModel && options && Asc.c_oAscSearchBy.Workbook !== options.scanOnOnlySheet) {
+			// the sheet Workbook.findCellText searches
+			var ws = null;
+			if (options.wsIndex !== -1 && options.wsIndex != null) {
+				ws = this.wbModel.getWorksheet(options.wsIndex);
+			}
+			ws = ws || this.wbModel.getActiveWs();
+			if (ws && !reader.isPending(ws)) {
+				return;
+			}
+		}
+		this._completeBinBackgroundOpen();
+	};
+	/**
+	 * The read failed: the model lacks cells, so it stays view only, with recalc locked and co-editing changes
+	 * waiting, and the open ends with an error, as a failed synchronous open does.
+	 */
+	spreadsheet_api.prototype._failBinBackgroundOpen = function(e)
+	{
+		this.binBackgroundReader = null;
+		if (this.binBackgroundStarted) {
+			this.binBackgroundStarted = false;
+			this.sync_EndAction(Asc.c_oAscAsyncActionType.Information, Asc.c_oAscAsyncAction.BackgroundOpen);
+		}
+		AscCommon.sendClientLog("error", "BackgroundOpen: " + (e && e.stack ? e.stack : e), this);
+		this.sendEvent("asc_onError", Asc.c_oAscError.ID.ConvertationOpenError, Asc.c_oAscError.Level.Critical);
+	};
+	/**
+	 * The caches calcTree clears at its end (DependencyFormulas.calcTree)
+	 */
+	spreadsheet_api.prototype._cleanBinBackgroundLookupCaches = function()
+	{
+		AscCommonExcel.g_oLOOKUPCache.clean();
+		AscCommonExcel.g_oVLOOKUPCache.clean();
+		AscCommonExcel.g_oHLOOKUPCache.clean();
+		AscCommonExcel.g_oMatchCache.clean();
+		AscCommonExcel.g_oSUMIFSCache.clean();
+		AscCommonExcel.g_oFormulaRangesCache.clean();
+		AscCommonExcel.g_oCountIfCache.clean();
+	};
+	spreadsheet_api.prototype._stopBinBackgroundOpen = function()
+	{
+		var isStarted = this.binBackgroundStarted;
+		if (this.isBinBackgroundOpenReading()) {
+			// The changes held for the end of the read belong to the workbook being closed. Left in the queue, the
+			// next autosave would apply them during the reopen (which gets them from the server again) and end
+			// that open early (_onUpdateAfterApplyChanges), before its own background read starts.
+			this.collaborativeEditing.clearOtherChanges();
+		}
+		this.binBackgroundReader = null;
+		this.binBackgroundStarted = false;
+		// the workbook it was for is closed
+		this.binBackgroundEditableWaits = false;
+		this.binBackgroundInOpenEnd = false;
+		this.binBackgroundFontsDone = null;
+		this._releaseBinBackgroundRestriction();
+		if (isStarted) {
+			this.sync_EndAction(Asc.c_oAscAsyncActionType.Information, Asc.c_oAscAsyncAction.BackgroundOpen);
+		}
 	};
 
 	/**
@@ -2782,6 +3423,9 @@ var editor;
     }
   };
   spreadsheet_api.prototype._goToBookmark = function(data) {
+    // The target may be on a sheet not read yet: read them all first. Showing it inside asc_findCell would end
+    // the read and give back the restrictions from before it, which the line below would then overwrite.
+    this._completeBinBackgroundOpen();
     // Disable edit because if there is no name, we will try to create it
     var tmpRestrictions = this.restrictions;
     this.restrictions = Asc.c_oAscRestrictionType.View;
@@ -3198,7 +3842,12 @@ var editor;
   };
 
   spreadsheet_api.prototype.onDocumentContentReady = function() {
-    AscCommon.baseEditorsApi.prototype.onDocumentContentReady.call(this);
+    try {
+      AscCommon.baseEditorsApi.prototype.onDocumentContentReady.call(this);
+    } finally {
+      // even if a listener of asc_onDocumentContentReady throws
+      this._startBinBackgroundOpen();
+    }
 
 	if (window["AscDesktopEditor"] && window["AscDesktopEditor"]["onFileLockedClose"]) {
       this.asc_registerCallback("onOpenCellEditor", function() {
@@ -3534,6 +4183,8 @@ var editor;
 		this.sendStandartTextures();
 		this.sendMathToMenu();
 
+		// Until the external-link question below: a background read that ends in here leaves it to that
+		this.binBackgroundInOpenEnd = true;
 		// Применяем пришедшие при открытии изменения
 		this._applyFirstLoadChanges();
 		this._applyPreOpenLocks();
@@ -3558,6 +4209,7 @@ var editor;
 			}
 		}
 		
+		this.binBackgroundInOpenEnd = false;
 		this.onNeedUpdateExternalReferenceOnOpen();
 		this.onUpdateDocumentModified(this.isDocumentModified());//line moved from onDocumentContentReady
 		//раньше вызов был закомментирован, потому при при открытии вызывается в Viewport.js(asc_Resize) и Main.js(asc_showComments)
@@ -4423,6 +5075,7 @@ var editor;
   };
 
   spreadsheet_api.prototype.asc_findText = function(options, callback) {
+    this._completeBinBackgroundOpenForFind(options);
     var result = null;
 
 	//***searchEngine
@@ -6939,6 +7592,13 @@ var editor;
   /////////////////////////////////////////////////////////////////////////
   ////////////////////////////AutoSave api/////////////////////////////////
   /////////////////////////////////////////////////////////////////////////
+	spreadsheet_api.prototype._autoSave = function () {
+		// Nothing to save while the sheets are read; changes from others wait (CCollaborativeEditing.applyChanges)
+		if (this.isBinBackgroundOpenReading()) {
+			return;
+		}
+		AscCommon.baseEditorsApi.prototype._autoSave.apply(this, arguments);
+	};
 	spreadsheet_api.prototype._autoSaveInner = function () {
 		if (this.asc_getCellEditMode() || this.asc_getIsTrackShape()) {
 		  return;
@@ -7447,6 +8107,8 @@ var editor;
       this._onUpdateAfterApplyChanges();
   };
 	spreadsheet_api.prototype.canRunBuilderScript = function() {
+		// Macros and plugin commands work on the whole workbook: read it before their transaction starts
+		this._completeBinBackgroundOpen();
 		this.executeGroupActionsStart();
 		let res = this.asc_canPaste();
 		if (!res)

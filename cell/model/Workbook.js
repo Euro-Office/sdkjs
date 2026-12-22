@@ -632,6 +632,8 @@
 		this.cleanCellCache = {};
 		//lock
 		this.lockCounter = 0;
+		// part of lockCounter that unlockRecal does not release, see holdRecal
+		this.holdCounter = 0;
 		//defined name
 		this.defNames = {wb: {}, sheet: {}, xlchartIndex: null};
 		this.tableNamePattern = "Table";
@@ -1012,8 +1014,22 @@
 		isLockRecal: function() {
 			return this.lockCounter > 0;
 		},
+		/**
+		 * A lock that only releaseRecal ends: an unbalanced unlockRecal (some paths unlock twice) cannot end it.
+		 * For a background open, whose closing calcTree must not run while sheets are still to be read.
+		 */
+		holdRecal: function() {
+			++this.holdCounter;
+			++this.lockCounter;
+		},
+		releaseRecal: function(notCalc, callback) {
+			if (0 < this.holdCounter) {
+				--this.holdCounter;
+			}
+			this.unlockRecal(notCalc, callback);
+		},
 		unlockRecal: function(notCalc, callback) {
-			if (0 < this.lockCounter) {
+			if (this.holdCounter < this.lockCounter) {
 				--this.lockCounter;
 			}
 			if (!notCalc && 0 >= this.lockCounter) {
@@ -12323,9 +12339,24 @@
 		//по this.rowsData.indexB ориентироваться не могу, поскольку при undo в большинстве случаев он остаётся неизменным
 		this.nRowsCount = Math.max(maxTableRow, this.cellsByColRowsCount/*, this.rowsData && this.rowsData.indexB ? this.rowsData.indexB : 0*/);
 	};
-	Worksheet.prototype.fromXLSB = function(stream, type, tmp, aCellXfs, fInitCellAfterRead) {
+	/**
+	 * Reads the cells of a sheet from XLSB records.
+	 * @param {number} [opt_deadline] performance.now() value after which reading stops at the next row
+	 * @returns {number} -1 when the sheet is read to the end, otherwise the stream position to resume
+	 * from with fromXLSBRows
+	 */
+	Worksheet.prototype.fromXLSB = function(stream, type, tmp, aCellXfs, fInitCellAfterRead, opt_deadline) {
 		stream.XlsbSkipRecord();//XLSB::rt_BEGIN_SHEET_DATA
-
+		return this.fromXLSBRows(stream, tmp, aCellXfs, fInitCellAfterRead, opt_deadline);
+	};
+	/**
+	 * Continues fromXLSB at a row record. With opt_deadline, stops before the first row header met
+	 * after the deadline (checked at every 64th row header, so at least 63 rows per call) and returns its position.
+	 * @returns {number} -1 at the end of the sheet data, otherwise the position to resume from
+	 */
+	Worksheet.prototype.fromXLSBRows = function(stream, tmp, aCellXfs, fInitCellAfterRead, opt_deadline) {
+		var type;
+		var rowsRead = 0;
 		var oldPos = -1;
 		while (oldPos !== stream.GetCurPos()) {
 			oldPos = stream.GetCurPos();
@@ -12337,6 +12368,10 @@
 				fInitCellAfterRead(tmp);
 			}
 			else if (AscCommonExcel.XLSB.rt_ROW_HDR === type) {
+				if (undefined !== opt_deadline && 0 === (++rowsRead & 63) && performance.now() > opt_deadline) {
+					stream.Seek2(oldPos);
+					return oldPos;
+				}
 				tmp.row.clear();
 				tmp.row.fromXLSB(stream, aCellXfs);
 				tmp.row.saveContent();
@@ -12351,6 +12386,7 @@
 				stream.XlsbSkipRecord();
 			}
 		}
+		return -1;
 	};
 
 	//need recalculate formulas after change rows

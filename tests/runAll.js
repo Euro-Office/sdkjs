@@ -68,6 +68,7 @@ const allTests = [
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
 	'cell/spreadsheet-calculation/OpenRecalcTests.html',
+	'cell/spreadsheet-calculation/BackgroundOpenTests.html',
 	'cell/js-api/js-api.html',
 	'cell/spreadsheet-calculation/CellSettingsTest.html',
 	'cell/spreadsheet-calculation/ProtectTests.html',
