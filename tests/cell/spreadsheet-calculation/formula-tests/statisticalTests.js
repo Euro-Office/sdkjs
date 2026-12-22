@@ -9371,6 +9371,18 @@ $(function () {
 		var emptyString = new parserFormula('COUNTIF(CC21:CC24,"")', "C2", ws);
 		assert.ok(emptyString.parse());
 		assert.strictEqual(emptyString.calculate().getValue(), 2, "explicit empty strings still match blank cells");
+
+		var blankRange = new parserFormula("COUNTIF(CC21:CC24,CD21:CD21)", "C2", ws);
+		assert.ok(blankRange.parse());
+		assert.strictEqual(blankRange.calculate().getElementRowCol(0, 0).getValue(), 1, "a one-cell blank range matches zero");
+
+		var criteria = new parserFormula("SUMPRODUCT(COUNTIF(CC21:CC24,CC21:CC24))", "C2", ws);
+		assert.ok(criteria.parse());
+		assert.strictEqual(criteria.calculate().getValue(), 4, "each blank in the criteria range matches zero");
+
+		var noZero = new parserFormula("SUMPRODUCT(1/COUNTIF(CC22:CC24,CC22:CC24))", "C2", ws);
+		assert.ok(noZero.parse());
+		assert.strictEqual(noZero.calculate().getValue(), "#DIV/0!", "blank criteria have no matches without a zero");
 	});
 
 	QUnit.test("Test: \"COUNTIF\"", function (assert) {
