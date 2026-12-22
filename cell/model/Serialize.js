@@ -15136,8 +15136,7 @@
 	InitOpenManager.prototype.setArrayFormulasOpen = function(tmp) {
 		let wb = tmp.ws.workbook;
 		let sheetId = tmp.ws.getId();
-		// fullCalcOnLoad is read from Editor.bin; with it, cells without values are recalculated like on main (cells
-		// with values are not, as before)
+		// fullCalcOnLoad is read from Editor.bin; Workbook.init recalculates calculable formulas after open
 		let isFullCalcOnLoad = !!wb.calcPr.fullCalcOnLoad;
 		for (let i = 0; i < tmp.formulaArray.length; i++) {
 			let parsed = tmp.formulaArray[i];

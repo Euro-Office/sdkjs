@@ -3434,27 +3434,28 @@
 		if(!bNoBuildDep){
 			this.dependencyFormulas.initOpen();
 		}
+		//external references
+		this.externalReferences.forEach(function(elem){
+			elem && elem.initPostOpen && elem.initPostOpen();
+		});
+		if (this.MainDocument) {
+			g_cCalcRecursion.initCalcProperties(this.calcPr);
+		}
+
+		if (bSnapshot) {
+			this.snapshot = this._getSnapshot();
+		}
+
 		if(!bNoBuildDep && this.calcPr && this.calcPr.fullCalcOnLoad){
 			let bHistoryOn = AscCommon.History.Is_On();
 			if (bHistoryOn) {
 				AscCommon.History.TurnOff();
 			}
-			this.dependencyFormulas.notifyChanged(this._recalculateAllFormulas());
+			this.dependencyFormulas.notifyChanged(this._getCalculableFormulas());
 			this.dependencyFormulas.calcTree();
 			if (bHistoryOn) {
 				AscCommon.History.TurnOn();
 			}
-		}
-		//external references
-		this.externalReferences.forEach(function(elem){
-			elem && elem.initPostOpen && elem.initPostOpen();
-		});
-		if (bSnapshot) {
-			this.snapshot = this._getSnapshot();
-		}
-
-		if (this.MainDocument) {
-			g_cCalcRecursion.initCalcProperties(this.calcPr);
 		}
 
 	};
@@ -4445,6 +4446,25 @@
 			}
 		});
 		return formulas;
+	};
+	Workbook.prototype._isFormulaCalculable = function (formula) {
+		if (formula.unknownOrCustomFunction) {
+			return false;
+		}
+
+		let outStack = formula.outStack || [];
+		for (let i = 0; i < outStack.length; ++i) {
+			let elem = outStack[i];
+			if (elem && cElementType.func === elem.type &&
+				AscCommonExcel.cBaseFunction.prototype.Calculate === elem.Calculate) {
+				return false;
+			}
+		}
+
+		return true;
+	};
+	Workbook.prototype._getCalculableFormulas = function () {
+		return this.getAllFormulas().filter(this._isFormulaCalculable, this);
 	};
 	Workbook.prototype.calculate = function (type, sheetId) {
 		let formulas;

@@ -573,12 +573,60 @@ $(function () {
 		const ws = wb.getWorksheet(0);
 
 		assert.strictEqual(wb.calcPr.fullCalcOnLoad, true, "Flag is read");
-		// ElixirOffice honours fullCalcOnLoad like Excel: every formula is recalculated while the workbook opens,
+		// fullCalcOnLoad is honoured like Excel: every calculable formula is recalculated while the workbook opens,
 		// so nothing is left to mark and cached values are replaced by calculated ones (see logicalTests).
 		assert.deepEqual(getCellsToRecalc(wb), [], "Everything was recalculated on open");
 		wb.dependencyFormulas.calcTree();
 		assert.deepEqual(getValues(ws, ["A4", "C3"]), ["0", "x!"], "Member is calculated, cached values are recalculated");
 		assert.strictEqual(saveAndOpen(wb).calcPr.fullCalcOnLoad, true, "Flag is kept on save");
+	});
+
+	QUnit.test("fullCalcOnLoad recalculates external links", function (assert) {
+		const wb = reopen(function (wb, ws) {
+			wb.addExternalReferencesAfterParseFormulas({"book.xlsx": [{sheet: "Sheet1"}]});
+			const externalReference = wb.getExternalReferenceById("book.xlsx");
+			const externalSheetDataSet = externalReference.getSheetDataSetByName("Sheet1");
+			externalSheetDataSet.getRow(1, true).getCell(0, true).CellValue = "10";
+			ws.getRange2("A1").setValue("=[book.xlsx]Sheet1!A1");
+			setCachedValue(ws, "A1", "cached");
+			wb.calcPr.fullCalcOnLoad = true;
+		});
+		const ws = wb.getWorksheet(0);
+
+		assert.strictEqual(ws.getRange2("A1").getValue(), "10", "External link is calculated after links are initialized");
+	});
+
+	QUnit.test("fullCalcOnLoad keeps cached values of functions that cannot be calculated", function (assert) {
+		const wb = reopen(function (wb, ws) {
+			ws.getRange2("A1").setValue("2");
+			ws.getRange2("A2").setValue("=MYUDF(A1)");
+			ws.getRange2("A3").setValue("=RTD(\"ExcelRTD.RTDFunctions\", \"server\")");
+			setCachedValue(ws, "A2", "saved custom");
+			setCachedValue(ws, "A3", "saved rtd");
+			wb.calcPr.fullCalcOnLoad = true;
+		});
+		const ws = wb.getWorksheet(0);
+
+		assert.strictEqual(ws.getRange2("A2").getValue(), "saved custom", "Unknown or custom function keeps its cached value");
+		assert.strictEqual(ws.getRange2("A3").getValue(), "saved rtd", "Known but unimplemented function keeps its cached value");
+	});
+
+	QUnit.test("fullCalcOnLoad uses iterative calculation settings from the file", function (assert) {
+		const wb = reopen(function (wb, ws) {
+			ws.getRange2("A1").setValue("=(B1+C1)/2");
+			ws.getRange2("B1").setValue("=A1");
+			ws.getRange2("C1").setValue("10");
+			setCachedValue(ws, "A1", "0");
+			setCachedValue(ws, "B1", "0");
+			wb.calcPr.iterate = true;
+			wb.calcPr.iterateCount = 1000;
+			wb.calcPr.iterateDelta = 0;
+			wb.calcPr.fullCalcOnLoad = true;
+		});
+		const ws = wb.getWorksheet(0);
+
+		assert.strictEqual(ws.getRange2("A1").getValue(), "10", "Circular reference converges");
+		assert.strictEqual(ws.getRange2("B1").getValue(), "10", "Dependent circular reference converges");
 	});
 
 	QUnit.test("fullCalcOnLoad off keeps cached values", function (assert) {
