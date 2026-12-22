@@ -5291,6 +5291,63 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 			// prot["asc_setFillDownLabelsDefault"] = prot.asc_setFillDownLabelsDefault;
 		});
 	}
+	function testGetPivotDataTotals() {
+		QUnit.test("Test: GETPIVOTDATA totals and items without a line", function(assert) {
+			const dataRange = AscCommonExcel.g_oRangeCache.getAscRange("AH1:AJ5");
+			fillData(wsData, [["Cat", "N", "M"], ["a", "10", "1"], ["b", "20", "2"], ["c", "30", "3"], ["d", "40", "4"]], dataRange);
+			const testPivot = function(message, rowField, hideA, rowGrandTotals, colGrandTotals, dataFields, standards) {
+				const pivot = api._asc_insertPivot(wb, wsData.getName() + "!" + dataRange.getName(), ws, reportRange);
+				if (rowField) {
+					pivot.asc_addRowField(api, 0);
+				}
+				dataFields.forEach(function(index) {
+					pivot.asc_addDataField(api, index);
+				});
+				if (hideA) {
+					const options = new Asc.AutoFiltersOptions();
+					pivot.fillAutoFiltersOptions(options, 0);
+					options.values.forEach(function(value) {
+						value.visible = "a" !== value.text;
+					});
+					options.filter.type = Asc.c_oAscAutoFilterTypes.Filters;
+					pivot.filterByFieldIndex(api, options, 0, true);
+				}
+				const props = new Asc.CT_pivotTableDefinition();
+				props.asc_setRowGrandTotals(rowGrandTotals);
+				props.asc_setColGrandTotals(colGrandTotals);
+				pivot.asc_set(api, props);
+				const formulaCell = wsData.getRange2("AL1");
+				for (let args in standards) {
+					formulaCell.setValue("=GETPIVOTDATA(" + args.replace("@", ws.getName() + "!$A$3") + ")");
+					assert.strictEqual(formulaCell.getValue(), standards[args], message + ": " + args);
+				}
+				formulaCell.cleanAll();
+				ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
+			};
+			testPivot("values only, no grand totals", false, false, false, false, [1, 2], {
+				'"Sum of N",@': "100",
+				'"Sum of M",@': "10"
+			});
+			testPivot("one value only, no grand totals", false, false, false, false, [1], {
+				'"Sum of N",@': "100"
+			});
+			testPivot("rows, no grand totals", true, false, false, false, [1, 2], {
+				'"Sum of N",@': "#REF!",
+				'"Sum of N",@,"Cat","b"': "20"
+			});
+			["row and column", "row"].forEach(function(name, index) {
+				testPivot("rows, a hidden, " + name + " grand totals", true, true, true, 0 === index, [1, 2], {
+					'"Sum of N",@': "90",
+					'"Sum of M",@': "9",
+					'"Sum of N",@,"Cat","a"': "#REF!",
+					'"Sum of N",@,"Cat","b"': "20",
+					'"Sum of M",@,"Cat","d"': "4"
+				});
+			});
+			wsData.getRange2(dataRange.getName()).cleanAll();
+		});
+	}
+
 	function testPivotShowAs() {
 		QUnit.test("Test: Show as", function(assert) {
 			let testData =  [
@@ -6156,6 +6213,8 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 		testNumFormat();
 
 		testPivotMisc();
+
+		testGetPivotDataTotals();
 
 		testPivotShowAs();
 
