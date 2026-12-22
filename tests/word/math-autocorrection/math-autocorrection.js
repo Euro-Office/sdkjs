@@ -1703,6 +1703,27 @@ $(function () {
 			assert.strictEqual(strR, '', 'Inside bracket block empty string: \"'+ strR + '\"');
 			assert.strictEqual(r.IsPlaceholder(), true, 'only placeholder');
 		})
+
+		QUnit.test('ExecuteNoHistory restores the history state after an error', function (assert)
+		{
+			function getState()
+			{
+				return [AscCommon.History.TurnOffHistory, AscCommon.g_oTableId.IsOn()];
+			}
+			function fail()
+			{
+				assert.deepEqual(getState(), [1, false], "History and table ids are off inside the call");
+				throw new Error("expected");
+			}
+
+			const before = getState();
+			assert.deepEqual(before, [0, true], "History and table ids are on");
+			assert.throws(function() { AscFormat.ExecuteNoHistory(fail, this, []); }, /expected/, "The error reaches the caller");
+			assert.deepEqual(getState(), before, "State is restored");
+
+			assert.strictEqual(AscFormat.ExecuteNoHistory(function(a, b) { return a + b; }, null, [1, 2]), 3, "Result is returned");
+			assert.deepEqual(getState(), before, "State is restored without an error");
+		})
 	})
 
 	QUnit.module( "LaTeX", function ()
