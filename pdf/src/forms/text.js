@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(){
@@ -53,7 +58,7 @@
         this._doNotSpellCheck   = false;
         this._multiline         = false;
         this._password          = false;
-        this._richText          = false; // to do связанные свойства, методы
+        this._richText          = false; // to do related properties, methods
         this._richValue         = [];
         this._textFont          = AscPDF.DEFAULT_FIELD_FONT;
         this._fileSelect        = false;
@@ -508,7 +513,7 @@
         this.DrawBackground(oGraphicsPDF);
                 
         let oContentToDraw = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.Format) && this.IsNeedDrawHighlight() ? this.contentFormat : this.content;
-        this.curContent = oContentToDraw; // запоминаем текущий контент
+        this.curContent = oContentToDraw; // remember the current content
 
         if (this.IsMultiline() == true) {
             oContentToDraw.ResetShiftView();
@@ -917,25 +922,25 @@
             for (var i = 0; i < args.length; i++) {
                 var arg = args[i].trim();
         
-                // Проверяем на булево значение
+                // Check for a boolean value
                 if (arg === "true") {
                     parsedArgs.push(true);
                 } else if (arg === "false") {
                     parsedArgs.push(false);
                 }
-                // Проверяем на null
+                // Check for null
                 else if (arg === "null") {
                     parsedArgs.push(null);
                 }
-                // Проверяем на число
+                // Check for a number
                 else if (!isNaN(arg) && arg !== "") {
                     parsedArgs.push(Number(arg));
                 }
-                // Проверяем на строку в кавычках
+                // Check for a string in quotes
                 else if ((arg.startsWith('"') && arg.endsWith('"')) || (arg.startsWith("'") && arg.endsWith("'"))) {
                     parsedArgs.push(arg.slice(1, -1));
                 }
-                // Иначе оставляем как есть
+                // Otherwise leave as is
                 else {
                     parsedArgs.push(arg);
                 }
@@ -1360,7 +1365,7 @@
         }
 
         let oOnFocus = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (false == isInFocus && oOnFocus && oOnFocus.Actions.length > 0)
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this, x, y, e);
         else
@@ -1616,7 +1621,7 @@
                     docElem:        oScrollDocElm,
                     baseYPos:       parseInt(oScrollDocElm.style.top),
                     oldZoom:        oViewer.zoom,
-                    scrollCoeff:    nScrollCoeff, // проскроленная часть
+                    scrollCoeff:    nScrollCoeff, // scrolled part
                     rot:            nRotAngle 
                 });
             }
@@ -1749,7 +1754,7 @@
 			return false;
 		
 		this.SetNeedRecalc(true);
-		this.SetNeedCommit(true); // флаг что значение будет применено к остальным формам с таким именем
+		this.SetNeedCommit(true); // flag that the value will be applied to the other forms with the same name
 		this._bAutoShiftContentView = true && this.IsDoNotScroll() == false;
 		
 		if (this.IsDoNotScroll()) {
@@ -1771,8 +1776,8 @@
 
         let isRTL = this.IsRTL();
 
-        // если выравнивание по центру или справа, то оно должно переключаться на left если ширина контента выходит за пределы формы
-        // вызывается на момент коммита формы
+        // if the alignment is center or right, then it must switch to left if the content width goes beyond the form
+        // called at the moment of the form commit
         if (this.IsTextOutOfForm(this.content).hor) {
             if (this.content.GetAlign() != (isRTL ? AscPDF.ALIGN_TYPE.right : AscPDF.ALIGN_TYPE.left)) {
                 this.content.SetAlign((isRTL ? AscPDF.ALIGN_TYPE.right : AscPDF.ALIGN_TYPE.left));
@@ -1878,7 +1883,7 @@
         let sNewValue = this.GetValue();
         for (let i = 0; i < aFields.length; i++) {
             if (aFields[i].IsChanged() == false)
-                aFields[i].SetWasChanged(true); // фиксируем, что форма была изменена
+                aFields[i].SetWasChanged(true); // record that the form was changed
 
             if (aFields[i].HasShiftView()) {
                 aFields[i].content.MoveCursorToStartPos();
@@ -1904,8 +1909,8 @@
         if (this.GetParentValue() != sNewValue) {
             this.SetParentValue(sNewValue);
         }
-        // когда выравнивание посередине или справа, то после того
-        // как ширина контента будет больше чем размер формы, выравнивание становится слева, пока текста вновь не станет меньше чем размер формы
+        // when the alignment is center or right, then after
+        // the content width becomes larger than the form size, the alignment becomes left, until the text becomes smaller than the form size again
         aFields.forEach(function(field) {
             field.SetNeedCheckAlign(true);
         });
@@ -1958,9 +1963,9 @@
         let nSelStart   = oSelRange.nSelStart;
         let nSelEnd     = oSelRange.nSelEnd;
         
-        // если нет селекта, тогда обрабатывает ctrl
+        // if there is no selection, then handle ctrl
         if (isCtrlKey && nSelStart == nSelEnd && nRemoveType !== undefined) {
-            // удаляем текст до пробела
+            // delete the text up to the space
             if (nRemoveType == -1) { // backspace
                 let nSpacePos = sValue.lastIndexOf(' ', nSelEnd - 2);
                 nSelStart = nSpacePos != - 1 ? nSpacePos + 1 : 0;
@@ -2085,7 +2090,7 @@
 		
         this.content.Remove(Count, bOnlyText, bRemoveOnlySelection, bOnTextAdd, isWord);
 
-        // скрипт keystroke мог поменять change значение, поэтому
+        // the keystroke script could have changed the change value, so
         let oKeystrokeTrigger = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.Keystroke);
         if (oKeystrokeTrigger) {
             this.InsertChars(AscWord.CTextFormFormat.prototype.GetBuffer(oKeystrokeEvent["change"].toString()));
@@ -2122,7 +2127,7 @@
     };
     CTextField.prototype.CheckFormViewWindow = function()
     {
-        // размеры всего контента
+        // sizes of the entire content
         let oPageBounds = this.content.GetContentBounds(0);
         let oFormBounds = this.getFormRelRect();
 		
@@ -2178,7 +2183,7 @@
         }
 
         if (this.IsMultiline && this.IsMultiline()) {
-            // если высота контента больше чем высота формы
+            // if the content height is greater than the form height
             if (oParagraph.IsSelectionUse()) {
                 if (oParagraph.GetSelectDirection() == 1) {
                     if (nCursorT + nCursorH - nCursorH/4 > formY + formH)
@@ -2297,7 +2302,7 @@
 	CTextField.prototype.WriteToBinary = function(memory) {
 		memory.WriteByte(AscCommon.CommandType.ctAnnotField);
 
-        // длина комманд
+        // length of the commands
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
@@ -2347,13 +2352,13 @@
 
         let nEndPos = memory.GetCurPosition();
 
-        // запись флагов
+        // writing the flags
         memory.Seek(memory.posForWidgetFlags);
         memory.WriteLong(memory.widgetFlags);
         memory.Seek(memory.posForFieldDataFlags);
         memory.WriteLong(memory.fieldDataFlags);
 
-        // запись длины комманд
+        // writing the length of the commands
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
         memory.Seek(nEndPos);
@@ -2363,6 +2368,10 @@
 	//------------------------------------------------------------------------------------------------------------------
 	CTextField.prototype.getParagraph = function() {
 		return this.content.GetElement(0);
+	};
+	CTextField.prototype.hitInTextRectWord = function (x, y) {
+		let rect = this.getFormRect();
+		return AscFormat.HitToRect(x, y, new AscCommon.CMatrix(), rect.X, rect.Y, rect.W, rect.H);
 	};
 	
     function codePointToRunElement(codePoint)

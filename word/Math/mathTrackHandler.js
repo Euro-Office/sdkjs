@@ -33,14 +33,19 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс контролирует события работы трека формулы. Вызывать у этого класса события обновления можно
-	 * сколько угодно раз, а этот класс уже отрисовщику и в интерфейс посылает события, только когда реально что-то
-	 * изменилось
+	 * The class controls the events of the formula track. Update events can be called on this class
+	 * any number of times, and this class sends events to the renderer and to the interface only when something has
+	 * actually changed
 	 *
 	 * @constructor
 	 */
@@ -56,7 +61,7 @@
 
 	CMathTrackHandler.prototype.SetTrackObject = function(math, pageNum, isActive)
 	{
-		// TODO: Сейчас посылаем сообщение в отрисовщик трека по старому всегда
+		// TODO: For now we always send the message to the track renderer the old way
 
 		if (math)
 			this.DrawingDocument.Update_MathTrack(true, isActive, math);

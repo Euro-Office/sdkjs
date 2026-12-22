@@ -534,18 +534,18 @@ var cErrorType = {
 		cannot_be_spilled	: 10,
 		busy                : 11
   };
-//добавляю константу cReturnFormulaType для корректной обработки формул массива
-// value - функция умеет возвращать только значение(не массив)
-// в этом случае данная функция вызывается множество раз для каждого элемента внутренних массивов
-// предварительно area и area3d преобразуются в массив
-// value_convert_area - аналогично value, но area и area3d не преобразуются в массив
-// array - умеет возвращать массив
-// используоется в returnValueType у каждой формулы
-// так же этот параметр у формул может быть массивом - массив индексов аргментов, которые являются входными array/area
-// area_to_ref - заменяем area на массив ссылок на ячейку(REF)
-// replace_only_array - в случае с Area - оставляем его в аргументах и рассчитываем только 1 значение(аналогично array)
-// replace_only_array - в слуае с массивом - обрабатываем стандартно по элементам
-// dynamic_array - в отличие от обычного массива такой тип будут использовать формулы которые могут не иметь в аргументах диапазонов/массивов, но при этом будут их возвращать(прим. SEQUENCE)
+// the constant cReturnFormulaType is added for correct processing of array formulas
+// value - the function can return only a value (not an array)
+// in this case this function is called many times, for each element of the inner arrays
+// area and area3d are converted to an array beforehand
+// value_convert_area - similar to value, but area and area3d are not converted to an array
+// array - can return an array
+// used in returnValueType of each formula
+// also this parameter of formulas can be an array - an array of indexes of arguments that are input array/area
+// area_to_ref - we replace area with an array of cell references (REF)
+// replace_only_array - in the case of Area - we leave it in the arguments and calculate only 1 value (similar to array)
+// replace_only_array - in the case of an array - we process by elements in the standard way
+// dynamic_array - unlike a regular array, this type will be used by formulas that may have no ranges/arrays in their arguments but will return them (e.g. SEQUENCE)
 
 /** @enum */
 var cReturnFormulaType = {
@@ -554,7 +554,7 @@ var cReturnFormulaType = {
 	array: 2,
 	area_to_ref: 3,
 	replace_only_array: 4,
-	setArrayRefAsArg: 5, //для row/column если нет аргументов
+	setArrayRefAsArg: 5, // for row/column if there are no arguments
 	dynamic_array: 6
 };
 
@@ -575,11 +575,11 @@ const arrayIndexesType = {
 	range: 2,
 };
 
-var cExcelSignificantDigits = 15; //количество цифр в числе после запятой
+var cExcelSignificantDigits = 15; // number of digits in a number after the decimal point
 var cExcelMaxExponent = 308;
 var cExcelMinExponent = -308;
-var c_Date1904Const = 24107; //разница в днях между 01.01.1970 и 01.01.1904 годами
-var c_Date1900Const = 25568; //разница в днях между 01.01.1970 и 01.01.1900 годами
+var c_Date1904Const = 24107; // difference in days between 01.01.1970 and 01.01.1904
+var c_Date1900Const = 25568; // difference in days between 01.01.1970 and 01.01.1900
 var rx_sFuncPref = /_xlfn\./i;
 var rx_sFuncPrefXlWS = /_xlws\./i;// /_xlfn\.(_xlws\.)?/i;
 var rx_sDefNamePref = /_xlnm\./i;
@@ -2043,8 +2043,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 	cRef3D.prototype.constructor = cRef3D;
 	cRef3D.prototype.type = cElementType.cell3D;
 	cRef3D.prototype.clone = function (opt_ws) {
-		//TODO заливаю дополнительную проверку на вставку листа в другую книгу.
-		//необходимо перепроверить и всегда, если приходит opt_ws, использовать только его.
+		// TODO an additional check is added for inserting a sheet into another workbook.
+		// it needs to be rechecked and, whenever opt_ws comes, only it should be used.
 		var isAddingSheet = Asc["editor"] && Asc["editor"].wb && Asc["editor"].wb.model && Asc["editor"].wb.model.addingWorksheet;
 		var ws = opt_ws ? opt_ws : this.ws;
 		var oRes = new cRef3D(null, null);
@@ -2103,7 +2103,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 		return this.getValue().tocString();
 	};
 	cRef3D.prototype.changeSheet = function (wsLast, wsNew) {
-		//TODO обработать externalLink
+		// TODO handle externalLink
 		if (this.externalLink) {
 			return;
 		}
@@ -2212,12 +2212,12 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 		if (defName) {
 			return defName.sheetId ? AscCommon.translateManager.getValue(defName.name) : defName.name;
 		} else {
-			//сделано для: создаем формулу со ссылкой на Область_печати, далее удаляем область печати с листа
-			//поскольку в стеке лежит cName c именем "Print_Area", формула собиралась уже без учёта локали(мы попадали в текущую ветку и возвращали this.value)
-			// - вместо области печати мы видим Print_Area
-			//но с данной правкой есть проблема. если мы ссылаемся, допустим, в русской локали в формуле на именованный
-			//диапазон Print_Area, то при сборке формулы он автоматически преобразуется в Область_Печати
-			//аналогично тому, что если мы создаём в менеджере имен новое имя "Print_Area" - преоразуется с учетом локали
+			// done for: we create a formula with a reference to Область_печати, then we delete the print area from the sheet
+			// since the stack contains cName with the name "Print_Area", the formula was assembled already without taking the locale into account (we entered the current branch and returned this.value)
+			// - instead of the print area we see Print_Area
+			// but there is a problem with this fix. if we refer, say, in the Russian locale in a formula to the named
+			// range Print_Area, then when the formula is assembled it is automatically converted to Область_Печати
+			// similar to the fact that if we create a new name "Print_Area" in the name manager - it is converted taking the locale into account
 			return AscCommon.translateManager.getValue(this.value);
 		}
 	};
@@ -2245,8 +2245,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 			return new cError(cErrorType.wrong_name);
 		}
 
-		//несмотря на то, что именованный диапазон ссылается на ошибку
-		//при рассчётах с его участием необходимо возвращать пустую строку
+		// even though the named range refers to an error
+		// in calculations involving it an empty string must be returned
 		if (defName.type === Asc.c_oAscDefNameType.slicer) {
 			return new cString("");
 		}
@@ -2479,13 +2479,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 				this.isDynamic = true;
 			}
 
-			let openBracketIndex = startCol.indexOf("[");
-			if (openBracketIndex !== -1) {
-				let closeBracketIndex = startCol.lastIndexOf("]");
-				if (closeBracketIndex !== -1) {
-					startCol = startCol.slice(openBracketIndex + 1, closeBracketIndex);
-				} 
-			}
+			// Strip only the outer brackets of Table[[Column]], not escaped brackets in the name.
+			startCol = startCol.replace(/^\s*\[([\s\S]*)\]\s*$/, "$1");
 
 			this.oneColumnIndex = this.wb.getTableIndexColumnByName(this.tableName, this.isDynamic ? startCol.slice(1) : startCol);
 			bRes = !!this.oneColumnIndex;
@@ -2632,7 +2627,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 			}
 		}
 		if (tableData.range) {
-			//всегда получаем диапазон в виде A1B1
+			// we always get the range in the form A1B1
 			AscCommonExcel.executeInR1C1Mode(false, function () {
 				refName = tableData.range.getName();
 			});
@@ -3514,15 +3509,15 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 		return res;
 	};
 	cBaseOperator.prototype.tryDoArraysOperation = function (operand1, operand2, func) {
-		//применяем в случае, если один или оба операнда area/array
-		//возвращаем либо null, либо array
+		// we apply it if one or both operands are area/array
+		// we return either null or an array
 		var res = null;
 
 		var dimension1 = operand1 && operand1.getDimensions();
 		var dimension2 = operand2 && operand2.getDimensions();
 
 		if (dimension1 && dimension2) {
-			//берём наименьший размер, исключение - когда одна строка/столбец
+			// we take the smallest size, the exception is when it is one row/column
 			var colCount = dimension1.col === 1 ? dimension2.col : (dimension2.col === 1 ? dimension1.col : Math.min(dimension1.col, dimension2.col));
 			var rowCount = dimension1.row === 1 ? dimension2.row : (dimension2.row === 1 ? dimension1.row : Math.min(dimension1.row, dimension2.row));
 
@@ -3568,12 +3563,12 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 	cBaseFunction.prototype.excludeErrorsVal = false;
 	cBaseFunction.prototype.excludeNestedStAg = false;
 	cBaseFunction.prototype.bArrayFormula = null;
-	//необходимо для формул массива
-	//arrayIndexes - мап, где ключ - аргумент, который в функцию передаётся в виде array,area,area3d (те неизменном виде)
-	//а значение - либо булево, либо объект
-	//объект пока содержит только информацию в том, что если внутри лежит индекс аргумента массива, то данный аргумент не воспринимается как массив
-	//те подобный вид {1: 1, 2:{0: 1}} - означает, что 1 аргумент передаётся всегда как массив, а второй агумент зависит от того, является ли 0 аргумент массивом
-	//returnValueType - ипользуется константа cReturnFormulaType
+	// needed for array formulas
+	// arrayIndexes - a map where the key is an argument that is passed to the function as array,area,area3d (i.e. in unchanged form)
+	// and the value is either a boolean or an object
+	// for now the object contains only the information that if the index of an array argument is inside, then this argument is not treated as an array
+	// i.e. a form like {1: 1, 2:{0: 1}} - means that argument 1 is always passed as an array, and the second argument depends on whether argument 0 is an array
+	// returnValueType - the constant cReturnFormulaType is used
 	cBaseFunction.prototype.arrayIndexes = null;
 	cBaseFunction.prototype.returnValueType = null;
 	cBaseFunction.prototype.inheritFormat = null;
@@ -3631,7 +3626,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 	};
 	cBaseFunction.prototype.toLocaleString = function (/*locale*/) {
 		var name = this.toString();
-		//для cUnknownFunction делаем проверку
+		// for cUnknownFunction we do a check
 		if(AscCommonExcel.cFormulaFunctionToLocale && undefined !== AscCommonExcel.cFormulaFunctionToLocale[name]) {
 			return AscCommonExcel.cFormulaFunctionToLocale[name];
 		} else {
@@ -3707,7 +3702,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 		for (var i = 0; i < args.length; i++) {
 			var arg = args[i];
 
-			//для массивов отдельная ветка
+			// a separate branch for arrays
 			if (typeArray && cElementType.array === typeArray[i]) {
 				if (cElementType.cellsRange === arg.type || cElementType.array === arg.type) {
 					newArgs[i] = arg.getMatrix(excludeHiddenRows, excludeErrorsVal, excludeNestedStAg);
@@ -3904,13 +3899,13 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		var array;
 		if (arg0 instanceof cArray && arg1 instanceof cArray) {
-			//TODO пересмотреть и упростить обработку
+			// TODO review and simplify the processing
 			array = new cArray();
-			//в случае, если первый аргумент состоит из одно строки/столбца - тогда цикл по второму аргменту
+			// in case the first argument consists of one row/column - then a loop over the second argument
 			if(1 === arg0.getRowCount() || 1 === arg0.getCountElementInRow()) {
 				arg1.foreach(function (elem, r, c) {
 					var b = elem, res;
-					//если аргумент - строка/столбец
+					// if the argument is a row/column
 					var rowArg1 = r, colArg1 = c;
 					if(1 === arg0.getRowCount()) {
 						rowArg1 = 0;
@@ -4024,10 +4019,10 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		var replaceAreaByValue = cReturnFormulaType.value_replace_area === returnFormulaType;
 		var replaceAreaByRefs = cReturnFormulaType.area_to_ref === returnFormulaType;
-		//добавлен специальный тип для функции сT, она использует из области всегда первый аргумент
+		// a special type was added for the cT function, it always uses the first argument from the area
 		var replaceOnlyArray = cReturnFormulaType.replace_only_array === returnFormulaType;
 
-		// Проверка должен ли элемент поступать в формулу без изменени?
+		// Check whether the element should go into the formula unchanged?
 		const checkArrayIndex = function(index, _arg_type, args) {
 			let res = false;
 			let arrayIndex = t.getArrayIndex(index, _arg_type, args);
@@ -4035,8 +4030,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 				if(arrayIndex === arrayIndexesType.any) {
 					res = true;
 				} else if(typeof arrayIndex === "object") {
-					//для данной проверки запрашиваем у объекта 0 индекс, там хранится значение индекса аргумента
-					//от которого зависит стоит ли вопринимать данный аргумент как массив или нет
+					// for this check we request index 0 from the object, where the argument index value is stored
+					// on which it depends whether this argument should be treated as an array or not
 					let tempsArgIndex = arrayIndex[0];
 					if(undefined !== tempsArgIndex && arg[tempsArgIndex]) {
 						if(cElementType.cellsRange === arg[tempsArgIndex].type || cElementType.cellsRange3D === arg[tempsArgIndex].type || cElementType.array === arg[tempsArgIndex].type) {
@@ -4075,8 +4070,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 			return res;
 		};
 
-		//bIsSpecialFunction - сделано только для для функции sumproduct
-		//необходимо, чтобы все внутренние функции возвращали массив, те обрабатывались как формулы массива
+		// bIsSpecialFunction - made only for the sumproduct function
+		// needed so that all inner functions return an array, i.e. are processed as array formulas
 
 		if((true === this.bArrayFormula || bIsSpecialFunction) && (!returnFormulaType || replaceAreaByValue || replaceAreaByRefs || this.arrayIndexes || replaceOnlyArray)) {
 
@@ -4087,7 +4082,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 				}
 			}
 
-			//вначале перебираем все аргументы и преобразовываем из cellsRange в массив или значение в зависимости от того, как должна работать функция
+			// first we iterate over all arguments and convert from cellsRange to an array or a value depending on how the function should work
 			var tempArgs = [], tempArg, firstArray, _checkArrayIndex;
 			for (var j = 0; j < argumentsCount; j++) {
 				tempArg = arg[j];
@@ -4101,10 +4096,10 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 						} else if (replaceAreaByValue) {
 							tempArg = tempArg.cross(opt_bbox);
 						} else if (replaceAreaByRefs) {
-							//добавляю специальные заглушки для функций row/column
-							//они работают с аргументами иначе, чем все остальные
-							//row - игнорируем в area колонки и проходимся только по строчкам и берём 1 колонку
-							//к примеру, area A1:B2 разбиваем на [a1,a1;a2,a2] вместо нормального [a1,b1;a2,b2]
+							// special stubs are added for the row/column functions
+							// they work with arguments differently than all the others
+							// row - we ignore the columns in the area and go only through the rows and take 1 column
+							// for example, we split area A1:B2 into [a1,a1;a2,a2] instead of the normal [a1,b1;a2,b2]
 							var useOnlyFirstRow = "column" === this.name.toLowerCase() ? parserFormula.ref : null;
 							var useOnlyFirstColumn = "row" === this.name.toLowerCase() ? parserFormula.ref : null;
 							var _bbox = tempArg.getBBox0();
@@ -4124,7 +4119,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 						if (checkArayIndexType(j, arrayIndexesType.array)) {
 							// transfer array to argument without changing
 							tempArg = tempArg;
-						} else if (!firstArray) {	//пытаемся найти массив, которые имеет более 1 столбца и более 1 строки
+						} else if (!firstArray) {	// we try to find an array that has more than 1 column and more than 1 row
 							firstArray = tempArg;
 						} else if((1 === firstArray.getRowCount() || 1 === firstArray.getCountElementInRow()) && 1 !== tempArg.getRowCount() && 1 !== tempArg.getCountElementInRow()) {
 							firstArray = tempArg;
@@ -4138,10 +4133,10 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 			}
 
 
-			//для функций row/column с нулевым количеством аргументов необходимо рассчитывать
-			//значение для каждой ячейки массива, изменяя при этом opt_bbox
-			//TODO добавляю ещё одну проверку. в будущем стоит рассмотреть использование всегда parserFormula.ref
-			//TODO персмотреть проверку isOneCell/checkOneRowCol - возможно стоит смотреть по количеству данных и расширять диапазон в случае, если parserFormula.ref превышает диапазон аргументов
+			// for row/column functions with zero arguments we need to calculate
+			// the value for each cell of the array, changing opt_bbox at the same time
+			// TODO one more check is added. in the future we should consider always using parserFormula.ref
+			// TODO review the isOneCell/checkOneRowCol check - perhaps we should look at the amount of data and extend the range if parserFormula.ref exceeds the argument range
 			if ((replaceAreaByRefs && 0 === argumentsCount && parserFormula.ref) || (/*!bIsSpecialFunction &&*/ firstArray && parserFormula.ref && !parserFormula.ref.isOneCell() && checkOneRowCol())) {
 				firstArray = new cArray();
 				firstArray.fillEmptyFromRange(parserFormula.ref);
@@ -4157,7 +4152,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 						array.addRow();
 					}
 
-					//формируем новые аргументы(берем r/c элмент массива у каждого аргумента)
+					// form new arguments (take the r/c element of the array from each argument)
 					var newArgs = [], newArg;
 					for (var j = 0; j < argumentsCount; j++) {
 						newArg = tempArgs[j];
@@ -4173,8 +4168,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 								newArg = newArg.array[r] ? newArg.array[r][c] : null;
 							}
 							if (!newArg) {
-								//TODO проверить что ставить, если данный эламент массива недоступен
-								//пока делаю так - если не последний аргумент, то пустой элемент, если последний - undefined
+								// TODO check what to put if this array element is unavailable
+								// for now it is done like this - if it is not the last argument, then an empty element, if it is the last - undefined
 								newArg = /*j === argumentsCount - 1 ? undefined : */new cError(cErrorType.not_available);
 							}
 						} else if ((cElementType.cellsRange === newArg.type || cElementType.cellsRange3D === newArg.type) && !isArrayArg && !checkArrayIndex(j, cElementType.cellsRange)) {
@@ -4189,8 +4184,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 								newArg = newArg.getValueByRowCol(r, c);
 							}
 							if (!newArg) {
-								//TODO проверить что ставить, если данный эламент массива недоступен
-								//пока делаю так - если не последний аргумент, то пустой элемент, если последний - undefined
+								// TODO check what to put if this array element is unavailable
+								// for now it is done like this - if it is not the last argument, then an empty element, if it is the last - undefined
 								newArg = /*j === argumentsCount - 1 ? undefined : */new cNumber(0);
 							}
 						}
@@ -4198,8 +4193,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 						newArgs.push(newArg);
 					}
 
-					//для случая с 0 аргументов
-					//возможно стоит убрать проверку на количество аргументови всегда заменять bbox
+					// for the case of 0 arguments
+					// perhaps we should remove the check on the number of arguments and always replace bbox
 					var temp_opt_bbox = opt_bbox;
 					if (0 === argumentsCount && parserFormula.ref) {
 						temp_opt_bbox = new Asc.Range(c + parserFormula.ref.c1, r + parserFormula.ref.r1, c + parserFormula.ref.c1, r + parserFormula.ref.r1);
@@ -4216,10 +4211,10 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 				if (firstArray.foreach) {
 					firstArray.foreach(doCalc);
 				} else {
-					//сделал заглушку для рассчета row()/col() функций. если по общей схему данные функции на вход
-					//принимают только ref. перед тем как рассчитать формулу массива необходимо было сформировать
-					//набор этих ref. поскольку этим функциям необходимы только номер строки/столбца -
-					//передаём в функцию дополнительные параметры с этими данными
+					// made a stub for calculating the row()/col() functions. under the general scheme these functions take as input
+					// only ref. before calculating an array formula it was necessary to form
+					// a set of these refs. since these functions need only the row/column number -
+					// we pass additional parameters with this data to the function
 					for (var i = firstArray.r1; i <= firstArray.r2; i++) {
 						for (var n = firstArray.c1; n <= firstArray.c2; n++) {
 							doCalc(null, i - firstArray.r1, n - firstArray.c1, i, n);
@@ -5135,11 +5130,11 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 	/* cFormulaFunctionGroup is container for holding all ECMA-376 function, see chapter $18.17.7 in "ECMA-376, Second Edition, Part 1 - Fundamentals And Markup Language Reference" */
 	/*
-	 Каждая формула представляет собой копию функции cBaseFunction.
-	 Для реализации очередной функции необходимо указать количество (минимальное и максимальное) принимаемых аргументов. Берем в спецификации.
-	 Также необходино написать реализацию методов Calculate и getInfo(возвращает название функции и вид/количетво аргументов).
-	 В методе Calculate необходимо отслеживать тип принимаемых аргументов. Для примера, если мы обращаемся к ячейке A1, в которой лежит 123, то этот аргумент будет числом. Если же там лежит "123", то это уже строка. Для более подробной информации смотреть спецификацию.
-	 Метод getInfo является обязательным, ибо через этот метод в интерфейс передается информация о реализованных функциях.
+	 Each formula is a copy of the cBaseFunction function.
+	 To implement another function you need to specify the number (minimum and maximum) of accepted arguments. Take it from the specification.
+	 You also need to write the implementation of the Calculate and getInfo methods (getInfo returns the function name and the kind/number of arguments).
+	 In the Calculate method you must track the type of the accepted arguments. For example, if we refer to cell A1 containing 123, this argument will be a number. If it contains "123", it is already a string. For more details see the specification.
+	 The getInfo method is mandatory, because information about implemented functions is passed to the interface through this method.
 	 */
 	var cFormulaFunctionGroup = {};
 	var cFormulaFunction = {};
@@ -5152,7 +5147,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 			b = new AscCommon.asc_CFormulaGroup(type);
 			for (var i = 0; i < cFormulaFunctionGroup[type].length; ++i) {
 				a = new cFormulaFunctionGroup[type][i]();
-				//cFormulaFunctionGroup['NotRealised'] - массив ещё не реализованных формул
+				// cFormulaFunctionGroup['NotRealised'] - array of formulas not yet implemented
 				if (-1 === cFormulaFunctionGroup['NotRealised'].indexOf(cFormulaFunctionGroup[type][i])) {
 					f = new AscCommon.asc_CFormula(a);
 					b.asc_addFormulaElement(f);
@@ -5245,7 +5240,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 	}
 
 	function forEachElementInRef(callback, ref, ws, checkFormula) {
-		//TODO вызываю проверку на то, что это может быть формула только для печати. необходимо проверить везде - для этого необходимо просмотреть весь смежный функционал
+		// TODO a check is called that this may be a print-only formula. it must be checked everywhere - for this the whole related functionality must be reviewed
 		var isFormula;
 		if(checkFormula && ref) {
 			var parseResult = new AscCommonExcel.ParseResult([]);
@@ -5330,7 +5325,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 /*--------------------------------------------------------------------------*/
 
 
-var _func = [];//для велосипеда а-ля перегрузка функций.
+var _func = [];// for a homemade workaround a la function overloading.
 _func[cElementType.number] = [];
 _func[cElementType.string] = [];
 _func[cElementType.bool] = [];
@@ -6303,8 +6298,8 @@ _func[cElementType.cell3D] = _func[cElementType.cell];
 		this.activeFunction = null;
 		this.cursorPos = undefined;
 
-		//в процессе добавления формулы может найтись ссылка на внешний источник, который ещё не добавлен
-		//сюда добавляем индексы и после парсинга формулы, добавляем новую структуру
+		// in the process of adding a formula a reference to an external source may be found that has not been added yet
+		// we add the indexes here and after parsing the formula we add the new structure
 		this.externalReferenesNeedAdd = null;
 
 		this.needAssemble = null;
@@ -6337,7 +6332,7 @@ _func[cElementType.cell3D] = _func[cElementType.cell];
 		for (var i = 0; i < this.elems.length; ++i) {
 			curPos += this.elems[i].toLocaleString(/*AscCommonExcel.cFormulaFunctionToLocale*/).length;
 
-			//учитываем разделители аргументов
+			// we take argument separators into account
 			if("(" === this.elems[i].name) {
 				level++;
 			} else if(")" === this.elems[i].name) {
@@ -6441,7 +6436,7 @@ _func[cElementType.cell3D] = _func[cElementType.cell];
 				if (start === end) {
 					commonFuncs = startFuncs;
 				} else if (endFuncs) {
-					//ищем самую внутреннюю функцию, где находится и начало и конец диапазона
+					// we look for the innermost function where both the start and the end of the range are located
 					for (i = 0; i < startFuncs.length; i++) {
 						for (j = 0; j < endFuncs.length; j++) {
 							if (startFuncs[i] === endFuncs[j]) {
@@ -6455,7 +6450,7 @@ _func[cElementType.cell3D] = _func[cElementType.cell];
 					}
 				}
 
-				//ищем самую внутреннюю функцию
+				// we look for the innermost function
 				if (commonFuncs) {
 					res = commonFuncs[0];
 					for (i = 1; i < commonFuncs.length; i++) {
@@ -6518,8 +6513,8 @@ _func[cElementType.cell3D] = _func[cElementType.cell];
 	};
 
 	ParseResult.prototype.checkNumberOperator = function(elemArr) {
-		//проверка оператора перед числом
-		//TODO ещё необходимо сделать проверку после числа + проверку с другими типами
+		// check of the operator before the number
+		// TODO also need to do a check after the number + a check with other types
 		var res = true;
 		let lastElem;
 		if (this.elems && this.elems.length) {
@@ -6547,7 +6542,7 @@ _func[cElementType.cell3D] = _func[cElementType.cell];
 	var g_defParseResult = new ParseResult(undefined, undefined);
 
 	var lastListenerId = 0;
-/** класс отвечающий за парсинг строки с формулой, подсчета формулы, перестройки формулы при манипуляции с ячейкой*/
+/** class responsible for parsing the formula string, calculating the formula, rebuilding the formula when manipulating a cell*/
 /** @constructor */
 function parserFormula( formula, parent, _ws ) {
     this.is3D = false;
@@ -7502,9 +7497,9 @@ function parserFormula( formula, parent, _ws ) {
 			parseResult = g_defParseResult;
 		}
 		/*
-		 Парсер формулы реализует алгоритм перевода инфиксной формы записи выражения в постфиксную или Обратную Польскую Нотацию.
-		 Что упрощает вычисление результата формулы.
-		 При разборе формулы важен порядок проверки очередной части выражения на принадлежность тому или иному типу.
+		 The formula parser implements the algorithm for converting the infix notation of an expression into postfix, or Reverse Polish Notation.
+		 Which simplifies calculating the formula result.
+		 When parsing a formula, the order of checking the next part of the expression for belonging to one type or another is important.
 		 */
 
 		if (this.Formula.length >= AscCommon.c_oAscMaxFormulaLength) {
@@ -7580,7 +7575,7 @@ function parserFormula( formula, parent, _ws ) {
 									} else {
 										tmp = AscCommonExcel.g_oRangeCache.getAscRange(valUp);
 										if (tmp) {
-											//если использовать isOneCell - тогда A1:A1 -> A1
+											// if isOneCell is used - then A1:A1 -> A1
 											var isOneCell = /*tmp.isOneCell()*/!valUp.split(":")[1];
 											elem = isOneCell ? new cRef(valUp, this.ws) : new cArea(valUp, this.ws);
 											parseResult.addRefPos(aTokens[i].pos - aTokens[i].length, aTokens[i].pos, this.outStack.length, elem);
@@ -7717,7 +7712,7 @@ function parserFormula( formula, parent, _ws ) {
 								if ('ARRAY' === val) {
 									if (!arr.isValidArray()) {
 										this.outStack = [];
-										// размер массива не согласован
+										// array size is inconsistent
 										parseResult.setError(c_oAscError.ID.FrmlAnotherParsingError);
 										return false;
 									}
@@ -7852,8 +7847,8 @@ function parserFormula( formula, parent, _ws ) {
 		var leftParentArgumentsCurrentArr = [];
 		var referenceCount = 0;
 
-		//позиция курсора при открытой ячейке на редактирование
-		//если activePos - undefined - ищем первую функцию
+		// cursor position when the cell is open for editing
+		// if activePos is undefined - we look for the first function
 		var needCalcArgPos = ignoreErrors;
 		var activePos = parseResult.cursorPos;
 		var needAddCursorPos = activePos === undefined;
@@ -7870,12 +7865,12 @@ function parserFormula( formula, parent, _ws ) {
 
 		var t = this;
 		var _checkReferenceCount = function (weight) {
-			//ввожу ограничение на максимальное количество операндов в формуле
-			//для этого добавляю вес каждого операнда
+			// a limit on the maximum number of operands in a formula is introduced
+			// for this, the weight of each operand is added
 			//func - 0.75, array - 2, bool - 0.5, number - _number >= 65536 || Number.isInteger(_number)) ? 1.25 : 0.5
 			//string - 0.5+length*0/25
 			//error - 1
-			//area - 2 или 3(в зависимости от количества листов)
+			// area - 2 or 3 (depending on the number of sheets)
 			//ref - 1, table - 2, defName - 0.75
 			//array - 2
 
@@ -8067,7 +8062,7 @@ function parserFormula( formula, parent, _ws ) {
 				}
 				// for (int i = 0; i < left_p.ParametersNum - 1; ++i)
 				// {
-				// ptgs_list.AddFirst(new PtgUnion()); // чета нужно добавить для Union.....
+				// ptgs_list.AddFirst(new PtgUnion()); // something needs to be added for Union.....
 				// }
 			}
 			t.outStack.push(p);
@@ -8154,7 +8149,7 @@ function parserFormula( formula, parent, _ws ) {
 				}
 			}
 
-			//TODO заглушка для парсинга множественного диапазона в _xlnm.Print_Area. необходимо сделать общий парсинг подобного содержимого
+			// TODO stub for parsing a multiple range in _xlnm.Print_Area. a common parsing of such content needs to be made
 			if (!wasLeftParentheses && !(t.parent && t.parent instanceof window['AscCommonExcel'].DefName /*&& t.parent.name === "_xlnm.Print_Area"*/)) {
 				parseResult.setError(c_oAscError.ID.FrmlWrongCountParentheses);
 				if (!ignoreErrors) {
@@ -8175,7 +8170,7 @@ function parserFormula( formula, parent, _ws ) {
 				}
 			}
 			if (argPosArrMap[currentFuncLevel] && levelFuncMap[currentFuncLevel]) {
-				//проверяем, вдруг данная функция может принимать в качестве данного аргумента массив
+				// we check, maybe this function can accept an array as this argument
 				var _curFunc = levelFuncMap[currentFuncLevel].func;
 				var _curArg = argPosArrMap[currentFuncLevel].length;
 				if (_curFunc.argumentsType && Asc.c_oAscFormulaArgumentType.reference === _curFunc.argumentsType[_curArg]) {
@@ -8231,8 +8226,8 @@ function parserFormula( formula, parent, _ws ) {
 					operator.isOperator = true;
 					operator.operatorName = ph.operand_str;
 				} /*else if(ignoreErrors && parserHelp.isFunc.call(ph, t.Formula, ph.pCurrPos)) {
-					//TODO при нахождении функции внутри массива ms выдаёт подсказки к аргументам данной функции(lookup(,{,3,sum()
-					//если расскоментировать данный код, то проверка на функцию должна осуществляться, необходимо проверить!
+					// TODO when a function is found inside an array ms gives hints for the arguments of this function(lookup(,{,3,sum()
+					// if this code is uncommented, the function check should be performed, needs to be checked!
 
 					if (wasRigthParentheses && parseResult.operand_expected) {
 						elemArr.push(new cMultOperator());
@@ -8266,15 +8261,15 @@ function parserFormula( formula, parent, _ws ) {
 					wasRigthParentheses = false;
 					return true;
 				}*/ else {
-					//убираю проверку на ignoreErrors из-за зацикливания в формулах типа lookup(,{,3,sum(
+					// the ignoreErrors check is removed because of looping in formulas like lookup(,{,3,sum(
 					t.outStack = [];
-					/*в массиве используется недопустимый параметр*/
+					/*an invalid parameter is used in the array*/
 					parseResult.setError(c_oAscError.ID.FrmlAnotherParsingError);
 					return false;
 				}
 			}
 			if (!arr.isValidArray()) {
-				/*размер массива не согласован*/
+				/*array size is inconsistent*/
 				parseResult.setError(c_oAscError.ID.FrmlAnotherParsingError);
 				if (!ignoreErrors) {
 					t.outStack = [];
@@ -8435,7 +8430,7 @@ function parserFormula( formula, parent, _ws ) {
 
 				//todo undo delete column
 				if (found_operand.type === cElementType.error) {
-					/*используется неверный именованный диапазон или таблица*/
+					/*an invalid named range or table is used*/
 					parseResult.setError(c_oAscError.ID.FrmlAnotherParsingError);
 					if (!ignoreErrors) {
 						t.outStack = [];
@@ -8691,7 +8686,7 @@ function parserFormula( formula, parent, _ws ) {
 
 				//todo undo delete column
 				if (found_operand.type === cElementType.error) {
-					/*используется неверный именованный диапазон или таблица*/
+					/*an invalid named range or table is used*/
 					parseResult.setError(c_oAscError.ID.FrmlAnotherParsingError);
 					if (!ignoreErrors) {
 						t.outStack = [];
@@ -8714,7 +8709,7 @@ function parserFormula( formula, parent, _ws ) {
 			/* Referens to DefinedNames */ else if (parserHelp.isName.call(ph, t.Formula, ph.pCurrPos)) {
 
 				if (ph.operand_str.length > g_nFormulaStringMaxLength || !AscCommon.rx_r1c1DefError.test(ph.operand_str)) {
-					//TODO стоит добавить новую ошибку
+					// TODO a new error should be added
 					parseResult.setError(c_oAscError.ID.FrmlWrongOperator);
 					if (!ignoreErrors) {
 						t.outStack = [];
@@ -8726,7 +8721,7 @@ function parserFormula( formula, parent, _ws ) {
 					return false;
 				}
 
-				//проверяем вдруг это область печати
+				// we check, maybe it is the print area
 				var defName;
 				var sDefNameOperand = ph.operand_str.replace(rx_sDefNamePref, "");
 				var tryTranslate = AscCommonExcel.tryTranslateToPrintArea(sDefNameOperand);
@@ -8734,7 +8729,7 @@ function parserFormula( formula, parent, _ws ) {
 					found_operand = new cName(tryTranslate, t.ws);
 					defName = found_operand.getDefName();
 				}
-				//TODO возможно здесь нужно else ставить
+				// TODO perhaps else should be put here
 				if (!defName) {
 					found_operand = new cName(sDefNameOperand, t.ws);
 					defName = found_operand.getDefName();
@@ -8757,7 +8752,7 @@ function parserFormula( formula, parent, _ws ) {
 			/* Numbers*/ else if (parserHelp.isNumber.call(ph, t.Formula, ph.pCurrPos, digitDelim)) {
 				if (ph.operand_str !== "." && parseResult.checkNumberOperator(elemArr)) {
 					var _number = parseFloat(ph.operand_str);
-					//TODO для отрицательныз числе необходимо сделать проверку
+					// TODO a check needs to be made for negative numbers
 					if (!_checkReferenceCount((_number >= 65536 || !Number.isInteger(_number)) ? 1.25 : 0.5)) {
 						return false;
 					}
@@ -8986,7 +8981,7 @@ function parserFormula( formula, parent, _ws ) {
 		while (ph.pCurrPos < this.Formula.length) {
 			ph.operand_str = this.Formula[ph.pCurrPos];
 
-			//TODO сделать так, чтобы добавлялся особый элемент - перенос строки и учитывался при сборке!!!!
+			// TODO make it so that a special element - line break - is added and taken into account when assembling!!!!
 			if (ph.operand_str == "\n") {
 				ph.pCurrPos++;
 				continue;
@@ -9005,8 +9000,8 @@ function parserFormula( formula, parent, _ws ) {
 			} /* Left Parentheses*/ else if (parserHelp.isLeftParentheses.call(ph, this.Formula, ph.pCurrPos)) {
 				parseLeftParentheses();
 
-				//TODO протестировать
-				//если осталось только закрыть скобки за функции с нулевым количеством аргументов
+				// TODO test
+				// if only closing the parentheses for functions with zero arguments remains
 				if (ph.pCurrPos === this.Formula.length) {
 					if (elemArr[elemArr.length - 2] && 0 === elemArr[elemArr.length - 2].argumentsMax) {
 						parseResult.operand_expected = false;
@@ -9524,7 +9519,7 @@ function parserFormula( formula, parent, _ws ) {
 				continue;
 			}
 
-			//TODO пока проставляю у каждого элемента флаг для рассчетов. пересмотреть
+			// TODO for now a calculation flag is set on each element. review
 			//***array-formula***
 			currentElement.bArrayFormula = null;
 			if(this.ref) {
@@ -9548,8 +9543,8 @@ function parserFormula( formula, parent, _ws ) {
 					this._endCalculate();
 					return this.value;
 				} else if(argumentsCount + defNameArgCount > currentElement.argumentsMax) {
-					//возвращаю ошибку в случае если количество аргументов(с учетом тех аргументов, которые получили из именованного диапазона)
-					//превышает максимальное допустимое количество аргументов данной функции
+					// an error is returned if the number of arguments (including those obtained from a named range)
+					// exceeds the maximum allowed number of arguments of this function
 					elemArr = [];
 					this.value = new cError(cErrorType.wrong_value_type);
 					this._endCalculate();
@@ -9574,7 +9569,7 @@ function parserFormula( formula, parent, _ws ) {
 					}
 
 					//***array-formula***
-					//если данная функция не может возвращать массив, проходимся по всем элементам аргументов и формируем массив
+					// if this function cannot return an array, we go through all the elements of the arguments and form an array
 					var formulaArray = null;
 					if (currentElement.type === cElementType.func) {
 						// checkArgumentsTypes before calculate
@@ -9710,7 +9705,7 @@ function parserFormula( formula, parent, _ws ) {
 		if (AscCommonExcel.bIsSupportDynamicArrays && this.getDynamicRef() && this.ref) {
 			oldDynamicRef = this.ref.clone();
 		}
-		//TODO заглушка для парсинга множественного диапазона в _xlnm.Print_Area. Сюда попадаем только в одном случае - из функции findCell для отображения диапазона области печати
+		// TODO stub for parsing a multiple range in _xlnm.Print_Area. We get here in only one case - from the findCell function to display the print area range
 		if(checkMultiSelect && elemArr.length > 1 && this.parent && this.parent instanceof window['AscCommonExcel'].DefName /*&& this.parent.name === "_xlnm.Print_Area"*/) {
 			this.value = elemArr;
 
@@ -9783,8 +9778,8 @@ function parserFormula( formula, parent, _ws ) {
 			}
 			
 			//***array-formula***
-			//для обработки формулы массива
-			//передаётся последним параметром cell и временно подменяется parent у parserFormula для того, чтобы поменялось значение в элементе массива
+			// for processing an array formula
+			// cell is passed as the last parameter and the parent of parserFormula is temporarily replaced so that the value in the array element changes
 			var cell = arguments[3];
 			if(this.ref && cell && undefined !== cell.nRow && !(this.ref.r1 === cell.nRow && this.ref.c1 === cell.nCol)) {
 				var oldParent = this.parent;
@@ -9792,7 +9787,7 @@ function parserFormula( formula, parent, _ws ) {
 				this._endCalculate();
 				this.parent = oldParent;
 			} else {
-				//TODO пересмотреть для формул массива, таких как: "=Sheet1'!$S$2:$S$1217"
+				// TODO review for array formulas such as: "=Sheet1'!$S$2:$S$1217"
 				/*if(true) {
 					var array = this.value.getMatrix()[0];
 					var nArray = new cArray();
@@ -10004,12 +9999,12 @@ function parserFormula( formula, parent, _ws ) {
 		}
 	};
 
-	/* Для обратной сборки функции иногда необходимо поменять ссылки на ячейки */
+	/* For reverse assembly of the function it is sometimes necessary to change the cell references */
 	parserFormula.prototype.changeOffset = function (offset, canResize, nChangeTable, notOffset3d) {//offset = AscCommon.CellBase
 		var t = this;
-		//временно комментирую из-за проблемы: при сборке формулы после обработки данной функцией в режиме R1c1
-		///мы получаем вид A1. необходимо пересмотреть все функции toString/toLocaleString где возвращается value
-		//+ парсинг на endTransaction запускается в режиме r1c1
+		// temporarily commenting out because of a problem: when assembling the formula after processing by this function in R1c1 mode
+		/// we get the A1 form. all toString/toLocaleString functions that return value need to be reviewed
+		// + parsing on endTransaction is launched in r1c1 mode
 		//AscCommonExcel.executeInR1C1Mode(false, function () {
 			for (var i = 0; i < t.outStack.length; i++) {
 				var doOffset = true;
@@ -10038,7 +10033,7 @@ function parserFormula( formula, parent, _ws ) {
 			isErr = true;
 			bbox = elem.getBBox0NoCheck();
 		} else if(cElementType.table === elem.type && !nChangeTable) {
-			//когда клонируем диапазон, диапазон таблиц не изменяется
+			// when we clone the range, the table range does not change
 			elem.setOffset(offset);
 			elem._updateArea(null, false);
 		}
@@ -10276,7 +10271,7 @@ function parserFormula( formula, parent, _ws ) {
 							if (this.parent && this.parent.onFormulaEvent) {
 								isDefName = this.parent.onFormulaEvent(AscCommon.c_oNotifyParentType.IsDefName);
 							}
-							//только если это defName
+							// only if it is a defName
 							if(null === isDefName) {
 								elem.changeSheet(ws, wsTo);
 							}
@@ -10507,7 +10502,7 @@ function parserFormula( formula, parent, _ws ) {
 		}
 		return bRes;
 	};
-	/* Сборка функции в инфиксную форму */
+	/* Assembling the function into infix form */
 	parserFormula.prototype.assemble = function (rFormula) {
 		if (!rFormula && this.outStack.length === 1 && this.outStack[this.outStack.length - 1] instanceof cError) {
 			return this.Formula;
@@ -10516,7 +10511,7 @@ function parserFormula( formula, parent, _ws ) {
 		return this._assembleExec();
 	};
 
-	/* Сборка функции в инфиксную форму */
+	/* Assembling the function into infix form */
 	parserFormula.prototype.assembleLocale = function (locale, digitDelim, rFormula) {
 		if (!rFormula && this.outStack.length === 1 && this.outStack[this.outStack.length - 1] instanceof cError) {
 			return this.Formula;
@@ -10526,11 +10521,11 @@ function parserFormula( formula, parent, _ws ) {
 	};
 
 	parserFormula.prototype._assembleExec = function (locale, digitDelim, bLocale) {
-		//_numberPrevArg - количество аргументов функции в стеке
+		// _numberPrevArg - number of function arguments in the stack
 		var currentElement = null, _count = this.outStack.length, elemArr = new Array(_count), res = undefined,
 			_count_arg, _numberPrevArg, _argDiff, onlyRangesElements = true, rangesStr;
 
-		//для получаения грамотного дипапазона, устанавливаем для формул массива g_activeCell главную ячейку
+		// to get a proper range, for array formulas we set g_activeCell to the main cell
 		var formulaArray = this.getArrayFormulaRef();
 		var oldActiveCell;
 		if(AscCommonExcel.g_R1C1Mode && bLocale && formulaArray){
@@ -10660,11 +10655,11 @@ function parserFormula( formula, parent, _ws ) {
 
 		if (res != undefined && res != null) {
 			if(rangesStr) {
-				//сделана заглушка для того, чтобы диапазоны разделенные "," собирались грамотно
-				//необходимо для того, чтобы мультиселект в именованных диапазонах правильно сохранялся
-				//используется в областях печати
-				//формулы вида "Sheet1!$B$3:$C$4,Sheet1!$D$3:$E$5,Sheet1!$G$3:$G$6,Sheet1!$J$2"
-				//TODO рассмотреть вписание в общую схему
+				// a stub was made so that ranges separated by "," are assembled properly
+				// needed so that multiselect in named ranges is saved correctly
+				// used in print areas
+				// formulas of the form "Sheet1!$B$3:$C$4,Sheet1!$D$3:$E$5,Sheet1!$G$3:$G$6,Sheet1!$J$2"
+				// TODO consider fitting into the general scheme
 				res = rangesStr;
 			} else {
 				res = bLocale ? res.toLocaleString(digitDelim) : res.toString();
@@ -11013,7 +11008,7 @@ function parserFormula( formula, parent, _ws ) {
 		this.ref = ref;
 	};
 	parserFormula.prototype.checkFirstCellArray = function(cell) {
-		//возвращаем ТОЛЬКО главную ячейку
+		// we return ONLY the main cell
 		var res = null;
 		if(this.ref) {
 			if (!cell) {
@@ -11027,7 +11022,7 @@ function parserFormula( formula, parent, _ws ) {
 	};
 	parserFormula.prototype.transpose = function(bounds) {
 		for (var i = 0; i < this.outStack.length; i++) {
-			//TODO пересмотреть случаи, когда возвращается ошибка
+			// TODO review the cases where an error is returned
 			var elem = this.outStack[i];
 			var range;
 			if (cElementType.cellsRange === elem.type || cElementType.cell === elem.type || cElementType.cell3D === elem.type) {
@@ -11083,8 +11078,8 @@ function parserFormula( formula, parent, _ws ) {
 				val = val.getElement(0);
 			}
 
-			//сделано для формул массива
-			//внутри массива может лежать ссылка на диапазон(например, функция index возвращает area/ref)
+			// done for array formulas
+			// inside an array there may be a reference to a range (for example, the index function returns area/ref)
 			if (val && (cElementType.cellsRange === val.type || cElementType.cellsRange3D === val.type || cElementType.array === val.type || cElementType.cell === val.type ||
 				cElementType.cell3D === val.type)) {
 				val = this.simplifyRefType(val, opt_ws, opt_row, opt_col);
@@ -12331,7 +12326,7 @@ function parserFormula( formula, parent, _ws ) {
 	const g_cCalcRecursion = new CalcRecursion();
 
 	function parseNum(str) {
-		if (str.indexOf("x") > -1 || str == "" || str.match(/^\s+$/))//исключаем запись числа в 16-ричной форме из числа.
+		if (str.indexOf("x") > -1 || str == "" || str.match(/^\s+$/))// we exclude writing a number in hexadecimal form from the number.
 		{
 			return false;
 		}
@@ -12563,7 +12558,7 @@ function parserFormula( formula, parent, _ws ) {
 	}
 
 	function searchRegExp2(s, mask) {
-		//todo протестировать
+		// todo test
 		var bRes = true;
 		s = s.toString().toLowerCase();
 		mask = mask.toString().toLowerCase();

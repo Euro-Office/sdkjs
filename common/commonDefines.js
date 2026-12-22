@@ -502,7 +502,7 @@ window.AscCommon.g_cIsBeta = "false";
 		MD   : 0x005c,
 		DOCY : 0x1001,
 		CANVAS_WORD : 0x2001,
-		JSON : 0x0808,	// Для mail-merge
+		JSON : 0x0808,	// For mail-merge
 
 		// Excel
 		XLSX : 0x0101,
@@ -571,23 +571,23 @@ window.AscCommon.g_cIsBeta = "false";
 	};
 
 	var c_oAscAsyncAction = {
-		Open               : 0,  // открытие документа
-		Save               : 1,  // сохранение
-		LoadDocumentFonts  : 2,  // загружаем фонты документа (сразу после открытия)
-		LoadDocumentImages : 3,  // загружаем картинки документа (сразу после загрузки шрифтов)
-		LoadFont           : 4,  // подгрузка нужного шрифта
-		LoadImage          : 5,  // подгрузка картинки
-		DownloadAs         : 6,  // cкачать
-		Print              : 7,  // конвертация в PDF и сохранение у пользователя
-		UploadImage        : 8,  // загрузка картинки
+		Open               : 0,  // opening the document
+		Save               : 1,  // saving
+		LoadDocumentFonts  : 2,  // loading the document fonts (right after opening)
+		LoadDocumentImages : 3,  // loading the document images (right after loading the fonts)
+		LoadFont           : 4,  // loading the needed font
+		LoadImage          : 5,  // loading the image
+		DownloadAs         : 6,  // download
+		Print              : 7,  // conversion to PDF and saving on the user's side
+		UploadImage        : 8,  // loading an image
 
-		ApplyChanges : 9,  // применение изменений от другого пользователя.
+		ApplyChanges : 9,  // applying changes from another user.
 
-		SlowOperation     : 11, // медленная операция
-		LoadTheme         : 12, // загрузка темы
-		MailMergeLoadFile : 13, // загрузка файла для mail merge
-		DownloadMerge     : 14, // cкачать файл с mail merge
-		SendMailMerge     : 15,  // рассылка mail merge по почте
+		SlowOperation     : 11, // slow operation
+		LoadTheme         : 12, // loading a theme
+		MailMergeLoadFile : 13, // loading a file for mail merge
+		DownloadMerge     : 14, // download the file with mail merge
+		SendMailMerge     : 15,  // mail merge mailing by email
 		ForceSaveButton   : 16,
 		ForceSaveTimeout  : 17,
 		Waiting	: 18,
@@ -627,7 +627,7 @@ window.AscCommon.g_cIsBeta = "false";
 		Nosafe		: 0x04
 	};
 
-	// Режимы отрисовки
+	// Rendering modes
 	var c_oAscFontRenderingModeType = {
 		noHinting             : 1,
 		hinting               : 2,
@@ -802,9 +802,9 @@ window.AscCommon.g_cIsBeta = "false";
 	var hdrftr_Header         = 0x01;
 	var hdrftr_Footer         = 0x02;
 
-	var vaKSize  =  0.65;  // Коэффициент изменения размера текста для верхнего и нижнего индексов
-	var vaKSuper =  0.35;  // Позиция верхнего индекса (относительно размера текста)
-	var vaKSub   = -0.141; // Позиция нижнего индекса (относительно размера текста)
+	var vaKSize  =  0.65;  // Coefficient of text size change for superscript and subscript
+	var vaKSuper =  0.35;  // Superscript position (relative to the text size)
+	var vaKSub   = -0.141; // Subscript position (relative to the text size)
 
 	var c_oAscDropCap = {
 		None   : 0x00,
@@ -840,7 +840,7 @@ window.AscCommon.g_cIsBeta = "false";
 		leftOverlay  : 5,
 		rightOverlay : 6,
 		layout       : 7,
-		topRight     : 8 // ToDo добавить в меню
+		topRight     : 8 // ToDo add to the menu
 	};
 
 	var c_oAscChartDataLabelsPos = {
@@ -1676,7 +1676,7 @@ window.AscCommon.g_cIsBeta = "false";
 		Flow   : 1
 	};
 
-	// Толщина бордера
+	// Border thickness
 	var c_oAscBorderWidth     = {
 		None   : 0,	// 0px
 		Thin   : 1,	// 1px
@@ -1684,7 +1684,7 @@ window.AscCommon.g_cIsBeta = "false";
 		Thick  : 3		// 3px
 	};
 	/**
-	 * Располагаются в порядке значимости для отрисовки
+	 * Arranged in order of importance for rendering
 	 * @enum {number}
 	 */
 	var c_oAscBorderStyles    = {
@@ -1718,11 +1718,11 @@ window.AscCommon.g_cIsBeta = "false";
 	 * @enum {number}
 	 */
 	var c_oAscLockTypes       = {
-		kLockTypeNone   : 1, // никто не залочил данный объект
-		kLockTypeMine   : 2, // данный объект залочен текущим пользователем
-		kLockTypeOther  : 3, // данный объект залочен другим(не текущим) пользователем
-		kLockTypeOther2 : 4, // данный объект залочен другим(не текущим) пользователем (обновления уже пришли)
-		kLockTypeOther3 : 5  // данный объект был залочен (обновления пришли) и снова стал залочен
+		kLockTypeNone   : 1, // nobody has locked this object
+		kLockTypeMine   : 2, // this object is locked by the current user
+		kLockTypeOther  : 3, // this object is locked by another (not the current) user
+		kLockTypeOther2 : 4, // this object is locked by another (not the current) user (updates have already arrived)
+		kLockTypeOther3 : 5  // this object was locked (updates arrived) and became locked again
 	};
 
 	var c_oAscFormatPainterState = {
@@ -1911,12 +1911,12 @@ window.AscCommon.g_cIsBeta = "false";
 
 	// Print default options (in mm)
 	var c_oAscPrintDefaultSettings = {
-		// Размеры страницы при печати
+		// Page sizes when printing
 		PageWidth       : 210,
 		PageHeight      : 297,
 		PageOrientation : c_oAscPageOrientation.PagePortrait,
 
-		// Поля для страницы при печати
+		// Page margins when printing
 		PageLeftField   : 17.8,
 		PageRightField  : 17.8,
 		PageTopField    : 19.1,
@@ -1932,11 +1932,11 @@ window.AscCommon.g_cIsBeta = "false";
 		PageHeadings  : false
 	};
 
-	// Тип печати
+	// Print type
 	var c_oAscPrintType = {
-		ActiveSheets: 0,	// Активные листы
-		EntireWorkbook: 1,	// Всю книгу
-		Selection: 2		// Выделенный фрагмент
+		ActiveSheets: 0,	// Active sheets
+		EntireWorkbook: 1,	// Entire workbook
+		Selection: 2		// Selected fragment
 	};
 
 	var c_oZoomType = {
@@ -2038,7 +2038,7 @@ window.AscCommon.g_cIsBeta = "false";
 
 	/** @enum {number} */
 	var c_oAscMathInterfaceScript = {
-		None      : 0x000,  // Удаление скрипта
+		None      : 0x000,  // Removal of a script
 		Sup       : 0x001,
 		Sub       : 0x002,
 		SubSup    : 0x003,
@@ -2055,7 +2055,7 @@ window.AscCommon.g_cIsBeta = "false";
 
 	/** @enum {number} */
 	var c_oAscMathInterfaceLimitPos = {
-		None   : -1,  // Удаление предела
+		None   : -1,  // Removal of a limit
 		Top    : 0,
 		Bottom : 1
 	};
@@ -2089,7 +2089,7 @@ window.AscCommon.g_cIsBeta = "false";
 
 	/** @enum {number} */
 	var c_oAscMathInterfaceGroupCharPos = {
-		None   : -1,  // Удаление GroupChar
+		None   : -1,  // Removal of GroupChar
 		Top    : 0,
 		Bottom : 1
 	};
@@ -2207,33 +2207,33 @@ window.AscCommon.g_cIsBeta = "false";
 	var c_oAscMaxFormulaReferenceLength = 2048;
 	var c_oAscMaxTableColumnTextLength  = 256;
 
-	var changestype_None                      = 0; // Ничего не происходит с выделенным элементом (проверка идет через дополнительный параметр)
-	var changestype_Paragraph_Content         = 1; // Добавление/удаление элементов в параграф
-	var changestype_Paragraph_Properties      = 2; // Изменение свойств параграфа
-	var changestype_Paragraph_AddText         = 3; // Добавление текста
-	var changestype_Paragraph_TextProperties  = 4; // Изменение настроек текста
-	var changestype_Document_Content          = 10; // Добавление/удаление элементов в Document или в DocumentContent
-	var changestype_Document_Content_Add      = 11; // Добавление элемента в класс Document или в класс DocumentContent
-	var changestype_Document_SectPr           = 12; // Изменения свойств данной секции (размер страницы, поля и ориентация)
-	var changestype_Document_Styles           = 13; // Изменяем стили документа (добавление/удаление/модифицирование)
-	var changestype_Table_Properties          = 20; // Любые изменения в таблице
-	var changestype_Table_RemoveCells         = 21; // Удаление ячеек (строк или столбцов)
-	var changestype_Image_Properties          = 23; // Изменения настроек картинки
-	var changestype_ContentControl_Remove     = 24; // Удаление контейнера целиком
-	var changestype_ContentControl_Properties = 25; // Изменение свойств контейнера
-	var changestype_ContentControl_Add        = 26; // Добавление контейнера
-	var changestype_HdrFtr                    = 30; // Изменения в колонтитуле (любые изменения)
-	var changestype_Remove                    = 40; // Удаление, через кнопку backspace (Удаление назад)
-	var changestype_Delete                    = 41; // Удаление, через кнопку delete (Удаление вперед)
-	var changestype_Drawing_Props             = 51; // Изменение свойств фигуры
-	var changestype_ColorScheme               = 60; // Изменение свойств фигуры
-	var changestype_Text_Props                = 61; // Изменение свойств фигуры
-	var changestype_RemoveSlide               = 62; // Изменение свойств фигуры
-	var changestype_PresentationProps         = 63; // Изменение темы, цветовой схемы, размера слайда;
-	var changestype_Theme                     = 64; // Изменение темы;
-	var changestype_SlideSize                 = 65; // Изменение цветовой схемы;
-	var changestype_SlideBg                   = 66; // Изменение цветовой схемы;
-	var changestype_SlideTransition           = 67; // Изменение цветовой схемы;
+	var changestype_None                      = 0; // Nothing happens to the selected element (the check goes through an additional parameter)
+	var changestype_Paragraph_Content         = 1; // Adding/removing elements in a paragraph
+	var changestype_Paragraph_Properties      = 2; // Changing paragraph properties
+	var changestype_Paragraph_AddText         = 3; // Adding text
+	var changestype_Paragraph_TextProperties  = 4; // Changing text settings
+	var changestype_Document_Content          = 10; // Adding/removing elements in Document or DocumentContent
+	var changestype_Document_Content_Add      = 11; // Adding an element to the Document class or the DocumentContent class
+	var changestype_Document_SectPr           = 12; // Changes of the properties of this section (page size, margins and orientation)
+	var changestype_Document_Styles           = 13; // Changing the document styles (adding/removing/modifying)
+	var changestype_Table_Properties          = 20; // Any changes in a table
+	var changestype_Table_RemoveCells         = 21; // Removing cells (rows or columns)
+	var changestype_Image_Properties          = 23; // Changing picture settings
+	var changestype_ContentControl_Remove     = 24; // Removing the whole container
+	var changestype_ContentControl_Properties = 25; // Changing container properties
+	var changestype_ContentControl_Add        = 26; // Adding a container
+	var changestype_HdrFtr                    = 30; // Changes in the header/footer (any changes)
+	var changestype_Remove                    = 40; // Deletion via the backspace key (backward deletion)
+	var changestype_Delete                    = 41; // Deletion via the delete key (forward deletion)
+	var changestype_Drawing_Props             = 51; // Changing shape properties
+	var changestype_ColorScheme               = 60; // Changing shape properties
+	var changestype_Text_Props                = 61; // Changing shape properties
+	var changestype_RemoveSlide               = 62; // Changing shape properties
+	var changestype_PresentationProps         = 63; // Changing the theme, color scheme, slide size;
+	var changestype_Theme                     = 64; // Changing the theme;
+	var changestype_SlideSize                 = 65; // Changing the color scheme;
+	var changestype_SlideBg                   = 66; // Changing the color scheme;
+	var changestype_SlideTransition           = 67; // Changing the color scheme;
 	var changestype_MoveComment               = 68;
 	var changestype_AddSp                     = 69;
 	var changestype_AddComment                = 70;
@@ -2243,19 +2243,19 @@ window.AscCommon.g_cIsBeta = "false";
 	var changestype_PresDefaultLang           = 74;
 	var changestype_SlideHide                 = 75;
 	var changestype_CorePr                    = 76;
-	var changestype_Document_Settings         = 77; // Изменение общих настроек документа Document.Settings
+	var changestype_Document_Settings         = 77; // Changing the general document settings Document.Settings
 	var changestype_Timing                    = 78;
 	var changestype_ViewPr                    = 79;
 	var changestype_DocumentProtection        = 80;
 	var changestype_CustomPr                  = 81;
 
-	var changestype_2_InlineObjectMove       = 1; // Передвигаем объект в заданную позцию (проверяем место, в которое пытаемся передвинуть)
-	var changestype_2_HdrFtr                 = 2; // Изменения с колонтитулом
-	var changestype_2_Comment                = 3; // Работает с комментариями
-	var changestype_2_Element_and_Type       = 4; // Проверяем возможно ли сделать изменение заданного типа с заданным элементом(а не с текущим)
-	var changestype_2_ElementsArray_and_Type = 5; // Аналогично предыдущему, только идет массив элементов
-	var changestype_2_AdditionalTypes        = 6; // Дополнительные проверки типа 1
-	var changestype_2_Element_and_Type_Array = 7; // Проверяем возможно ли сделать изменения заданного типа с заданными элементами (для каждого элемента свое изменение)
+	var changestype_2_InlineObjectMove       = 1; // Move the object to the given position (check the place to which we are trying to move)
+	var changestype_2_HdrFtr                 = 2; // Changes with a header/footer
+	var changestype_2_Comment                = 3; // Works with comments
+	var changestype_2_Element_and_Type       = 4; // Check whether it is possible to make a change of the given type with the given element (and not with the current one)
+	var changestype_2_ElementsArray_and_Type = 5; // Similar to the previous one, but takes an array of elements
+	var changestype_2_AdditionalTypes        = 6; // Additional checks of type 1
+	var changestype_2_Element_and_Type_Array = 7; // Check whether it is possible to make changes of the given type with the given elements (each element has its own change)
 
 	var contentchanges_Add    = 1;
 	var contentchanges_Remove = 2;
@@ -2419,8 +2419,8 @@ window.AscCommon.g_cIsBeta = "false";
 	g_aPunctuation[0x2425] = PUNCTUATION_FLAG_BASE;                                     // ␥
 	g_aPunctuation[0x2426] = PUNCTUATION_FLAG_BASE;                                     // ␦
 
-	// Не смотря на то что следующий набор символов идет в блоке CJK Symbols and Punctuation
-	// Word не считает их как EastAsian script (w:lang->w:eastAsian)
+	// Even though the following set of characters is in the CJK Symbols and Punctuation block
+	// Word does not count them as EastAsian script (w:lang->w:eastAsian)
 
 	g_aPunctuation[0x3001] = PUNCTUATION_FLAG_BASE | PUNCTUATION_FLAG_CANT_BE_AT_BEGIN; // 、
 	g_aPunctuation[0x3002] = PUNCTUATION_FLAG_BASE | PUNCTUATION_FLAG_CANT_BE_AT_BEGIN; // 。
@@ -2572,140 +2572,140 @@ window.AscCommon.g_cIsBeta = "false";
 
 
 	var c_oAscSmartArtTypes = {
-		AccentedPicture: 0, // Акцентируемый рисунок
-		Balance: 1, // Баланс
-		TitledPictureBlocks: 2, // Блоки рисунков с названиями
-		PictureAccentBlocks: 3, // Блоки со смещенными рисунками
-		BlockCycle: 4, // Блочный цикл
-		StackedVenn: 5, // Венна в столбик
-		VerticalEquation: 6, // Вертикальное уравнение
-		VerticalBlockList: 7, // Вертикальный блочный список
-		VerticalBendingProcess: 8, // Вертикальный ломаный процесс
-		VerticalBulletList: 9, // Вертикальный маркированный список
-		VerticalCurvedList: 10, // Вертикальный нелинейный список
-		VerticalProcess: 11, // Вертикальный процесс
-		VerticalBoxList: 12, // Вертикальный список
-		VerticalPictureList: 13, // Вертикальный список рисунков
-		VerticalCircleList: 14, // Вертикальный список с кругами
-		VerticalPictureAccentList: 15, // Вертикальный список со смещенными рисунками
-		VerticalArrowList: 16, // Вертикальный список со стрелкой
-		VerticalChevronList: 17, // Вертикальный уголковый список
-		VerticalAccentList: 18, // Вертикальный уголковый список2
-		NestedTarget: 19, // Вложенная целевая
-		Funnel: 20, // Воронка
-		UpwardArrow: 21, // Восходящая стрелка
-		IncreasingArrowsProcess: 22, // Восходящая стрелка процесса
-		StepUpProcess: 23, // Восходящий процесс
-		CircularPictureCallout: 24, // Выноска с круглыми рисунками
-		HorizontalHierarchy: 25, // Горизонтальная иерархия
-		HorizontalLabeledHierarchy: 26, // Горизонтальная иерархия с подписями
-		HorizontalMultiLevelHierarchy: 27, // Горизонтальная многоуровневая иерархия
-		HorizontalOrganizationChart: 28, // Горизонтальная организационная диаграмма
-		HorizontalBulletList: 29, // Горизонтальный маркированный список
-		HorizontalPictureList: 30, // Горизонтальный список рисунков
-		ClosedChevronProcess: 31, // Закрытый уголковый процесс
-		HierarchyList: 32, // Иерархический список
-		Hierarchy: 33, // Иерархия
-		CirclePictureHierarchy: 34, // Иерархия с круглыми рисунками
-		LabeledHierarchy: 35, // Иерархия с подписями
-		InvertedPyramid: 36, // Инвертированная пирамида
-		HexagonCluster: 37, // Кластер шестиугольников
-		CircleRelationship: 38, // Круг связей
-		CircleAccentTimeline: 39, // Круглая временная шкала
-		CircularBendingProcess: 40, // Круглый ломаный процесс
-		ArrowRibbon: 41, // Лента со стрелками
-		LinearVenn: 42, // Линейная Венна
-		PictureLineup: 43, // Линия рисунков
-		TitlePictureLineup: 44, // Линия рисунков с названиями
-		BendingPictureCaptionList: 45, // Ломаный список рисунков с подписями
-		BendingPictureAccentList: 46, // Ломаный список со смещенными рисунками
-		TitledMatrix: 47, // Матрица с заголовками
-		IncreasingCircleProcess: 48, // Нарастающий процесс с кругами
-		BendingPictureBlocks: 49, // Нелинейные рисунки с блоками
-		BendingPictureCaption: 50, // Нелинейные рисунки с подписями
-		BendingPictureSemiTransparentText: 51, // Нелинейные рисунки с полупрозрачным текстом
-		NonDirectionalCycle: 52, // Ненаправленный цикл
-		ContinuousBlockProcess: 53, // Непрерывный блочный процесс
-		ContinuousPictureList: 54, // Непрерывный список с рисунками
-		ContinuousCycle: 55, // Непрерывный цикл
-		DescendingBlockList: 56, // Нисходящий блочный список
-		StepDownProcess: 57, // Нисходящий процесс
-		ReverseList: 58, // Обратный список
-		OrganizationChart: 59, // Организационная диаграмма
-		NameAndTitleOrganizationChart: 60, // Организационная диаграмма с именами и должностями
-		AlternatingFlow: 61, // Переменный поток
-		PyramidList: 62, // Пирамидальный список
-		PlusAndMinus: 63, // Плюс и минус
-		RepeatingBendingProcess: 64, // Повторяющийся ломаный процесс
-		CaptionedPictures: 65, // Подписанные рисунки
-		DetailedProcess: 66, // Подробный процесс
-		PictureStrips: 67, // Полосы рисунков
-		HalfCircleOrganizationChart: 68, // Полукруглая организационная диаграмма
-		PhasedProcess: 69, // Поэтапный процесс
-		BasicVenn: 70, // Простая Венна
-		BasicTimeline: 71, // Простая временная шкала
-		BasicPie: 72, // Простая круговая
-		BasicMatrix: 73, // Простая матрица
-		BasicPyramid: 74, // Простая пирамида
-		BasicRadial: 75, // Простая радиальная
-		BasicTarget: 76, // Простая целевая
-		BasicBlockList: 77, // Простой блочный список
-		BasicBendingProcess: 78, // Простой ломаный процесс
-		BasicProcess: 79, // Простой процесс
-		BasicChevronProcess: 80, // Простой уголковый процесс
-		BasicCycle: 81, // Простой цикл
-		OpposingIdeas: 82, // Противоположные идеи
-		OpposingArrows: 83, // Противостоящие стрелки
-		RandomToResultProcess: 84, // Процесс от случайности к результату
-		SubStepProcess: 85, // Процесс с вложенными шагами
-		PieProcess: 86, // Процесс с круговой диаграммой
-		AccentProcess: 87, // Процесс со смещением
-		AscendingPictureAccentProcess: 88, // Процесс со смещенными по возрастанию рисунками
-		PictureAccentProcess: 89, // Процесс со смещенными рисунками
-		RadialVenn: 90, // Радиальная Венна
-		RadialCycle: 91, // Радиальная циклическая
-		RadialCluster: 92, // Радиальный кластер
-		RadialList: 93, // Радиальный список
-		MultiDirectionalCycle: 94, // Разнонаправленный цикл
-		DivergingRadial: 95, // Расходящаяся радиальная
-		DivergingArrows: 96, // Расходящиеся стрелки
-		FramedTextPicture: 97, // Рисунок с текстом в рамке
-		GroupedList: 98, // Сгруппированный список
-		SegmentedPyramid: 99, // Сегментированная пирамида
-		SegmentedProcess: 100, // Сегментированный процесс
-		SegmentedCycle: 101, // Сегментированный цикл
-		PictureGrid: 102, // Сетка рисунков
-		GridMatrix: 103, // Сетчатая матрица
-		SpiralPicture: 104, // Спираль рисунков
-		StackedList: 105, // Список в столбик
-		PictureCaptionList: 106, // Список названий рисунков
-		ProcessList: 107, // Список процессов
-		BubblePictureList: 108, // Список рисунков с выносками
-		SquareAccentList: 109, // Список с квадратиками
-		LinedList: 110, // Список с линиями
-		PictureAccentList: 111, // Список со смещенными рисунками
-		TitledPictureAccentList: 112, // Список со смещенными рисунками и заголовком
-		SnapshotPictureList: 113, // Список со снимками
-		ContinuousArrowProcess: 114, // Стрелка непрерывного процесса
-		CircleArrowProcess: 115, // Стрелка процесса с кругами
-		ProcessArrows: 116, // Стрелки процесса
-		StaggeredProcess: 117, // Ступенчатый процесс
-		ConvergingRadial: 118, // Сходящаяся радиальная
-		ConvergingArrows: 119, // Сходящиеся стрелки
-		TableHierarchy: 120, // Табличная иерархия
-		TableList: 121, // Табличный список
-		TextCycle: 122, // Текстовый цикл
-		TrapezoidList: 123, // Трапецевидный список
-		DescendingProcess: 124, // Убывающий процесс
-		ChevronList: 125, // Уголковый список
-		Equation: 126, // Уравнение
-		CounterbalanceArrows: 127, // Уравновешивающие стрелки
-		TargetList: 128, // Целевой список
-		CycleMatrix: 129, // Циклическая матрица
-		AlternatingPictureBlocks: 130, // Чередующиеся блоки рисунков
-		AlternatingPictureCircles: 131, // Чередующиеся круги рисунков
-		AlternatingHexagonList: 132, // Чередующиеся шестиугольники
-		Gear: 133, // Шестеренки
+		AccentedPicture: 0, // Accented Picture
+		Balance: 1, // Balance
+		TitledPictureBlocks: 2, // Titled Picture Blocks
+		PictureAccentBlocks: 3, // Picture Accent Blocks
+		BlockCycle: 4, // Block Cycle
+		StackedVenn: 5, // Stacked Venn
+		VerticalEquation: 6, // Vertical Equation
+		VerticalBlockList: 7, // Vertical Block List
+		VerticalBendingProcess: 8, // Vertical Bending Process
+		VerticalBulletList: 9, // Vertical Bullet List
+		VerticalCurvedList: 10, // Vertical Curved List
+		VerticalProcess: 11, // Vertical Process
+		VerticalBoxList: 12, // Vertical Box List
+		VerticalPictureList: 13, // Vertical Picture List
+		VerticalCircleList: 14, // Vertical Circle List
+		VerticalPictureAccentList: 15, // Vertical Picture Accent List
+		VerticalArrowList: 16, // Vertical Arrow List
+		VerticalChevronList: 17, // Vertical Chevron List
+		VerticalAccentList: 18, // Vertical Chevron List2
+		NestedTarget: 19, // Nested Target
+		Funnel: 20, // Funnel
+		UpwardArrow: 21, // Upward Arrow
+		IncreasingArrowsProcess: 22, // Increasing Arrows Process
+		StepUpProcess: 23, // Step Up Process
+		CircularPictureCallout: 24, // Circular Picture Callout
+		HorizontalHierarchy: 25, // Horizontal Hierarchy
+		HorizontalLabeledHierarchy: 26, // Horizontal Labeled Hierarchy
+		HorizontalMultiLevelHierarchy: 27, // Horizontal Multi-Level Hierarchy
+		HorizontalOrganizationChart: 28, // Horizontal Organization Chart
+		HorizontalBulletList: 29, // Horizontal Bullet List
+		HorizontalPictureList: 30, // Horizontal Picture List
+		ClosedChevronProcess: 31, // Closed Chevron Process
+		HierarchyList: 32, // Hierarchy List
+		Hierarchy: 33, // Hierarchy
+		CirclePictureHierarchy: 34, // Circle Picture Hierarchy
+		LabeledHierarchy: 35, // Labeled Hierarchy
+		InvertedPyramid: 36, // Inverted Pyramid
+		HexagonCluster: 37, // Hexagon Cluster
+		CircleRelationship: 38, // Circle Relationship
+		CircleAccentTimeline: 39, // Circle Accent Timeline
+		CircularBendingProcess: 40, // Circular Bending Process
+		ArrowRibbon: 41, // Arrow Ribbon
+		LinearVenn: 42, // Linear Venn
+		PictureLineup: 43, // Picture Lineup
+		TitlePictureLineup: 44, // Title Picture Lineup
+		BendingPictureCaptionList: 45, // Bending Picture Caption List
+		BendingPictureAccentList: 46, // Bending Picture Accent List
+		TitledMatrix: 47, // Titled Matrix
+		IncreasingCircleProcess: 48, // Increasing Circle Process
+		BendingPictureBlocks: 49, // Bending Picture Blocks
+		BendingPictureCaption: 50, // Bending Picture Caption
+		BendingPictureSemiTransparentText: 51, // Bending Picture Semi-Transparent Text
+		NonDirectionalCycle: 52, // Non-Directional Cycle
+		ContinuousBlockProcess: 53, // Continuous Block Process
+		ContinuousPictureList: 54, // Continuous Picture List
+		ContinuousCycle: 55, // Continuous Cycle
+		DescendingBlockList: 56, // Descending Block List
+		StepDownProcess: 57, // Step Down Process
+		ReverseList: 58, // Reverse List
+		OrganizationChart: 59, // Organization Chart
+		NameAndTitleOrganizationChart: 60, // Name and Title Organization Chart
+		AlternatingFlow: 61, // Alternating Flow
+		PyramidList: 62, // Pyramid List
+		PlusAndMinus: 63, // Plus and Minus
+		RepeatingBendingProcess: 64, // Repeating Bending Process
+		CaptionedPictures: 65, // Captioned Pictures
+		DetailedProcess: 66, // Detailed Process
+		PictureStrips: 67, // Picture Strips
+		HalfCircleOrganizationChart: 68, // Half Circle Organization Chart
+		PhasedProcess: 69, // Phased Process
+		BasicVenn: 70, // Basic Venn
+		BasicTimeline: 71, // Basic Timeline
+		BasicPie: 72, // Basic Pie
+		BasicMatrix: 73, // Basic Matrix
+		BasicPyramid: 74, // Basic Pyramid
+		BasicRadial: 75, // Basic Radial
+		BasicTarget: 76, // Basic Target
+		BasicBlockList: 77, // Basic Block List
+		BasicBendingProcess: 78, // Basic Bending Process
+		BasicProcess: 79, // Basic Process
+		BasicChevronProcess: 80, // Basic Chevron Process
+		BasicCycle: 81, // Basic Cycle
+		OpposingIdeas: 82, // Opposing Ideas
+		OpposingArrows: 83, // Opposing Arrows
+		RandomToResultProcess: 84, // Random to Result Process
+		SubStepProcess: 85, // Sub-Step Process
+		PieProcess: 86, // Pie Process
+		AccentProcess: 87, // Accent Process
+		AscendingPictureAccentProcess: 88, // Ascending Picture Accent Process
+		PictureAccentProcess: 89, // Picture Accent Process
+		RadialVenn: 90, // Radial Venn
+		RadialCycle: 91, // Radial Cycle
+		RadialCluster: 92, // Radial Cluster
+		RadialList: 93, // Radial List
+		MultiDirectionalCycle: 94, // Multi-Directional Cycle
+		DivergingRadial: 95, // Diverging Radial
+		DivergingArrows: 96, // Diverging Arrows
+		FramedTextPicture: 97, // Framed Text Picture
+		GroupedList: 98, // Grouped List
+		SegmentedPyramid: 99, // Segmented Pyramid
+		SegmentedProcess: 100, // Segmented Process
+		SegmentedCycle: 101, // Segmented Cycle
+		PictureGrid: 102, // Picture Grid
+		GridMatrix: 103, // Grid Matrix
+		SpiralPicture: 104, // Spiral Picture
+		StackedList: 105, // Stacked List
+		PictureCaptionList: 106, // Picture Caption List
+		ProcessList: 107, // Process List
+		BubblePictureList: 108, // Bubble Picture List
+		SquareAccentList: 109, // Square Accent List
+		LinedList: 110, // Lined List
+		PictureAccentList: 111, // Picture Accent List
+		TitledPictureAccentList: 112, // Titled Picture Accent List
+		SnapshotPictureList: 113, // Snapshot Picture List
+		ContinuousArrowProcess: 114, // Continuous Arrow Process
+		CircleArrowProcess: 115, // Circle Arrow Process
+		ProcessArrows: 116, // Process Arrows
+		StaggeredProcess: 117, // Staggered Process
+		ConvergingRadial: 118, // Converging Radial
+		ConvergingArrows: 119, // Converging Arrows
+		TableHierarchy: 120, // Table Hierarchy
+		TableList: 121, // Table List
+		TextCycle: 122, // Text Cycle
+		TrapezoidList: 123, // Trapezoid List
+		DescendingProcess: 124, // Descending Process
+		ChevronList: 125, // Chevron List
+		Equation: 126, // Equation
+		CounterbalanceArrows: 127, // Counterbalance Arrows
+		TargetList: 128, // Target List
+		CycleMatrix: 129, // Cycle Matrix
+		AlternatingPictureBlocks: 130, // Alternating Picture Blocks
+		AlternatingPictureCircles: 131, // Alternating Picture Circles
+		AlternatingHexagonList: 132, // Alternating Hexagon List
+		Gear: 133, // Gears
 
 		// Office.com
 		ArchitectureLayout: 134,
@@ -3163,8 +3163,8 @@ window.AscCommon.g_cIsBeta = "false";
 		RowsRem    : 0x09,
 		TableRowPr : 0x0A,
 
-		MoveMark       : 0xFE, // специальный внутренний тип, для обозначения меток переноса
-		MoveMarkRemove : 0xFF  // внутреннний тип, для удаления отметок переноса внутри параграфов и таблиц
+		MoveMark       : 0xFE, // special internal type, to denote wrap marks
+		MoveMarkRemove : 0xFF  // internal type, for removing wrap marks inside paragraphs and tables
 	};
 
 
@@ -3187,7 +3187,7 @@ window.AscCommon.g_cIsBeta = "false";
 
 
 	/**
-	 * Типы горизонтального прилегания для автофигур.
+	 * Horizontal alignment types for autoshapes.
 	 * @type {{Center: number, Inside: number, Left: number, Outside: number, Right: number}}
 	 * @enum {number}
 	 */
@@ -3200,7 +3200,7 @@ window.AscCommon.g_cIsBeta = "false";
 	};
 
 	/**
-	 * Типы вертикального прилегания для автофигур.
+	 * Vertical alignment types for autoshapes.
 	 * @type {{Bottom: number, Center: number, Inside: number, Outside: number, Top: number}}
 	 * @enum {number}
 	 */
@@ -4764,7 +4764,7 @@ window.AscCommon.g_cIsBeta = "false";
 		autoNoTable: 1,
 		manual: 2
 	};
-	//поля worksheet header/footer
+	// worksheet header/footer fields
 	var c_oAscHeaderFooterField = {
 		pageNumber: 0,
 		pageCount: 1,

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 /**
@@ -78,16 +83,16 @@ CWordCollaborativeEditing.prototype.Send_Changes = function(IsUserSave, Addition
 	if (!this.canSendChanges())
 		return;
 	
-    // Пересчитываем позиции
+    // Recalculate the positions
     this.Refresh_DCChanges();
 
-    // Генерируем свои изменения
+    // Generate our own changes
     var StartPoint = ( null === AscCommon.History.SavedIndex ? 0 : AscCommon.History.SavedIndex + 1 );
     var LastPoint = -1;
 
     if (this.m_nUseType <= 0)
     {
-        // (ненужные точки предварительно удаляем)
+        // (unneeded points are deleted beforehand)
         AscCommon.History.Clear_Redo();
         LastPoint = AscCommon.History.Points.length - 1;
     }
@@ -96,7 +101,7 @@ CWordCollaborativeEditing.prototype.Send_Changes = function(IsUserSave, Addition
         LastPoint = AscCommon.History.Index;
     }
 
-    // Просчитаем сколько изменений на сервер пересылать не надо
+    // Calculate how many changes do not need to be sent to the server
     var SumIndex = 0;
     var StartPoint2 = Math.min(StartPoint, LastPoint + 1);
     for (var PointIndex = 0; PointIndex < StartPoint2; PointIndex++)
@@ -126,7 +131,7 @@ CWordCollaborativeEditing.prototype.Send_Changes = function(IsUserSave, Addition
 
     var UnlockCount = 0;
 
-    // Пока пользователь сидит один, мы не чистим его локи до тех пор пока не зайдет второй
+    // While the user is alone, we do not clear their locks until a second one joins
     var bCollaborative = this.getCollaborativeEditing();
     if (bCollaborative)
 	{
@@ -160,13 +165,13 @@ CWordCollaborativeEditing.prototype.Send_Changes = function(IsUserSave, Addition
 
     if (-1 === this.m_nUseType)
     {
-        // Чистим Undo/Redo только во время совместного редактирования
+        // Clear Undo/Redo only during co-editing
         AscCommon.History.Clear();
         AscCommon.History.SavedIndex = null;
     }
     else if (0 === this.m_nUseType)
     {
-        // Чистим Undo/Redo только во время совместного редактирования
+        // Clear Undo/Redo only during co-editing
         AscCommon.History.Clear();
         AscCommon.History.SavedIndex = null;
 
@@ -174,20 +179,20 @@ CWordCollaborativeEditing.prototype.Send_Changes = function(IsUserSave, Addition
     }
     else
     {
-        // Обновляем точку последнего сохранения в истории
+        // Update the last save point in the history
         AscCommon.History.Reset_SavedIndex(IsUserSave);
     }
 
     if (false !== IsUpdateInterface)
         editor.WordControl.m_oLogicDocument.UpdateInterface(undefined, true);
 
-    // TODO: Пока у нас обнуляется история на сохранении нужно обновлять Undo/Redo
+    // TODO: While our history is reset on save, Undo/Redo needs to be updated
     editor.WordControl.m_oLogicDocument.Document_UpdateUndoRedoState();
 
-    // Свои локи не проверяем. Когда все пользователи выходят, происходит перерисовка и свои локи уже не рисуются.
+    // We do not check our own locks. When all users leave, a redraw occurs and our own locks are no longer drawn.
     if (0 !== UnlockCount || 1 !== this.m_nUseType)
     {
-        // Перерисовываем документ (для обновления локов)
+        // Redraw the document (to update the locks)
         editor.WordControl.m_oLogicDocument.DrawingDocument.ClearCachePages();
         editor.WordControl.m_oLogicDocument.DrawingDocument.FirePaint();
     }
@@ -225,9 +230,9 @@ CWordCollaborativeEditing.prototype.Release_Locks = function()
 };
 CWordCollaborativeEditing.prototype.OnEnd_Load_Objects = function()
 {
-    // Данная функция вызывается, когда загрузились внешние объекты (картинки и шрифты)
+    // This function is called when external objects (images and fonts) have loaded
 
-    // Снимаем лок
+    // Remove the lock
     AscCommon.CollaborativeEditing.Set_GlobalLock(false);
     AscCommon.CollaborativeEditing.Set_GlobalLockSelection(false);
 
@@ -261,14 +266,14 @@ CWordCollaborativeEditing.prototype.Check_MergeData = function()
 };
 CWordCollaborativeEditing.prototype.OnEnd_CheckLock = function(isDontLockInFastMode, fCallback)
 {
-	// Если задан fCallback, тогда действие нужно выполнять именно на нём, поэотому возвращаемое значение true
+	// If fCallback is set, then the action must be executed exactly on it, therefore the return value is true
 
 	var aIds = [];
 	for (var nIndex = 0, nCount = this.m_aCheckLocks.length; nIndex < nCount; ++nIndex)
 	{
 		var oItem = this.m_aCheckLocks[nIndex];
 
-		if (true === oItem) // сравниваем по значению и типу обязательно
+		if (true === oItem) // compare by both value and type, mandatory
 		{
 			if (fCallback)
 				fCallback(true);
@@ -327,10 +332,10 @@ CWordCollaborativeEditing.prototype.OnEnd_CheckLock = function(isDontLockInFastM
 	{
 		if (aIds.length > 0)
 		{
-			// Отправляем запрос на сервер со списком Id
+			// Send a request to the server with the list of Ids
 			editor.CoAuthoringApi.askLock(aIds, this.OnCallback_AskLock);
 
-			// Ставим глобальный лок, только во время совместного редактирования
+			// Set a global lock only during co-editing
 			if (-1 === this.m_nUseType)
 			{
 				this.Set_GlobalLock(true);
@@ -350,7 +355,7 @@ CWordCollaborativeEditing.prototype.private_LockByMe = function()
 	for (var nIndex = 0, nCount = this.m_aCheckLocks.length; nIndex < nCount; ++nIndex)
 	{
 		var oItem = this.m_aCheckLocks[nIndex];
-		if (true !== oItem && false !== oItem) // сравниваем по значению и типу обязательно
+		if (true !== oItem && false !== oItem) // compare by both value and type, mandatory
 		{
 			var oClass = AscCommon.g_oTableId.Get_ById(oItem);
 			if (oClass)
@@ -368,12 +373,12 @@ CWordCollaborativeEditing.prototype.OnCallback_AskLock = function(result)
 
     if (true === oThis.Get_GlobalLock())
     {
-        // Здесь проверяем есть ли длинная операция, если она есть, то до ее окончания нельзя делать
-        // Undo, иначе точка истории уберется, а изменения допишутся в предыдущую.
+        // Here we check whether there is a long operation; if there is, then until it finishes we cannot do
+        // Undo, otherwise the history point will be removed and the changes will be appended to the previous one.
         if (false == oEditor.checkLongActionCallback(oThis.OnCallback_AskLock, result))
             return;
 
-        // Снимаем глобальный лок
+        // Remove the global lock
         oThis.Set_GlobalLock(false);
 
         if (result["lock"])
@@ -382,15 +387,15 @@ CWordCollaborativeEditing.prototype.OnCallback_AskLock = function(result)
 		}
         else if (result["error"])
         {
-            // Если у нас началось редактирование диаграммы, а вернулось, что ее редактировать нельзя,
-            // посылаем сообщение о закрытии редактора диаграмм.
+            // If editing of a chart has started, but the response is that it cannot be edited,
+            // send a message to close the chart editor.
             if (oEditor.frameManager.isLoadingChartEditor)
 	            oEditor.sync_closeChartEditor();
 
           if (oEditor.frameManager.isLoadingOleEditor)
             oEditor.sync_closeOleEditor();
 
-            // Делаем откат на 1 шаг назад и удаляем из Undo/Redo эту последнюю точку
+            // Roll back 1 step and remove this last point from Undo/Redo
             oEditor.WordControl.m_oLogicDocument.Document_Undo();
             AscCommon.History.Clear_Redo();
         }
@@ -449,7 +454,7 @@ CWordCollaborativeEditing.prototype._PostUndo = function(state, changes)
 	logicDocument.UpdateRulers();
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с сохраненными позициями документа.
+// Functions for working with saved document positions.
 //----------------------------------------------------------------------------------------------------------------------
 CWordCollaborativeEditing.prototype.Remove_ForeignCursor = function(UserId)
 {

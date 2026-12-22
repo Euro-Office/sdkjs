@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -496,7 +501,7 @@ CTable.prototype.DrawSelectionOnPage = function(CurPage)
 
                 if (0 != Cell_PageRel)
                 {
-                    // мы должны определить ряд, на котором случился перенос на новую страницу
+                    // we must determine the series at which the move to a new page happened
                     var TempRowIndex = this.Pages[CurPage].FirstRow;
                     this.DrawingDocument.AddPageSelection(PageAbs, X_start, this.RowsInfo[TempRowIndex].Y[CurPage] + this.RowsInfo[TempRowIndex].TopDy[CurPage], X_end - X_start,  this.RowsInfo[TempRowIndex].H[CurPage]);
                 }

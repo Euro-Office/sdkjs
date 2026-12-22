@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -80,7 +85,7 @@
 	AscDFH.historyitem_Section_PageNumType_ChapSep   = AscDFH.historyitem_type_Section | 41;
 	
 	//------------------------------------------------------------------------------------------------------------------
-	// Карта зависимости изменений
+	// Map of change dependencies
 	//------------------------------------------------------------------------------------------------------------------
 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_PageSize_Orient]       = [AscDFH.historyitem_Section_PageSize_Orient];
 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_PageSize_Size]         = [AscDFH.historyitem_Section_PageSize_Size];
@@ -128,7 +133,7 @@
 	
 	
 	/**
-	 * Базовый класс для изменения колонтитулов
+	 * Base class for the change of headers/footers
 	 * @constructor
 	 * @extends {AscDFH.CChangesBaseProperty}
 	 */

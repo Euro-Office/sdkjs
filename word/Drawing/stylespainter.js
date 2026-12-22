@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -100,7 +105,7 @@ CStylesPainter.prototype.OnEndGenerate = function(styles, _api)
 	this["STYLE_THUMBNAIL_WIDTH"] = this.STYLE_THUMBNAIL_WIDTH;
 	this["STYLE_THUMBNAIL_HEIGHT"] = this.STYLE_THUMBNAIL_HEIGHT;
 
-	// теперь просто отдаем евент наверх
+	// now just pass the event up
 	_api.sync_InitEditorStyles(this);
 };
 CStylesPainter.prototype.get_MergedStyles = function ()
@@ -251,7 +256,7 @@ CStylesPainter.prototype.get_MergedStyles = function ()
 	};
 	StylePreviewGenerator.prototype.OnEndTimer = function()
 	{
-		// TODO: Добавить обработку, если сделаем постепенное заполнение
+		// TODO: Add handling if we make gradual filling
 	};
 	StylePreviewGenerator.prototype.InitCanvas = function()
 	{
@@ -280,8 +285,8 @@ CStylesPainter.prototype.get_MergedStyles = function ()
 		let styleId    = style.GetId();
 		let styleName  = style.GetName();
 		
-		// как только меняется сериалайзер - меняется и код здесь. Да, не очень удобно,
-		// зато быстро делается
+		// as soon as the serializer changes, the code here changes too. Yes, not very convenient,
+		// but it is quick to do
 		var formalStyle = styleId.toLowerCase().replace(/\s/g, "");
 		var res = formalStyle.match(/^heading([1-9][0-9]*)$/);
 		var index = (res) ? res[1] - 1 : -1;

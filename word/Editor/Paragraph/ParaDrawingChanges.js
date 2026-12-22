@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_Drawing_DrawingType]       = CChangesParaDrawingDrawingType;
@@ -57,7 +62,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Drawing_SetSizeRelV]       = CChangesPa
 AscDFH.changesFactory[AscDFH.historyitem_Drawing_Form]              = CChangesParaDrawingForm;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Drawing_DrawingType]       = [AscDFH.historyitem_Drawing_DrawingType];
 AscDFH.changesRelationMap[AscDFH.historyitem_Drawing_WrappingType]      = [AscDFH.historyitem_Drawing_WrappingType];

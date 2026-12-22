@@ -1010,5 +1010,48 @@ $(function () {
 		node.remove();
 	});
 
+	QUnit.test("Test: paste a row onto a sheet with a volatile expression conditional format", function (assert) {
+		ws.getRange2("A30").setValue("a");
+		ws.getRange2("G30").setValue("1");
+
+		let rule = new AscCommonExcel.CConditionalFormattingRule();
+		rule.asc_setType(Asc.c_oAscCFType.expression);
+		let fillColor = new Asc.asc_CColor();
+		fillColor.put_r(255);
+		fillColor.put_g(199);
+		fillColor.put_b(206);
+		let xfs = new Asc.asc_CellXfs();
+		xfs.asc_setFillColor(fillColor);
+		rule.asc_setDxf(xfs);
+		rule.asc_setValue1('=INDIRECT("G"&ROW())>0');
+		rule.asc_setLocation("$A$30:$F$40");
+		api.asc_setCF([rule]);
+		ws.setDirtyConditionalFormatting(new AscCommonExcel.MultiplyRange([getRange(0, 29, 5, 39)]));
+		ws.getCompiledStyle(29, 0);
+
+		let selection = ws.selectionRange.ranges;
+		try {
+			ws.selectionRange.ranges = [getRange(0, 29, AscCommon.gc_nMaxCol0, 29)];
+			let base64 = AscCommonExcel.g_clipboardExcel.copyProcessor.getBinaryForCopy(ws, wsView.objectRender);
+			ws.selectionRange.ranges = [getRange(0, 30, AscCommon.gc_nMaxCol0, 30)];
+			let error = null;
+			try {
+				AscCommonExcel.g_clipboardExcel.pasteData(wsView, AscCommon.c_oAscClipboardDataFormat.Internal, base64);
+			} catch (e) {
+				error = e;
+			}
+			assert.strictEqual(error && error.toString(), null, "pasting the row recalculates without an error");
+			assert.strictEqual(ws.getRange2("G31").getValue(), "1", "the row is pasted");
+
+			let style = ws.getCompiledStyle(30, 0);
+			let bg = style && style.fill && style.fill.bg();
+			assert.deepEqual(bg && [bg.getR(), bg.getG(), bg.getB()], [255, 199, 206], "the pasted row is highlighted");
+		} finally {
+			ws.selectionRange.ranges = selection;
+			ws.clearConditionalFormattingRulesByRanges([getRange(0, 29, 5, 39)]);
+			ws.removeRows(29, 30, false);
+		}
+	});
+
 	QUnit.module("CopyPaste");
 });

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (/**
@@ -244,8 +249,8 @@ function (window, undefined) {
 			res = true;
 		} else {
 			var conditionObj = AscCommonExcel.matchingValue(condition);
-			//если строка, без операторов, добавляем * для поиска совпадений начинающихся с данной строки
-			//так делает MS. lo ищет строгие совпадения
+			// if it is a string, without operators, we add * to search for matches starting with the given string
+			// that is what MS does. lo looks for exact matches
 			if (null === conditionObj.op && cElementType.string === conditionObj.val.type) {
 				conditionObj.val.value += "*";
 			}
@@ -265,7 +270,7 @@ function (window, undefined) {
 				if (bIsCondition) {
 					if (0 === i) {
 						arr[j] = header;
-						if (map.hasOwnProperty(header)) {//если находим такой же заголовок, пропускаем
+						if (map.hasOwnProperty(header)) {// if we find the same header, we skip it
 							continue;
 						} else {
 							map[header] = [];
@@ -275,7 +280,7 @@ function (window, undefined) {
 					}
 				} else {
 					if (0 === i) {
-						if (map.hasOwnProperty(header)) {//если находим такой же заголовок, пропускаем
+						if (map.hasOwnProperty(header)) {// if we find the same header, we skip it
 							continue;
 						} else {
 							map[header] = [];
@@ -295,15 +300,15 @@ function (window, undefined) {
 
 	function getNeedValuesFromDataBase(dataBase, field, conditionData, bIsGetObjArray, doNotCheckEmptyField) {
 
-		//заполняем map название столбца-> его содержимое(из базы данных)
+		// we fill the map column name -> its contents (from the database)
 		var databaseObj = convertDatabase(dataBase);
 		var headersArr = databaseObj.arr, headersDataMap = databaseObj.map;
 
-		//заполняем map название столбца-> его содержимое(из условий)
+		// we fill the map column name -> its contents (from the conditions)
 		databaseObj = convertDatabase(conditionData, true);
 		var headersConditionArr = databaseObj.arr, headersConditionMap = databaseObj.map;
 
-		//преобразуем аргумент поле
+		// we convert the field argument
 		if (cElementType.cell === field.type || cElementType.cell3D === field.type) {
 			field = field.getValue();
 		}
@@ -317,7 +322,7 @@ function (window, undefined) {
 		if (cElementType.error === isNumberField.type) {
 			field = field.getValue();
 		} else {
-			//если поле задано числом, то выбираем заголовок столбца с данным именем
+			// if the field is given as a number, then we choose the column header with the given name
 			var number = isNumberField.getValue();
 			if (headersArr[number - 1]) {
 				field = headersArr[number - 1];
@@ -339,7 +344,7 @@ function (window, undefined) {
 				var condition = conditionData[i][j];
 				var header = headersConditionArr[j];
 
-				//проходимся по всем строкам данного столбца из базы и смотрим что нам подходит по условию
+				// we go through all the rows of the given column from the database and see what matches the condition
 				var databaseData = headersDataMap[header];
 
 				if (!databaseData) {
@@ -511,7 +516,7 @@ function (window, undefined) {
 		var isEmptyField = cElementType.empty === argClone[1].type;
 		var count = 0;
 		for (var i = 0; i < resArr.length; i++) {
-			//если Поле пустое, то ms игнорирует числовой формат полученных данных
+			// if Field is empty, then ms ignores the number format of the obtained data
 			if (isEmptyField) {
 				count++;
 			} else {

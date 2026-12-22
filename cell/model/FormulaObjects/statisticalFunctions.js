@@ -717,7 +717,7 @@ function (window, undefined) {
 				if (pMat1[i][j] && pMat2[i][j]) {
 					bEmpty = false;
 
-					//MS выдает ошибку только если первый элемент строка. LO - если любой.
+					// MS gives an error only if the first element is a string. LO - if any is.
 					if (i === 0 && j === 0 && cElementType.string === pMat1[i][j].type) {
 						return new cError(cErrorType.division_by_zero);
 					}
@@ -1296,58 +1296,25 @@ function (window, undefined) {
 		return (u < 0 && w > 0) || (u > 0 && w < 0);
 	}
 
-	function rank(fVal, aSortArray, bAscending, bAverage) {
-		//sort array
-		aSortArray.sort(function sortArr(a, b) {
-			return a - b;
-		});
-
-		var nSize = aSortArray.length;
-		var res;
-
-		if (nSize == 0 /*|| nGlobalError != FormulaError::NONE*/) {
-			res = null;
-		} else {
-			if (fVal < aSortArray[0] || fVal > aSortArray[nSize - 1]) {
-				res = null;
-			} else {
-				var fLastPos = 0;
-				var fFirstPos = -1.0;
-				var bFinished = false;
-				var i;
-				for (i = 0; i < nSize && !bFinished /*&& nGlobalError == FormulaError::NONE*/; i++) {
-					if (aSortArray[i] === fVal) {
-						if (fFirstPos < 0) {
-							fFirstPos = i + 1.0;
-						}
-					} else {
-						if (aSortArray[i] > fVal) {
-							fLastPos = i;
-							bFinished = true;
-						}
-					}
-				}
-
-				if (!bFinished) {
-					fLastPos = i;
-				}
-				if (!bAverage) {
-					if (bAscending) {
-						res = fFirstPos;
-					} else {
-						res = nSize + 1.0 - fLastPos;
-					}
-				} else {
-					if (bAscending) {
-						res = (fFirstPos + fLastPos) / 2.0;
-					} else {
-						res = nSize + 1.0 - (fFirstPos + fLastPos) / 2.0;
-					}
-				}
+	// Returns the 1-based rank of fVal in aValues, or null if fVal is not in aValues.
+	// Ties get the first tied position, or the average of the tied positions if bAverage is set.
+	function rank(fVal, aValues, bAscending, bAverage) {
+		var nLess = 0, nEqual = 0;
+		for (var i = 0; i < aValues.length; i++) {
+			if (aValues[i] < fVal) {
+				nLess++;
+			} else if (aValues[i] === fVal) {
+				nEqual++;
 			}
 		}
 
-		return res;
+		if (nEqual === 0) {
+			return null;
+		}
+
+		// how many values come before fVal in the requested order
+		var nBefore = bAscending ? nLess : aValues.length - nLess - nEqual;
+		return bAverage ? nBefore + (nEqual + 1) / 2 : nBefore + 1;
 	}
 
 	function skew(x, bSkewp) {
@@ -1863,7 +1830,7 @@ function (window, undefined) {
 	}
 
 	function prepeareGrowthTrendCalculation(t, arg) {
-		//если первое значение число
+		// if the first value is a number
 		arg[0] = tryNumberToArray(arg[0]);
 		if (arg[1]) {
 			arg[1] = tryNumberToArray(arg[1]);
@@ -4909,14 +4876,14 @@ function (window, undefined) {
 	cCHITEST.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -5493,14 +5460,14 @@ function (window, undefined) {
 	cCOVARIANCE_P.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -5589,14 +5556,14 @@ function (window, undefined) {
 	cCOVARIANCE_S.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -6474,7 +6441,7 @@ function (window, undefined) {
 		argType.number, argType.number];
 	cFORECAST_ETS_CONFINT.prototype.enabledToSingle = {"1": true, "2": true};
 	cFORECAST_ETS_CONFINT.prototype.Calculate = function (arg) {
-		//результаты данной фукнции соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this function match the results of LO, but differ from MS!!!
 
 		let oArguments = this._prepareArguments(arg, arguments[1], true,
 			[null, cElementType.array, cElementType.array]);
@@ -6567,7 +6534,7 @@ function (window, undefined) {
 	cFORECAST_ETS_SEASONALITY.prototype.enabledToSingle = {"0": true, "1": true};
 	cFORECAST_ETS_SEASONALITY.prototype.Calculate = function (arg) {
 
-		//результаты данной фукнции соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this function match the results of LO, but differ from MS!!!
 		let oArguments = this._prepareArguments(arg, arguments[1], true, [cElementType.array, cElementType.array]);
 		let argClone = oArguments.args;
 
@@ -7839,7 +7806,7 @@ function (window, undefined) {
 		//return matrix [col][row]
 		let mat = CalculateRGPRKP(pMatY, pMatX, bConstant, bStats);
 
-		//TODO далее функцию необходимо отптимизировать и сразу формировать итоговую матрицу без промежуточного транспонирования
+		// TODO later the function needs to be optimized and the resulting matrix formed immediately without intermediate transposition
 		if (mat && mat[0] && mat[0][0] !== undefined) {
 			let tMatrix = [], res = new cArray();
 
@@ -7907,7 +7874,7 @@ function (window, undefined) {
 		//return matrix [col][row]
 		let mat = CalculateRGPRKP(pMatY, pMatX, bConstant, bStats, true);
 
-		//TODO далее функцию необходимо отптимизировать и сразу формировать итоговую матрицу без промежуточного транспонирования
+		// TODO later the function needs to be optimized and the resulting matrix formed immediately without intermediate transposition
 		if (mat && mat[0] && mat[0][0] !== undefined) {	
 			for (let i = 0; i < mat.length; i++) {
 				for (let j = 0; j < mat[i].length; j++) {
@@ -8401,7 +8368,7 @@ function (window, undefined) {
 				}
 				for (j = 0; j < arg1Matrix[i].length; ++j) {
 					if (arg0Matrix[i][j] && !AscCommonExcel.matching(arg1Matrix[i][j], matchingInfo)) {
-						//MS считает в данном случае, что значение 0 (из диапазона условий) соответсвует условию = ""
+						// MS considers in this case that the value 0 (from the conditions range) matches the condition = ""
 						if (!(null === matchingInfo.op && "" === matchingInfo.val.value && 0 ===
 							arg1Matrix[i][j].value)) {
 							arg0Matrix[i][j] = null;
@@ -8515,7 +8482,7 @@ function (window, undefined) {
 				}
 				for (j = 0; j < arg1Matrix[i].length; ++j) {
 					if (arg0Matrix[i][j] && !AscCommonExcel.matching(arg1Matrix[i][j], matchingInfo)) {
-						//MS считает в данном случае, что значение 0 (из диапазона условий) соответсвует условию = ""
+						// MS considers in this case that the value 0 (from the conditions range) matches the condition = ""
 						if (!(null === matchingInfo.op && "" === matchingInfo.val.value && 0 ===
 							arg1Matrix[i][j].value)) {
 							arg0Matrix[i][j] = null;
@@ -8896,7 +8863,7 @@ function (window, undefined) {
 	}
 
 	//***array-formula***
-	//TODO другое поведение для формул массива!!!
+	// TODO different behavior for array formulas!!!
 	cMODE_MULT.prototype = Object.create(cBaseFunction.prototype);
 	cMODE_MULT.prototype.constructor = cMODE_MULT;
 	cMODE_MULT.prototype.name = 'MODE.MULT';
@@ -10148,7 +10115,10 @@ function (window, undefined) {
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK.prototype.enabledToSingle = {"1": true};
+	// ties get the average of their positions (RANK.AVG) instead of the first one
+	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
+		var bAverage = this.bAverage;
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
 		var argClone = oArguments.args;
 
@@ -10183,8 +10153,8 @@ function (window, undefined) {
 				return new cError(cErrorType.wrong_value_type);
 			}
 
-			var res = rank(number, changedRef, order);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
+			var res = rank(number, changedRef, order, bAverage);
+			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.not_available);
 		};
 
 		return this._findArrayInNumberArguments(oArguments, calcRank);
@@ -10192,61 +10162,18 @@ function (window, undefined) {
 
 	/**
 	 * @constructor
-	 * @extends {AscCommonExcel.cBaseFunction}
+	 * @extends {cRANK}
 	 */
 	function cRANK_AVG() {
 	}
 
-	cRANK_AVG.prototype = Object.create(cBaseFunction.prototype);
+	cRANK_AVG.prototype = Object.create(cRANK.prototype);
 	cRANK_AVG.prototype.constructor = cRANK_AVG;
 	cRANK_AVG.prototype.name = 'RANK.AVG';
-	cRANK_AVG.prototype.argumentsMin = 2;
-	cRANK_AVG.prototype.argumentsMax = 3;
 	cRANK_AVG.prototype.isXLFN = true;
-	cRANK_AVG.prototype.arrayIndexes = {1: 1};
 	cRANK_AVG.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK_AVG.prototype.enabledToSingle = {"1": true};
-	cRANK_AVG.prototype.Calculate = function (arg) {
-		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
-		var argClone = oArguments.args;
-
-		//1 argument - array
-		argClone[0] = argClone[0].tocNumber();
-		argClone[2] = undefined !== argClone[2] ? argClone[2].tocNumber() : new cNumber(0);
-
-		var argError;
-		if (argError = this._checkErrorArg(argClone)) {
-			return argError;
-		}
-
-		var calcRank = function (argArray) {
-			var number = argArray[0];
-			var ref = argArray[1];
-			var order = argArray[2];
-
-			var changedRef = [];
-			for (var i = 0; i < ref.length; i++) {
-				for (var j = 0; j < ref[i].length; j++) {
-					if (ref[i][j] instanceof cError) {
-						return ref[i][j];
-					} else if (ref[i][j] instanceof cNumber) {
-						changedRef.push(ref[i][j].getValue());
-					} else if (ref[i][j] instanceof cBool) {
-						changedRef.push(ref[i][j].tocNumber().getValue());
-					}
-				}
-			}
-
-			if (!changedRef.length) {
-				return new cError(cErrorType.wrong_value_type);
-			}
-
-			var res = rank(number, changedRef, order, true);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
-		};
-
-		return this._findArrayInNumberArguments(oArguments, calcRank);
-	};
+	cRANK_AVG.prototype.bAverage = true;
 
 	/**
 	 * @constructor
@@ -11390,7 +11317,7 @@ function (window, undefined) {
 			var fP = argArray[0];
 			var fDF = parseInt(argArray[1]);
 
-			//ms игнорирует услвие fP > 1. сделал как в документации
+			// ms ignores the condition fP > 1. did it as in the documentation
 			if (fDF < 1.0 || fP <= 0 || fP > 1) {
 				return new cError(cErrorType.not_numeric);
 			}
@@ -11490,11 +11417,11 @@ function (window, undefined) {
 	cTRIMMEAN.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое значение строка
+		// if the first value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое значение число
+		// if the first value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -11569,14 +11496,14 @@ function (window, undefined) {
 	cTTEST.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1], arg[2], arg[3]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -12209,11 +12136,11 @@ function (window, undefined) {
 	cZTEST.prototype.Calculate = function (arg) {
 
 		var arg2 = arg[2] ? [arg[0], arg[1], arg[2]] : [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -12726,6 +12653,9 @@ function (window, undefined) {
 			return result;
 		} else if (cElementType.cell === arg1.type || cElementType.cell3D === arg1.type) {
 			arg1 = arg1.getValue();
+			if (arg1.type === cElementType.empty) {
+				arg1 = new cNumber(0);
+			}
 		}
 		return calculateOne(arg0, arg1);
 	};

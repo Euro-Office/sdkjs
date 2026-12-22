@@ -106,7 +106,7 @@ function (window, undefined) {
 		return new RegExp(vFS + "$", flags ? flags : "i");
 	}
 
-	// TODO переделать поиск: добиться такого же результата как в ms
+	// TODO rework the search: achieve the same result as in ms
 	function XBinarySearch (target, array, match_mode, isReverse) {
 		let mid, item;
 		let index = -1;
@@ -1050,7 +1050,7 @@ function (window, undefined) {
 		} else if(cElementType.array === rows.type) {
 			rows = rows.getElementRowCol(0, 0);
 		} else if(cElementType.cellsRange === rows.type || cElementType.cellsRange3D === rows.type) {
-			// TODO не получилось точно выяснить поведение функции при передаче в нее cellsRange вторым или третьим аргументом, поэтому пока возвращаем ошибку 
+			// TODO could not figure out exactly the behavior of the function when cellsRange is passed to it as the second or third argument, so for now we return an error 
 			rows = new cError(cErrorType.wrong_value_type);
 		};
 		rows = rows.tocNumber();
@@ -1067,7 +1067,7 @@ function (window, undefined) {
 		} else if(cElementType.array === columns.type) {
 			columns = columns.getElementRowCol(0, 0);
 		} else if(cElementType.cellsRange === columns.type || cElementType.cellsRange3D === columns.type) {
-			// TODO не получилось точно выяснить поведение функции при передаче в нее cellsRange вторым или третьим аргументом, поэтому пока возвращаем ошибку
+			// TODO could not figure out exactly the behavior of the function when cellsRange is passed to it as the second or third argument, so for now we return an error
 			columns = new cError(cErrorType.wrong_value_type);
 		}
 		columns = columns.tocNumber();
@@ -1543,7 +1543,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		//TODO в дальнейшем необходимо продумать преобразования аргументов на основе argumentsType!!!
+		// TODO in the future, conversions of arguments based on argumentsType need to be thought through!!!
 		if (cElementType.array === arg1.type) {
 			arg1 = arg1.getElementRowCol(0,0);
 			if (cElementType.error === arg1.type) {
@@ -1700,7 +1700,7 @@ function (window, undefined) {
 	function cINDIRECT() {
 	}
 
-	//TODO есть разница с MS - в тестовом файле E6
+	// TODO there is a difference with MS - in the test file E6
 	//***array-formula***
 	cINDIRECT.prototype = Object.create(cBaseFunction.prototype);
 	cINDIRECT.prototype.constructor = cINDIRECT;
@@ -1903,9 +1903,9 @@ function (window, undefined) {
 			if (box) {
 				box = box.clone(true);
 
-				//в документации написано, что в отрицательных значений в 4 и 5 аргументах быть не может
-				//но на деле ms рассчитывает такие формулы
-				//сделал аналогично
+				// the documentation says that there can be no negative values in the 4th and 5th arguments
+				// but in practice ms calculates such formulas
+				// the same was done here
 
 				box.c1 = box.c1 + arg2;
 				box.r1 = box.r1 + arg1;
@@ -2602,7 +2602,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0];
 		if (cElementType.cellsRange === arg0.type) {
-			//TODO возможно стоит на вход функции Calculate в случае применения как формулы массива сразу передавать преобразованный range в array
+			// TODO perhaps, when used as an array formula, the converted range should be passed straight into the Calculate function as an array
 			if(!this.bArrayFormula) {
 				arg0 = arg0.cross(arguments[1]);
 				return arg0;
@@ -2610,7 +2610,7 @@ function (window, undefined) {
 				arg0 = arg0.getMatrix();
 			}
 		} else if(cElementType.cellsRange3D === arg0.type) {
-			//TODO возможно стоит на вход функции в случае применения как формулы массива сразу передавать преобразованный range в array
+			// TODO perhaps, when used as an array formula, the converted range should be passed straight into the function as an array
 			arg0 = arg0.getMatrix()[0];
 		} else if(cElementType.array === arg0.type) {
 			arg0 = arg0.getMatrix();
@@ -3979,7 +3979,7 @@ function (window, undefined) {
 		}
 
 		if (cElementType.cellsRange3D === arg0.type || cElementType.cellsRange === arg0.type) {
-			// TODO пересмотреть поведение функции при получении массива первым аргументом
+			// TODO review the behavior of the function when an array is received as the first argument
 			arg0 = isXMatch ? arg0.getFullArray().getElementRowCol(0,0) : arg0.cross(_arg1);
 
 			if (cElementType.empty === arg0.type) {
@@ -4823,14 +4823,14 @@ function (window, undefined) {
 			arg3 = new cError(cErrorType.not_available);
 		}
 
-		//arg4/arg5 - только число
+		// arg4/arg5 - number only
 		//[match_mode]
 		//0 - If none found, return #N/A. This is the default.
 		//-1 - If none found, return the next smaller item.
 		//1 - If none found, return the next larger item.
 		//2 - A wildcard match where *, ?, and ~
-		//TODO если аргумент массив/area - результат становится размером с этот массив
-		//TODO либо обрабатывать выше и вызывать эту функцию для каждого элемента массива, либо здесь вычислять этот массив
+		// TODO if the argument is an array/area - the result becomes the size of this array
+		// TODO either handle it above and call this function for each element of the array, or compute this array here
 		if (!arg4) {
 			arg4 = new cNumber(0);
 		}
@@ -4849,8 +4849,8 @@ function (window, undefined) {
 			}
 		}
 
-		//TODO если аргумент массив/area - результат становится размером с этот массив
-		//TODO либо обрабатывать выше и вызывать эту функцию для каждого элемента массива, либо здесь вычислять этот массив
+		// TODO if the argument is an array/area - the result becomes the size of this array
+		// TODO either handle it above and call this function for each element of the array, or compute this array here
 		//[search_mode]
 		//1 - Perform a search starting at the first item. This is the default.
 		//-1 - Perform a reverse search starting at the last item.
@@ -4874,7 +4874,7 @@ function (window, undefined) {
 			}
 		}
 
-		//массив arg1 должен содержать 1 строку или 1 столбец
+		// the array arg1 must contain 1 row or 1 column
 		let dimensions1 = arg1.getDimensions();
 		let dimensions2 = arg2.getDimensions();
 		let bVertical = null;
@@ -4909,7 +4909,7 @@ function (window, undefined) {
 						res += arrayOffset;
 					}
 				}
-				//возвращаем из arg2 строку или столбец
+				// we return a row or column from arg2
 				let _startRange = 0;
 				if (dimensions2.bbox) {
 					_startRange = bVertical ? dimensions2.bbox.r1 : dimensions2.bbox.c1;
@@ -4994,7 +4994,7 @@ function (window, undefined) {
 				matrix = [[arg[i]]];
 			}
 
-			//добавляем по строкам
+			// we add by rows
 			for (let j = 0; j < matrix.length; j++) {
 				if (matrix[j]) {
 					if (!unionArray) {
@@ -5089,9 +5089,9 @@ function (window, undefined) {
 			return argError;
 		}
 
-		//из документации:
+		// from the documentation:
 		//Excel returns a #VALUE! when an array constant contains one or more numbers that are not a whole number.
-		//не повторил в мс
+		// did not replicate in ms
 
 		let arg1 = arg[0];
 		if (arg1.type === arg1.empty) {

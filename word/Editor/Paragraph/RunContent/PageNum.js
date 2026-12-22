@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс представляющий элемент номер страницы
+	 * A class representing the page number element
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
 	 */
@@ -127,7 +132,7 @@
 		return this.pageNum;
 	};
 	/**
-	 * Выставляем родительский класс
+	 * Set the parent class
 	 * @param {ParaRun} parent
 	 */
 	CRunPageNum.prototype.SetParent = function(parent)
@@ -135,7 +140,7 @@
 		this.parent = parent;
 	};
 	/**
-	 * Получаем родительский класс
+	 * Get the parent class
 	 * @returns {?ParaRun}
 	 */
 	CRunPageNum.prototype.GetParent = function()

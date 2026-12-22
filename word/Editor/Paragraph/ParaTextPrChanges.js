@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_TextPr_Bold]                  = CChangesParaTextPrBold;
@@ -74,7 +79,7 @@ AscDFH.changesFactory[AscDFH.historyitem_TextPr_ItalicCS]              = CChange
 AscDFH.changesFactory[AscDFH.historyitem_TextPr_Ligatures]             = CChangesParaTextPrLigatures;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_TextPr_Bold]            = [
 	AscDFH.historyitem_TextPr_Bold,
@@ -285,7 +290,7 @@ AscDFH.changesRelationMap[AscDFH.historyitem_TextPr_Ligatures] = [
 ];
 
 /**
- * Общая функция объединения изменений, которые зависят только от себя и AscDFH.historyitem_TextPr_Value
+ * A common function for merging changes that depend only on themselves and AscDFH.historyitem_TextPr_Value
  * @param oChange
  * @returns {boolean}
  */
@@ -300,7 +305,7 @@ function private_ParaTextPrChangesOnMergeValue(oChange)
 	return true;
 }
 /**
- * Общая функция объединения изменений, которые зависят от себя, AscDFH.historyitem_TextPr_Value,
+ * A common function for merging changes that depend on themselves, AscDFH.historyitem_TextPr_Value,
  * AscDFH.historyitem_TextPr_Lang
  * @param oChange
  * @returns {boolean}
@@ -316,7 +321,7 @@ function private_ParaTextPrChangesOnMergeLangValue(oChange)
 	return true;
 }
 /**
- * Общая функция объединения изменений, которые зависят от себя, AscDFH.historyitem_TextPr_Value,
+ * A common function for merging changes that depend on themselves, AscDFH.historyitem_TextPr_Value,
  * AscDFH.historyitem_TextPr_RFonts
  * @param oChange
  * @returns {boolean}
@@ -467,13 +472,13 @@ CChangesParaTextPrHighLight.prototype.private_SetValue = function(Value)
 CChangesParaTextPrHighLight.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is "none" New ?
 	// 4-bit : Is undefined New ?
 	// 5-bit : Is "none" New ?
-	// Variable(?CDocumentColor) : New (если 2 и 3 биты нулевые)
-	// Variable(?CDocumentColor) : Old (если 4 и 5 биты нулевые)
+	// Variable(?CDocumentColor) : New (if bits 2 and 3 are zero)
+	// Variable(?CDocumentColor) : Old (if bits 4 and 5 are zero)
 
 	var nFlags = 0;
 
@@ -501,13 +506,13 @@ CChangesParaTextPrHighLight.prototype.WriteToBinary = function(Writer)
 CChangesParaTextPrHighLight.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is "none" New ?
 	// 4-bit : Is undefined New ?
 	// 5-bit : Is "none" New ?
-	// Variable(?CDocumentColor) : New (если 2 и 3 биты нулевые)
-	// Variable(?CDocumentColor) : Old (если 4 и 5 биты нулевые)
+	// Variable(?CDocumentColor) : New (if bits 2 and 3 are zero)
+	// Variable(?CDocumentColor) : Old (if bits 4 and 5 are zero)
 
 	var nFlags = Reader.GetLong();
 
@@ -995,7 +1000,7 @@ CChangesParaTextPrRFontsAscii.prototype.Type = AscDFH.historyitem_TextPr_RFonts_
 CChangesParaTextPrRFontsAscii.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1023,7 +1028,7 @@ CChangesParaTextPrRFontsAscii.prototype.WriteToBinary = function(Writer)
 CChangesParaTextPrRFontsAscii.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1079,7 +1084,7 @@ CChangesParaTextPrRFontsHAnsi.prototype.Type = AscDFH.historyitem_TextPr_RFonts_
 CChangesParaTextPrRFontsHAnsi.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1107,7 +1112,7 @@ CChangesParaTextPrRFontsHAnsi.prototype.WriteToBinary = function(Writer)
 CChangesParaTextPrRFontsHAnsi.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1163,7 +1168,7 @@ CChangesParaTextPrRFontsCS.prototype.Type = AscDFH.historyitem_TextPr_RFonts_CS;
 CChangesParaTextPrRFontsCS.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1191,7 +1196,7 @@ CChangesParaTextPrRFontsCS.prototype.WriteToBinary = function(Writer)
 CChangesParaTextPrRFontsCS.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1247,7 +1252,7 @@ CChangesParaTextPrRFontsEastAsia.prototype.Type = AscDFH.historyitem_TextPr_RFon
 CChangesParaTextPrRFontsEastAsia.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1275,7 +1280,7 @@ CChangesParaTextPrRFontsEastAsia.prototype.WriteToBinary = function(Writer)
 CChangesParaTextPrRFontsEastAsia.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1528,7 +1533,7 @@ CChangesParaTextPrTextFill.prototype.private_CreateObject = function()
 };
 CChangesParaTextPrTextFill.prototype.Merge = private_ParaTextPrChangesOnMergeValue;
 /**
- * Базовый класс для изменений ссылок на шрифт из темы
+ * Base class for changes of references to a font from the theme
  * @constructor
  */
 function CChangesParaTextPrRFontsThemeBase()
@@ -1536,7 +1541,7 @@ function CChangesParaTextPrRFontsThemeBase()
 CChangesParaTextPrRFontsThemeBase.prototype.WriteToBinary = function(oWriter)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1564,7 +1569,7 @@ CChangesParaTextPrRFontsThemeBase.prototype.WriteToBinary = function(oWriter)
 CChangesParaTextPrRFontsThemeBase.prototype.ReadFromBinary = function(oReader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New

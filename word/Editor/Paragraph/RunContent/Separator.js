@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс представляющий собой разделитель (который в основном используется для сносок).
+	 * A class representing a separator (which is mainly used for footnotes).
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
 	 */

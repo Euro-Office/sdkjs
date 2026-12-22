@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 // Import
@@ -126,23 +131,23 @@ function IsPrNumberingSameType(nType1, nType2)
 		IsThaiPrNumbering(nType1) && IsThaiPrNumbering(nType2);
 }
 
-// Класс для работы с нумерацией в презентациях
+// Class for working with numbering in presentations
 function CPresentationBullet()
 {
-	this.m_nType    = AscFormat.numbering_presentationnumfrmt_None;  // Тип
-	this.m_nStartAt = null;                                // Стартовое значение для нумерованных списков
-	this.m_sChar    = null;                                // Значение для символьных списков
+	this.m_nType    = AscFormat.numbering_presentationnumfrmt_None;  // Type
+	this.m_nStartAt = null;                                // Start value for numbered lists
+	this.m_sChar    = null;                                // Value for symbol lists
 
-	this.m_oColor   = { r : 0, g : 0, b : 0, a: 255 };     // Цвет
-	this.m_bColorTx = true;                                // Использовать ли цвет первого рана в параграфе
+	this.m_oColor   = { r : 0, g : 0, b : 0, a: 255 };     // Color
+	this.m_bColorTx = true;                                // Whether to use the color of the first run in the paragraph
 	this.Unifill    = null;
 
-	this.m_sFont    = "Arial";                             // Шрифт
-	this.m_bFontTx  = true;                                // Использовать ли шрифт первого рана в параграфе
+	this.m_sFont    = "Arial";                             // Font
+	this.m_bFontTx  = true;                                // Whether to use the font of the first run in the paragraph
 
-	this.m_dSize    = 1;                                   // Размер шрифта, в пунктах или в процентах (зависит от флага m_bSizePct)
-	this.m_bSizeTx  = false;                               // Использовать ли размер шрифта первого рана в параграфе
-	this.m_bSizePct = true;                                // Задан ли размер шрифта в процентах
+	this.m_dSize    = 1;                                   // Font size, in points or in percent (depends on the m_bSizePct flag)
+	this.m_bSizeTx  = false;                               // Whether to use the font size of the first run in the paragraph
+	this.m_bSizePct = true;                                // Whether the font size is set in percent
 
 	this.m_oTextPr = null;
 	this.m_nNum    = null;

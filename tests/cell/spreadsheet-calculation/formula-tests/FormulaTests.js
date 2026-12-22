@@ -154,7 +154,7 @@ $(function () {
 		assert.strictEqual(array.getElementRowCol(0, 2).getValue(), getValue(-3), description + 'Number.');
 	}
 
-	//returnOnlyValue - те функции, на вход которых всегда должны подаваться массивы и которые возвращают единственное значение
+	// returnOnlyValue - those functions that must always receive arrays as input and that return a single value
 	function testArrayFormula2(assert, func, minArgCount, maxArgCount, dNotSupportAreaArg, returnOnlyValue) {
 
 		var getValue = function (ref, countArg) {
@@ -181,7 +181,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		var randomArray = [];
 		var randomStrArray = "{";
 		var maxArg = 4;
@@ -5914,7 +5914,7 @@ $(function () {
 			});
 		};
 
-		// Функция расчета стоимости доставки
+		// Delivery cost calculation function
 		const GetShippingCost = function() {
 			return new Promise((resolve) => {
 				setTimeout(() => {
@@ -5926,7 +5926,7 @@ $(function () {
 		const GetDiscountValue = function() {
 			return new Promise((resolve) => {
 				setTimeout(() => {
-					resolve(40); // Значение скидки
+					resolve(40); // Discount value
 				}, 1);
 			});
 		};
@@ -7038,6 +7038,35 @@ $(function () {
 		} finally {
 			g_cCalcRecursion.clearCheckedCells();
 			ws.getRange2("B601:D610").cleanAll();
+		}
+	});
+
+	QUnit.test("Escaped brackets in table column names", function (assert) {
+		const sheet = wb.createWorksheet(0, "BracketData");
+		try {
+			sheet.getRange2("A1").setValue("[Foo]");
+			sheet.getRange2("B1").setValue("Baz[x]");
+			sheet.getRange2("A2").setValue("10");
+			sheet.getRange2("A3").setValue("1");
+			sheet.getRange2("B2").setValue("30");
+			sheet.getRange2("B3").setValue("3");
+			const range = new Asc.Range(0, 0, 1, 2);
+			const options = sheet.autoFilters.getAddFormatTableOptions(range);
+			options.isTitle = true;
+			sheet.autoFilters.addAutoFilter("TableStyleMedium2", range, options);
+			const name = sheet.TableParts[0].DisplayName;
+
+			function check(column, expected) {
+				const formula = "SUM(" + name + column + ")";
+				const parser = new parserFormula(formula, "A1", ws);
+				assert.ok(parser.parse(), formula);
+				assert.strictEqual(parser.calculate().getValue(), expected, formula);
+			}
+			check("['[Foo']]", 11);
+			check("[Baz'[x']]", 33);
+			check("[['[Foo']]]", 11);
+		} finally {
+			wb.removeWorksheet(0);
 		}
 	});
 

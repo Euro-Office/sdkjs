@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -58,9 +63,9 @@
 		this.Temporary = false;
 		this.Ligatures = Asc.LigaturesType.None;
 		this.Spacing   = 0;
-		this.AscFont   = false; // Специальный случай, когда используемый шрифт ASCW3, а не тот, что задан в настройках
+		this.AscFont   = false; // A special case when the font used is ASCW3, and not the one set in the settings
 		
-		this.MaskSymbol = null; // Символ, который используется для маскирования текста в полях ввода
+		this.MaskSymbol = null; // The character that is used for masking text in input fields
 	}
 	CParagraphTextShaper.prototype = Object.create(AscFonts.CTextShaper.prototype);
 	CParagraphTextShaper.prototype.constructor = CParagraphTextShaper;
@@ -312,8 +317,8 @@
 	};
 	CParagraphTextShaper.prototype.IsEqualTextPr = function(oTextPr)
 	{
-		// Здесь мы не используем стандартную функцию CTextPr.IsEqual, потому что она сравнивает на полное
-		// совпадение объектов, а нас интересует только совпадение настроек, которые не мешают сборке текста
+		// Here we do not use the standard CTextPr.IsEqual function, because it compares for full
+		// match of the objects, and we are interested only in the match of the settings that do not interfere with text assembly
 
 		if (!oTextPr || !this.TextPr)
 			return false;

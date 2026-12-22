@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Механизм поиска. Хранит параграфы с найденной строкой
+	 * Search mechanism. Stores the paragraphs with the found string
 	 * @constructor
 	 */
 	function CDocumentSearch(oLogicDocument)
@@ -56,8 +61,8 @@
 		this.Elements      = {};
 		this.ReplacedId    = [];
 		this.CurId         = -1;
-		this.Direction     = true; // направление true - вперед, false - назад
-		this.ClearOnRecalc = true; // Флаг, говорящий о том, запустился ли пересчет из-за Replace
+		this.Direction     = true; // direction true - forward, false - backward
+		this.ClearOnRecalc = true; // Flag indicating whether the recalculation was started because of Replace
 		this.Selection     = false;
 		this.Footnotes     = [];
 		this.Endnotes      = [];
@@ -67,7 +72,7 @@
 		this.TextAroundTimer  = null;
 		this.TextAroundUpdate = true;
 		this.ReplaceEvent     = true;
-		this.TextAroundEmpty  = true; // Флаг, что все очищено, чтобы не очищать повторно
+		this.TextAroundEmpty  = true; // Flag that everything is cleared, so as not to clear again
 	}
 
 	CDocumentSearch.prototype.Reset = function()
@@ -89,7 +94,7 @@
 	{
 		this.Reset();
 
-		// Очищаем предыдущие элементы поиска
+		// Clear the previous search elements
 		for (var Id in this.Elements)
 		{
 			this.Elements[Id].ClearSearchResults();
@@ -186,7 +191,7 @@
 				var ContentPos, StartPos, EndPos, bSelection;
 				if (true === bRestorePos)
 				{
-					// Сохраняем позицию состояние параграфа, чтобы курсор остался в том же месте и после замены.
+					// Save the paragraph state position so that the cursor stays in the same place after the replacement as well.
 					bSelection = oPara.IsSelectionUse();
 					ContentPos = oPara.Get_ParaContentPos(false, false);
 					StartPos   = oPara.Get_ParaContentPos(true, true);
@@ -199,7 +204,7 @@
 
 				if (isTrackRevisions)
 				{
-					// Встанем в конечную позицию поиска и добавим новый текст
+					// Stand at the end position of the search and add the new text
 					var oEndContentPos = SearchElement.EndPos;
 					var oEndRun        = SearchElement.ClassesE[SearchElement.ClassesE.length - 1];
 
@@ -224,7 +229,7 @@
 				}
 				else
 				{
-					// Сначала в начальную позицию поиска добавляем новый текст
+					// First add the new text at the start position of the search
 					var StartContentPos = SearchElement.StartPos;
 					var StartRun        = SearchElement.ClassesS[SearchElement.ClassesS.length - 1];
 
@@ -232,16 +237,16 @@
 					this.private_AddReplacedStringToRun(StartRun, RunPos);
 				}
 
-				// Выделяем старый объект поиска и удаляем его
+				// Select the old search object and delete it
 				oPara.Selection.Use = true;
 				oPara.Set_SelectionContentPos(SearchElement.StartPos, SearchElement.EndPos);
 				oPara.Remove();
 
-				// Перемещаем курсор в конец поиска
+				// Move the cursor to the end of the search
 				oPara.RemoveSelection();
 				oPara.Set_ParaContentPos(SearchElement.StartPos, true, -1, -1);
 
-				// Удаляем запись о данном элементе
+				// Delete the record of this element
 				this.Count--;
 
 				oPara.RemoveSearchResult(Id);

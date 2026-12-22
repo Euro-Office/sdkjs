@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс для общих настроек у формы
+	 * Class for the common settings of a form
 	 * @param sKey
 	 * @param sLabel
 	 * @param sHelpText
@@ -55,7 +60,7 @@
 		this.Border   = undefined;
 		this.Shd      = undefined;
 		this.Field    = undefined;
-		this.RoleName = undefined; // Данное поле только для работы с интерфейсом, в бинарник его не пишем
+		this.RoleName = undefined; // This field is only for working with the interface, we do not write it to the binary
 	}
 	CSdtFormPr.prototype.Copy = function()
 	{
@@ -72,9 +77,9 @@
 		if (this.Shd)
 			oFormPr.Shd = this.Shd.Copy();
 		
-		// При простом копировании настроек нельзя делать копию fieldMaster, т.к. копирование делается вне какого-либо
-		// действия. Поэтом, просто копируем здесь ссылку. Реальное копирование объекта должно происходить в момент
-		// его вставки куда-либо
+		// When simply copying settings, a copy of fieldMaster must not be made, since the copying is done outside of any
+		// action. Therefore, we just copy the reference here. The real copying of the object must happen at the moment
+		// of its insertion somewhere
 		if (this.Field)
 			oFormPr.Field = this.Field;
 		
@@ -321,8 +326,8 @@
 	};
 	CSdtFormPr.prototype.GetAscRole = function()
 	{
-		// Приоритет у роли выставленной через интерфейс, т.к. выставление в класс формы еще могло не произойти
-		// но название роли мы должны уже отдавать новое
+		// The role set through the interface has priority, since the setting into the form class might not have happened yet
+		// but we must already return the new role name
 		if (this.RoleName)
 			return this.RoleName;
 		

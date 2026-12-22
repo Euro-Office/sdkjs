@@ -44,11 +44,11 @@
 var g_oTextMeasurer = AscCommon.g_oTextMeasurer;
 var c_oAscSectionBreakType    = Asc.c_oAscSectionBreakType;
 
-// TODO: В колонтитулах быстрые пересчеты отключены. Надо реализовать.
+// TODO: Fast recalculations are disabled in headers/footers. Need to implement.
 
 /**
- * Здесь мы пытаемся быстро пересчитать текущий параграф. Если быстрый пересчет срабатывает, тогда возвращаются
- * страницы, которые нужно перерисовать, в противном случае возвращается пустой массив.
+ * Here we try to quickly recalculate the current paragraph. If the fast recalculation works, then the pages
+ * that need to be redrawn are returned, otherwise an empty array is returned.
  * @returns {*}
  */
 Paragraph.prototype.Recalculate_FastWholeParagraph = function()
@@ -59,15 +59,15 @@ Paragraph.prototype.Recalculate_FastWholeParagraph = function()
     if (true === this.Parent.IsHdrFtr(false))
         return [];
 
-    //Не запускаемм быстрый пересчет, когда параграф находится в автофигуре с выставленным флагом подбора размера по размеру контента,
-    // т. к. при расчете контента потребуется пересчет в новых размерах.
+    // We do not start the fast recalculation when the paragraph is in an autoshape with the flag of fitting the size to the content size set,
+    // since when calculating the content a recalculation at the new sizes will be required.
     if(true === this.Parent.Check_AutoFit())
     {
         return [];
     }
 
-    // TODO: Отключаем это ускорение в таблицах, т.к. в таблицах и так есть свое ускорение. Но можно и это ускорение
-    // подключить, для этого надо проверять изменились ли MinMax ширины и набираем ли мы в строке заголовков.
+    // TODO: We disable this speed-up in tables, since tables already have their own speed-up. But this speed-up can also
+    // be enabled, for this we need to check whether the MinMax widths have changed and whether we are typing in the header row.
 	var oCell = this.IsTableCellContent(true);
     if (oCell && oCell.GetTable())
 	{
@@ -75,26 +75,26 @@ Paragraph.prototype.Recalculate_FastWholeParagraph = function()
 			return [];
 	}
 
-    // Если изменения происходят в специальном пустом параграфе-конце секции, тогда запускаем обычный пересчет
+    // If the changes happen in a special empty paragraph at the end of a section, then we run the ordinary recalculation
     if (this.bFromDocument && this.LogicDocument && (!this.LogicDocument.Pages[this.GetAbsoluteStartPage()] || true === this.LogicDocument.Pages[this.GetAbsoluteStartPage()].Check_EndSectionPara(this)))
         return [];
 
-    // Если параграф - рамка с автошириной, надо пересчитывать по обычному
+    // If the paragraph is a frame with automatic width, we need to recalculate in the ordinary way
     if (1 === this.Lines.length && true !== this.Is_Inline())
         return [];
 
 	this.SetIsRecalculated(true);
 
-    // Здесь мы отдельно обрабатываем случаи быстрого пересчета параграфов, которые были разбиты на 1-2
-    // страницы. Если параграф был разбит более чем на 2 страницы, то такое ускорение уже не имеет смысла.
-	// В обеих ситуациях нужно проверить, что EndInfo остался прежним, иначе требуется пересчет
+    // Here we separately handle the cases of fast recalculation of paragraphs that were split into 1-2
+    // pages. If the paragraph was split into more than 2 pages, then such a speed-up no longer makes sense.
+	// In both situations we need to check that EndInfo remained the same, otherwise a recalculation is required
     if (1 === this.Pages.length)
     {
-        // Если параграф был разбит на 1 страницу изначально, тогда мы проверяем, чтобы он после пересчета
-        // был также разбит на 1 страницу, кроме этого проверяем изменились ли границы параграфа, и проверяем
-        // последнюю строку на pageBreak/columnBreak, а во время пересчета смотрим изменяeтся ли положение
-        // flow-объектов, привязанных к данному параграфу, кроме того, если по какой-то причине пересчет возвращает
-        // не recalcresult_NextElement, тогда тоже отменяем быстрый пересчет
+        // If the paragraph was initially split into 1 page, then we check that after the recalculation it
+        // is also split into 1 page, in addition we check whether the paragraph borders have changed, and check
+        // the last line for pageBreak/columnBreak, and during the recalculation we look whether the position of the
+        // flow objects anchored to this paragraph changes, in addition, if for some reason the recalculation returns
+        // not recalcresult_NextElement, then we also cancel the fast recalculation
 		
 		
 
@@ -122,24 +122,24 @@ Paragraph.prototype.Recalculate_FastWholeParagraph = function()
     {
 		var oEndInfo = this.GetEndInfo().Copy();
 
-        // Если параграф был разбит на 2 страницы изначально, тогда мы проверяем, чтобы он после пересчета
-        // был также разбит на 2 страницы, кроме этого проверяем изменились ли границы параграфа на каждой странице,
-        // а во время пересчета смотрим изменяeтся ли положение flow-объектов, привязанных к данному параграфу.
-        // Кроме того, если по какой-то причине пересчет возвращает не recalcresult_NextPage на первой странице, или не
-        // recalcresult_NextElement, тогда тоже отменяем быстрый пересчет.
+        // If the paragraph was initially split into 2 pages, then we check that after the recalculation it
+        // is also split into 2 pages, in addition we check whether the paragraph borders have changed on each page,
+        // and during the recalculation we look whether the position of the flow objects anchored to this paragraph changes.
+        // In addition, if for some reason the recalculation returns not recalcresult_NextPage on the first page, or not
+        // recalcresult_NextElement, then we also cancel the fast recalculation.
         var OldBounds_0 = this.Pages[0].Bounds;
         var OldBounds_1 = this.Pages[1].Bounds;
 
         var isPageBreakLastLine1 = this.Lines[this.Lines.length - 1].Info & paralineinfo_BreakPage;
         var isPageBreakLastLine2 = this.Lines[this.Lines.length - 1].Info & paralineinfo_BreakRealPage;
 
-        // Чтобы защититься от неправильной работы, связанной с переносом параграфа на новую страницу,
-        // будем следить за тем, начинался ли изначально параграф с новой страницы, и начинается ли он с
-        // новой страницы сейчас.
+        // To protect against incorrect behavior related to moving a paragraph to a new page,
+        // we will track whether the paragraph initially started on a new page, and whether it starts on
+        // a new page now.
         var OldStartFromNewPage = this.Pages[0].StartLine < 0 ? true : false;
 
-        // Чтобы защититься от неправильной работой с висячими строками, будем следить за количеством строк
-        // если оно меньше либо равно 2 на какой-либо странице до/после пересчета.
+        // To protect against incorrect behavior with widow lines, we will track the number of lines
+        // if it is less than or equal to 2 on any page before/after the recalculation.
         var OldLinesCount_0 = this.Pages[0].EndLine - this.Pages[0].StartLine + 1;
         var OldLinesCount_1 = this.Pages[1].EndLine - this.Pages[1].StartLine + 1;
 
@@ -152,22 +152,22 @@ Paragraph.prototype.Recalculate_FastWholeParagraph = function()
         if (!(FastRecalcResult & recalcresult_NextElement))
             return [];
 
-        // Сравниваем количество страниц (хотя оно должно быть 2 к данному моменту) и границы каждой страницы
+        // Compare the number of pages (although it should be 2 by this moment) and the borders of each page
         if (2 !== this.Pages.length || true !== this.Pages[0].Bounds.Compare(OldBounds_0) || true !== this.Pages[1].Bounds.Compare(OldBounds_1))
             return [];
 
-        // Сравниваем наличие pageBreak/columnBreak в последней строке
+        // Compare the presence of pageBreak/columnBreak in the last line
         if (this.Lines.length <= 0
             || isPageBreakLastLine1 !== (this.Lines[this.Lines.length - 1].Info & paralineinfo_BreakPage)
             || isPageBreakLastLine2 !== (this.Lines[this.Lines.length - 1].Info & paralineinfo_BreakRealPage))
             return [];
 
-        // Проверяем пустую первую страницу
+        // Check for an empty first page
         var StartFromNewPage = this.Pages[0].StartLine < 0 ? true : false;
         if (StartFromNewPage !== OldStartFromNewPage)
             return [];
 
-        // Если параграф начался с новой страницы, тогда у него не надо проверять висячие строки
+        // If the paragraph started on a new page, then there is no need to check it for widow lines
         if (true !== StartFromNewPage)
         {
             var LinesCount_0 = this.Pages[0].EndLine - this.Pages[0].StartLine + 1;
@@ -185,8 +185,8 @@ Paragraph.prototype.Recalculate_FastWholeParagraph = function()
 
         //console.log("Recalc Fast WholeParagraph 2 pages");
 
-        // Если параграф начинается с новой страницы, тогда не надо перерисовывать первую страницу, т.к. она
-        // изначально была пустая, и сейчас пустая.
+        // If the paragraph starts on a new page, then there is no need to redraw the first page, since it
+        // was initially empty, and is empty now.
 
         if (true === StartFromNewPage)
         {
@@ -206,7 +206,7 @@ Paragraph.prototype.Recalculate_FastWholeParagraph = function()
     return [];
 };
 /**
- * Ивент, если удалось быстро пересчитать параграф
+ * Event, if the paragraph was quickly recalculated
  */
 Paragraph.prototype.OnFastRecalculate = function()
 {
@@ -215,10 +215,10 @@ Paragraph.prototype.OnFastRecalculate = function()
 		topDocument.OnFastRecalculate();
 };
 /**
- * Пытаемся быстро рассчитать отрезок, в котором произошли изменения, и если ничего не съехало, тогда
- * перерисовываем страницу, в противном случаем запускаем обычный пересчет.
+ * We try to quickly calculate the segment in which the changes occurred, and if nothing shifted, then
+ * we redraw the page, otherwise we run the ordinary recalculation.
  * @param {CParaPos} oParaPos
- * @returns {*} -1 если быстрый пересчет не получился, либо номер страницы, которую нужно перерисовать
+ * @returns {*} -1 if the fast recalculation did not work out, or the number of the page that needs to be redrawn
  */
 Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
 {
@@ -234,34 +234,34 @@ Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
     var Line  = oParaPos.Line;
     var Range = oParaPos.Range;
 
-    // Такое возможно, если у нас шел долгий пересчет (например, из-за изменений второго пользователя) и в это же время
-	// запустился быстрый (ввод символа). Долгий пересчет успел сбросить рассчет данного параграфа, но не пересчитал параграф
-	// до конца, а в это время у данного параграфа запросился быстрый пересчет.
+    // This is possible if a long recalculation was going on (for example, because of changes by a second user) and at the same time
+	// a fast one was started (typing a character). The long recalculation managed to reset the calculation of this paragraph, but did not recalculate the paragraph
+	// to the end, and in the meantime a fast recalculation was requested for this paragraph.
     if (this.Lines.length <= oParaPos.Line)
     	return -1;
 
-    // TODO: Отключаем это ускорение в таблицах, т.к. в таблицах и так есть свое ускорение. Но можно и это ускорение
-    // подключить, для этого надо проверять изменились ли MinMax ширины и набираем ли мы в строке заголовков.
+    // TODO: We disable this speed-up in tables, since tables already have their own speed-up. But this speed-up can also
+    // be enabled, for this we need to check whether the MinMax widths have changed and whether we are typing in the header row.
     if ( undefined === this.Parent || true === this.IsTableCellContent() )
         return -1;
 
-    //Не запускаемм быстрый пересчет, когда параграф находится в автофигуре с выставленным флагом подбора размера по размеру контента,
-    // т. к. при расчете контента потребуется пересчет в новых размерах.
+    // We do not start the fast recalculation when the paragraph is in an autoshape with the flag of fitting the size to the content size set,
+    // since when calculating the content a recalculation at the new sizes will be required.
     if(true === this.Parent.Check_AutoFit())
     {
         return -1;
     }
 
-    // Если мы находимся в строке, которая была полностью перенесена из-за обтекания,  и мы добавляем пробел, или
-    // удаляем символ, тогда нам запускать обычный пересчет, т.к. первое слово может начать убираться в промежутках
-    // обтекания, которых у нас нет в отрезках строки
+    // If we are in a line that was completely moved because of wrapping, and we add a space, or
+    // delete a character, then we must run the ordinary recalculation, since the first word may start fitting in the wrapping
+    // gaps that we do not have in the line segments
     if ( true === this.Lines[Line].RangeY )
     {
-        // TODO: Сделать проверку на добавление пробела и удаление
+        // TODO: Add a check for adding a space and deleting
         return -1;
     }
 
-    // Если у нас есть PageBreak в строке, запускаем обычный пересчет, либо если это пустой параграф.
+    // If we have a PageBreak in the line, we run the ordinary recalculation, or if this is an empty paragraph.
     if (this.Lines[Line].Info & paralineinfo_BreakPage || (this.Lines[Line].Info & paralineinfo_Empty &&  this.Lines[Line].Info & paralineinfo_End))
         return  -1;
 
@@ -270,17 +270,17 @@ Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
         return -1;
     }
 
-    // Если наш параграф является рамкой с авто шириной, тогда пересчитываем по обычному
-    // TODO: Улучишить данную проверку
+    // If our paragraph is a frame with automatic width, then we recalculate in the ordinary way
+    // TODO: Improve this check
     if ( 1 === this.Lines.length && true !== this.Is_Inline() )
         return -1;
 
 
-	// Мы должны пересчитать как минимум 3 отрезка: текущий, предыдущий и следующий, потому что при удалении элемента
-    // или добавлении пробела первое слово в данном отрезке может убраться в предыдущем отрезке, и кроме того при
-    // удалении возможен вариант, когда мы неправильно определили отрезок (т.е. более ранний взяли). Но возможен
-    // вариант, при котором предыдущий или/и следующий отрезки - пустые, т.е. там нет ни одного текстового элемента
-    // тогда мы начинаем проверять с отрезка, в котором есть хоть что-то.
+	// We must recalculate at least 3 segments: the current, the previous and the next, because when deleting an element
+    // or adding a space the first word in this segment may fit in the previous segment, and besides, when
+    // deleting there may be a case when we determined the segment incorrectly (i.e. took an earlier one). But there may be
+    // a case in which the previous and/or next segments are empty, i.e. there is not a single text element in them
+    // then we start checking from the segment that has at least something in it.
 
 	var PrevLine  = Line;
 	var PrevRange = Range;
@@ -338,19 +338,19 @@ Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
 		NextRange = Range;
 	}
 
-	// Важно, что здесь мы формируем текст без учета переносов (т.е. не Temporary), но при этом сам флаг
-	// Temporary c элементов текста не снимаем, т.к. он рассчитывается уже в процессе Recalculate_Range,
-	// а для всех строк, не учавствующих в быстром пересчете, мы должны все сохранить как есть
+	// It is important that here we form the text without taking hyphenation into account (i.e. not Temporary), but at the same time we do not remove the Temporary flag
+	// itself from the text elements, since it is calculated in the course of Recalculate_Range,
+	// and for all lines not participating in the fast recalculation we must keep everything as is
 	this.ShapeText();
 	this.ShapeTextInRange(this.Get_StartRangePos2(Line, Range), this.Get_EndRangePos2(Line, Range));
 	
 	this.HyphenateText();
 
-	// Если у нас отрезок, в котором произошли изменения является отрезком с нумерацией, тогда надо запустить
-	// обычный пересчет.
+	// If the segment in which the changes occurred is a segment with numbering, then we need to run
+	// the ordinary recalculation.
 	if (null !== this.Numbering.Item && (PrevLine < this.Numbering.Line || (PrevLine === this.Numbering.Line && PrevRange <= this.Numbering.Range)))
 	{
-		// TODO: Сделать проверку на само изменение, переместилась ли нумерация
+		// TODO: Add a check of the change itself, whether the numbering has moved
 		var CompiledParaPr = this.Get_CompiledPr2(false).ParaPr;
 		if (this.Numbering.Type === para_Numbering)
 		{
@@ -370,11 +370,11 @@ Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
 		}
 	}
 
-	// Если мы дошли до данного места, значит быстрый пересчет отрезка разрешен
+	// If we got to this place, it means the fast recalculation of the segment is allowed
     var CurLine  = PrevLine;
     var CurRange = PrevRange;
 
-    // TODO: Для включения данной проверки нужно пробегаться по строке и пересчитывать Line.Info
+    // TODO: To enable this check we need to run through the line and recalculate Line.Info
     // var arrLinesMetrics = [];
     // for (var nLineIndex = 0; nLineIndex <= NextLine - CurLine; ++nLineIndex)
 	// {
@@ -412,7 +412,7 @@ Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
 	// 		return null;
 	// }
 
-    // Во время пересчета сбрасываем привязку курсора к строке.
+    // During the recalculation we reset the binding of the cursor to the line.
     this.CurPos.Line  = -1;
     this.CurPos.Range = -1;
 
@@ -425,12 +425,12 @@ Paragraph.prototype.RecalculateFastRunRange = function(oParaPos)
 };
 
 /**
- * Функция для пересчета страницы параграфа.
- * @param {number} CurPage - Номер страницы, которую нужно пересчитать (относительный номер страницы для параграфа).
- * Предыдущая страница ДОЛЖНА быть пересчитана, если задано не нулевое значение.
- * @param {boolean} isStart - Устаревший параметр, добавлен для совместимости
- * @param {boolean} isFast - быстрый ли пересчет
- * @returns {*} Возвращается результат пересчета
+ * A function for recalculating a page of the paragraph.
+ * @param {number} CurPage - The number of the page that needs to be recalculated (the relative page number for the paragraph).
+ * The previous page MUST be recalculated if a non-zero value is given.
+ * @param {boolean} isStart - An obsolete parameter, added for compatibility
+ * @param {boolean} isFast - whether the recalculation is fast
+ * @returns {*} The recalculation result is returned
  */
 Paragraph.prototype.Recalculate_Page = function(CurPage, isStart, isFast)
 {
@@ -443,7 +443,7 @@ Paragraph.prototype.Recalculate_Page = function(CurPage, isStart, isFast)
 
     this.Clear_NearestPosArray();
 
-    // Во время пересчета сбрасываем привязку курсора к строке.
+    // During the recalculation we reset the binding of the cursor to the line.
     this.CurPos.Line  = -1;
     this.CurPos.Range = -1;
 	this.SetIsRecalculated(true);
@@ -476,10 +476,10 @@ Paragraph.prototype.Recalculate_Page = function(CurPage, isStart, isFast)
 };
 
 /**
- * Функция для пересчета страницы параграфа, так чтобы на данной странице ничего не было. Применяется, когда из-за
- * пересчета плавающей автофигуры нужно сразу перейти на следующую страницу, пропустив несколько колонок.
- * @param {number} PageIndex - Номер страницы, пересчет которой мы пропускаем. (предыдущая страница ДОЛЖНА быть
- * пересчитана, если это не нулевое значение)
+ * A function for recalculating a page of the paragraph so that there is nothing on this page. It is used when, because of
+ * the recalculation of a floating autoshape, we need to go straight to the next page, skipping several columns.
+ * @param {number} PageIndex - The number of the page whose recalculation we skip. (the previous page MUST be
+ * recalculated if this is a non-zero value)
  */
 Paragraph.prototype.Recalculate_SkipPage = function(PageIndex)
 {
@@ -491,7 +491,7 @@ Paragraph.prototype.Recalculate_SkipPage = function(PageIndex)
     {
         var PrevPage = this.Pages[PageIndex - 1];
 
-        var EndLine       = Math.max(PrevPage.StartLine, PrevPage.EndLine); // На случай, если предыдущая страница тоже пустая
+        var EndLine       = Math.max(PrevPage.StartLine, PrevPage.EndLine); // In case the previous page is also empty
         var NewPage       = new CParaPage(PrevPage.X, PrevPage.Y, PrevPage.XLimit, PrevPage.YLimit, EndLine);
         NewPage.StartLine = EndLine;
         NewPage.EndLine   = EndLine - 1;
@@ -502,8 +502,8 @@ Paragraph.prototype.Recalculate_SkipPage = function(PageIndex)
 };
 
 /**
- * Функция для сохранения объекта пересчета.
- * @returns {*} Возвращается объект (CParagraphRecalculateObject) с информацией о текущем пересчете параграфа
+ * A function for saving the recalculation object.
+ * @returns {*} An object (CParagraphRecalculateObject) with information about the current recalculation of the paragraph is returned
  */
 Paragraph.prototype.SaveRecalculateObject = function()
 {
@@ -513,7 +513,7 @@ Paragraph.prototype.SaveRecalculateObject = function()
 };
 
 /**
- * Загрузка сохраненного раннее пересчета.
+ * Loading a previously saved recalculation.
  * @param RecalcObj (CParagraphRecalculateObject)
  */
 Paragraph.prototype.LoadRecalculateObject = function(RecalcObj)
@@ -522,7 +522,7 @@ Paragraph.prototype.LoadRecalculateObject = function(RecalcObj)
 };
 
 /**
- * Очистка рассчетных классов параграфа.
+ * Clearing the calculation classes of the paragraph.
  */
 Paragraph.prototype.PrepareRecalculateObject = function()
 {
@@ -537,22 +537,22 @@ Paragraph.prototype.PrepareRecalculateObject = function()
 };
 
 /**
- * Пересчитываем первую страницу параграфа так, чтобы он начинался с новой страницы.
+ * Recalculate the first page of the paragraph so that it starts on a new page.
  */
 Paragraph.prototype.StartFromNewPage = function()
 {
     this.Pages.length = 1;
     this.Pages[0] = new CParaPage(this.X, this.Y, this.XLimit, this.YLimit, 0);
 
-    // Добавляем разрыв страницы
+    // Add a page break
     this.Pages[0].Set_EndLine(-1);
     this.Lines[-1] = new CParaLine();
 };
 /**
- * Быстрый пересчет заданного отрезка
- * @param {number} iRange - номер отрезка
- * @param {number} iLine - номер строки
- * @returns {number} -1 - если требуется полный пересчет, либо номер текущей страницы
+ * Fast recalculation of the given segment
+ * @param {number} iRange - segment number
+ * @param {number} iLine - line number
+ * @returns {number} -1 - if a full recalculation is required, or the number of the current page
  */
 Paragraph.prototype.recalculateRangeFast = function(iRange, iLine)
 {
@@ -564,7 +564,7 @@ Paragraph.prototype.recalculateRangeFast = function(iRange, iLine)
 };
 Paragraph.prototype.private_RecalculateFastRange       = function(PRS, CurRange, CurLine)
 {
-    // Определим номер страницы
+    // Determine the page number
     var CurPage  = 0;
     var PagesLen = this.Pages.length;
     for ( var TempPage = 0; TempPage < PagesLen; TempPage++ )
@@ -594,7 +594,7 @@ Paragraph.prototype.private_RecalculateFastRange       = function(PRS, CurRange,
     PRS.XLimit = XLimit;// - ParaPr.Ind.Right;
     PRS.YLimit = YLimit;
 
-    // Обнуляем параметры PRS для строки и отрезка
+    // Reset the PRS parameters for the line and the segment
     PRS.Reset_Line();
 
     PRS.Page  = CurPage;
@@ -612,7 +612,7 @@ Paragraph.prototype.private_RecalculateFastRange       = function(PRS, CurRange,
     let nStartPos = Range.StartPos;
     let nEndPos   = Range.EndPos;
 
-    // Обновляем состояние пересчета
+    // Update the recalculation state
 	PRS.resetRange(Range);
 
 	let arrSavedLines = [];
@@ -626,9 +626,9 @@ Paragraph.prototype.private_RecalculateFastRange       = function(PRS, CurRange,
 		let oItem = this.Content[nPos];
 		if (para_Math === oItem.Type)
 		{
-			// TODO: Надо бы перенести эту проверку на изменение контента параграфа
+			// TODO: This check should be moved to the paragraph content change
 			oItem.Set_Inline(true !== this.CheckMathPara(nPos));
-			PRS.bFastRecalculate = true; // чтобы не обновить случайно StartLine (Recalculate_Reset)
+			PRS.bFastRecalculate = true; // so as not to accidentally update StartLine (Recalculate_Reset)
 		}
 
 		PRS.Update_CurPos(nPos, 0);
@@ -667,7 +667,7 @@ Paragraph.prototype.private_RecalculateFastRange       = function(PRS, CurRange,
 		oItem.LoadRecalculateObject(arrSavedLines[nPos - nStartPos], this);
 	}
 
-    // TODO: Здесь пересчеты идут целиком для строки, а не для конкретного отрезка.
+    // TODO: Here the recalculations are done for the whole line, not for a specific segment.
     if (!(this.private_RecalculateLineAlign(CurLine, CurPage, PRS, ParaPr, true) & recalcresult_NextElement))
         return -1;
 
@@ -690,18 +690,18 @@ Paragraph.prototype.private_RecalculatePageInternal = function(PRS, CurPage, bFi
 
     var CurLine = (CurPage > 0 ? this.Pages[CurPage - 1].EndLine + 1 : 0);
     //-------------------------------------------------------------------------------------------------------------
-    // Обрабатываем настройку "не отрывать от следующего"
+    // Handle the "keep with next" setting
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculatePageKeepNext(CurPage, PRS, ParaPr))
         return PRS.RecalcResult;
 
     //-------------------------------------------------------------------------------------------------------------
-    // Получаем начальные координаты параграфа
+    // Get the initial coordinates of the paragraph
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculatePageXY(CurLine, CurPage, PRS, ParaPr);
 
     //-------------------------------------------------------------------------------------------------------------
-    // Делаем проверки, не нужно ли сразу перенести параграф на новую страницу
+    // Do the checks of whether the paragraph needs to be moved to a new page right away
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculatePageBreak(CurLine, CurPage, PRS,ParaPr))
 	{
@@ -709,7 +709,7 @@ Paragraph.prototype.private_RecalculatePageInternal = function(PRS, CurPage, bFi
 		return PRS.RecalcResult;
 	}
 
-    // Изначально обнуляем промежутки обтекания и наличие переноса строки
+    // Initially reset the wrapping gaps and the presence of a line break
     PRS.Reset_Ranges();
 
     if (false !== bFirstRecalculate)
@@ -736,7 +736,7 @@ Paragraph.prototype.private_RecalculatePageInternal = function(PRS, CurPage, bFi
 
         if (RecalcResult & recalcresult_NextLine)
 		{
-			// В эту ветку мы попадаем, если строка пересчиталась в нормальном режиме и можно переходить к следующей.
+			// We get into this branch if the line was recalculated in the normal mode and we can proceed to the next one.
 			CurLine++;
 
 			PRS.Reset_Ranges();
@@ -745,44 +745,44 @@ Paragraph.prototype.private_RecalculatePageInternal = function(PRS, CurPage, bFi
 		}
 		else if (RecalcResult & recalcresult_ParaMath)
 		{
-			// В эту ветку попадаем, если нужно заново пересчитать неинлайновую формулу с начала
+			// We get into this branch if a non-inline formula needs to be recalculated from the start again
 			CurLine = PRS.resetToMathFirstLine();
 			PRS.Reset_RunRecalcInfo();
 		}
         else if (RecalcResult & recalcresult_CurLine)
         {
-            // В эту ветку мы попадаем, если нам необходимо заново пересчитать данную строку. Такое случается
-            // когда у нас появляются плавающие объекты, относительно которых необходимо произвести обтекание.
-            // В данном случае мы ничего не делаем, т.к. номер строки не меняется, а новые отрезки обтекания
-            // были заполнены при последнем неудачном рассчете.
+            // We get into this branch if we need to recalculate this line again. This happens
+            // when floating objects appear relative to which wrapping must be done.
+            // In this case we do nothing, since the line number does not change, and the new wrapping segments
+            // were filled in during the last unsuccessful calculation.
 
             PRS.Restore_RunRecalcInfo();
 			PRS.ComplexFields.setState(complexFieldState);
         }
         else if (RecalcResult & recalcresult_NextElement || RecalcResult & recalcresult_NextPage)
         {
-            // В эту ветку мы попадаем, если мы достигли конца страницы или конца параграфа. Просто выходим
-            // из цикла.
+            // We get into this branch if we have reached the end of the page or the end of the paragraph. We just exit
+            // the loop.
             break;
         }
         else if (RecalcResult & recalcresult_CurPagePara)
         {
-            // В эту ветку мы попадаем, если в параграфе встретилась картинка, которая находится ниже данного
-            // параграфа, и можно пересчитать заново данный параграф.
+            // We get into this branch if a picture was encountered in the paragraph that is located below this
+            // paragraph, and this paragraph can be recalculated again.
             RecalcResult = this.private_RecalculatePageInternal(PRS, CurPage, false);
             break;
         }
         else //if (RecalcResult & recalcresult_CurPage || RecalcResult & recalcresult_PrevPage)
         {
-            // В эту ветку мы попадаем, если в нашем параграфе встретилось, что-то из-за чего надо пересчитывать
-            // эту страницу или предыдущую страницу. Поэтому далее можно ничего не делать, а сообщать верхнему
-            // классу об этом.
+            // We get into this branch if something was encountered in our paragraph because of which
+            // this page or the previous page must be recalculated. Therefore we can do nothing further, but report
+            // this to the upper class.
             return RecalcResult;
         }
     }
 
     //-------------------------------------------------------------------------------------------------------------
-    // Получаем некоторую информацию для следующей страницы (например незакрытые комментарии)
+    // Get some information for the next page (for example unclosed comments)
     //-------------------------------------------------------------------------------------------------------------
     this.Recalculate_PageEndInfo(PRS, CurPage);
 
@@ -806,11 +806,11 @@ Paragraph.prototype.private_RecalculatePageKeepNext = function(CurPage, PRS, par
 
 Paragraph.prototype.private_RecalculatePageXY          = function(CurLine, CurPage, PRS, ParaPr)
 {
-    // Если это первая страница параграфа (CurPage = 0), тогда мы должны использовать координаты, которые нам
-    // были заданы сверху, а если не первая, тогда координаты мы должны запросить у родительского класса.
-    // TODO: Тут отдельно обрабатывается случай, когда рамка переносится на новую страницу, т.е. страница начинается
-    //       сразу с рамки. Надо бы не разбивать в данной ситуации рамку на страницы, а просто новую страницу начать
-    //       с нее на уровне DocumentContent.
+    // If this is the first page of the paragraph (CurPage = 0), then we must use the coordinates that were
+    // given to us from above, and if it is not the first, then we must request the coordinates from the parent class.
+    // TODO: Here the case when a frame is moved to a new page is handled separately, i.e. the page starts
+    //       right with the frame. It would be better not to split the frame into pages in this situation, but just to start a new page
+    //       with it at the DocumentContent level.
 
     var XStart, YStart, XLimit, YLimit, oFramePr;
 	if (0 === CurPage || ((oFramePr = this.Get_FramePr()) && !oFramePr.IsInline() && this.LogicDocument === this.Parent))
@@ -842,7 +842,7 @@ Paragraph.prototype.private_RecalculatePageXY          = function(CurLine, CurPa
 
 Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPage, PRS, ParaPr)
 {
-	// Для пустых параграфов с разрывом секции не делаем переноса страницы
+	// For empty paragraphs with a section break we do not do a page break
 	if (undefined !== this.Get_SectionPr() && true === this.IsEmpty())
 		return true;
 
@@ -856,13 +856,13 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 
     if (isParentDocument || isParentBlockSdt)
     {
-        // Начинаем параграф с новой страницы
+        // Start the paragraph on a new page
         var PageRelative = this.GetRelativePage(CurPage) - this.GetRelativeStartPage();
         if (0 === PageRelative && true === ParaPr.PageBreakBefore)
         {
-            // Если это первый элемент документа или секции, тогда не надо начинать его с новой страницы.
-            // Кроме случая, когда у нас разрыв секции на текущей странице. Также не добавляем разрыв страницы для
-            // особого пустого параграфа с разрывом секции.
+            // If this is the first element of the document or section, then it need not be started on a new page.
+            // Except for the case when we have a section break on the current page. Also we do not add a page break for
+            // the special empty paragraph with a section break.
 
             var bNeedPageBreak = true;
 
@@ -904,7 +904,7 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 
             if (true === bNeedPageBreak)
             {
-                // Добавляем разрыв страницы
+                // Add a page break
                 this.Pages[CurPage].Set_EndLine(CurLine - 1);
 
                 if (0 === CurLine)
@@ -923,9 +923,9 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
             PRS.RecalcResult = recalcresult_NextPage;
             return false;
         }
-        else if (true === this.Is_Inline()) // Случай Flow разбирается в Document.js
+        else if (true === this.Is_Inline()) // The Flow case is handled in Document.js
         {
-            // Проверяем PageBreak и ColumnBreak в предыдущей строке
+            // Check PageBreak and ColumnBreak in the previous line
             var isPageBreakOnPrevLine   = false;
             var isColumnBreakOnPrevLine = false;
 
@@ -983,7 +983,7 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 				}
 			}
 
-            // ColumnBreak для случая CurPage > 0 не разбираем здесь, т.к. он срабатывает автоматически
+            // We do not handle ColumnBreak for the case CurPage > 0 here, since it works automatically
             if (0 === CurPage && null !== PrevElement && type_Paragraph === PrevElement.Get_Type())
             {
                 var EndLine = PrevElement.Pages[PrevElement.Pages.length - 1].EndLine;
@@ -991,8 +991,8 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
                     isColumnBreakOnPrevLine = true;
             }
 
-            // Здесь используем GetAbsoluteColumn, а не у текущего класса, т.к. в данную ветку мы попадаем только, если
-			// верхний DocContent - документ и если не в таблице
+            // Here we use GetAbsoluteColumn, and not that of the current class, since we get into this branch only if
+			// the upper DocContent is the document and if not in a table
             if ((true === isPageBreakOnPrevLine && (0 !== this.GetAbsoluteColumn(CurPage) || (0 === CurPage && null !== PrevElement)))
                 || (true === isColumnBreakOnPrevLine && 0 === CurPage))
             {
@@ -1012,99 +1012,99 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 
 Paragraph.prototype.private_RecalculateLine            = function(CurLine, CurPage, PRS, ParaPr)
 {
-    // При пересчете любой строки обновляем эти поля
+    // When recalculating any line we update these fields
     this.ParaEnd.Line  = -1;
     this.ParaEnd.Range = -1;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 1. Добавляем новую строку в параграф
+    // 1. Add a new line to the paragraph
     //-------------------------------------------------------------------------------------------------------------
     this.Lines.length   = CurLine + 1;
     this.Lines[CurLine] = new CParaLine();
 	this.Lines[CurLine].CF = PRS.ComplexFields.getState();
 
     //-------------------------------------------------------------------------------------------------------------
-    // 2. Проверяем, является ли данная строка висячей
+    // 2. Check whether this line is a widow
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineWidow(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 3. Заполняем строку отрезками обтекания
+    // 3. Fill the line with wrapping segments
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculateLineFillRanges(CurLine, CurPage, PRS, ParaPr);
 
     //-------------------------------------------------------------------------------------------------------------
-    // 4. Пересчитываем отрезки данной строки
+    // 4. Recalculate the segments of this line
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineRanges(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 5. Заполняем информацию о строке
+    // 5. Fill in the information about the line
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculateLineInfo(CurLine, CurPage, PRS, ParaPr);
 
     //-------------------------------------------------------------------------------------------------------------
-    // 6. Пересчитываем метрики данной строки
+    // 6. Recalculate the metrics of this line
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculateLineMetrics(CurLine, CurPage, PRS, ParaPr);
 
     //-------------------------------------------------------------------------------------------------------------
-    // 7. Рассчитываем высоту строки, а также положение верхней и нижней границ
+    // 7. Calculate the line height, as well as the position of the top and bottom borders
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculateLinePosition(CurLine, CurPage, PRS, ParaPr);
 
     //-------------------------------------------------------------------------------------------------------------
-    // 8. Проверяем достигла ли данная строка конца страницы
+    // 8. Check whether this line has reached the end of the page
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineBottomBound(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 9. Проверяем обтекание данной строки относительно плавающих объектов
+    // 9. Check the wrapping of this line relative to floating objects
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineCheckRanges(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 10. Выставляем вертикальное смещение данной строки
+    // 10. Set the vertical shift of this line
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculateLineBaseLine(CurLine, CurPage, PRS, ParaPr);
 
     //-------------------------------------------------------------------------------------------------------------
-    // 11. Проверяем не съехала ли вся строка из-за обтекания
+    // 11. Check whether the whole line has shifted because of wrapping
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineCheckRangeY(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 12. Пересчитываем сдвиги элементов внутри параграфа и видимые ширины пробелов, в зависимости от align.
+    // 12. Recalculate the shifts of elements inside the paragraph and the visible widths of spaces, depending on align.
     //-------------------------------------------------------------------------------------------------------------
     if (!(this.private_RecalculateLineAlign(CurLine, CurPage, PRS, ParaPr, false) & recalcresult_NextElement))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 13. Последние проверки
+    // 13. Final checks
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineEnd(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 14. Проверяем Последние проверки
+    // 14. Check the final checks
     //-------------------------------------------------------------------------------------------------------------
     if (false === this.private_RecalculateLineCheckFootnotes(CurLine, CurPage, PRS, ParaPr))
         return;
 
     //-------------------------------------------------------------------------------------------------------------
-    // 15. Регистрируем концевые сноски на странице
+    // 15. Register the endnotes on the page
     //-------------------------------------------------------------------------------------------------------------
     this.private_RecalculateLineCheckEndnotes(CurLine, CurPage, PRS, ParaPr);
 };
 
 Paragraph.prototype.private_RecalculateLineWidow       = function(CurLine, CurPage, PRS, ParaPr)
 {
-    // Висячие строки обрабатываются только внутри основного документа
+    // Widow lines are handled only inside the main document
     if ( this.Parent instanceof CDocument && true === this.Parent.RecalcInfo.Check_WidowControl(this, CurLine) )
     {
         this.Parent.RecalcInfo.Need_ResetWidowControl();
@@ -1126,14 +1126,14 @@ Paragraph.prototype.private_RecalculateLineFillRanges  = function(CurLine, CurPa
 {
     this.Lines[CurLine].Info = 0;
 
-    // Параметры Ranges и RangesCount не обнуляются здесь, они задаются выше
+    // The Ranges and RangesCount parameters are not reset here, they are set above
     var Ranges      = PRS.Ranges;
     var RangesCount = PRS.RangesCount;
 
-    // Обнуляем параметры PRS для строки
+    // Reset the PRS parameters for the line
     PRS.Reset_Line();
 
-    // Проверим, нужно ли в данной строке учитывать FirstLine (т.к. не всегда это первая строка должна быть)
+    // Check whether FirstLine needs to be taken into account in this line (since it is not always the first line that it must be)
     var UseFirstLine = true;
     for ( var TempCurLine = CurLine - 1; TempCurLine >= 0; TempCurLine-- )
     {
@@ -1145,7 +1145,7 @@ Paragraph.prototype.private_RecalculateLineFillRanges  = function(CurLine, CurPa
         }
     }
 
-    // Проверим неинлайн формулу в первой строке
+    // Check a non-inline formula in the first line
     if (0 === CurLine && true === UseFirstLine)
     {
         var CurPos = 0;
@@ -1168,7 +1168,7 @@ Paragraph.prototype.private_RecalculateLineFillRanges  = function(CurLine, CurPa
 
     PRS.UseFirstLine = UseFirstLine;
 	
-	// Заполняем строку отрезками обтекания. Выставляем начальные сдвиги для отрезков. Начало промежутка = конец вырезаемого промежутка
+	// Fill the line with wrapping segments. Set the initial shifts for the segments. Start of the gap = end of the cut-out gap
 	this.Lines[CurLine].Reset();
 	if (paraPr.Bidi)
 	{
@@ -1218,7 +1218,7 @@ Paragraph.prototype.private_RecalculateLineRanges      = function(CurLine, CurPa
 
         if (PRS.isForceLineBreak())
         {
-            // Поскольку мы выходим досрочно из цикла, нам надо удалить лишние отрезки обтекания
+            // Since we exit the loop early, we need to delete the extra wrapping segments
             this.Lines[CurLine].Ranges.length = CurRange + 1;
             break;
         }
@@ -1229,7 +1229,7 @@ Paragraph.prototype.private_RecalculateLineRanges      = function(CurLine, CurPa
             this.ParaEnd.Range = CurRange;
         }
 
-        // Такое может случиться, если мы насильно переносим автофигуру на следующую страницу
+        // This can happen if we forcibly move an autoshape to the next page
         if (PRS.RecalcResult & recalcresult_NextPage || PRS.RecalcResult & recalcresult_ParaMath || PRS.RecalcResult & recalcresult_CurLine || PRS.RecalcResult & recalcresult_CurPagePara)
             return false;
 
@@ -1290,8 +1290,8 @@ Paragraph.prototype.private_RecalculateLineMetrics     = function(CurLine, CurPa
         }
     }
 
-    // Строка пустая, у нее надо выставить ненулевую высоту. Делаем как Word, выставляем высоту по размеру
-    // текста, на котором закончилась данная строка.
+    // The line is empty, a non-zero height must be set for it. We do as Word does, set the height by the size of
+    // the text on which this line ended.
     if ( true === PRS.EmptyLine || (PRS.LineAscent < 0.001 && PRS.LineDescent < 0.001) || (true === PRS.End && true !== PRS.TextOnLine))
 	{
 		let useParaEnd = true;
@@ -1348,7 +1348,7 @@ Paragraph.prototype.private_RecalculateLineMetrics     = function(CurLine, CurPa
 		}
 	}
 
-    // Рассчитаем метрики строки
+    // Calculate the line metrics
     this.Lines[CurLine].Metrics.Update( PRS.LineTextAscent, PRS.LineTextAscent2, PRS.LineTextDescent, PRS.LineAscent, PRS.LineDescent, ParaPr );
 
 	if (true === PRS.End && true !== PRS.EmptyLine && true !== PRS.TextOnLine && Math.abs(this.Lines[CurLine].Metrics.Descent - this.Lines[CurLine].Metrics.TextDescent) < 0.001)
@@ -1357,8 +1357,8 @@ Paragraph.prototype.private_RecalculateLineMetrics     = function(CurLine, CurPa
 
 Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPage, PRS, ParaPr)
 {
-	// Важно: Значение Border.Space учитывается всегда, даже когда Border.Value = none, а
-	//        вот Border.Size зависит уже от Border.Value
+	// Important: the Border.Space value is always taken into account, even when Border.Value = none, while
+	//        Border.Size already depends on Border.Value
 
     var BaseLineOffset = 0;
     if (CurLine === this.Pages[CurPage].FirstLine)
@@ -1369,7 +1369,7 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 			var oRun = oForm.GetElement(0);
 			if (oRun && oRun instanceof ParaRun)
 			{
-				// Адобовский вариант отступа первой строки для многострочных форм
+				// The Adobe variant of the first line indent for multiline forms
 				var oTextPr = oRun.Get_CompiledTextPr(false);
 				g_oTextMeasurer.SetTextPr(oTextPr, this.GetTheme());
 				g_oTextMeasurer.SetFontSlot(AscWord.fontslot_ASCII, 1);
@@ -1385,11 +1385,11 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 
         if (this.Check_FirstPage(CurPage, true))
 		{
-			// Добавляем расстояние до параграфа (Pr.Spacing.Before)
+			// Add the distance to the paragraph (Pr.Spacing.Before)
 			if (this.private_CheckNeedBeforeSpacing(CurPage, PRS.Parent, PRS.GetPageAbs(), ParaPr))
 				BaseLineOffset += ParaPr.Spacing.Before;
 
-			// Добавляем толщину границы параграфа (если граница задана)
+			// Add the thickness of the paragraph border (if a border is set)
 			if ((true === ParaPr.Brd.First || 1 === CurPage))
 			{
 				BaseLineOffset += ParaPr.Brd.Top.Space;
@@ -1415,7 +1415,7 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 	}
 
     var Top, Bottom;
-    var Top2, Bottom2; // верх и низ без Pr.Spacing
+    var Top2, Bottom2; // top and bottom without Pr.Spacing
 
     var PrevBottom = this.Pages[CurPage].Bounds.Bottom;
 
@@ -1455,7 +1455,7 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 			}
 			else
 			{
-				// Параграф начинается с новой страницы
+				// The paragraph starts on a new page
 				Bottom2 = Top + this.Lines[0].Metrics.Ascent + this.Lines[0].Metrics.Descent;
 
 				Top2 += ParaPr.Brd.Top.Space;
@@ -1525,7 +1525,7 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 			}
 			else
 			{
-				// Параграф начинается с новой страницы
+				// The paragraph starts on a new page
 				Bottom2 = Top + this.Lines[CurLine].Metrics.Ascent + this.Lines[CurLine].Metrics.Descent;
 
 				Top2 += ParaPr.Brd.Top.Space;
@@ -1546,12 +1546,12 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 	if (this.Lines[CurLine].Metrics.LineGap < 0)
 		Bottom2 += this.Lines[CurLine].Metrics.LineGap;
 
-    // Если данная строка последняя, тогда подкорректируем нижнюю границу
+    // If this line is the last one, then adjust the bottom border
     if ( true === PRS.End )
 	{
 		Bottom += ParaPr.Spacing.After;
 
-		// Если нижняя граница Between, тогда она учитывается в следующем параграфе
+		// If the bottom border is Between, then it is taken into account in the next paragraph
 		if (true === ParaPr.Brd.Last)
 		{
 			Bottom += ParaPr.Brd.Bottom.Space;
@@ -1564,8 +1564,8 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 			Bottom += ParaPr.Brd.Between.Space;
 		}
 
-		// TODO: Здесь нужно сделать корректировку YLimit с учетом сносок. Надо разобраться почему вообще здесь
-		// используется this.YLimit вместо Page.YLimit
+		// TODO: Here we need to make a YLimit correction taking footnotes into account. Need to figure out why this.YLimit is used here at all
+		// instead of Page.YLimit
 
 		if (!this.Parent.IsCalculatingContinuousSectionBottomLine() && false === this.IsTableCellContent() && Bottom > this.YLimit && Bottom - this.YLimit <= ParaPr.Spacing.After)
 			Bottom = this.YLimit;
@@ -1574,8 +1574,8 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 	this.Lines[CurLine].Top    = Top    - this.Pages[CurPage].Y;
 	this.Lines[CurLine].Bottom = Bottom - this.Pages[CurPage].Y;
 
-	// В MSWord версиях 14 и ниже пустая строка с переносом колонки не имеет высоты
-	// Заметим, что границы строки мы оставляем корректными
+	// In MSWord versions 14 and below an empty line with a column break has no height
+	// Note that we leave the line borders correct
 	if (PRS.getCompatibilityMode() <= AscCommon.document_compatibility_mode_Word14
 		&& this.Lines[CurLine].Info & paralineinfo_BreakPage
 		&& this.Lines[CurLine].Info & paralineinfo_Empty
@@ -1586,7 +1586,7 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
 		Bottom2 = Top;
 	}
 
-	// Верхнюю границу мы сохраняем только для первой строки данной страницы
+	// We save the top border only for the first line of this page
     if (CurLine === this.Pages[CurPage].FirstLine && !(this.Lines[CurLine].Info & paralineinfo_RangeY))
         this.Pages[CurPage].Bounds.Top = Top;
 
@@ -1604,11 +1604,11 @@ Paragraph.prototype.private_RecalculateLineBottomBound = function(CurLine, CurPa
     var Top     = PRS.LineTop;
     var Bottom2 = PRS.LineBottom2;
 
-    // В ячейке перенос страницы происходит по нижней границе, т.е. с учетом Spacing.After и границы
+    // In a cell the page break happens at the bottom border, i.e. taking Spacing.After and the border into account
     if ( true === this.IsTableCellContent() )
         Bottom2 = PRS.LineBottom;
 
-    // Переносим строку по PageBreak. Если в строке ничего нет кроме PageBreak, и это не конец параграфа, тогда нам не надо проверять высоту строки и обтекание.
+    // We break the line by PageBreak. If there is nothing in the line except PageBreak, and this is not the end of the paragraph, then we do not need to check the line height and wrapping.
     var LineInfo = this.Lines[CurLine].Info;
     var BreakPageLineEmpty = (LineInfo & paralineinfo_BreakPage && LineInfo & paralineinfo_Empty && !(LineInfo & paralineinfo_End) ? true : false);
     PRS.BreakPageLineEmpty = BreakPageLineEmpty;
@@ -1620,28 +1620,28 @@ Paragraph.prototype.private_RecalculateLineBottomBound = function(CurLine, CurPa
 	var bNoFootnotes = true;
 	if (oTopDocument instanceof CDocument)
 	{
-		// bNoFootnotes - означает есть или нет сноска на данной колонке
+		// bNoFootnotes - means whether there is a footnote in this column or not
 		var nHeight =  oTopDocument.Footnotes.GetHeight(PRS.PageAbs, PRS.ColumnAbs);
 		if (nHeight > 0.001)
 		{
 			bNoFootnotes = false;
 
-			// В таблицах граница разруливается по своему
+			// In tables the border is resolved in its own way
 			if (true !== PRS.IsInTable())
 				YLimit -= nHeight;
 		}
 	}
     else if (oTopDocument instanceof CFootEndnote)
 	{
-		// bNoFootnotes - означает, первая или нет данная сноска в колонке. Если она не первая,
-		// тогда если у нее не убирается первая строка первого параграфа, все равно надо делать перенос
+		// bNoFootnotes - means whether this footnote is the first in the column or not. If it is not the first,
+		// then if its first line of the first paragraph does not fit, a break must be done anyway
 		var oController = oTopDocument.GetParent();
 		if (oController instanceof CEndnotesController || !oController.IsEmptyPageColumn(PRS.PageAbs, PRS.ColumnAbs, oTopDocument.GetSectionIndex()))
 			bNoFootnotes = false;
 	}
 
-    // Сначала проверяем не нужно ли сделать перенос страницы в данном месте
-    // Перенос не делаем, если это первая строка на новой странице
+    // First we check whether a page break needs to be done at this place
+    // We do not do a break if this is the first line on a new page
     if (true === this.UseLimit()
 		&& (Top > YLimit || Bottom2 > YLimit)
 		&& (CurLine != this.Pages[CurPage].FirstLine
@@ -1684,7 +1684,7 @@ Paragraph.prototype.private_RecalculateLineCheckRanges = function(CurLine, CurPa
 	var PageFields = null;
     if (this.bFromDocument && PRS.GetTopDocument() === this.LogicDocument && !PRS.IsInTable())
 	{
-		// Заглушка для случая, когда параграф лежит в CBlockLevelSdt
+		// A stub for the case when the paragraph lies in a CBlockLevelSdt
 		PageFields = this.LogicDocument.GetColumnFields(this.GetAbsolutePage(CurPage), this.GetAbsoluteColumn(CurPage), this.GetAbsoluteSection(CurPage));
 	}
 	else
@@ -1711,15 +1711,15 @@ Paragraph.prototype.private_RecalculateLineCheckRanges = function(CurLine, CurPa
     else
         Ranges2 = [];
 
-    // Проверяем совпали ли промежутки. Если совпали, тогда данная строчка рассчитана верно, и мы переходим к
-    // следующей, если нет, тогда заново рассчитываем данную строчку, но с новыми промежутками.
-    // Заметим, что тут возможен случай, когда Ranges2 меньше, чем Ranges, такое может случится при повторном
-    // обсчете строки. (После первого расчета мы выяснили что Ranges < Ranges2, при повторном обсчете строки, т.к.
-    // она стала меньше, то у нее и рассчитанная высота могла уменьшиться, а значит Ranges2 могло оказаться
-    // меньше чем Ranges). В таком случае не надо делать повторный пересчет, иначе будет зависание.
+    // Check whether the gaps matched. If they matched, then this line is calculated correctly, and we move on to
+    // the next one, if not, then we calculate this line again, but with the new gaps.
+    // Note that here a case is possible when Ranges2 is less than Ranges, this can happen on a repeated
+    // calculation of a line. (After the first calculation we found out that Ranges < Ranges2, on a repeated calculation of the line, since
+    // it became smaller, its calculated height could also have decreased, which means Ranges2 could have turned out
+    // less than Ranges). In such a case a repeated recalculation need not be done, otherwise it will hang.
     if (-1 === FlowObjects_CompareRanges(Ranges, Ranges2) && true === FlowObjects_CheckInjection(Ranges, Ranges2) && false === PRS.BreakPageLineEmpty)
     {
-        // Выставляем новые отрезки обтекания и сообщаем, что надо заново персчитать данную строку
+        // Set the new wrapping segments and report that this line must be recalculated again
         PRS.Ranges       = Ranges2;
         PRS.RangesCount  = Ranges2.length;
         PRS.RecalcResult = recalcresult_CurLine;
@@ -1743,7 +1743,7 @@ Paragraph.prototype.private_RecalculateLineBaseLine    = function(CurLine, CurPa
     {
         if (CurLine > 0)
         {
-            // Первая линия на странице не должна двигаться
+            // The first line on a page must not move
             if (CurLine != this.Pages[CurPage].FirstLine && ( true === PRS.End || true !== PRS.EmptyLine || PRS.RangesCount <= 0 || true === PRS.NewPage  ))
                 PRS.Y += this.Lines[CurLine - 1].Metrics.Descent + this.Lines[CurLine - 1].Metrics.LineGap + this.Lines[CurLine].Metrics.Ascent;
 
@@ -1760,22 +1760,22 @@ Paragraph.prototype.private_RecalculateLineBaseLine    = function(CurLine, CurPa
 
 Paragraph.prototype.private_RecalculateLineCheckRangeY = function(CurLine, CurPage, PRS, ParaPr)
 {
-    // Такое случается, когда у нас после пересчета Flow картинки, место к которому она была привязана перешло на
-    // следующую страницу.
+    // This happens when after the recalculation of a Flow picture, the place to which it was anchored moved to
+    // the next page.
     if (PRS.RecalcResult & recalcresult_NextPage)
         return false;
 
-    // Если строка пустая в следствии того, что у нас было обтекание, тогда мы не добавляем новую строку,
-    // а просто текущую смещаем ниже.
+    // If the line is empty because we had wrapping, then we do not add a new line,
+    // but just shift the current one lower.
 
-	if (true === PRS.EmptyLine && true === PRS.bMathRangeY) // нужный PRS.Y выставляется в ParaMath
+	if (true === PRS.EmptyLine && true === PRS.bMathRangeY) // the needed PRS.Y is set in ParaMath
 	{
 		PRS.bMathRangeY = false;
 
-		// Отмечаем, что данная строка переносится по Y из-за обтекания
+		// Mark that this line is moved along Y because of wrapping
 		PRS.RangeY = true;
 
-		// Пересчитываем заново данную строку
+		// Recalculate this line again
 		PRS.Reset_Ranges();
 		PRS.RecalcResult = recalcresult_CurLine;
 
@@ -1783,8 +1783,8 @@ Paragraph.prototype.private_RecalculateLineCheckRangeY = function(CurLine, CurPa
 	}
     else if (true !== PRS.End && true === PRS.EmptyLine && PRS.RangesCount > 0)
     {
-        // Найдем верхнюю точку объектов обтекания (т.е. так чтобы при новом обсчете не учитывался только
-        // этот объект, заканчивающийся выше всех)
+        // Find the top point of the wrapping objects (i.e. so that on the new calculation not only
+        // this object, which ends higher than all, is taken into account)
 
         var Ranges = PRS.Ranges;
 
@@ -1796,14 +1796,14 @@ Paragraph.prototype.private_RecalculateLineCheckRangeY = function(CurLine, CurPa
         }
 
         if (Math.abs(RangesMaxY - PRS.Y) < 0.001)
-            PRS.Y = RangesMaxY + 1; // смещаемся по 1мм
+            PRS.Y = RangesMaxY + 1; // shift by 1 mm
         else
-            PRS.Y = RangesMaxY + AscCommon.TwipsToMM(1) + 0.001; // Добавляем 0.001, чтобы избавиться от погрешности
+            PRS.Y = RangesMaxY + AscCommon.TwipsToMM(1) + 0.001; // Add 0.001 to get rid of the error margin
 
-        // Отмечаем, что данная строка переносится по Y из-за обтекания
+        // Mark that this line is moved along Y because of wrapping
         PRS.RangeY = true;
 
-        // Пересчитываем заново данную строку
+        // Recalculate this line again
         PRS.Reset_Ranges();
         PRS.RecalcResult = recalcresult_CurLine;
 
@@ -1817,9 +1817,9 @@ Paragraph.prototype.private_RecalculateLineEnd         = function(CurLine, CurPa
 {
     if ( true === PRS.NewPage )
     {
-        // Если это последний элемент параграфа, тогда нам не надо переносить текущий параграф
-        // на новую страницу. Нам надо выставить границы так, чтобы следующий параграф начинался
-        // с новой страницы.
+        // If this is the last element of the paragraph, then we do not need to move the current paragraph
+        // to a new page. We need to set the borders so that the next paragraph starts
+        // on a new page.
         this.Pages[CurPage].Set_EndLine( CurLine );
         PRS.RecalcResult = recalcresult_NextPage;
         return false;
@@ -1850,14 +1850,14 @@ Paragraph.prototype.private_RecalculateLineEnd         = function(CurLine, CurPa
 		if (PRS.ForceNewPageAfter)
 			this.Pages[CurPage].Bounds.Bottom = AscWord.MAX_MM_VALUE;
 		
-        // В последней строке могут быть заполнены не все отрезки обтекания. Удаляем лишние.
+        // In the last line not all wrapping segments may be filled in. Delete the extra ones.
         if (PRS.Range < PRS.RangesCount)
             this.Lines[CurLine].Ranges.length = PRS.Range + 1;
 
-        // Проверим висячую строку
+        // Check the widow line
         if (true === ParaPr.WidowControl && CurLine === this.Pages[CurPage].StartLine && CurLine >= 1 && false === this.private_CheckSkipKeepLinesAndWidowControl(CurPage))
         {
-            // Проверим не встречается ли в предыдущей строке BreakPage, если да, тогда не учитываем WidowControl
+            // Check whether BreakPage occurs in the previous line, if so, then we do not take WidowControl into account
             var BreakPagePrevLine = (this.Lines[CurLine - 1].Info & paralineinfo_BreakPage) | 0;
 
             if (this.Parent instanceof CDocument
@@ -1879,12 +1879,12 @@ Paragraph.prototype.private_RecalculateLineEnd         = function(CurLine, CurPa
                     }
                 }
 
-                // Если в строках, которые мы переносим есть картинки, либо, если у нас в параграфе 3 строки,
-                // тогда сразу начинаем параграф с новой строки
+                // If in the lines that we are moving there are pictures, or if we have 3 lines in the paragraph,
+                // then we immediately start the paragraph on a new line
                 if (true === bBreakPageFromStart || CurLine <= 2)
                 {
                     CurLine = 0;
-                    // Вызываем данную функцию для удаления картинок с предыдущей страницы
+                    // We call this function to delete pictures from the previous page
                     this.Recalculate_Drawing_AddPageBreak(0, 0, true);
                 }
                 else
@@ -1896,8 +1896,8 @@ Paragraph.prototype.private_RecalculateLineEnd         = function(CurLine, CurPa
             }
         }
 
-        // Если у нас нумерация относится к знаку конца параграфа, тогда в такой
-        // ситуации не рисуем нумерацию у такого параграфа.
+        // If our numbering belongs to the paragraph end mark, then in such a
+        // situation we do not draw the numbering for such a paragraph.
         if (para_End === this.Numbering.Item.Type && this.Lines[CurLine].Info & paralineinfo_BreakPage)
         {
             this.Numbering.Item  = null;
@@ -1915,28 +1915,28 @@ Paragraph.prototype.private_RecalculateLineEnd         = function(CurLine, CurPa
 
 Paragraph.prototype.private_RecalculateLineAlign       = function(CurLine, CurPage, PRS, ParaPr, Fast)
 {
-    // Здесь мы пересчитываем ширину пробелов (и в особенных случаях дополнительное
-    // расстояние между символами) с учетом прилегания параграфа.
-    // 1. Если align = left, тогда внутри каждого промежутка текста выравниваем его
-    //    к левой границе промежутка.
-    // 2. Если align = right, тогда внутри каждого промежутка текста выравниваем его
-    //    к правой границе промежутка.
-    // 3. Если align = center, тогда внутри каждого промежутка текста выравниваем его
-    //    по центру промежутка.
-    // 4. Если align = justify, тогда
-    //    4.1 Если внутри промежутка ровно 1 слово.
-    //        4.1.1 Если промежуток в строке 1 и слово занимает почти всю строку,
-    //              добавляем в слове к каждой букве дополнительное расстояние между
-    //              символами, чтобы ширина слова совпала с шириной строки.
-    //        4.1.2 Если промежуток первый, тогда слово приставляем к левой границе
-    //              промежутка
-    //        4.1.3 Если промежуток последний, тогда приставляем слово к правой
-    //              границе промежутка
-    //        4.1.4 Если промежуток ни первый, ни последний, тогда ставим слово по
-    //              середине промежутка
-    //    4.2 Если слов больше 1, тогда, исходя из количества пробелов между словами в
-    //        промежутке, увеличиваем их на столько, чтобы правая граница последнего
-    //        слова совпала с правой границей промежутка
+    // Here we recalculate the width of spaces (and in special cases the additional
+    // distance between characters) taking the paragraph alignment into account.
+    // 1. If align = left, then inside each text gap we align it
+    //    to the left border of the gap.
+    // 2. If align = right, then inside each text gap we align it
+    //    to the right border of the gap.
+    // 3. If align = center, then inside each text gap we align it
+    //    to the center of the gap.
+    // 4. If align = justify, then
+    //    4.1 If there is exactly 1 word inside the gap.
+    //        4.1.1 If the gap in the line is 1 and the word takes up almost the whole line,
+    //              we add to each letter in the word an additional distance between
+    //              characters, so that the width of the word matches the width of the line.
+    //        4.1.2 If the gap is the first, then we put the word to the left border of
+    //              the gap
+    //        4.1.3 If the gap is the last, then we put the word to the right
+    //              border of the gap
+    //        4.1.4 If the gap is neither the first nor the last, then we put the word in
+    //              the middle of the gap
+    //    4.2 If there are more than 1 words, then, based on the number of spaces between words in
+    //        the gap, we increase them by as much as needed so that the right border of the last
+    //        word matches the right border of the gap
     var PRSW = PRS;
     var PRSC = PRS.getCounterState();
     var PRSA = PRS.getAlignState();
@@ -1992,7 +1992,7 @@ Paragraph.prototype.private_RecalculateLineAlign       = function(CurLine, CurPa
 				jc = AscCommon.align_Left;
 		}
 
-        // Если данный отрезок содержит только формулу, тогда прилегание данного отрезка определяется формулой
+        // If this segment contains only a formula, then the alignment of this segment is determined by the formula
         var ParaMath = this.Check_Range_OnlyMath(CurRange, CurLine);
         if (null !== ParaMath)
         {
@@ -2015,7 +2015,7 @@ Paragraph.prototype.private_RecalculateLineAlign       = function(CurLine, CurPa
 			}
 			else
 			{
-				// RangeWidth - ширина всего пространства в данном отрезке, а Range.W - ширина занимаемого пространства
+				// RangeWidth - the width of the whole space in this segment, and Range.W - the width of the occupied space
 				switch (jc)
 				{
 					case AscCommon.align_Left :
@@ -2079,21 +2079,21 @@ Paragraph.prototype.private_RecalculateLineAlign       = function(CurLine, CurPa
 						}
                         else if (1 === PRSC.Words || PRSC.Spaces <= 0)
                         {
-							// Проверяем по количеству пробелов, т.к., например, в китайском языке пробелов нет, но
-							// каждый иероглиф как отдельное слово идет.
+							// We check by the number of spaces, since, for example, in Chinese there are no spaces, but
+							// each hieroglyph goes as a separate word.
                             if (1 === RangesCount && !(Line.Info & paralineinfo_End) && !bRtlAlign)
                             {
 								X = Range.X;
-                                // Либо слово целиком занимает строку, либо не целиком, но разница очень мала
-								// либо это набор китайских иероглифов (PRSC.Words > 1)
+                                // Either the word takes up the line entirely, or not entirely, but the difference is very small
+								// or it is a set of Chinese hieroglyphs (PRSC.Words > 1)
                                 if ((RangeWidth - Range.W <= 0.05 * RangeWidth || PRSC.Words > 1) && PRSC.Letters > 1)
                                     JustifyWord = (RangeWidth - Range.W) / (PRSC.Letters - 1);
                             }
                             else if (0 === CurRange || Line.Info & paralineinfo_End)
                             {
-                                // TODO: Здесь нужно улучшить проверку, т.к. отключено выравнивание по центру для всей
-                                //       последней строки, а нужно отключить для последнего отрезка, в котором идет
-                                //       конец параграфа.
+                                // TODO: The check needs to be improved here, since center alignment is disabled for the whole
+                                //       last line, but it needs to be disabled for the last segment in which the
+                                //       end of the paragraph is.
 								if (bRtlAlign)
 									X = Range.X + RangeWidth - Range.W - rtlShift;
 								else
@@ -2116,9 +2116,9 @@ Paragraph.prototype.private_RecalculateLineAlign       = function(CurLine, CurPa
 						}
 						else
 						{
-							// TODO: Переделать проверку последнего отрезка в последней строке (нужно выставлять флаг когда пришел PRS.End в отрезке)
+							// TODO: Redo the check of the last segment in the last line (a flag needs to be set when PRS.End came in the segment)
 							
-							// Последний промежуток последней строки не надо растягивать по ширине.
+							// The last gap of the last line need not be stretched to the full width.
 							if (PRSC.Spaces > 0 && (!(Line.Info & paralineinfo_End) || CurRange !== Line.Ranges.length - 1))
 							{
 								if (bRtlAlign)
@@ -2222,7 +2222,7 @@ Paragraph.prototype.private_RecalculateLineCheckFootnotes = function(CurLine, Cu
 		var oFootnote = PRS.Footnotes[nIndex].FootnoteReference.GetFootnote();
 		var oPos      = PRS.Footnotes[nIndex].Pos;
 
-		// Проверим позицию
+		// Check the position
 		if (oLineBreakPos.Compare(oPos) <= 0)
 			continue;
 
@@ -2254,7 +2254,7 @@ Paragraph.prototype.private_RecalculateLineCheckEndnotes = function(CurLine, Cur
         var oEndnote = PRS.Endnotes[nIndex].EndnoteReference.GetFootnote();
         var oPos     = PRS.Endnotes[nIndex].Pos;
 
-        // Проверим позицию
+        // Check the position
         if (oLineBreakPos.Compare(oPos) <= 0)
             continue;
 
@@ -2267,7 +2267,7 @@ Paragraph.prototype.private_RecalculateLineCheckEndnotes = function(CurLine, Cur
 
 Paragraph.prototype.private_RecalculateRange           = function(CurRange, CurLine, CurPage, RangesCount, PRS, paraPr)
 {
-    // Найдем начальную позицию данного отрезка
+    // Find the starting position of this segment
     var StartPos = 0;
     if ( 0 === CurLine && 0 === CurRange )
         StartPos = 0;
@@ -2315,7 +2315,7 @@ Paragraph.prototype.private_RecalculateRange           = function(CurRange, CurL
                 Pos--;
                 break;
             }
-            // TODO: Надо бы перенести эту проверку на изменение контента параграфа
+            // TODO: This check should be moved to the paragraph content change
             Item.Set_Inline(true !== NotInlineMath);
         }
 
@@ -2338,13 +2338,13 @@ Paragraph.prototype.private_RecalculateRange           = function(CurRange, CurL
 
     if (PRS.RecalcResult & recalcresult_NextLine)
     {
-        // У нас отрезок пересчитался нормально и тут возможны 2 варианта :
-        // 1. Отрезок закончился в данной позиции
-        // 2. Не все убралось в заданный отрезок и перенос нужно поставить в позиции PRS.LineBreakPos
+        // Our segment was recalculated normally and here 2 variants are possible:
+        // 1. The segment ended at this position
+        // 2. Not everything fit into the given segment and the break must be placed at the PRS.LineBreakPos position
 
         if ( true === PRS.MoveToLBP )
         {
-            // Отмечаем, что в заданной позиции заканчивается отрезок
+            // Mark that the segment ends at the given position
             this.private_RecalculateRangeEndPos( PRS, PRS.LineBreakPos, 0 );
         }
         else
@@ -2389,8 +2389,8 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
 		startX = pageLimits.XLimit - endX;
 	}
 	
-	// Если у данного параграфа есть табы, тогда ищем среди них
-	// Добавим в качестве таба левую границу
+	// If this paragraph has tabs, then we search among them
+	// Add the left border as a tab
 	let tabs = [];
 	let addLefInd = true;
 	let paraTabs  = ParaPr.Tabs;
@@ -2417,9 +2417,9 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
 	{
 		let tab = tabs[tabIndex];
 		
-		// TODO: Пока здесь сделаем поправку на погрешность. Когда мы сделаем так, чтобы все наши значения хранились
-		//       в тех же единицах, что и в формате Docx, тогда и здесь можно будет вернуть обычное сравнение (см. баг 22586)
-		//       Разница с NumTab возникла из-за бага 22586, везде нестрогое оставлять нельзя из-за бага 32051.
+		// TODO: For now let us make an error margin correction here. When we make all our values be stored
+		//       in the same units as in the Docx format, then here the ordinary comparison can be restored (see bug 22586)
+		//       The difference with NumTab arose because of bug 22586, a non-strict comparison cannot be left everywhere because of bug 32051.
 		
 		let twX      = AscCommon.MMToTwips(X);
 		let twTabPos = AscCommon.MMToTwips(tab.Pos + startX);
@@ -2435,7 +2435,7 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
 
     var NewX = 0;
 
-    // Если табов нет, либо их позиции левее текущей позиции ставим таб по умолчанию
+    // If there are no tabs, or their positions are to the left of the current position, we put the default tab
     var DefTab = ParaPr.DefaultTab != null ? ParaPr.DefaultTab : AscCommonWord.Default_Tab_Stop;
 	if (customTab)
 	{
@@ -2458,9 +2458,9 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
                 NewX += DefTab;
         }
 
-		// Так работает Word: если таб начался в допустимом отрезке, а заканчивается вне его,
-		// то мы ограничиваем его правым полем документа, но только если правый отступ параграфа
-		// неположителен (<= 0). (смотри bug 32345)
+		// This is how Word works: if a tab started in an allowed segment, and ends outside of it,
+		// then we limit it by the right margin of the document, but only if the right indent of the paragraph
+		// is non-positive (<= 0). (see bug 32345)
         var twX      = AscCommon.MMToTwips(X);
         var twEndPos = AscCommon.MMToTwips(endX);
         var twNewX   = AscCommon.MMToTwips(NewX);
@@ -2530,10 +2530,10 @@ Paragraph.prototype.private_CheckColumnBreak = function(CurPage)
 
 Paragraph.prototype.private_RecalculateMoveLineToNextPage = function(CurLine, CurPage, PRS, ParaPr)
 {
-	// TODO: Неразрывные абзацы и висячие строки внутри колонок вместе с плавающими объектами пока не обсчитываем
+	// TODO: Non-breaking paragraphs and widow lines inside columns together with floating objects are not calculated yet
 	var bSkipWidowAndKeepLines = this.private_CheckSkipKeepLinesAndWidowControl(CurPage);
 
-	// Проверим висячую строку
+	// Check the widow line
 	if (this.Parent instanceof CDocument
 		&& false === bSkipWidowAndKeepLines
 		&& true === this.Parent.RecalcInfo.Can_RecalcWidowControl()
@@ -2542,23 +2542,23 @@ Paragraph.prototype.private_RecalculateMoveLineToNextPage = function(CurLine, Cu
 		&& CurLine >= 1 && true != PRS.BreakPageLine
 		&& ( 0 === CurPage && null != this.Get_DocumentPrev() ) )
 	{
-		// Вызываем данную функцию для удаления картинок с предыдущей страницы
+		// We call this function to delete pictures from the previous page
 		this.Recalculate_Drawing_AddPageBreak(0, 0, true);
 
-		// TODO: Здесь перенос нужно делать сразу же, если в строке не было объектов с обтеканием
+		// TODO: Here the break must be done right away if there were no wrapping objects in the line
 		this.Parent.RecalcInfo.Set_WidowControl(this, CurLine - 1);
 		PRS.RecalcResult = recalcresult_CurPage | recalcresultflags_Column;
 		return false;
 	}
 	else
 	{
-		// Учитываем неразрывные абзацы:
-		//   1. В Word2010 (версия <= 14) просто проверяем, если параграф разбивается на 2 страницы, тогда
-		//      переносим его с новой страницы. Также не учитываем неразрывные параграфы внутри таблиц.
-		//   2. В Word2016 (версия >= 15) в добавок к предыдущему ориентируемся на колонки: пытаемся текущую
-		//      страницу параграфа разместить в какой либо колонке (пересчитывая их по очереди), если параграф
-		//      все равно не рассчитан до конца, тогда размещаем его в первой колонке и делаем перенос на следующую
-		//      страницу.
+		// We take non-breaking paragraphs into account:
+		//   1. In Word2010 (version <= 14) we simply check, if the paragraph is split into 2 pages, then
+		//      we move it to a new page. Also we do not take non-breaking paragraphs inside tables into account.
+		//   2. In Word2016 (version >= 15), in addition to the previous, we are guided by columns: we try to place the current
+		//      page of the paragraph in some column (recalculating them in turn), if the paragraph
+		//      is still not calculated to the end, then we place it in the first column and do a break to the next
+		//      page.
 		if (true === ParaPr.KeepLines && false === bSkipWidowAndKeepLines)
 		{
 			let compatibilityMode = PRS.getCompatibilityMode();
@@ -2572,7 +2572,7 @@ Paragraph.prototype.private_RecalculateMoveLineToNextPage = function(CurLine, Cu
 			}
 			else if (compatibilityMode >= AscCommon.document_compatibility_mode_Word15)
 			{
-				// TODO: Разобраться с 2016 вордом
+				// TODO: Sort out Word 2016
 				if (null != this.Get_DocumentPrev() && 0 === CurPage)
 				{
 					CurLine = 0;
@@ -2581,14 +2581,14 @@ Paragraph.prototype.private_RecalculateMoveLineToNextPage = function(CurLine, Cu
 			}
 		}
 
-		// Восстанавливаем позицию нижней границы предыдущей страницы
+		// Restore the position of the bottom border of the previous page
 		this.Pages[CurPage].Bounds.Bottom = PRS.LinePrevBottom;
 		this.Pages[CurPage].Set_EndLine( CurLine - 1 );
 
 		if ( 0 === CurLine )
 			this.Lines[-1] = new CParaLine(0);
 
-		// Добавляем разрыв страницы
+		// Add a page break
 		PRS.RecalcResult = recalcresult_NextPage;
 		return false;
 	}
@@ -2612,7 +2612,7 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
 
 	if (!this.Check_FirstPage(CurPage))
 	{
-		// Если на предыдущих страницах были только разрывы страниц и колонок, тогда добавляем расстояние
+		// If on the previous pages there were only page and column breaks, then we add the distance
 		if (this.Check_FirstPage(CurPage, true))
 			return true;
 		else
@@ -2634,10 +2634,10 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
 		return true;
 	}
 
-	// Если сюда дошли, значит мы либо на верхнем уровне, либо в блочном контроле, который лежит на верхнем уровне.
-	// Дальше все зависит от того на какой мы странице. Если на первой странице данной секции,
-	// тогда добавляем расстояние, а если нет - нет. Но подсчет первой страницы здесь не совпадает с тем, как она
-	// считается для нумерации. Если разрыв секции идет на текущей странице, то первой считается сразу данная страница.
+	// If we got here, it means we are either at the top level, or in a block control that lies at the top level.
+	// Further everything depends on which page we are on. If on the first page of this section,
+	// then we add the distance, and if not - no. But the counting of the first page here does not match how it is
+	// counted for numbering. If the section break is on the current page, then this very page is considered the first one.
 
 	let documentSections = topDocument.GetSections();
 	let sectionIndex     = documentSections.GetIndexByElement(this);
@@ -2651,16 +2651,16 @@ Paragraph.prototype.ShapeText = function()
 	if (!this.RecalcInfo.ShapeText)
 		return;
 
-	// TODO: Код для теста скорости функции ShapeText
+	// TODO: Code for testing the speed of the ShapeText function
 	// let nRecalcId = this.LogicDocument ? this.LogicDocument.GetRecalcId() : -1;
 	// if (this.ShapeId === nRecalcId)
 	// 	return;
 	//
 	// this.ShapeId = nRecalcId;
 
-	// TODO: Сейчас мы шейпим текст целиком во всем параграфе. Для ускорения нужно отслеживать позиции, в которых
-	//       произошли изменения (далее влево и вправо найти позиции пробела/таба или другого разделителя слова)
-	//       и шейпить текст только в заданном промежутке
+	// TODO: Currently we shape the text in the whole paragraph entirely. To speed up, we need to track the positions where
+	//       changes occurred (then to the left and right find the positions of a space/tab or another word separator)
+	//       and shape the text only in the given interval
 
 	AscWord.ParagraphTextShaper.Shape(this);
 	this.RecalcInfo.ShapeText = false;
@@ -2741,16 +2741,16 @@ Paragraph.prototype.CollectRunItemsInRange = function(oStartPos, oEndPos)
 };
 Paragraph.prototype.FindLineBreakInLongWord = function(nWidth, oLineStartPos, oCurPos)
 {
-	// TODO: Когда будут прокидываться типы HB_GLYPH_FLAG_UNSAFE_TO_BREAK, HB_GLYPH_FLAG_UNSAFE_TO_CONCAT
-	//       переделать здесь поиск начальной точки для формирования текста
+	// TODO: When the types HB_GLYPH_FLAG_UNSAFE_TO_BREAK, HB_GLYPH_FLAG_UNSAFE_TO_CONCAT are passed through,
+	//       rework the search for the starting point for forming the text here
 
 	let oInfo = this.CollectRunItemsInRange(oLineStartPos, oCurPos);
 
 	let arrPositions = oInfo.Positions;
 	let arrItems     = oInfo.Items;
 
-	// По логике первая позиция ДОЛЖНА совпадать с oLineStartPos, поэтому
-	// мы не отдаем разрыв в первой позиции, чтобы как минимум 1 символ был на строке
+	// Logically the first position MUST match oLineStartPos, therefore
+	// we do not give a break at the first position, so that at least 1 character is on the line
 	if (arrPositions.length <= 1)
 		return oCurPos;
 
@@ -2758,8 +2758,8 @@ Paragraph.prototype.FindLineBreakInLongWord = function(nWidth, oLineStartPos, oC
 	let nLastPos       = arrPositions.length - 1;
 	while (nLastPos > 0)
 	{
-		// TODO: Возможно здесь проверку стоит изменить (или дополнить) на проверку может ли символ находится
-		//       в начале строки и может ли предыдущий находится в конце строки
+		// TODO: Maybe the check here should be changed (or supplemented) to a check of whether a character can be
+		//       at the start of a line and whether the previous one can be at the end of a line
 		while (arrItems[nLastPos].IsCombiningMark() && nLastPos > 0)
 		{
 			nLastPos--;
@@ -2819,9 +2819,9 @@ Paragraph.prototype.GetContentWidthInRange = function(oStartPos, oEndPos)
 
 var ERecalcPageType =
 {
-    START   : 0x00, // начать заново пересчет, с начала страницы
-    ELEMENT : 0x01, // начать заново пересчет, начиная с заданного элемента
-    Y       : 0x02  // начать заново пересчет, начиная с заданной позиции по вертикали
+    START   : 0x00, // start the recalculation again, from the start of the page
+    ELEMENT : 0x01, // start the recalculation again, starting from the given element
+    Y       : 0x02  // start the recalculation again, starting from the given vertical position
 };
 
 function CRecalcPageType()
@@ -2848,37 +2848,37 @@ CRecalcPageType.prototype.Set_Y = function(Y)
     this.Y    = Y;
 };
 
-var paralineinfo_BreakPage     = 0x0001; // В строке есть PageBreak или ColumnBreak
-var paralineinfo_Empty         = 0x0002; // Строка пустая
-var paralineinfo_End           = 0x0004; // Последняя строка параграфа
-var paralineinfo_RangeY        = 0x0008; // Строка начинается после какого-либо объекта с обтеканием
-var paralineinfo_BreakRealPage = 0x0010; // В строке есть PageBreak
-var paralineinfo_BadLeftTab    = 0x0020; // В строке есть левый таб, который правее правой границы
-var paralineinfo_Notes         = 0x0040; // В строке есть сноски
-var paralineinfo_TextOnLine    = 0x0080; // Есть ли в строке текст
-var paralineinfo_BreakLine     = 0x0100; // Строка закончилась переносом строки
-var paralineinfo_LongWord      = 0x0200; // В строке длинное слово, которое не убралось
-let paralineinfo_AutoHyphen    = 0x0400; // Строка закончилась автопереносом
+var paralineinfo_BreakPage     = 0x0001; // There is a PageBreak or ColumnBreak in the line
+var paralineinfo_Empty         = 0x0002; // The line is empty
+var paralineinfo_End           = 0x0004; // The last line of the paragraph
+var paralineinfo_RangeY        = 0x0008; // The line starts after some wrapping object
+var paralineinfo_BreakRealPage = 0x0010; // There is a PageBreak in the line
+var paralineinfo_BadLeftTab    = 0x0020; // There is a left tab in the line that is to the right of the right border
+var paralineinfo_Notes         = 0x0040; // There are footnotes in the line
+var paralineinfo_TextOnLine    = 0x0080; // Whether there is text in the line
+var paralineinfo_BreakLine     = 0x0100; // The line ended with a line break
+var paralineinfo_LongWord      = 0x0200; // There is a long word in the line that did not fit
+let paralineinfo_AutoHyphen    = 0x0400; // The line ended with an automatic hyphenation
 
 function CParaLine()
 {
-    this.Y       = 0; // Позиция BaseLine
+    this.Y       = 0; // BaseLine position
     this.Top     = 0;
     this.Bottom  = 0;
     this.Metrics = new CParaLineMetrics();
-    this.Ranges  = []; // Массив CParaLineRanges
-    this.Info    = 0;  // Побитовая информация о строке:
-                       // 1 бит : есть ли PageBreak в строке
-                       // 2 бит : пустая ли строка (без учета PageBreak)
-                       // 3 бит : последняя ли это строка (т.е. строка с ParaEnd)
-                       // 4 бит : строка переносится по Y по обтекаемому объекту
+    this.Ranges  = []; // Array of CParaLineRanges
+    this.Info    = 0;  // Bitwise information about the line:
+                       // 1 bit : whether there is a PageBreak in the line
+                       // 2 bit : whether the line is empty (not counting PageBreak)
+                       // 3 bit : whether this is the last line (i.e. the line with ParaEnd)
+                       // 4 bit : the line is moved along Y because of a wrapping object
 	this.CF      = [];
 }
 CParaLine.prototype =
 {
     Shift : function(Dx, Dy)
     {
-        // По Y мы ничего не переносим, т.к. все значени по Y у строки относительно начала страницы данного параграфа
+        // We do not move anything along Y, since all the Y values of a line are relative to the start of the page of this paragraph
         for (var CurRange = 0, RangesCount = this.Ranges.length; CurRange < RangesCount; CurRange++)
         {
             this.Ranges[CurRange].Shift(Dx, Dy);
@@ -2951,12 +2951,12 @@ CParaLine.prototype.setRangeEndPos = function(rangeIndex, endPos)
 
 function CParaLineMetrics()
 {
-    this.Ascent      = 0; // Высота над BaseLine
-    this.Descent     = 0; // Высота после BaseLine
-    this.TextAscent  = 0; // Высота текста над BaseLine
-    this.TextAscent2 = 0; // Высота текста над BaseLine
-    this.TextDescent = 0; // Высота текста после BaseLine
-    this.LineGap     = 0; // Дополнительное расстояние между строками
+    this.Ascent      = 0; // Height above the BaseLine
+    this.Descent     = 0; // Height after the BaseLine
+    this.TextAscent  = 0; // Height of the text above the BaseLine
+    this.TextAscent2 = 0; // Height of the text above the BaseLine
+    this.TextDescent = 0; // Height of the text after the BaseLine
+    this.LineGap     = 0; // Additional distance between lines
 }
 
 CParaLineMetrics.prototype =
@@ -2988,7 +2988,7 @@ CParaLineMetrics.prototype =
 
         if (Asc.linerule_AtLeast === ParaPr.Spacing.LineRule && (this.Ascent + this.Descent + this.LineGap) > (this.TextAscent + this.TextDescent))
         {
-            // В такой ситуации Word располагает текст внизу строки
+            // In such a situation Word places the text at the bottom of the line
             this.Ascent  = this.Ascent + this.LineGap;
             this.LineGap = 0;
         }
@@ -3053,7 +3053,7 @@ CParaLineMetrics.prototype =
 
                     if ( Gap > 0 )
                     {
-                        // Уменьшаем пропорционально TextAscent и TextDescent
+                        // Decrease TextAscent and TextDescent proportionally
                         var OldTA = this.TextAscent;
                         var OldTD = this.TextDescent;
 
@@ -3065,7 +3065,7 @@ CParaLineMetrics.prototype =
                 }
                 else
                 {
-                    this.Ascent -= Gap; // все в Ascent
+                    this.Ascent -= Gap; // everything into Ascent
                 }
 
                 LineGap = 0;
@@ -3079,7 +3079,7 @@ CParaLineMetrics.prototype =
                 var TextLineGap   = TextAscent + TextDescent;
                 var RealLineGap   = this.Ascent + this.Descent;
 
-                // Специальный случай, когда в строке нет никакого текста
+                // A special case when there is no text at all in the line
                 if (Math.abs(TextLineGap) < 0.001 || RealLineGap >= TargetLineGap)
                     LineGap = 0;
                 else
@@ -3126,16 +3126,16 @@ CParaLineMetrics.prototype.Reset = function()
 
 function CParaLineRange(X, XEnd)
 {
-	this.X           = X;    // Начальная позиция отрезка без учета прилегания содержимого
-	this.XVisible    = 0;    // Начальная позиция отрезка с учетом прилегания содержимого
-	this.XEnd        = XEnd; // Предельное значение по X для данного отрезка
-	this.XEndVisible = X;    // Где фактически заканчивается содержимое в данном отрезке
-	this.StartPos    = 0;    // Позиция в контенте параграфа, с которой начинается данный отрезок
-	this.EndPos      = 0;    // Позиция в контенте параграфа, на которой заканчиваетсяданный отрезок
+	this.X           = X;    // The starting position of the segment without taking the content alignment into account
+	this.XVisible    = 0;    // The starting position of the segment taking the content alignment into account
+	this.XEnd        = XEnd; // The limit value along X for this segment
+	this.XEndVisible = X;    // Where the content in this segment actually ends
+	this.StartPos    = 0;    // The position in the paragraph content from which this segment starts
+	this.EndPos      = 0;    // The position in the paragraph content at which this segment ends
 	this.W           = 0;
-	this.Spaces      = 0;    // Количество пробелов в отрезке, без учета пробелов в конце отрезка
-	this.WEnd        = 0;    // Если есть знак конца параграфа в данном отрезке, то это его ширина
-	this.WBreak      = 0;    // Если в конце отрезка есть разрыв строки/колонки/страницы
+	this.Spaces      = 0;    // The number of spaces in the segment, not counting spaces at the end of the segment
+	this.WEnd        = 0;    // If there is a paragraph end mark in this segment, then this is its width
+	this.WBreak      = 0;    // If there is a line/column/page break at the end of the segment
 }
 
 CParaLineRange.prototype =
@@ -3200,9 +3200,9 @@ function CParaPage(X, Y, XLimit, YLimit, FirstLine)
     this.YLimit    = YLimit;
     this.FirstLine = FirstLine;
     this.Bounds    = new CDocumentBounds( X, Y, XLimit, Y );
-    this.StartLine = FirstLine; // Номер строки, с которой начинается данная страница
-    this.EndLine   = FirstLine; // Номер последней строки на данной странице
-    this.TextPr    = null;      // Расситанные текстовые настройки для начала страницы
+    this.StartLine = FirstLine; // The number of the line with which this page starts
+    this.EndLine   = FirstLine; // The number of the last line on this page
+    this.TextPr    = null;      // Calculated text settings for the start of the page
 
     this.Drawings  = [];
     this.EndInfo   = new CParagraphPageEndInfo();
@@ -3357,20 +3357,20 @@ function CParagraphRecalculateStateWrap()
 {
 	ParagraphRecalculateStateBase.call(this);
 	
-    // Общие параметры, которые заполняются 1 раз на пересчет всей страницы
+    // Common parameters that are filled in 1 time per recalculation of the whole page
     this.Paragraph       = null;
     this.Parent          = null;
     this.TopDocument     = null;
-    this.TopIndex        = -1;   // Номер элемента контейнера (содержащего данный параграф), либо номер данного параграфа в самом верхнем документе
+    this.TopIndex        = -1;   // The number of the container element (containing this paragraph), or the number of this paragraph in the topmost document
     this.PageAbs         = 0;
     this.ColumnAbs       = 0;
 	this.InTable         = false;
-    this.SectPr          = null; // настройки секции, к которой относится данный параграф
+    this.SectPr          = null; // settings of the section to which this paragraph belongs
 	this.CondensedSpaces = false;
 	this.BalanceSBDB     = false; // BalanceSingleByteDoubleByteWidth
 	this.autoHyphenation = false;
 
-	this.Fast            = false; // Быстрый ли пересчет
+	this.Fast            = false; // Whether the recalculation is fast
 	
 	this.alignState   = new CParagraphRecalculateStateAlign(this);
 	this.counterState = new CParagraphRecalculateStateCounter(this);
@@ -3394,12 +3394,12 @@ function CParagraphRecalculateStateWrap()
     this.TextOnLine      = false;
     this.RangeSpaces     = [];
 
-    this.BreakPageLine      = false; // Разрыв страницы (параграфа) в данной строке
+    this.BreakPageLine      = false; // A page (paragraph) break in this line
     this.UseFirstLine       = false;
     this.BreakPageLineEmpty = false;
-    this.BreakRealPageLine  = false; // Разрыв страницы документа (не только параграфа) в данной строке
-    this.BadLeftTab         = false; // Левый таб правее правой границы
-	this.BreakLine          = false; // Строка закончилась принудительным разрывом
+    this.BreakRealPageLine  = false; // A document page break (not only of the paragraph) in this line
+    this.BadLeftTab         = false; // A left tab to the right of the right border
+	this.BreakLine          = false; // The line ended with a forced break
 	this.LongWord           = false;
 
 	this.ComplexFields = new AscWord.ParagraphComplexFieldStack();
@@ -3421,52 +3421,52 @@ function CParagraphRecalculateStateWrap()
     this.LineBottom2    = 0;
     this.LinePrevBottom = 0;
 
-    this.XRange = 0; // Начальное положение по горизонтали для данного отрезка
-    this.X      = 0; // Текущее положение по горизонтали
-    this.XEnd   = 0; // Предельное значение по горизонтали для текущего отрезка
+    this.XRange = 0; // The initial horizontal position for this segment
+    this.X      = 0; // The current horizontal position
+    this.XEnd   = 0; // The horizontal limit value for the current segment
 
-    this.Y      = 0; // Текущее положение по вертикали
+    this.Y      = 0; // The current vertical position
 
-    this.XStart = 0; // Начальное значение для X на данной страницы
-    this.YStart = 0; // Начальное значение для Y на данной страницы
-    this.XLimit = 0; // Предельное значение для X на данной страницы
-    this.YLimit = 0; // Предельное значение для Y на данной страницы
+    this.XStart = 0; // The initial value for X on this page
+    this.YStart = 0; // The initial value for Y on this page
+    this.XLimit = 0; // The limit value for X on this page
+    this.YLimit = 0; // The limit value for Y on this page
 
-    this.NewPage  = false; // Переходим на новую страницу
-    this.NewRange = false; // Переходим к новому отрезку
+    this.NewPage  = false; // We move to a new page
+    this.NewRange = false; // We move to a new segment
     this.End      = false;
-    this.RangeY   = false; // Текущая строка переносится по Y из-за обтекания
+    this.RangeY   = false; // The current line is moved along Y because of wrapping
 
     this.CurPos       = new AscWord.CParagraphContentPos();
 
-    this.NumberingPos = new AscWord.CParagraphContentPos(); // Позиция элемента вместе с которым идет нумерация
+    this.NumberingPos = new AscWord.CParagraphContentPos(); // The position of the element along with which the numbering goes
 	
-	this.MoveToLBP      = false; // Делаем ли разрыв в позиции this.LineBreakPos
-	this.UpdateLBP      = true;  // Флаг для первичного обновления позиции переноса в отрезке
-	this.LineBreakFirst = true;  // Последняя позиция для переноса - это первый элемент в отрезке
+	this.MoveToLBP      = false; // Whether we make a break at the this.LineBreakPos position
+	this.UpdateLBP      = true;  // A flag for the initial update of the break position in the segment
+	this.LineBreakFirst = true;  // The last break position is the first element in the segment
 	
-	// Последняя позиция в которой можно будет добавить разрыв отрезка или строки, если что-то не умещается (например,
-	// если у нас не убирается слово, то разрыв ставим перед ним)
+	// The last position at which a segment or line break can be added if something does not fit (for example,
+	// if a word does not fit, then we put the break before it)
 	this.LineBreakPos   = new AscWord.CParagraphContentPos();
 	
-	this.LastItem        = null; // Последний непробельный элемент
-	this.LastItemRun     = null; // Run, в котором лежит последний элемент LastItem
+	this.LastItem        = null; // The last non-space element
+	this.LastItemRun     = null; // The Run in which the last element LastItem lies
 	this.LastHyphenItem  = null;
-	this.lastAutoHyphen  = null; // Последний элемент с переносом, который убирался в отрезке вместо с дефисом
+	this.lastAutoHyphen  = null; // The last element with a break that fitted in the segment together with a hyphen
 	this.autoHyphenLimit = 0;
 	this.hyphenationZone = 0;
 
-    this.RunRecalcInfoLast  = null; // RecalcInfo последнего рана
-    this.RunRecalcInfoBreak = null; // RecalcInfo рана, на котором произошел разрыв отрезка/строки
+    this.RunRecalcInfoLast  = null; // RecalcInfo of the last run
+    this.RunRecalcInfoBreak = null; // RecalcInfo of the run on which the segment/line break occurred
 
     this.BaseLineOffset = 0;
 
     this.RecalcResult = 0x00;//recalcresult_NextElement;
 	
-	// Управляющий объект для пересчета неинлайновой формулы
+	// The controlling object for recalculating a non-inline formula
 	this.MathRecalcInfo = {
-		Line : 0,    // Номер строки, с которой начинается формула на текущей странице
-		Math : null  // Сам объект формулы
+		Line : 0,    // The number of the line with which the formula starts on the current page
+		Math : null  // The formula object itself
 	};
 	
     this.Footnotes                  = [];
@@ -3480,27 +3480,27 @@ function CParagraphRecalculateStateWrap()
     this.bEndRunToContent    = false;
     this.PosEndRun           = new AscWord.CParagraphContentPos();
 
-    // параметры, необходимые для расчета разбиения по операторам
-    // у "крайних" в строке операторов/мат объектов сооответствующий Gap равен нулю
+    // parameters needed for calculating the split by operators
+    // for the "extreme" operators/math objects in the line the corresponding Gap is zero
     this.OperGapRight        = 0;
     this.OperGapLeft         = 0;
-    this.bPriorityOper       = true;  // есть ли в контенте операторы с высоким приоритетом разбиения
-    this.WrapIndent          = 0;     // WrapIndent нужен для сравнения с длиной слова (когда слово разбивается по Compare Oper): ширина первой строки формулы не должна быть меньше WrapIndent
-    this.bContainCompareOper = true;  // содержаться ли в текущем контенте операторы с высоким приоритетом
-    this.MathFirstItem       = true;  // параметр необходим для принудительного переноса
+    this.bPriorityOper       = true;  // whether there are operators with a high split priority in the content
+    this.WrapIndent          = 0;     // WrapIndent is needed for comparison with the word length (when a word is split by Compare Oper): the width of the first line of the formula must not be less than WrapIndent
+    this.bContainCompareOper = true;  // whether the current content contains operators with a high priority
+    this.MathFirstItem       = true;  // the parameter is needed for a forced break
     this.bFirstLine          = false;
 
-    this.bNoOneBreakOperator = true;  // прежде чем обновлять позицию в контент Run, учтем были ли до этого break-операторы (проверки на Word == false не достаточно, т.к. формула мб инлайновая и тогда не нужно обновлять позицию)
+    this.bNoOneBreakOperator = true;  // before updating the position in the Run content, let us take into account whether there were break operators before (the check Word == false is not enough, since the formula may be inline and then the position need not be updated)
     this.bForcedBreak        = false;
-    this.bInsideOper         = false; // учитываем есть ли разбивка внутри мат объекта, чтобы случайно не вставить в конец пред оператора (при Brk_Before == false)
-    this.bOnlyForcedBreak    = false; // учитывается, если возможна разбивка только по операторам выше уровням => в этом случае можно сделать принудительный разрыв во внутреннем контенте
+    this.bInsideOper         = false; // we take into account whether there is a split inside the math object, so as not to accidentally insert at the end of the pre-operator (when Brk_Before == false)
+    this.bOnlyForcedBreak    = false; // taken into account if a split is possible only by operators of higher levels => in this case a forced break can be done in the inner content
     this.bBreakBox           = false;
 
     //-----------------------------//
     this.bFastRecalculate    = false;
-    this.bBreakPosInLWord    = true; // обновляем LineBreakPos (Set_LineBreakPos) для WordLarge. Не обновляем для инлайновой формулы, перед формулой есть еще текст, чтобы не перебить LineBreakPos и выставить по тем меткам, которые были до формулы разбиение
+    this.bBreakPosInLWord    = true; // we update LineBreakPos (Set_LineBreakPos) for WordLarge. We do not update for an inline formula, there is more text before the formula, so as not to overwrite LineBreakPos and to set the split by those marks that were before the formula
     this.bContinueRecalc     = false;
-    this.bMathRangeY         = false; // используется для переноса формулы под картинку
+    this.bMathRangeY         = false; // used to wrap the formula under the picture
     this.MathNotInline       = null;
 }
 CParagraphRecalculateStateWrap.prototype = Object.create(ParagraphRecalculateStateBase.prototype);
@@ -3665,8 +3665,8 @@ CParagraphRecalculateStateWrap.prototype.getCompatibilityMode = function()
 };
 CParagraphRecalculateStateWrap.prototype.getXLimit = function()
 {
-	// TODO: Когда перенесем весь расчет в данный класс (из Run.Recalculate_Range), то
-	//       при изменении XEnd сразу расчитывать это значение и заменить вызов на простой this.XEnd
+	// TODO: When we move the whole calculation into this class (from Run.Recalculate_Range),
+	//       calculate this value right when XEnd changes and replace the call with a simple this.XEnd
 	return this.Paragraph.IsUseXLimit() ? this.XEnd : MEASUREMENT_MAX_MM_VALUE * 10;
 };
 CParagraphRecalculateStateWrap.prototype.ResetLastAutoHyphen = function()
@@ -3728,7 +3728,7 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 	var Para    = this.Paragraph;
 	var X       = _X, LineAscent = this.LineAscent;
 	
-	// Если нужно добавить нумерацию и на текущем элементе ее можно добавить, тогда добавляем её
+	// If numbering needs to be added and it can be added on the current element, then add it
 	var NumberingItem = Para.Numbering;
 	var NumberingType = Para.Numbering.Type;
 	
@@ -3764,7 +3764,7 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 		
 		if (!isHaveNumbering || (!NumPr && !oPrevNumPr) || (!NumPr && reviewtype_Add === nReviewType))
 		{
-			// Так мы обнуляем все рассчитанные ширины данного элемента
+			// This way we reset all calculated widths of this element
 			NumberingItem.Measure(g_oTextMeasurer, undefined);
 		}
 		else
@@ -3793,7 +3793,7 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 			var oNumTextPr = Para.GetNumberingTextPr();
 			var nNumJc     = oNumLvl.GetJc();
 			
-			// Здесь измеряется только ширина символов нумерации, без суффикса
+			// Only the width of the numbering characters is measured here, without the suffix
 			if ((!isHavePrChange && NumPr) || (oPrevNumPr && NumPr && oPrevNumPr.NumId === NumPr.NumId && oPrevNumPr.Lvl === NumPr.Lvl))
 			{
 				var arrNumInfo = arrSavedNumInfo ? arrSavedNumInfo : Para.Parent.CalculateNumberingValues(Para, NumPr, true);
@@ -3901,12 +3901,12 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 			}
 			else
 			{
-				// Такого быть не должно
+				// This should never happen
 			}
 			
-			// При рассчете высоты строки, если у нас параграф со списком, то размер символа
-			// в списке влияет только на высоту строки над Baseline, но не влияет на высоту строки
-			// ниже baseline.
+			// When calculating the line height, if we have a paragraph with a list, the size of the character
+			// in the list affects only the line height above the baseline, but does not affect the line height
+			// below the baseline.
 			if (LineAscent < NumberingItem.Height)
 				LineAscent = NumberingItem.Height;
 			
@@ -3946,7 +3946,7 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 				{
 					case Asc.c_oAscNumberingSuff.None:
 					{
-						// Ничего не делаем
+						// Do nothing
 						break;
 					}
 					case Asc.c_oAscNumberingSuff.Space:
@@ -3985,7 +3985,7 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 		{
 			BulletNum = 1;
 		}
-		// Найдем настройки для первого текстового элемента
+		// Find the settings for the first text element
 		var FirstTextPr = Para.Get_FirstTextPr2();
 		
 		
@@ -4018,7 +4018,7 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 		X += NumberingItem.WidthVisible;
 	}
 	
-	// Заполним обратные данные в элементе нумерации
+	// Fill in the reverse data in the numbering element
 	NumberingItem.Item       = Item;
 	NumberingItem.Run        = Run;
 	NumberingItem.Line       = CurLine;
@@ -4034,7 +4034,7 @@ CParagraphRecalculateStateWrap.prototype.IsFast = function()
 };
 CParagraphRecalculateStateWrap.prototype.AddFootnoteReference = function(oFootnoteReference, oPos)
 {
-	// Ссылки могут добавляться несколько раз, если строка разбита на несколько отрезков
+	// Links can be added several times if the line is split into several ranges
 	for (var nIndex = 0, nCount = this.Footnotes.length; nIndex < nCount; ++nIndex)
 	{
 		if (this.Footnotes[nIndex].FootnoteReference === oFootnoteReference)
@@ -4047,8 +4047,8 @@ CParagraphRecalculateStateWrap.prototype.GetFootnoteReferencesCount = function(o
 {
 	var _isAllowCustom = (true === isAllowCustom ? true : false);
 
-	// Если данную ссылку мы добавляли уже в строке, тогда ищем сколько было элементов до нее, если не добавляли,
-	// тогда возвращаем просто количество ссылок. Ссылки с флагом CustomMarkFollows не учитываются
+	// If this link was already added in the line, then look for how many elements there were before it; if it was not added,
+	// then just return the number of links. Links with the CustomMarkFollows flag are not counted
 
 	var nRefsCount = 0;
 	for (var nIndex = 0, nCount = this.Footnotes.length; nIndex < nCount; ++nIndex)
@@ -4226,9 +4226,9 @@ CParagraphRecalculateStateWrap.prototype.AddCondensedSpaceToRange = function(oSp
 	oSpace.ResetCondensedWidth();
 };
 /**
- * Проверяем убирается ли в заданном отрезке заданная ширина содержимого
- * @param x {number} - текущая позиция
- * @param width {number} - ширина проверяемого промежутка
+ * Check whether the given content width fits in the given range
+ * @param x {number} - current position
+ * @param width {number} - width of the checked interval
  * @returns {boolean}
  */
 CParagraphRecalculateStateWrap.prototype.isFitOnLine = function(x, width)
@@ -4240,10 +4240,10 @@ CParagraphRecalculateStateWrap.prototype.isFitOnLine = function(x, width)
 	return this.tryCondenseSpaces(x, xLimit, width);
 };
 /**
- * Пытаемся ужать пробелы по
- * @param x {number} - текущая позиция
- * @param xLimit {number} - предельная позиция
- * @param width {number} - ширина проверяемого промежутка
+ * Try to compress the spaces by
+ * @param x {number} - current position
+ * @param xLimit {number} - limit position
+ * @param width {number} - width of the checked interval
  * @returns {boolean}
  */
 CParagraphRecalculateStateWrap.prototype.tryCondenseSpaces = function(x, xLimit, width)
@@ -4337,12 +4337,12 @@ CParagraphRecalculateStateWrap.prototype.getHyphenationZone = function()
 };
 CParagraphRecalculateStateWrap.prototype.onEndRecalculateLineRange = function()
 {
-	// Сюда заходим, если закончили пересчиытывать отрезок насильно, а не из-за того, что какой-то элемент не убрался
-	// (перенос строк или конец параграфа)
+	// We get here if we finished recalculating the range forcibly, and not because some element did not fit
+	// (line break or end of paragraph)
 	this.ResetLastAutoHyphen();
 };
 /**
- * Получам ширину дефиса, если на данном элементе можно разбить слово
+ * Get the hyphen width if the word can be split at this element
  * @returns {number}
  */
 CParagraphRecalculateStateWrap.prototype.getAutoHyphenWidth = function(item, run)
@@ -4355,7 +4355,7 @@ CParagraphRecalculateStateWrap.prototype.getAutoHyphenWidth = function(item, run
 	return AscFonts.GetGraphemeWidth(AscCommon.g_oTextMeasurer.GetGraphemeByUnicode(0x002D, fontInfo.Name, fontInfo.Style)) * textPr.FontSize;
 };
 /**
- * Проверяем нужно ли сделать обязательный перенос строки после расчета одного диапазона
+ * Check whether a mandatory line break is needed after calculating one range
  * @returns {boolean}
  */
 CParagraphRecalculateStateWrap.prototype.isForceLineBreak = function()
@@ -4390,13 +4390,13 @@ CParagraphRecalculateStateWrap.prototype.canPlaceAutoHyphenAfter = function(runI
 };
 CParagraphRecalculateStateWrap.prototype.checkHyphenationZone = function(x)
 {
-	// Делаем как в MSWord (проверено в 2019 версии):
-	// отмеряем сколько уже занято на текущей строке от начала строки, добавляем это значение к левому полю документа
-	// и вычитаем из позиции правого поля параграфа. Если полученное значение больше hyphenationZone, значит можно
-	// делать перенос.
-	// Схема немного странная, т.к. мы считаем расстояние от левой границы параграфа, а добавляем его к левому полю,
-	// поэтому при смещении параграфа целиком влево или вправо (одинаковом изменении левого и правого отступов)
-	// разбиение может происходить по-разному, хотя ширина параграфа не меняется
+	// We do it like MSWord (verified in the 2019 version):
+	// measure how much is already occupied on the current line from the start of the line, add this value to the left margin of the document
+	// and subtract it from the position of the paragraph's right margin. If the resulting value is greater than hyphenationZone, then hyphenation
+	// is allowed.
+	// The scheme is a bit strange, since we measure the distance from the left edge of the paragraph, but add it to the left margin,
+	// so when the paragraph is shifted left or right as a whole (the same change of the left and right indents)
+	// the splitting can happen differently, although the paragraph width does not change
 	
 	let paraPr = this.Paragraph.Get_CompiledPr2(false).ParaPr;
 	
@@ -4450,27 +4450,27 @@ CParagraphRecalculateStateCounter.prototype.isFastRecalculation = function()
 function CParagraphRecalculateStateAlign(wrapState)
 {
 	this.wrapState     = wrapState;
-    this.X             = 0; // Текущая позиция по горизонтали
-    this.Y             = 0; // Текущая позиция по вертикали
-    this.XEnd          = 0; // Предельная позиция по горизонтали
-    this.JustifyWord   = 0; // Добавочная ширина символов
-    this.JustifySpace  = 0; // Добавочная ширина пробелов
-    this.SpacesCounter = 0; // Счетчик пробелов с добавочной шириной (чтобы пробелы в конце строки не трогать)
-    this.SpacesSkip    = 0; // Количество пробелов, которые мы пропускаем в начале строки
-    this.LettersSkip   = 0; // Количество букв, которые мы пропускаем (из-за таба)
-    this.LastW         = 0; // Ширина последнего элемента (необходимо для позиционирования картинки)
+    this.X             = 0; // Current horizontal position
+    this.Y             = 0; // Current vertical position
+    this.XEnd          = 0; // Limit horizontal position
+    this.JustifyWord   = 0; // Additional width of characters
+    this.JustifySpace  = 0; // Additional width of spaces
+    this.SpacesCounter = 0; // Counter of spaces with additional width (so that spaces at the end of the line are not touched)
+    this.SpacesSkip    = 0; // Number of spaces we skip at the beginning of the line
+    this.LettersSkip   = 0; // Number of letters we skip (because of a tab)
+    this.LastW         = 0; // Width of the last element (needed for positioning the picture)
     this.Paragraph     = undefined;
     this.RecalcResult  = 0x00;//recalcresult_NextElement;
 
-    this.Y0            = 0; // Верхняя граница строки
-    this.Y1            = 0; // Нижняя граница строки
+    this.Y0            = 0; // Top boundary of the line
+    this.Y1            = 0; // Bottom boundary of the line
 
     this.CurPage       = 0;
     this.PageY         = 0;
     this.PageX         = 0;
 
-    this.RecalcFast    = false; // Если пересчет быстрый, тогда все "плавающие" объекты мы не трогаем
-    this.RecalcFast2   = false; // Второй вариант быстрого пересчета
+    this.RecalcFast    = false; // If the recalculation is fast, we do not touch any "floating" objects
+    this.RecalcFast2   = false; // Second variant of fast recalculation
 
 	this.ComplexFields = new AscWord.ParagraphComplexFieldStack();
 }

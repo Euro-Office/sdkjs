@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function()
@@ -1227,7 +1232,7 @@
 		return null;
 	}
 	/**
-	 *  StyleId здесь - это местный идентификтор, а не тот что используется в менеджере стилей
+	 *  StyleId here is a local identifier, not the one used in the style manager
 	 * @param defaultStyleId
 	 * @returns {string}
 	 */

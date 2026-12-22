@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Данный класс рассчитывает текстовые настройки шрифта для выделенного текста
+	 * This class calculates the text font settings for the selected text
 	 * @constructor
 	 */
 	function CFontCalculator()
@@ -49,8 +54,8 @@
 		this.FontName = null;
 		this.Lang     = null;
 
-		// Для случая, когда в выделение попали только элементы со слотом AscWord.fontslot_Unknown
-		// (например, только знак конца параграфа)
+		// For the case when only elements with the AscWord.fontslot_Unknown slot fell into the selection
+		// (for example, only the paragraph end mark)
 		this.BoldUnknown     = null;
 		this.ItalicUnkown    = null;
 		this.FontSizeUnknown = null;
@@ -129,9 +134,9 @@
 			let nFontSlot = oRun.GetFontSlotInRange(nStartPos, nEndPos);
 			if (AscWord.fontslot_None !== nFontSlot)
 			{
-				// TODO: Пока оставим эту проверку здесь. Проблема в том, что настройки в последнем ране не совпадают
-				//       с настройками конца параграфа (если это исправится, тогда здесь можно просто оставить
-				//       простое получение компилированных настроек рана)
+				// TODO: For now let us leave this check here. The problem is that the settings in the last run do not match
+				//       the settings of the paragraph end (if this gets fixed, then here we can just leave
+				//       the simple getting of the compiled run settings)
 				nFontSlot = oThis.CheckUnknownFontSlot(nFontSlot, oTextPr);
 				
 				if (nFontSlot & AscWord.fontslot_CS)
