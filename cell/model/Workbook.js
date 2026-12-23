@@ -112,6 +112,9 @@
 		DigitSep: true
 	};
 	const aRefTypes = [cElementType.cell, cElementType.cell3D, cElementType.cellsRange, cElementType.cellsRange3D];
+	function keepSavedValueOnOpenRecalc() {
+		return this.value;
+	}
 
 	(function(){
 		aStandartNumFormats[0] = "General";
@@ -2148,10 +2151,6 @@
 			this._foreachChanged(function (oCell) {
 				if (oCell && oCell.isFormula()) {
 					const oFormulaParsed = oCell.getFormulaParsed();
-					if (oFormulaParsed.keepSavedValueOnOpenRecalc) {
-						oCell.setIsDirty(false);
-						return;
-					}
 					// Logic for iterative calculation
 					if (g_cCalcRecursion.getIsEnabledRecursion()) {
 						const nThisCellIndex = getCellIndex(oCell.nRow, oCell.nCol);
@@ -4503,16 +4502,22 @@
 		return true;
 	};
 	Workbook.prototype._setKeepSavedValuesOnOpenRecalc = function () {
+		this.keepSavedValueOnOpenRecalcFormulas = [];
 		let formulas = this.getAllFormulas();
 		for (let i = 0; i < formulas.length; ++i) {
-			formulas[i].keepSavedValueOnOpenRecalc = !this._isFormulaCalculable(formulas[i]);
+			if (!this._isFormulaCalculable(formulas[i])) {
+				// The instance override keeps the saved value without increasing calculate/calcTree complexity.
+				formulas[i].calculate = keepSavedValueOnOpenRecalc;
+				this.keepSavedValueOnOpenRecalcFormulas.push(formulas[i]);
+			}
 		}
 	};
 	Workbook.prototype._clearKeepSavedValuesOnOpenRecalc = function () {
-		let formulas = this.getAllFormulas();
+		let formulas = this.keepSavedValueOnOpenRecalcFormulas || [];
 		for (let i = 0; i < formulas.length; ++i) {
-			formulas[i].keepSavedValueOnOpenRecalc = false;
+			delete formulas[i].calculate;
 		}
+		this.keepSavedValueOnOpenRecalcFormulas = [];
 	};
 	Workbook.prototype._getCalculableFormulas = function () {
 		return this.getAllFormulas().filter((formula) => this._isFormulaCalculable(formula));
