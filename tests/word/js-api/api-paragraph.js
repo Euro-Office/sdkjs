@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function ()
 {
 	QUnit.module("ApiParagraph");
@@ -103,6 +108,78 @@ $(function ()
 		const partialRange = apiParagraph.GetRange(0, 5);
 		assert.ok(partialRange !== null, "GetRange with bounds returns non-null range");
 		assert.strictEqual(partialRange.GetText(), "Hello", "Partial range text matches expected substring");
+	});
+	
+	QUnit.test('Search', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		const apiParagraph = AscTest.JsApi.CreateParagraph();
+		apiParagraph.AddText("one two three four");
+		doc.Push(apiParagraph);
+		apiParagraph.GetRange(4, 17).AddHyperlink("https://example.com");
+		apiParagraph.GetRange(8, 12).AddBookmark("third");
+		
+		["two", "three", "four"].forEach(function(text)
+		{
+			const found = apiParagraph.Search(text);
+			assert.strictEqual(found.length, 1, "Search finds '" + text + "' inside a hyperlink with a bookmark");
+			assert.strictEqual(found.length && found[0].GetText(), text, "Range of '" + text + "' has the found text");
+		});
+		
+		// The test editor has no search callbacks: clear the results quietly for the next tests
+		doc.Document.SearchEngine.Clear();
+	});
+	
+	QUnit.test('Search with equations', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		// An earlier test leaves it on, then Delete only marks the text
+		AscTest.SetTrackRevisions(false);
+
+		// Every part is a text or an array with the text of an equation
+		function createParagraph(parts)
+		{
+			const apiParagraph = AscTest.JsApi.CreateParagraph();
+			doc.Push(apiParagraph);
+			parts.forEach(function(part)
+			{
+				if (!Array.isArray(part))
+					return apiParagraph.AddText(part);
+
+				const math = new ParaMath();
+				apiParagraph.Paragraph.AddToContentToEnd(math);
+				math.Root.Correct_Content();
+				AscMath.CUnicodeConverter(part[0], math.Root);
+				math.Root.Correct_Content(true);
+			});
+			return apiParagraph;
+		}
+		function checkSearch(parts, text)
+		{
+			const found = createParagraph(parts).Search(text);
+			assert.strictEqual(found.length, 1, "Search finds '" + text + "' in " + JSON.stringify(parts));
+			assert.strictEqual(found.length && found[0].GetText(), text, "Range has the found text");
+		}
+
+		checkSearch(["price ", ["a/b"], " is DRAFT text"], "DRAFT");
+		checkSearch(["price ", ["a/b"], " is DRAFT text"], "price");
+		checkSearch(["one ", ["a/b"], " two ", ["x_1^2"], " three four"], "two");
+		checkSearch(["one ", ["a/b"], " two ", ["x_1^2"], " three four"], "three");
+		checkSearch([["a/b"], " first"], "first");
+		checkSearch(["price ", ["abc/xyz"], " text"], "bc");
+		checkSearch(["price ", ["abc/xyz"], " text"], "xyz");
+
+		const apiParagraph = createParagraph(["price ", ["a/b"], " is DRAFT text"]);
+		const before = apiParagraph.GetText();
+		apiParagraph.Search("DRAFT")[0].Delete();
+		assert.ok(before.includes("DRAFT"), "Paragraph has the text before the deletion");
+		assert.strictEqual(apiParagraph.GetText(), before.replace("DRAFT", ""), "Delete removes only the found text");
+
+		const mathParagraph = createParagraph(["price ", ["abc/xyz"], " text"]);
+		mathParagraph.Search("bc")[0].Delete();
+		assert.strictEqual(mathParagraph.GetText(), "price a/xyz text\r\n", "Delete removes the match inside the equation");
+
+		doc.Document.SearchEngine.Clear();
 	});
 	
 	QUnit.test('SetColor, GetColor', function (assert) {

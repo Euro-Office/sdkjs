@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
@@ -40,6 +45,22 @@
 	let oMacroRecorderContext = {};
 	let shapesMacro = {};
 	let nShape = 0;
+
+	/**
+	 * Same check as the Tab handler of CDocument.OnKeyDown: Tab moves to the next cell only from table text, not in
+	 * a form, an equation, a selected picture or a text box in the table
+	 * @param {AscWord.CDocument} doc
+	 * @param e the key event
+	 * @returns {boolean}
+	 */
+	function isTabMovingToNextCell(doc, e)
+	{
+		if (doc.IsFillingFormMode() || e.IsCtrl())
+			return false;
+
+		let info = doc.GetSelectedElementsInfo();
+		return null === info.GetMath() && info.IsInTable();
+	}
 
 	/**
 	 * @param editor
@@ -101,8 +122,7 @@
 				if (_t.editor.editorId !== AscCommon.c_oEditorId.Word)
 					return;
 
-				let doc = _t.editor.getLogicDocument();
-				if (doc.GetCurrentTable())
+				if (isTabMovingToNextCell(_t.editor.getLogicDocument(), e))
 				{
 					_t.addStepData("moveCursorRight", [{
 						isRtl:			false,
