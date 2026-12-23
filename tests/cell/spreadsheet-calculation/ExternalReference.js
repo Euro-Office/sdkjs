@@ -923,6 +923,54 @@ $(function () {
 		assert.strictEqual(wb.externalReferences.length, 0, 'external_name_length_after_delete');
 	});
 
+	QUnit.test("Test: \"cached values of an external reference keep their cell type\"", function (assert) {
+		let types = Asc.ECellTypeType;
+		// ref, cached value, cell type, expected TYPE(), expected ref&""
+		let cases = [
+			["A1", "00123", types.celltypeStr, 2, "00123"],
+			["A2", "=1+1", types.celltypeStr, 2, "=1+1"],
+			["A3", "TRUE", types.celltypeStr, 2, "TRUE"],
+			["A4", "1/2", types.celltypeStr, 2, "1/2"],
+			["A5", "1", types.celltypeBool, 4, "TRUE"],
+			["A6", "0", types.celltypeBool, 4, "FALSE"],
+			["A7", "45000.5", types.celltypeNumber, 1, "45000.5"],
+			["A8", "#N/A", types.celltypeError, 16, "#N/A"],
+			["A9", "7", null, 1, "7"]
+		];
+		let tempLink = "'[cached.xlsx]Sheet1'!";
+		let parseResult = new AscCommonExcel.ParseResult([]);
+		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 1, 0);
+
+		oParser = new parserFormula(tempLink + "A1", cellWithFormula, ws);
+		assert.ok(oParser.parse(true, null, parseResult), tempLink + "A1");
+		wb.addExternalReferencesAfterParseFormulas(parseResult.externalReferenesNeedAdd);
+		assert.strictEqual(wb.externalReferences.length, 1, 'external reference length after add');
+
+		let eR = wb.externalReferences[0];
+		let externalSheetDataSet = eR.getSheetDataSetByName("Sheet1");
+		for (let i = 0; i < cases.length; i++) {
+			let range = AscCommonExcel.g_oRangeCache.getAscRange(cases[i][0]);
+			let cell = externalSheetDataSet.getRow(range.r1 + 1, true).getCell(range.c1, true);
+			cell.CellValue = cases[i][1];
+			cell.CellType = cases[i][2];
+		}
+		eR.initWorksheetFromSheetDataSet("Sheet1");
+
+		for (let i = 0; i < cases.length; i++) {
+			let ref = tempLink + cases[i][0];
+			oParser = new parserFormula("TYPE(" + ref + ")", cellWithFormula, ws);
+			assert.ok(oParser.parse(true, null, new AscCommonExcel.ParseResult([])), "TYPE(" + ref + ")");
+			assert.strictEqual(oParser.calculate().getValue(), cases[i][3], "type of cached " + cases[i][1]);
+
+			oParser = new parserFormula(ref + "&\"\"", cellWithFormula, ws);
+			assert.ok(oParser.parse(true, null, new AscCommonExcel.ParseResult([])), ref + "&\"\"");
+			assert.strictEqual(oParser.calculate().getValue(), cases[i][4], "value of cached " + cases[i][1]);
+		}
+
+		wb.removeExternalReferences([wb.externalReferences[0].getAscLink()]);
+		assert.strictEqual(wb.externalReferences.length, 0, 'external reference length after delete');
+	});
+
 	QUnit.test("Test: \"parse external reference tests\"", function (assert) {
 		let cellWithFormula = new AscCommonExcel.CCellWithFormula(ws, 1, 0);
 		let parseResult = new AscCommonExcel.ParseResult([]);

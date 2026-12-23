@@ -15880,8 +15880,16 @@ function RangeDataManagerElem(bbox, data)
 								originalWb && originalWb.dependencyFormulas.lockRecal();
 								isLockRecalc = true;
 							}
-							var range = ws.getRange2(sheetDataSet.Row[i].Cell[j].Ref);
-							range.setValue(sheetDataSet.Row[i].Cell[j].CellValue);
+							var externalCell = sheetDataSet.Row[i].Cell[j];
+							var range = ws.getRange2(externalCell.Ref);
+							// a cached value with a known type is stored as it is: parsing it like typed input
+							// would turn text such as "00123" or "=1+1" into a number or a formula
+							var valueData = externalCell.getCellValueData();
+							if (valueData) {
+								range.setValueData(valueData);
+							} else {
+								range.setValue(externalCell.CellValue);
+							}
 						});
 					});
 				}
@@ -16545,6 +16553,54 @@ function RangeDataManagerElem(bbox, data)
 			res = AscCommonExcel.g_oRangeCache.getAscRange(t.Ref);
 		});
 		return res;
+	};
+
+	/**
+	 * Builds the cell value of the cached value by its cell type.
+	 * @returns {AscCommonExcel.UndoRedoData_CellValueData|null} null when the value has to be parsed
+	 * (no type, an error, a localized boolean, or a number or date that is not a plain number)
+	 */
+	ExternalCell.prototype.getCellValueData = function () {
+		let val = this.CellValue;
+		if (null == val) {
+			return null;
+		}
+		let cellValue = new AscCommonExcel.CCellValue();
+		switch (this.CellType) {
+			case Asc.ECellTypeType.celltypeStr:
+			case Asc.ECellTypeType.celltypeSharedString:
+			case Asc.ECellTypeType.celltypeInlineStr:
+				cellValue.type = CellValueType.String;
+				cellValue.text = val;
+				break;
+			case Asc.ECellTypeType.celltypeBool: {
+				// the file stores 1/0; a value taken from an open workbook is the localized word,
+				// which the parser below understands
+				let upper = val.toUpperCase();
+				if ("1" === val || "TRUE" === upper) {
+					cellValue.number = 1;
+				} else if ("0" === val || "FALSE" === upper) {
+					cellValue.number = 0;
+				} else {
+					return null;
+				}
+				cellValue.type = CellValueType.Bool;
+				break;
+			}
+			case Asc.ECellTypeType.celltypeNumber:
+			case Asc.ECellTypeType.celltypeDate: {
+				let number = "" !== val.trim() ? Number(val) : NaN;
+				if (!isFinite(number)) {
+					return null;
+				}
+				cellValue.type = CellValueType.Number;
+				cellValue.number = number;
+				break;
+			}
+			default:
+				return null;
+		}
+		return new AscCommonExcel.UndoRedoData_CellValueData(null, cellValue);
 	};
 
 	ExternalCell.prototype.getFormulaValue = function () {
