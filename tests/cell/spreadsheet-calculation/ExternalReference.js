@@ -935,7 +935,16 @@ $(function () {
 			["A6", "0", types.celltypeBool, 4, "FALSE"],
 			["A7", "45000.5", types.celltypeNumber, 1, "45000.5"],
 			["A8", "#N/A", types.celltypeError, 16, "#N/A"],
-			["A9", "7", null, 1, "7"]
+			["A9", "7", null, 1, "7"],
+			["A10", "TRUE", types.celltypeBool, 4, "TRUE"],
+			["A11", "FALSE", types.celltypeBool, 4, "FALSE"],
+			["A12", "00123", types.celltypeSharedString, 2, "00123"],
+			["A13", "1/2", types.celltypeInlineStr, 2, "1/2"],
+			["A14", "45000", types.celltypeDate, 1, "45000"],
+			["A15", "1.5E+3", types.celltypeNumber, 1, "1500"],
+			["A16", "0x10", types.celltypeNumber, 2, "0x10"],
+			["A17", "#NUM!", types.celltypeNumber, 16, "#NUM!"],
+			["A18", "00123", null, 1, "123"]
 		];
 		let tempLink = "'[cached.xlsx]Sheet1'!";
 		let parseResult = new AscCommonExcel.ParseResult([]);
@@ -960,11 +969,11 @@ $(function () {
 			let ref = tempLink + cases[i][0];
 			oParser = new parserFormula("TYPE(" + ref + ")", cellWithFormula, ws);
 			assert.ok(oParser.parse(true, null, new AscCommonExcel.ParseResult([])), "TYPE(" + ref + ")");
-			assert.strictEqual(oParser.calculate().getValue(), cases[i][3], "type of cached " + cases[i][1]);
+			assert.strictEqual(oParser.calculate().getValue(), cases[i][3], "type of cached " + cases[i][0] + " " + cases[i][1]);
 
 			oParser = new parserFormula(ref + "&\"\"", cellWithFormula, ws);
 			assert.ok(oParser.parse(true, null, new AscCommonExcel.ParseResult([])), ref + "&\"\"");
-			assert.strictEqual(oParser.calculate().getValue(), cases[i][4], "value of cached " + cases[i][1]);
+			assert.strictEqual(oParser.calculate().getValue(), cases[i][4], "value of cached " + cases[i][0] + " " + cases[i][1]);
 		}
 
 		wb.removeExternalReferences([wb.externalReferences[0].getAscLink()]);

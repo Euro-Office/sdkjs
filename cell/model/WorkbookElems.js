@@ -16557,8 +16557,9 @@ function RangeDataManagerElem(bbox, data)
 
 	/**
 	 * Builds the cell value of the cached value by its cell type.
+	 * A value without a type is a number, as in the file format (and in getFormulaValue).
 	 * @returns {AscCommonExcel.UndoRedoData_CellValueData|null} null when the value has to be parsed
-	 * (no type, an error, a localized boolean, or a number or date that is not a plain number)
+	 * (an error, a localized boolean, or a number, date or untyped value that is not a plain number)
 	 */
 	ExternalCell.prototype.getCellValueData = function () {
 		let val = this.CellValue;
@@ -16566,7 +16567,8 @@ function RangeDataManagerElem(bbox, data)
 			return null;
 		}
 		let cellValue = new AscCommonExcel.CCellValue();
-		switch (this.CellType) {
+		let cellType = null != this.CellType ? this.CellType : Asc.ECellTypeType.celltypeNumber;
+		switch (cellType) {
 			case Asc.ECellTypeType.celltypeStr:
 			case Asc.ECellTypeType.celltypeSharedString:
 			case Asc.ECellTypeType.celltypeInlineStr:
@@ -16589,7 +16591,11 @@ function RangeDataManagerElem(bbox, data)
 			}
 			case Asc.ECellTypeType.celltypeNumber:
 			case Asc.ECellTypeType.celltypeDate: {
-				let number = "" !== val.trim() ? Number(val) : NaN;
+				// only a plain decimal number (Number() would also take "0x10" or surrounding spaces)
+				if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(val)) {
+					return null;
+				}
+				let number = Number(val);
 				if (!isFinite(number)) {
 					return null;
 				}
