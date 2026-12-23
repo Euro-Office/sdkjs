@@ -32871,6 +32871,26 @@ $(function () {
 		});
 	});
 
+	QUnit.test("RANK.AVG ignores text cells in the range", function (assert) {
+		// "5" is a number stored as text
+		ws.getRange2("A714").setNumFormat("@");
+		ws.getRange2("A710:A715").fillData([["7"], ["abc"], ["3.5"], ["1"], ["5"], ["3.5"]]);
+		assert.strictEqual(ws.getRange2("A714").getType(), AscCommon.CellValueType.String, "A714 is a text cell");
+
+		[
+			["RANK.AVG(3.5,A710:A715,0)", 2.5],
+			["RANK.AVG(3.5,A710:A715,1)", 2.5],
+			["RANK.AVG(7,A710:A715,1)", 4],
+			["RANK.AVG(5,A710:A715,0)", "#N/A"]
+		].forEach(function ([formula, expected]) {
+			oParser = new parserFormula(formula, "A1", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), expected, formula);
+		});
+
+		ws.getRange2("A710:A715").cleanAll();
+	});
+
 	QUnit.test("Test: \"RANK\"", function (assert) {
 		ws.getRange2("A2").setValue("7");
 		ws.getRange2("A3").setValue("3.5");
