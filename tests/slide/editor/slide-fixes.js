@@ -100,6 +100,19 @@ $(function ()
 		assert.ok(!paragraph.IsCursorAtEnd(), "Right moves back in right-to-left text");
 	});
 
+	QUnit.test("Switching a shape paragraph to right-to-left mirrors its alignment", function (assert)
+	{
+		const slide = AddSlide();
+		const paragraph = PutCursorAtStart(slide, AddTextShape(slide, "abc"));
+		assert.strictEqual(paragraph.GetParagraphAlign(), AscCommon.align_Left, "A new paragraph is left-aligned");
+
+		paragraph.SetParagraphBidi(true);
+		assert.strictEqual(paragraph.GetParagraphAlign(), AscCommon.align_Right, "Right-to-left aligns it right");
+
+		paragraph.SetParagraphBidi(false);
+		assert.strictEqual(paragraph.GetParagraphAlign(), AscCommon.align_Left, "Back to left-to-right aligns it left");
+	});
+
 	QUnit.test("Table borders set to none get no fill", function (assert)
 	{
 		AddSlide();
