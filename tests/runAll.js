@@ -117,6 +117,7 @@ const allTests = [
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
+	'word/indent-shift/indent-shift.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -166,6 +167,8 @@ const allTests = [
 	'word/split-cell/split-cell.html',
 
 	'pdf/viewer/autoScroll.html',
+
+	'pdf/place-image/placeImage.html',
 
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
