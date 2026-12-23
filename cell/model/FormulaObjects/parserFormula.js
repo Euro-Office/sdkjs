@@ -2479,13 +2479,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 				this.isDynamic = true;
 			}
 
-			let openBracketIndex = startCol.indexOf("[");
-			if (openBracketIndex !== -1) {
-				let closeBracketIndex = startCol.lastIndexOf("]");
-				if (closeBracketIndex !== -1) {
-					startCol = startCol.slice(openBracketIndex + 1, closeBracketIndex);
-				} 
-			}
+			// Strip only the outer brackets of Table[[Column]], not escaped brackets in the name.
+			startCol = startCol.replace(/^\s*\[([\s\S]*)\]\s*$/, "$1");
 
 			this.oneColumnIndex = this.wb.getTableIndexColumnByName(this.tableName, this.isDynamic ? startCol.slice(1) : startCol);
 			bRes = !!this.oneColumnIndex;

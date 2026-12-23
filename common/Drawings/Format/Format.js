@@ -1558,12 +1558,14 @@
 				b_table_id = true;
 			}
 
-			var ret = f.apply(oThis, args);
-			AscCommon.History.TurnOn && AscCommon.History.TurnOn();
-			if (b_table_id) {
-				g_oTableId.m_bTurnOff = false;
+			try {
+				return f.apply(oThis, args);
+			} finally {
+				AscCommon.History.TurnOn && AscCommon.History.TurnOn();
+				if (b_table_id) {
+					g_oTableId.m_bTurnOff = false;
+				}
 			}
-			return ret;
 		}
 
 

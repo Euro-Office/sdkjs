@@ -344,14 +344,16 @@ CParaMathLineParameters.prototype.Get_LineState = function(Line)
 };
 CParaMathLineParameters.prototype.Get_SpaceAlign = function(Line)
 {
-    var NumLine = this.private_GetNumberLine(Line);
+	var NumLine = this.private_GetNumberLine(Line);
+	var lineInfo = this.LineParameters[NumLine];
+	var SpaceAlign = 0;
 
-    var SpaceAlign = 0;
+	if (lineInfo.StyleLine === MATH_LINE_ALiGN_AT
+		|| (this.bMathWordLarge == false && (this.WrapState == ALIGN_MARGIN_WRAP || this.WrapState == ALIGN_WRAP))
+	)
+		SpaceAlign = lineInfo.SpaceAlign;
 
-    if(this.bMathWordLarge == false && (this.WrapState == ALIGN_MARGIN_WRAP || this.WrapState == ALIGN_WRAP))
-        SpaceAlign = this.LineParameters[NumLine].SpaceAlign;
-
-    return SpaceAlign;
+	return SpaceAlign;
 };
 
 
@@ -1757,7 +1759,7 @@ ParaMath.prototype.private_RecalculateRangeWrap = function(PRS, ParaPr, Depth)
 	{
 		PRS.RecalcResult = recalcresult_NextLine;
 
-		PRS.ResetMathRecalcInfo();
+		PRS.ResetMathRecalcInfo(PRS.Line);
 
 		// set only for inline formulas => it may happen that several formulas end up in one paragraph and, so that the settings are recalculated on the first recalculation, null must be returned
 		// on subsequent recalculations PRS.MathRecalcInfo.Math will be set to null in ResetMathRecalcInfo in the function private_RecalculatePage
@@ -1997,7 +1999,12 @@ ParaMath.prototype.UpdateWidthLine = function(PRS, Width)
 	if (PrevRecalcObject == null || PrevRecalcObject == this)
 	{
 		var W = Width - PRS.OperGapRight - PRS.OperGapLeft;
-		this.PageInfo.UpdateWidth(PRS.Line, W);
+		var bMaxWChanged = this.PageInfo.UpdateWidth(PRS.Line, W);
+
+		// When MaxW grows, earlier lines were aligned with the smaller MaxW, producing
+		// incorrect centering. Restart so all lines use the same final MaxW.
+		if (bMaxWChanged && !PRS.bFastRecalculate && !this.IsInline())
+			this.private_SetRestartRecalcInfo(PRS);
 	}
 };
 ParaMath.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange, _CurPage)
@@ -3174,7 +3181,8 @@ ParaMath.prototype.HandleTab = function(isForward)
 };
 ParaMath.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag)
 {
-    return this.Root.SetContentSelection(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag);
+    this.Root.SetContentSelection(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag);
+    this.bSelectionUse = this.Root.Selection.Use;
 };
 ParaMath.prototype.SetContentPosition = function(DocPos, Depth, Flag)
 {

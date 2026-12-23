@@ -142,6 +142,10 @@
 		CCollaborativeEditing.prototype.haveOtherChanges = function () {
 			return 0 < this.m_arrChanges.length;
 		};
+		// Drops the changes of other users not applied yet (for a workbook that is closed)
+		CCollaborativeEditing.prototype.clearOtherChanges = function () {
+			this.m_arrChanges.length = 0;
+		};
 
 		CCollaborativeEditing.prototype.getOwnLocksLength = function () {
 			return this.m_arrNeedUnlock2.length;
@@ -286,6 +290,11 @@
 			var t = this;
 			var length = this.m_arrChanges.length;
 			var oApi = Asc.editor;
+			// While the sheets of a background open are still being read, the changes wait in the queue:
+			// they may touch cells that are not read yet. The open applies them when it ends.
+			if (0 < length && oApi && oApi.isBinBackgroundOpenReading && oApi.isBinBackgroundOpenReading()) {
+				return true;
+			}
 			// Accept changes
 			if (0 < length) {
 				//splice to prevent double apply other changes in case of load fonts
