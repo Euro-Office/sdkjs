@@ -119,6 +119,7 @@ const allTests = [
 	'word/comments/navigation.html',
 	'word/table-gridlines/table-gridlines.html',
 	'word/indent-shift/indent-shift.html',
+	'word/collaboration/refused-change.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -179,6 +180,7 @@ const allTests = [
 	'word/shortcuts/shortcuts.html',
 
 	'slide/animation/paragraph-build.html',
+	'slide/collaboration/shape-order.html',
 	'slide/editor/slide-fixes.html',
 	'slide/editor/slide-transitions.html',
 
