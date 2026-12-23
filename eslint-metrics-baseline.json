@@ -1485,8 +1485,6 @@
 		"word/Editor/HeaderFooter.js | Recalculate : function(Page_abs, SectPr)": 29,
 		"word/Editor/HeaderFooter.js | Selection_SetStart : function(X, Y, PageIndex, MouseEvent, bActivate)": 46,
 		"word/Editor/History.js | CHistory.prototype.CheckAsYouTypeAutoCorrect = function(oLastElement, nHistoryActions, nMaxTimeDelay)": 26,
-		"word/Editor/History.js | CHistory.prototype.private_IsAddContentChange = function(Class, Data)": 22,
-		"word/Editor/History.js | CHistory.prototype.private_IsContentChange = function(Class, Data)": 31,
 		"word/Editor/History.js | CheckUnionLastPoints : function()": 47,
 		"word/Editor/History.js | RecalcData_Add : function(Data)": 26,
 		"word/Editor/Math.js | ParaMath.prototype.MathToImageConverter = function(bCopy, _canvasInput, _widthPx, _heightPx, raster_koef)": 31,

@@ -359,18 +359,6 @@
         return editor.WordControl.m_oDrawingDocument.GetMMPerDot(pix);
     };
 
-
-    CNotes.prototype.Clear_ContentChanges = function()
-    {
-    };
-
-    CNotes.prototype.Add_ContentChanges = function(Changes)
-    {
-    };
-
-    CNotes.prototype.Refresh_ContentChanges = function()
-    {
-    };
     CNotes.prototype.getColorMap = function()
     {
         if(this.Master)
