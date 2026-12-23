@@ -162,7 +162,7 @@ $(function () {
 			fillData(wsData, testData, testDataRange);
 
 			let oWorksheet;
-			oWorksheet = api.GetActiveSheet();
+			oWorksheet = AscBuilder.Cell.Api.GetActiveSheet();
 
 			let calcChart = function (_type) {
 				let oChart = oWorksheet.AddChart("'Data'!$A$1:$D$3", true, _type, 2, 100 * 36000, 70 * 36000, 0, 2 * 36000, 7, 3 * 36000);
