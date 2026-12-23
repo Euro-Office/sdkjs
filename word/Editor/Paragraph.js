@@ -7601,6 +7601,12 @@ Paragraph.prototype.Apply_TextPr = function(TextPr, IncFontSize)
 			if (this.Content[EndPos].IsRun())
 			{
 				this.RemoveSelection();
+				for (let i = 0; i < NewElements.length; ++i)
+				{
+					if (NewElements[i])
+						NewElements[i].RemoveSelection();
+				}
+				
 				let centerPos = this.Internal_ReplaceRun(EndPos, NewElements);
 
 				this.Selection.Use      = true;
@@ -11128,9 +11134,6 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 
 		// Read the properties for the current style
 		var Pr = Styles.Get_Pr(StyleId, styletype_Paragraph, TableStyle, ShapeStyle);
-
-		Pr.ParaPr.CheckBorderSpaces();
-
 		// If numbering was set in the style, save this in a special field
 		if (undefined != Pr.ParaPr.NumPr)
 			Pr.ParaPr.StyleNumPr = Pr.ParaPr.NumPr.Copy();
@@ -11212,7 +11215,8 @@ Paragraph.prototype.Internal_CompileParaPr2 = function()
 
 		// Copy the direct paragraph settings.
 		Pr.ParaPr.Merge(this.Pr);
-
+		Pr.ParaPr.CheckBorderSpaces();
+		
 		if (this.IsInFixedForm())
 		{
 			let oForm = this.GetInnerForm();
@@ -11273,6 +11277,40 @@ Paragraph.prototype.Internal_CompiledParaPrPresentation = function(Lvl, bNoMerge
 			Pr.ParaPr.Jc = AscCommon.align_Right;
 		else if (AscCommon.align_Right === Pr.ParaPr.Jc)
 			Pr.ParaPr.Jc = AscCommon.align_Left;
+	}
+
+	if (Pr.ParaPr.Bidi && !(logicDocument && logicDocument.IsDocumentEditor()))
+	{
+		let jcExplicit = false;
+
+		if (!(bNoMergeDefault === true) && this.Pr.Jc !== undefined)
+		{
+			jcExplicit = true;
+		}
+
+		if (!jcExplicit)
+		{
+			let sid = styleObject.lastId;
+			let visited = {};
+			while (sid && !visited[sid])
+			{
+				visited[sid] = true;
+				let style = Styles.Style[sid];
+				if (!style)
+					break;
+				if (style.ParaPr && style.ParaPr.Jc !== undefined)
+				{
+					jcExplicit = true;
+					break;
+				}
+				sid = style.BasedOn;
+			}
+		}
+
+		if (!jcExplicit)
+		{
+			Pr.ParaPr.Jc = AscCommon.align_Right;
+		}
 	}
 
 	return Pr;
@@ -14042,8 +14080,10 @@ Paragraph.prototype.Concat = function(Para, isUseConcatedStyle)
 {
 	this.DeleteCommentOnRemove = false;
 	Para.DeleteCommentOnRemove = false;
-	
+
 	let complexFields = this.GetComplexFieldsByPos(this.GetEndPos());
+	Para.GetAllComplexFields(complexFields);
+	
 	for (let iField = 0, nFields = complexFields.length; iField < nFields; ++iField)
 		complexFields[iField].StartCharsUpdate();
 
@@ -14098,8 +14138,9 @@ Paragraph.prototype.ConcatBefore = function(oPara, nSelection)
 {
 	this.DeleteCommentOnRemove = false;
 	oPara.DeleteCommentOnRemove = false;
-	
+
 	let complexFields = this.GetComplexFieldsByPos(this.GetStartPos());
+	oPara.GetAllComplexFields(complexFields);
 	for (let iField = 0, nFields = complexFields.length; iField < nFields; ++iField)
 		complexFields[iField].StartCharsUpdate();
 
@@ -16953,18 +16994,21 @@ Paragraph.prototype.SetParagraphBidi = function(isRtl)
 {
 	if (this.Pr.Bidi === isRtl)
 		return;
-	
-	this.private_AddPrChange();
-	AscCommon.AddAndExecuteChange(new CChangesParagraphBidi(this, this.Pr.Bidi, isRtl));
-	
+
 	if (!this.bFromDocument)
 	{
-		let jc = this.GetParagraphAlign();
-		if (AscCommon.align_Left === jc)
-			this.Set_Align(AscCommon.align_Right);
-		else if (AscCommon.align_Right === jc)
-			this.Set_Align(AscCommon.align_Left);
+		if (this.GetParagraphBidi() !== isRtl)
+		{
+			let jc = this.GetParagraphAlign();
+			if (AscCommon.align_Left === jc)
+				this.Set_Align(AscCommon.align_Right);
+			else if (AscCommon.align_Right === jc)
+				this.Set_Align(AscCommon.align_Left);
+		}
 	}
+
+	this.private_AddPrChange();
+	AscCommon.AddAndExecuteChange(new CChangesParagraphBidi(this, this.Pr.Bidi, isRtl));
 };
 Paragraph.prototype.GetParagraphBidi = function()
 {
@@ -18202,6 +18246,18 @@ Paragraph.prototype.GetAllFields = function(isUseSelection, arrFields)
 	}
 
 	return arrFields;
+};
+Paragraph.prototype.GetAllComplexFields = function(fields)
+{
+	let allFields = this.GetAllFields();
+	fields = fields ? fields : [];
+	for (let i = 0; i < allFields.length; ++i)
+	{
+		let f = allFields[i];
+		if ((f instanceof AscWord.ComplexField) && -1 === fields.indexOf(f))
+			fields.push(f);
+	}
+	return fields;
 };
 /**
  * Are narrowed-width spaces between words used?
