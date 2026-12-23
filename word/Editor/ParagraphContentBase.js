@@ -857,6 +857,25 @@ CParagraphContentBase.prototype.GetParentContentControls = function()
 	return arrContentControls;
 };
 /**
+ * Get all tables that contain this object
+ * @returns {Array}
+ */
+CParagraphContentBase.prototype.GetParentTables = function(tables)
+{
+	let docPos = this.GetDocumentPositionFromObject();
+	docPos.push({Class : this, Pos : 0});
+	
+	tables = tables ? tables : [];
+	for (let i = 0, count = docPos.length; i < count; ++i)
+	{
+		let obj = docPos[i].Class;
+		if (obj instanceof AscWord.Table)
+			tables.push(obj);
+	}
+	
+	return tables;
+};
+/**
  * Check whether there is a selection inside the object
  * @returns {boolean}
  */
@@ -3275,29 +3294,6 @@ CParagraphContentWithParagraphLikeContent.prototype.Get_ElementByPos = function(
     	return null;
 
     return this.Content[CurPos].Get_ElementByPos(ContentPos, Depth + 1);
-};
-CParagraphContentWithParagraphLikeContent.prototype.ConvertParaContentPosToRangePos = function(oContentPos, nDepth)
-{
-	var nRangePos = 0;
-
-	var nCurPos = oContentPos ? Math.max(0, Math.min(this.Content.length - 1, oContentPos.Get(nDepth))) : this.Content.length - 1;
-	for (var nPos = 0; nPos < nCurPos; ++nPos)
-	{
-		if (this.Content[nPos] instanceof ParaRun)
-			nRangePos++;
-
-		nRangePos += this.Content[nPos].ConvertParaContentPosToRangePos(null);
-	}
-
-	if (this.Content[nCurPos])
-	{
-		if (this.Content[nPos] instanceof ParaRun)
-			nRangePos++;
-
-		nRangePos += this.Content[nCurPos].ConvertParaContentPosToRangePos(oContentPos, nDepth + 1);
-	}
-		
-	return nRangePos;
 };
 CParagraphContentWithParagraphLikeContent.prototype.GetPosByDrawing = function(Id, ContentPos, Depth)
 {

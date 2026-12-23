@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
     let Root, MathContent, logicDocument, p1;
@@ -808,6 +813,82 @@ $(function () {
 			Test("_1^f x ", [["ParaRun", ""], ["CDegreeSubSup", "(_1^f)x"], ["ParaRun", ""]], false, "Check prescript index degree");
 			Test("(_(1/2)^y)f ", [["ParaRun", ""], ["CDegreeSubSup", "(_(1/2)^y)f"], ["ParaRun", ""]], false, "Check prescript index degree");
 			Test("(_(1/2)^[x_i])x ", [["ParaRun", ""], ["CDegreeSubSup", "(_(1/2)^[x_i])x"], ["ParaRun", ""]], false, "Check prescript index degree");
+			Test("I_(-1) ' ", [["ParaRun", ""], ["CDegreeSubSup", "I_(-1)^'"], ["ParaRun", ""]], false, "Check prime autocorrection for 80971 bug");
+		})
+
+		QUnit.module( "Primes and script operators", function ()
+		{
+			// Test() skips missing blocks, so an emptied equation passes there: compare the whole content
+			function GetRootContent()
+			{
+				return Root.Content.map(function(element)
+				{
+					return [element.constructor.name, element.GetTextOfElement(0).GetText()];
+				});
+			}
+			function TestContent(str, arrResult)
+			{
+				QUnit.test(str, function (assert)
+				{
+					logicDocument.SetMathInputType(0);
+					AscMath.SetAutoConvertation(true);
+					Clear();
+					AddText(str);
+					assert.deepEqual(GetRootContent(), arrResult, "Check equation content");
+				});
+			}
+			function TestPrime(str, type, text)
+			{
+				TestContent(str, [["ParaRun", ""], [type, text], ["ParaRun", ""]]);
+			}
+
+			TestPrime("I_(-1) ' ", "CDegreeSubSup", "I_(-1)^'");
+			TestPrime("I_(-1) '' ", "CDegreeSubSup", "I_(-1)^''");
+			TestPrime("x^2 ' ", "CDegree", "(x^2)^'");
+			TestPrime("x^2 '' ", "CDegree", "(x^2)^''");
+			TestPrime("x^2 \\prime  ", "CDegree", "(x^2)^′");
+			TestPrime("x_1^2 ′ ", "CDegree", "(x_1^2)^′");
+			TestPrime("(a+b)'' ", "CDegree", "(a+b)^''");
+			TestPrime("(a+b)^2 '' ", "CDegree", "((a+b)^2)^''");
+
+			// Nothing to convert: the typed spaces stay
+			["n! =1 ", "n!  =1 ", "n! a b c ", "x' +y ", "x² + y² = z² ", "x₂ =1 "].forEach(function(str)
+			{
+				TestContent(str, [["ParaRun", str]]);
+			});
+			TestContent("1/2 n! ", [["ParaRun", ""], ["CFraction", "1/2"], ["ParaRun", "n! "]]);
+			TestContent("x^2+n! ", [["ParaRun", ""], ["CDegree", "x^2"], ["ParaRun", "+n! "]]);
+
+			QUnit.test("Error while checking the conversion", function (assert)
+			{
+				const converter = AscMath.CUnicodeConverter;
+				let calls = 0;
+				logicDocument.SetMathInputType(0);
+				AscMath.SetAutoConvertation(true);
+				Clear();
+				AddText("x^2 ");
+				AscMath.CUnicodeConverter = function() { calls++; throw new Error("expected"); };
+				try
+				{
+					AddText("'' ");
+				}
+				finally
+				{
+					AscMath.CUnicodeConverter = converter;
+				}
+
+				assert.strictEqual(calls, 1, "Only the check on the copy was tried");
+				assert.deepEqual(GetRootContent(), [["ParaRun", ""], ["CDegree", "x^2"], ["ParaRun", "'' "]], "Typed text and space are kept");
+				assert.strictEqual(AscCommon.History.IsOn(), true, "History is on");
+				assert.strictEqual(AscCommon.g_oTableId.IsOn(), true, "Table ids are on");
+			});
+			QUnit.test("Script token without style", function (assert)
+			{
+				let char = function(value) { return {type : AscMath.MathStructures.char, value : value}; };
+				AscMath.ConvertTokens({type : AscMath.MathStructures.sub_sub, value : char("x"), up : char("2")}, Root);
+				Root.Correct_Content(true);
+				assert.deepEqual(GetRootContent(), [["ParaRun", ""], ["CDegree", "x^2"], ["ParaRun", ""]], "Check equation content");
+			});
 		})
 
 		QUnit.module( "Radicals", function ()
@@ -1656,6 +1737,27 @@ $(function () {
 			let strR = r.GetTextOfElement().GetText();
 			assert.strictEqual(strR, '', 'Inside bracket block empty string: \"'+ strR + '\"');
 			assert.strictEqual(r.IsPlaceholder(), true, 'only placeholder');
+		})
+
+		QUnit.test('ExecuteNoHistory restores the history state after an error', function (assert)
+		{
+			function getState()
+			{
+				return [AscCommon.History.TurnOffHistory, AscCommon.g_oTableId.IsOn()];
+			}
+			function fail()
+			{
+				assert.deepEqual(getState(), [1, false], "History and table ids are off inside the call");
+				throw new Error("expected");
+			}
+
+			const before = getState();
+			assert.deepEqual(before, [0, true], "History and table ids are on");
+			assert.throws(function() { AscFormat.ExecuteNoHistory(fail, this, []); }, /expected/, "The error reaches the caller");
+			assert.deepEqual(getState(), before, "State is restored");
+
+			assert.strictEqual(AscFormat.ExecuteNoHistory(function(a, b) { return a + b; }, null, [1, 2]), 3, "Result is returned");
+			assert.deepEqual(getState(), before, "State is restored without an error");
 		})
 	})
 
