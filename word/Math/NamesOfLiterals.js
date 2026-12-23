@@ -1587,6 +1587,95 @@
 	TokenText.prototype = Object.create(LexerLiterals.prototype)
 	TokenText.prototype.constructor = TokenText;
 
+	function TokenOpScript()
+	{
+		this.id = 36;
+		this.Unicode = {
+			"'" : 1,
+			"′" : 1,
+			"″" : 1,
+			"⁗" : 1,
+			"!" : 1,
+			"‼" : 1,
+			"₀" : 1,
+			"₁" : 1,
+			"₂" : 1,
+			"₃" : 1,
+			"₄" : 1,
+			"₅" : 1,
+			"₆" : 1,
+			"₇" : 1,
+			"₈" : 1,
+			"₉" : 1,
+			"₊" : 1,
+			"₋" : 1,
+			"₌" : 1,
+			"₍" : 1,
+			"₎" : 1,
+			"ₐ" : 1,
+			"ₑ" : 1,
+			"ₕ" : 1,
+			"ᵢ" : 1,
+			"ⱼ" : 1,
+			"ₖ" : 1,
+			"ₗ" : 1,
+			"ₘ" : 1,
+			"ₙ" : 1,
+			"ₒ" : 1,
+			"ₚ" : 1,
+			"ᵣ" : 1,
+			"ₛ" : 1,
+			"ₜ" : 1,
+			"ᵤ" : 1,
+			"ᵥ" : 1,
+			"ₓ" : 1,
+			"⁰" : 1,
+			"¹" : 1,
+			"²" : 1,
+			"³" : 1,
+			"⁴" : 1,
+			"⁵" : 1,
+			"⁶" : 1,
+			"⁷" : 1,
+			"⁸" : 1,
+			"⁹" : 1,
+			"ᵃ" : 1,
+			"ᵇ" : 1,
+			"ᶜ" : 1,
+			"ᵈ" : 1,
+			"ᵉ" : 1,
+			"ᶠ" : 1,
+			"ᵍ" : 1,
+			"ʰ" : 1,
+			"ⁱ" : 1,
+			"ʲ" : 1,
+			"ᵏ" : 1,
+			"ˡ" : 1,
+			"ᵐ" : 1,
+			"ⁿ" : 1,
+			"ᵒ" : 1,
+			"ᵖ" : 1,
+			"ʳ" : 1,
+			"ˢ" : 1,
+			"ᵗ" : 1,
+			"ᵘ" : 1,
+			"ᵛ" : 1,
+			"ʷ" : 1,
+			"ˣ" : 1,
+			"ʸ" : 1,
+			"ᶻ" : 1,
+			"⁺" : 1,
+			"⁻" : 1,
+			"⁼" : 1,
+			"⁽" : 1,
+			"⁾" : 1
+		};
+		this.LaTeX = {};
+		this.LaTeXSpecial = {};
+	}
+	TokenOpScript.prototype = Object.create(LexerLiterals.prototype)
+	TokenOpScript.prototype.constructor = TokenOpScript;
+
 	//---------------------------------------Initialize data for Tokenizer----------------------------------------------
 
 	// List of tokens types for parsers processing
@@ -1606,6 +1695,7 @@
 		rBrackets: 		new TokenCloseBrackets(),
 		lBrackets: 		new TokenOpenBrackets(),
 		operand:		new TokenOperand(),
+		opScript:		new TokenOpScript(),
 		operator:		new TokenOperators(),
 		space: 			new TokenSpace(),
 		accent: 		new TokenAccent(),
@@ -2302,6 +2392,12 @@
 			oContext.ConcatToContent(oContext.Content.length, arrContentAfterConvert);
 		}
 	}
+	// Style of a script, scripts without own style get the default one
+	function GetScriptStyle(oTokens)
+	{
+		oTokens.style = oTokens.style || {};
+		return oTokens.style.subStyle || oTokens.style.supStyle || new MathTextAdditionalData();
+	}
 	// Find token in all types for convert
 	function SelectObject (oTokens, oContext)
 	{
@@ -2471,7 +2567,7 @@
 				case MathStructures.sub_sub:
 					if (oTokens.value && oTokens.value.type === MathStructures.func)
 					{
-						let oStyle		= oTokens.value.style.style
+						let oStyle		= oTokens.value.style ? oTokens.value.style.style : new CTextPr();
 						let oFunc		= oContext.Add_Function({ctrPrp: oStyle}, null, null);
 						let oFuncName	= oFunc.getFName();
 
@@ -2611,7 +2707,7 @@
 						let isSubSup = ((Array.isArray(oTokens.up) && oTokens.up.length > 0) || (!Array.isArray(oTokens.up) && oTokens.up !== undefined)) &&
 							((Array.isArray(oTokens.down) && oTokens.down.length > 0) || (!Array.isArray(oTokens.down) && oTokens.down !== undefined))
 
-						let oCurrentStyle = oTokens.style.subStyle ? oTokens.style.subStyle : oTokens.style.supStyle;
+						let oCurrentStyle = GetScriptStyle(oTokens);
 						let Pr = {};
 						Pr.ctrPrp = oCurrentStyle.style;
 
@@ -5854,6 +5950,7 @@
 		MathLiterals.special,
 		MathLiterals.subSup,
 		MathLiterals.of,
+		MathLiterals.opScript
 	];
 	const TokenSearch_NotBrackets = [
 		MathLiterals.operator,
@@ -6192,7 +6289,8 @@
 			|| MathLiterals.of.id			=== nId
 			|| MathLiterals.specialBrac.id	=== nId
 			|| MathLiterals.hbrack.id		=== nId
-			|| MathLiterals.invisible.id	=== nId;
+			|| MathLiterals.invisible.id	=== nId
+			|| MathLiterals.opScript.id		=== nId;
 	};
 	/**
 	 * Check is given id is brackets id
@@ -6489,6 +6587,9 @@
 			let oMathContent		= CutContentFromEnd(this.oCMathContent, oParamsCutContent);
 
 			let oFuncName			= oMathContent.GetFirstContent();
+			if (!oFuncName)
+				return false;
+			
 			let oAddDataFuncName	= oFuncName.GetAdditionalData();
 			let mPrp				= oAddDataFuncName.mathPrp;
 			mPrp.SetStyle(false, false);
@@ -6522,6 +6623,9 @@
 			let oMathContent		= CutContentFromEnd(this.oCMathContent, oParamsCutContent);
 
 			let oFuncName			= oMathContent.GetFirstContent();
+			if (!oFuncName)
+				return false;
+			
 			let oAddDataFuncName	= oFuncName.GetAdditionalData();
 			let mPrp				= oAddDataFuncName.mathPrp;
 			mPrp.SetStyle(false, false);
@@ -6536,7 +6640,7 @@
 
 			// convert to professional format
 			this.SetCursorByConvertedData(this.oCMathContent);
-			return true
+			return true;
 		}
 
 		// conversion of the content INSIDE the bracket, when the bracket is closed
@@ -6551,6 +6655,12 @@
 		if (MathLiterals.divide.id === this.oAbsoluteLastId && true === this.ProceedBeforeDivide(oRuleLast))
 		{
 			return true;
+		}
+
+		if (oRuleLast && oRuleLast.type === MathLiterals.opScript.id && this.IsConvertible(oRuleLast))
+		{
+			this.BIFunctionProcessing(oRuleLast);
+			return true
 		}
 
 		// when an operator is written, the whole formula up to the operator (or up to the first opening bracket) needs to be converted
@@ -7410,6 +7520,48 @@
 
 		this.SetCursorByConvertedData(this.oCMathContent);
 	};
+	/**
+	 * Check that a trigger was typed and, on a copy, that converting the block changes more than its spaces
+	 *
+	 * @param {PositionIsCMathContent} oLast
+	 * @returns {boolean}
+	 */
+	ProceedTokens.prototype.IsConvertible = function(oLast)
+	{
+		if (!this.IsTrigger(this.oAbsoluteLastId))
+			return false;
+
+		let oPreContent	= this.GetContentBlockBefore(oLast);
+		let oEndPos		= oPreContent.end.GetCopy();
+		oEndPos.IncreasePositionToCurPos();
+
+		try
+		{
+			let oMathCopy = AscFormat.ExecuteNoHistory(
+				function ()
+				{
+					let oCopy	= this.oCMathContent.Copy();
+					let oCurPos	= new AscWord.CParagraphContentPos();
+					this.oCMathContent.Get_ParaContentPos(false, false, oCurPos);
+					oCopy.Set_ParaContentPos(oCurPos, 0);
+
+					let oMathContent = CutContentFromEnd(oCopy, {oDelMark : oPreContent.start, oEndDelMark : oEndPos});
+					GetConvertContent(0, oMathContent, oCopy);
+					return oCopy;
+				},
+				this,
+				[]
+			);
+
+			return GetContentSignature(oMathCopy) !== GetContentSignature(this.oCMathContent);
+		}
+		catch (oError)
+		{
+			// Only the copy is broken: keep the typed content as it is
+			console.error(oError);
+			return false;
+		}
+	};
 	ProceedTokens.prototype.ProceedPreScript = function (oLast, oStartPos)
 	{
 		let oLastTemp = oLast.GetCopy();
@@ -7475,6 +7627,21 @@
 		return oNewPos;
 	}
 
+	/**
+	 * Kinds of the math elements and the text without spaces
+	 *
+	 * @param {CMathContent} oMathContent
+	 * @returns {string}
+	 */
+	function GetContentSignature(oMathContent)
+	{
+		return oMathContent.Content
+			.map(function(oElement) {
+				let strText = oElement.GetTextOfElement().GetText().replaceAll(" ", "");
+				return oElement.Type === para_Math_Run ? strText : "[" + oElement.kind + ":" + strText + "]";
+			})
+			.join("");
+	}
 	/**
 	 * Deletes letters at the given position
 	 * @param	{CMathContent} oContent - Content that will proceed.
