@@ -6568,6 +6568,7 @@ function parserFormula( formula, parent, _ws ) {
 
 	//mark function, when need reparse and recalculate on custom function change
 	this.unknownOrCustomFunction = null;
+	this.keepSavedValueOnOpenRecalc = false;
 
 	if (AscFonts.IsCheckSymbols) {
 		AscFonts.FontPickerByCharacter.getFontsByString(this.Formula);
@@ -9480,6 +9481,9 @@ function parserFormula( formula, parent, _ws ) {
 		}
 	};
 	parserFormula.prototype.calculate = function (opt_defName, opt_bbox, opt_offset, checkMultiSelect, opt_oCalculateResult, opt_pivotCallback, opt_check_dynamic) {
+		if (this.keepSavedValueOnOpenRecalc) {
+			return this.value;
+		}
 		if (AscCommonExcel.g_LockCustomFunctionRecalculate && this.unknownOrCustomFunction) {
 			return;
 		}

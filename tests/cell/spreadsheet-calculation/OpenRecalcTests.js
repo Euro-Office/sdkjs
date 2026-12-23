@@ -114,6 +114,14 @@ $(function () {
 		});
 	}
 
+	function setCachedNumber(ws, ref, value) {
+		const bbox = AscCommonExcel.g_oRangeCache.getAscRange(ref);
+		ws._getCell(bbox.r1, bbox.c1, function (cell) {
+			cell.setTypeInternal(CellValueType.Number);
+			cell.setValueNumberInternal(value);
+		});
+	}
+
 	function saveAndOpen(wb) {
 		return openWorkbook(new AscCommonExcel.BinaryFileWriter(wb).Write());
 	}
@@ -627,6 +635,47 @@ $(function () {
 
 		assert.strictEqual(ws.getRange2("A1").getValue(), "10", "Circular reference converges");
 		assert.strictEqual(ws.getRange2("B1").getValue(), "10", "Dependent circular reference converges");
+	});
+
+	QUnit.test("fullCalcOnLoad keeps cached values of uncalculable formulas and their names", function (assert) {
+		const wb = reopen(function (wb, ws) {
+			wb.addDefName("Feed", "RTD(\"ExcelRTD.RTDFunctions\", \"server\")");
+			wb.addDefName("NestedFeed", "Feed");
+
+			ws.getRange2("B2").setValue("=1+1");
+			ws.getRange2("C1").setValue("=1+1");
+			ws.getRange2("C2").setValue("=MYUDF(C1)");
+			ws.getRange2("C3").setValue("=RTD(\"ExcelRTD.RTDFunctions\", C1&\"\")");
+			ws.getRange2("C4").setValue("=C2&\"!\"");
+			ws.getRange2("C5").setValue("=C3*2");
+			ws.getRange2("D1").setValue("=Feed");
+			ws.getRange2("D2").setValue("=NestedFeed");
+			ws.getRange2("E1").setValue("=C1+1");
+
+			const ws2 = wb.createWorksheet(null, "Sheet2");
+			ws2.getRange2("B1").setValue("=MYUDF(Sheet1!B2)");
+
+			setCachedValue(ws, "C2", "udf-saved");
+			setCachedNumber(ws, "C3", 21);
+			setCachedValue(ws, "C4", "old");
+			setCachedNumber(ws, "C5", 0);
+			setCachedValue(ws, "D1", "feed-saved");
+			setCachedValue(ws, "D2", "nested-feed-saved");
+			setCachedValue(ws2, "B1", "cross-sheet-saved");
+			setCachedValue(ws, "E1", "old");
+			wb.calcPr.fullCalcOnLoad = true;
+		});
+		const ws = wb.getWorksheet(0);
+		const ws2 = wb.getWorksheetByName("Sheet2");
+
+		assert.strictEqual(ws.getRange2("C2").getValue(), "udf-saved", "Custom function with a formula argument keeps its cached value");
+		assert.strictEqual(ws.getRange2("C3").getValue(), "21", "RTD with a formula argument keeps its cached value");
+		assert.strictEqual(ws2.getRange2("B1").getValue(), "cross-sheet-saved", "Cross-sheet custom function keeps its cached value");
+		assert.strictEqual(ws.getRange2("D1").getValue(), "feed-saved", "Defined name with RTD keeps its cached value");
+		assert.strictEqual(ws.getRange2("D2").getValue(), "nested-feed-saved", "Nested defined name keeps its cached value");
+		assert.strictEqual(ws.getRange2("C4").getValue(), "udf-saved!", "Dependent formula reads the saved custom function value");
+		assert.strictEqual(ws.getRange2("C5").getValue(), "42", "Dependent formula reads the saved RTD value");
+		assert.strictEqual(ws.getRange2("E1").getValue(), "3", "Ordinary dependent formula is recalculated");
 	});
 
 	QUnit.test("fullCalcOnLoad off keeps cached values", function (assert) {

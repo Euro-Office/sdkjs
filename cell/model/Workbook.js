@@ -2148,6 +2148,10 @@
 			this._foreachChanged(function (oCell) {
 				if (oCell && oCell.isFormula()) {
 					const oFormulaParsed = oCell.getFormulaParsed();
+					if (oFormulaParsed.keepSavedValueOnOpenRecalc) {
+						oCell.setIsDirty(false);
+						return;
+					}
 					// Logic for iterative calculation
 					if (g_cCalcRecursion.getIsEnabledRecursion()) {
 						const nThisCellIndex = getCellIndex(oCell.nRow, oCell.nCol);
@@ -3467,8 +3471,13 @@
 			if (bHistoryOn) {
 				AscCommon.History.TurnOff();
 			}
-			this.dependencyFormulas.notifyChanged(this._getCalculableFormulas());
-			this.dependencyFormulas.calcTree();
+			this._setKeepSavedValuesOnOpenRecalc();
+			try {
+				this.dependencyFormulas.notifyChanged(this._getCalculableFormulas());
+				this.dependencyFormulas.calcTree();
+			} finally {
+				this._clearKeepSavedValuesOnOpenRecalc();
+			}
 			if (bHistoryOn) {
 				AscCommon.History.TurnOn();
 			}
@@ -4463,14 +4472,28 @@
 		});
 		return formulas;
 	};
-	Workbook.prototype._isFormulaCalculable = function (formula) {
+	Workbook.prototype._isFormulaCalculable = function (formula, checkedNames) {
 		if (formula.unknownOrCustomFunction) {
 			return false;
 		}
 
+		checkedNames = checkedNames || {};
 		let outStack = formula.outStack || [];
 		for (let i = 0; i < outStack.length; ++i) {
 			let elem = outStack[i];
+			if (elem && (cElementType.name === elem.type || cElementType.name3D === elem.type)) {
+				let defName = elem.getDefName();
+				if (defName && defName.parsedRef) {
+					let nameKey = defName.sheetId + ":" + defName.name;
+					if (checkedNames[nameKey]) {
+						continue;
+					}
+					checkedNames[nameKey] = true;
+					if (!this._isFormulaCalculable(defName.parsedRef, checkedNames)) {
+						return false;
+					}
+				}
+			}
 			if (elem && cElementType.func === elem.type &&
 				AscCommonExcel.cBaseFunction.prototype.Calculate === elem.Calculate) {
 				return false;
@@ -4479,8 +4502,20 @@
 
 		return true;
 	};
+	Workbook.prototype._setKeepSavedValuesOnOpenRecalc = function () {
+		let formulas = this.getAllFormulas();
+		for (let i = 0; i < formulas.length; ++i) {
+			formulas[i].keepSavedValueOnOpenRecalc = !this._isFormulaCalculable(formulas[i]);
+		}
+	};
+	Workbook.prototype._clearKeepSavedValuesOnOpenRecalc = function () {
+		let formulas = this.getAllFormulas();
+		for (let i = 0; i < formulas.length; ++i) {
+			formulas[i].keepSavedValueOnOpenRecalc = false;
+		}
+	};
 	Workbook.prototype._getCalculableFormulas = function () {
-		return this.getAllFormulas().filter(this._isFormulaCalculable, this);
+		return this.getAllFormulas().filter((formula) => this._isFormulaCalculable(formula));
 	};
 	Workbook.prototype.calculate = function (type, sheetId) {
 		let formulas;
