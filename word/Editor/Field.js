@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -56,7 +71,7 @@ function ParaField(FieldType, Arguments, Switches)
 	this.FormFieldName        = "";
 	this.FormFieldDefaultText = "";
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -79,7 +94,7 @@ ParaField.prototype.Copy = function(Selected, oPr)
 	}
 	else
 	{
-		// TODO: Сделать функциями с иторией
+		// TODO: Make these functions with history
 		newField.FieldType = this.FieldType;
 		newField.Arguments = this.Arguments;
 		newField.Switches  = this.Switches;
@@ -120,7 +135,7 @@ ParaField.prototype.Remove_FromContent = function(Pos, Count, UpdatePosition)
 	if (Count <= 0)
 		return;
 
-	// Получим массив удаляемых элементов
+	// Get the array of elements to be removed
 	var DeletedItems = this.Content.slice(Pos, Pos + Count);
 	History.Add(new CChangesParaFieldRemoveItem(this, Pos, DeletedItems));
 
@@ -130,7 +145,7 @@ ParaField.prototype.Add = function(Item)
 {
 	if (para_Field === Item.Type)
 	{
-		// Вместо добавления самого элемента добавляем его содержимое
+		// Instead of adding the element itself, add its content
 		var Count = Item.Content.length;
 
 		if (Count > 0)
@@ -158,7 +173,7 @@ ParaField.prototype.Add = function(Item)
 };
 ParaField.prototype.Split = function (ContentPos, Depth)
 {
-    // Не даем разделять поле
+    // Do not allow splitting the field
     return null;
 };
 ParaField.prototype.CanSplit = function()
@@ -209,7 +224,7 @@ ParaField.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseCont
 {
 	if (false === UseContentPos && this.Content.length > 0)
 	{
-		// При переходе в новый контент встаем в его конец
+		// When moving into new content, stand at its end
 		var CurPos = this.Content.length - 1;
 		this.Content[CurPos].Get_EndPos(false, SearchPos.Pos, Depth + 1);
 		SearchPos.Pos.Update(CurPos, Depth);
@@ -223,7 +238,7 @@ ParaField.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseCon
 {
 	if (false === UseContentPos && this.Content.length > 0)
 	{
-		// При переходе в новый контент встаем в его начало
+		// When moving into new content, stand at its beginning
 		this.Content[0].Get_StartPos(SearchPos.Pos, Depth + 1);
 		SearchPos.Pos.Update(0, Depth);
 		SearchPos.Found = true;
@@ -334,7 +349,7 @@ ParaField.prototype.GetAllSeqFieldsByType = function(sType, aFields)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Работа с данными поля
+// Working with the field data
 //----------------------------------------------------------------------------------------------------------------------
 ParaField.prototype.Get_Argument = function(Index)
 {
@@ -350,7 +365,7 @@ ParaField.prototype.GetFieldType = function()
 };
 ParaField.prototype.Map_MailMerge = function(_Value)
 {
-    // Пока у нас в Value может быть только текст, в будущем планируется, чтобы могли быть картинки.
+    // For now Value can only contain text; in the future images are planned to be supported.
     var Value = _Value;
     if (undefined === Value || null === Value)
         Value = "";
@@ -359,7 +374,7 @@ ParaField.prototype.Map_MailMerge = function(_Value)
 
     var oRun = this.private_GetMappedRun(Value);
 
-    // Подменяем содержимое поля
+    // Replace the field content
     this.Content = [];
     this.Content[0] = oRun;
 
@@ -369,7 +384,7 @@ ParaField.prototype.Map_MailMerge = function(_Value)
 };
 ParaField.prototype.Restore_StandardTemplate = function()
 {
-    // В любом случае сначала восстанавливаем исходное содержимое.
+    // In any case, first restore the original content.
     this.Restore_Template();
 
     if (AscWord.fieldtype_MERGEFIELD === this.FieldType && true === AscCommon.CollaborativeEditing.Is_SingleUser() && 1 === this.Arguments.length)
@@ -384,7 +399,7 @@ ParaField.prototype.Restore_StandardTemplate = function()
 };
 ParaField.prototype.Restore_Template = function()
 {
-    // Восстанавливаем содержимое поля.
+    // Restore the field content.
     this.Content = this.TemplateContent;
     this.MoveCursorToStartPos();
 };
@@ -411,7 +426,7 @@ ParaField.prototype.Is_NeedRestoreTemplate = function()
 };
 ParaField.prototype.Replace_MailMerge = function(_Value)
 {
-    // Пока у нас в Value может быть только текст, в будущем планируется, чтобы могли быть картинки.
+    // For now Value can only contain text; in the future images are planned to be supported.
     var Value = _Value;
     if (undefined === Value || null === Value)
         Value = "";
@@ -421,10 +436,10 @@ ParaField.prototype.Replace_MailMerge = function(_Value)
     if (!Paragraph)
         return false;
 
-    // Получим ран, на который мы подменяем поле
+    // Get the run that we replace the field with
     var oRun = this.private_GetMappedRun(Value);
 
-    // Ищем расположение данного поля в параграфе
+    // Look for the location of this field in the paragraph
     var ParaContentPos = Paragraph.Get_PosByElement(this);
 
     if (null === ParaContentPos)
@@ -724,7 +739,7 @@ ParaField.prototype.IsFormCheckBox = function()
 	return this.CheckType(AscWord.fieldtype_FORMCHECKBOX);
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 ParaField.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -732,12 +747,12 @@ ParaField.prototype.Write_ToBinary2 = function(Writer)
 
     // String : Id
     // Long   : FieldType
-    // Long   : Количество аргументов
-    // Array of Strings : массив аргументов
-    // Long   : Количество переключателей
-    // Array of Strings : массив переключателей
-    // Long   : Количество элементов
-    // Array of Strings : массив с Id элементов
+    // Long   : Number of arguments
+    // Array of Strings : array of arguments
+    // Long   : Number of switches
+    // Array of Strings : array of switches
+    // Long   : Number of elements
+    // Array of Strings : array of element Ids
 
     Writer.WriteString2(this.Id);
     Writer.WriteLong(this.FieldType);
@@ -761,12 +776,12 @@ ParaField.prototype.Read_FromBinary2 = function(Reader)
 {
     // String : Id
     // Long   : FieldType
-    // Long   : Количество аргументов
-    // Array of Strings : массив аргументов
-    // Long   : Количество переключателей
-    // Array of Strings : массив переключателей
-    // Long   : Количество элементов
-    // Array of Strings : массив с Id элементов
+    // Long   : Number of arguments
+    // Array of Strings : array of arguments
+    // Long   : Number of switches
+    // Array of Strings : array of switches
+    // Long   : Number of elements
+    // Array of Strings : array of element Ids
 
     this.Id = Reader.GetString2();
     this.FieldType = Reader.GetLong();

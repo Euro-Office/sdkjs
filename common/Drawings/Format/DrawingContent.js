@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 "use strict";
 (function (window, undefined){
@@ -515,7 +530,7 @@
                     var ColumnStartPos = Column.Pos;
                     var ColumnEndPos   = Column.EndPos;
 
-                    // Плавающие объекты не должны попадать в клип колонок
+                    // Floating objects must not fall into the column clip
                     var FlowElements = [];
 
                     if (ColumnsCount > 1)
@@ -641,7 +656,7 @@
     {
         if (undefined === PageNum || null === PageNum)
             PageNum = this.CurPage;
-        // Теперь проверим пустые параграфы с окончанием секций
+        // Now check the empty paragraphs with section endings
         var SectCount = this.Pages[PageNum].EndSectionParas.length;
         if(this.Pages[PageNum].Sections.length === 0){
             return CDocumentContent.prototype.Internal_GetContentPosByXY.call(this, X, Y, PageNum);
@@ -655,7 +670,7 @@
                 return Item.Index;
         }
 
-        // Сначала мы определим секцию и колонку, в которую попали
+        // First we determine the section and the column that we landed in
         var Page = this.Pages[PageNum];
 
         var SectionIndex = 0;
@@ -674,7 +689,7 @@
                 break;
         }
 
-        // TODO: Разобраться с ситуацией, когда пустые колонки стоят не только в конце
+        // TODO: Deal with the situation when empty columns are not only at the end
         while (ColumnIndex > 0 && true === PageSection.Columns[ColumnIndex].Empty)
             ColumnIndex--;
 
@@ -709,7 +724,7 @@
     {
         var DC = new CDrawingDocContent(Parent, DrawingDocument ? DrawingDocument : this.DrawingDocument, 0, 0, 0, 0, this.Split, this.TurnOffInnerWrap, this.bPresentation);
 
-        // Копируем содержимое
+        // Copy the content
         DC.Internal_Content_RemoveAll();
 
         var Count = this.Content.length;
@@ -720,11 +735,11 @@
 
         return DC;
     };
-    CDrawingDocContent.prototype.Copy3           = function(Parent)//для заголовков диаграмм
+    CDrawingDocContent.prototype.Copy3           = function(Parent)// for chart titles
     {
         var DC = new CDrawingDocContent(Parent, this.DrawingDocument, 0, 0, 0, 0, this.Split, this.TurnOffInnerWrap, true);
 
-        // Копируем содержимое
+        // Copy the content
         DC.Internal_Content_RemoveAll();
 
         var Count = this.Content.length;
@@ -900,6 +915,79 @@
 			}
 			return res;
 		}
+		// Keeps the "by paragraph" animation builds of the shape in sync with its text directly at the
+		// edit (typing, IME, replace all, paragraph add/remove), in the same history point as the text
+		// change. Internal_Content_Add/Remove remember the structural delta; OnContentChange catches
+		// text-only changes.
+		CDrawingDocContent.prototype.Internal_Content_Add = function(Position, NewObject, isCorrectContent)
+		{
+			this._animSyncDepth = (this._animSyncDepth || 0) + 1;
+			try
+			{
+				CDocumentContent.prototype.Internal_Content_Add.call(this, Position, NewObject, isCorrectContent);
+			}
+			finally
+			{
+				this._animSyncDepth--;
+			}
+			if (NewObject && NewObject.IsParagraph && NewObject.IsParagraph())
+				this.notifyParagraphBuilds(Position, 1, true);
+		}
+		CDrawingDocContent.prototype.Internal_Content_Remove = function(Position, Count, isCorrectContent)
+		{
+			this._animSyncDepth = (this._animSyncDepth || 0) + 1;
+			try
+			{
+				CDocumentContent.prototype.Internal_Content_Remove.call(this, Position, Count, isCorrectContent);
+			}
+			finally
+			{
+				this._animSyncDepth--;
+			}
+			this.notifyParagraphBuilds(Position, Count, false);
+		}
+		CDrawingDocContent.prototype.OnContentChange = function()
+		{
+			CDocumentContentBase.prototype.OnContentChange.call(this);
+			if (!this._animSyncDepth)
+				this.notifyParagraphBuilds(-1, 0, true);
+		}
+		CDrawingDocContent.prototype.notifyParagraphBuilds = function(nPos, nCount, bAdd)
+		{
+			const oShape = this.Is_DrawingShape(true);
+			if (!oShape)
+				return;
+			// the timing belongs to the slide (layout, master), not to the presentation
+			const oParent = oShape.parent;
+			const sShapeId = oShape.GetId();
+			const oTiming = oParent && oParent.timing;
+			if (!oTiming || !oTiming.hasParagraphBuild(sShapeId))
+				return;
+			// undo/redo and changes from co-editors are replayed together with the timing changes that were
+			// recorded with the text change: syncing again while they are applied would duplicate them
+			if (this.isReplayingChanges())
+				return;
+			const oDelta = nPos >= 0 ? {spid: sShapeId, pos: nPos, count: nCount, add: bAdd} : null;
+			// most edits (typing inside a paragraph) leave the paragraph ranges as they are: they must not
+			// touch the timing
+			if (!oTiming.isParagraphBuildSyncNeeded(sShapeId, oDelta))
+				return;
+			// syncing changes the timing: skip it while someone else edits the animations of the shape's slide,
+			// which need not be the current slide (e.g. replace all). Only the timing lock of that slide counts:
+			// the global lock is also set while the lock request of this very edit is pending, so the first
+			// edit in a shape would never sync and later syncs would match the ranges wrongly
+			if (oParent.timingLock && oParent.timingLock.Lock.Is_Locked())
+				return;
+			oTiming.syncParagraphBuildsFor(sShapeId, oDelta);
+		}
+		CDrawingDocContent.prototype.isReplayingChanges = function()
+		{
+			const oHistory = AscCommon.History;
+			if (oHistory && oHistory.UndoRedoInProgress)
+				return true;
+			const oCoEditing = AscCommon.CollaborativeEditing;
+			return !!(oCoEditing && oCoEditing.IsReplayingChanges && oCoEditing.IsReplayingChanges());
+		}
 		CDrawingDocContent.prototype.getCharContentLength = function () {
 			let nContentLength = 0;
 			this.CheckRunContent(function (oRun) {
@@ -907,7 +995,7 @@
 			});
 			return nContentLength;
 		};
-    // TODO: сделать по-нормальному!!!
+    // TODO: do it properly!!!
     function CDocument_prototype_private_GetElementPageIndexByXY(ElementPos, X, Y, PageIndex)
     {
         var Element = this.Content[ElementPos];
@@ -950,7 +1038,7 @@
     		EndColumn   = Math.min(ElementPagesCount - ElementStartColumn + (PageIndex - ElementStartPage) * ColumnsCount, ColumnsCount - 1);
     	}
 
-    	// TODO: Разобраться с ситуацией, когда пустые колонки стоят не только в конце
+    	// TODO: Deal with the situation when empty columns are not only at the end
     	while (true === PageSection.Columns[EndColumn].Empty && EndColumn > StartColumn)
     		EndColumn--;
 

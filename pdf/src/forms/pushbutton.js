@@ -1,27 +1,44 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
 
 (function(){
         
@@ -72,7 +89,7 @@
             mouseDown:  "",
             rollover:   "",
 
-            // регистрируем что картинки изменились, нужно при записи, чтобы не писать исходные картинки снова
+            // register that the images have changed, needed on writing so as not to write the source images again
             changedInfo: {
                 normal:     false,
                 mouseDown:  false,
@@ -310,8 +327,8 @@
         const dDrawingH = dCH * dImgH;
         const nScaleHow = this.GetScaleHow();
 
-        // Мы всегда создаем drawing с максимальной доступными размерами и делаем crop картинки (если скейл пропорциональный или скейла нет вовсе).
-        // В это свойство пишем фактический размер картинки (не исходный размер), тот, который реально рисуется.
+        // We always create a drawing with the maximum available sizes and crop the image (if the scale is proportional or there is no scale at all).
+        // In this property we write the actual size of the image (not the source size), the one that is really drawn.
         this.relImgSize = {
             W: 0,
             H: 0
@@ -443,7 +460,7 @@
 
             let oFirstRun = this.content.GetElement(0).GetElement(0);
             let oRunElm = oFirstRun.GetElement(oFirstRun.GetElementsCount() - 1);
-            // удаляем таб
+            // remove the tab
             if (oRunElm && true ==  oRunElm.IsTab()) {
                 oFirstRun.RemoveFromContent(oFirstRun.GetElementsCount() - 1, 1);
             }
@@ -516,7 +533,7 @@
             oPara2.CompiledPr.NeedRecalc = true;
         }
         
-        // положение текста с картинкой в одном параграфе
+        // position of the text with the image in one paragraph
         if (oDrawing) {
             let oRun = oPara1.GetElement(0);
 
@@ -561,7 +578,7 @@
             return;
         }
         
-        // центрируем текст если картинки нет
+        // center the text if there is no image
         let oCaptionRun = this.GetCaptionRun();
         if (oCaptionRun) {
             oCaptionRun.Pr.Position = 0;
@@ -966,7 +983,7 @@
         return oFill;
     };
     CPushButtonField.prototype.DrawRollover = function() {
-        // rollover состояние может быть только в push
+        // the rollover state can exist only in push
         if (this.GetHighlight() != AscPDF.BUTTON_HIGHLIGHT_TYPES.push) {
             return;
         }
@@ -988,7 +1005,7 @@
             AscCommon.History.StartNoHistoryMode();
             
             let oCaptionRun = this.GetCaptionRun();
-            // сначала добавляем текст, т.к. учитывается его размер при добавлении картинки
+            // first add the text, since its size is taken into account when adding the image
             if (oCaptionRun && sRolloverCaption) {
                 oCaptionRun.ClearContent();
                 oCaptionRun.AddText(sRolloverCaption);
@@ -1000,7 +1017,7 @@
         }
     };
     CPushButtonField.prototype.OnEndRollover = function() {
-        // rollover состояние может быть только в push
+        // the rollover state can exist only in push
         if (this.GetHighlight() != AscPDF.BUTTON_HIGHLIGHT_TYPES.push) {
             return;
         }
@@ -1063,7 +1080,7 @@
         }
     };
     CPushButtonField.prototype.CheckImageOnce = function() {
-        // на открытии не заполняли контент формы, но если внешнего вида нет, тогда рисуем сами, нужно заполнить форму контентом
+        // on opening the form content was not filled, but if there is no appearance, then we draw it ourselves, so the form must be filled with content
         let oDrawing = this.GetDrawing();
         if (!oDrawing && !this.IsNeedDrawFromStream() && !this.imageChecked) {
             this.DoInitialRecalc();
@@ -1465,7 +1482,7 @@
         this.DrawPressed();
         
         let oOnFocus = this.GetTrigger(AscPDF.PDF_TRIGGERS_TYPES.OnFocus);
-        // вызываем выставление курсора после onFocus. Если уже в фокусе, тогда сразу.
+        // call setting the cursor after onFocus. If already in focus, then immediately.
         if (false == isInFocus && oOnFocus && oOnFocus.Actions.length > 0)
             oActionsQueue.callbackAfterFocus = callbackAfterFocus.bind(this);
         else
@@ -1479,7 +1496,7 @@
         }
     };
     CPushButtonField.prototype.onMouseUp = function() {
-        this.SetPressed(false); // флаг что нужно рисовать нажатие
+        this.SetPressed(false); // flag that the press needs to be drawn
 
         if (this.GetHighlight() != AscPDF.BUTTON_HIGHLIGHT_TYPES.none) {
             this.DrawUnpressed();
@@ -1650,8 +1667,8 @@
             let nDrawingW = oDrawing.Extent.W;
             let nDrawingH = oDrawing.Extent.H;
 
-            // выставляем положение картинки только в случае, когда скейл пропорциональный или его нет вовсе или когда размеры картинки больше чем размеры drawing под эту картинку,
-            // т.к. в ином случае картинка будет растянута по размерам формы
+            // set the image position only when the scale is proportional or absent, or when the image sizes are larger than the sizes of the drawing for this image,
+            // since otherwise the image would be stretched to the form size
             if (nScaleHow === scaleHow["proportional"] || nScaleWhen == scaleWhen["never"] || (nScaleWhen == scaleWhen["tooSmall"] && (this.relImgSize.W > nDrawingW || this.relImgSize.H > nDrawingH))) {
                 let shape = oDrawing.GraphicObj;
 				let nW = nDrawingW;
@@ -2104,14 +2121,14 @@
 	CPushButtonField.prototype.WriteToBinary = function(memory) {
         memory.WriteByte(AscCommon.CommandType.ctAnnotField);
 
-        // длина комманд
+        // length of the commands
         let nStartPos = memory.GetCurPosition();
         memory.Skip(4);
 
         this.WriteToBinaryBase(memory);
         this.WriteToBinaryBase2(memory);
 
-        // флаги кнопки
+        // button flags
         let nPosForButtonFlags  = memory.GetCurPosition();
         let nButtonFlags        = 0;
         memory.Skip(4);
@@ -2232,7 +2249,7 @@
 
         let nEndPos = memory.GetCurPosition();
 
-        // запись флагов
+        // writing the flags
         memory.Seek(nPosForButtonFlags);
         memory.WriteLong(nButtonFlags);
         memory.Seek(memory.posForWidgetFlags);
@@ -2240,23 +2257,23 @@
         memory.Seek(memory.posForFieldDataFlags);
         memory.WriteLong(memory.fieldDataFlags);
 
-        // запись длины комманд
+        // writing the length of the commands
         memory.Seek(nStartPos);
         memory.WriteLong(nEndPos - nStartPos);
         memory.Seek(nEndPos);
     };
     function MakeColorMoreGray(rgbColor, nPower) {
-        // Получаем значения компонентов цвета
+        // Get the values of the color components
         const r = rgbColor.r;
         const g = rgbColor.g;
         const b = rgbColor.b;
       
-        // Вычисляем новые значения компонентов с учетом затемнения (уменьшения интенсивности)
+        // Calculate the new component values taking darkening (decreasing intensity) into account
         const grayR = Math.max(0, r - nPower);
         const grayG = Math.max(0, g - nPower);
         const grayB = Math.max(0, b - nPower);
       
-        // Возвращаем новый серый цвет
+        // Return the new gray color
         return {
             r: grayR,
             g: grayG,

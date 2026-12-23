@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -28,7 +43,7 @@
 (function (window) {
 	'use strict';
 
-	// Класс надстройка, для online и offline работы
+	// Add-on class, for online and offline work
 	var CSpellCheckApi = function () {
 		this._SpellCheckApi = new SpellCheckApi();
 		this._onlineWork = false;
@@ -100,9 +115,9 @@
 	};
 
 	/**
-	 * Event об отсоединении от сервера
-	 * @param {jQuery} e  event об отсоединении с причиной
-	 * @param {Bool} isDisconnectAtAll  окончательно ли отсоединяемся(true) или будем пробовать сделать reconnect(false) + сами отключились
+	 * Event about disconnecting from the server
+	 * @param {jQuery} e  event about the disconnect with the reason
+	 * @param {Bool} isDisconnectAtAll  whether we disconnect completely (true) or will try to reconnect (false) + we disconnected ourselves
 	 */
 	CSpellCheckApi.prototype.callback_OnDisconnect = function (e, isDisconnectAtAll, isCloseCoAuthoring) {
 		if (this.onDisconnect) {
@@ -123,13 +138,13 @@
 		this.onInit = null;
 
 		this._state = 0;
-		// Мы сами отключились от совместного редактирования
+		// We ourselves disconnected from co-editing
 		this.isCloseCoAuthoring = false;
 		this.isInit = false;
 
 		this.languages = null;
 
-		// Массив данных, который стоит отправить как только подключимся
+		// Array of data that should be sent as soon as we connect
 		this.dataNeedSend = [];
 
 		this._url = "";
@@ -157,7 +172,7 @@
 	};
 
 	SpellCheckApi.prototype.disconnect = function () {
-		// Отключаемся сами
+		// We disconnect ourselves
 		this.isCloseCoAuthoring = true;
 		return this.sockjs.close();
 	};
@@ -203,8 +218,8 @@
 			return;
 		}
 
-		//ограничиваем transports WebSocket и XHR / JSONP polling, как и engine.io https://github.com/socketio/engine.io
-		//при переборе streaming transports у клиента с wirewall происходило зацикливание(не повторялось в версии sock.js 0.3.4)
+		// we restrict transports to WebSocket and XHR / JSONP polling, like engine.io https://github.com/socketio/engine.io
+		// when iterating over streaming transports, a client with a firewall got stuck in a loop (did not reproduce in sock.js version 0.3.4)
 		var sockjs = new (AscCommon.getSockJs())(url, null,
 			{'transports': ['websocket', 'xdr-polling', 'xhr-polling', 'iframe-xhr-polling', 'jsonp-polling']});
 
@@ -218,7 +233,7 @@
 				docsCoApi.onConnect();
 			}
 
-			// Отправляем все данные, которые пришли до соединения с сервером
+			// Send all the data that arrived before connecting to the server
 			docsCoApi._sendAfterConnect();
 		};
 

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -54,16 +69,16 @@
 	};
 	CChangesTableIdAdd.prototype.WriteToBinary = function(Writer)
 	{
-		// String   : Id элемента
-		// Varibale : сам элемент
+		// String   : Element Id
+		// Varibale : the element itself
 
 		Writer.WriteString2(this.Id);
 		this.NewClass.Write_ToBinary2(Writer);
 	};
 	CChangesTableIdAdd.prototype.ReadFromBinary = function(Reader)
 	{
-		// String   : Id элемента
-		// Varibale : сам элемент
+		// String   : Element Id
+		// Varibale : the element itself
 
 		this.Id       = Reader.GetString2();
 		this.NewClass = this.private_ReadClassFromBinary(Reader);
@@ -139,7 +154,7 @@
 		// Long : LastPoint
 		// Long : SumIndex
 		// Long : DeletedIndex
-		// String : Версия SDK
+		// String : SDK version
 
 		Writer.WriteLong(this.FileCheckSum);
 		Writer.WriteLong(this.FileSize);
@@ -163,7 +178,7 @@
 		// Long : LastPoint
 		// Long : SumIndex
 		// Long : DeletedIndex
-		// String : Версия SDK
+		// String : SDK version
 
 		this.FileCheckSum  = Reader.GetLong();
 		this.FileSize      = Reader.GetLong();
@@ -196,7 +211,7 @@
 		// }
 		// else
 		// {
-		// 	// Потому что мы не учитываем данное изменение
+		// 	// Because we do not take this change into account
 		// 	CollaborativeEditing.m_nErrorLog_SumIndex += CollaborativeEditing.m_nErrorLog_SavedPCC + 1;
 		// 	if (this.PointIndex === this.StartPoint)
 		// 	{
@@ -219,7 +234,7 @@
 		// console.log("SumIndex     " + this.SumIndex);
 		// console.log("SDK build    " + this.VersionString);
 		// console.log("DeletedIndex " + (-10 === this.DeletedIndex ? null : this.DeletedIndex));
-		// // -1 Чтобы не учитывалось данное изменение
+		// // -1 So that this change is not taken into account
 		// CollaborativeEditing.m_nErrorLog_SavedPCC          = this.ItemsCount;
 		// CollaborativeEditing.m_nErrorLog_PointChangesCount = -1;
 		// CollaborativeEditing.m_nErrorLog_CurPointIndex     = this.PointIndex;
@@ -330,7 +345,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Common_AddWatermark] = AscCommon.CChang
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_TableId_Add]         = [AscDFH.historyitem_TableId_Add];
 AscDFH.changesRelationMap[AscDFH.historyitem_TableId_Reset]       = [AscDFH.historyitem_TableId_Reset];

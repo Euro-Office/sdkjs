@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -91,7 +106,7 @@ function (window, undefined) {
 		return new RegExp(vFS + "$", flags ? flags : "i");
 	}
 
-	// TODO переделать поиск: добиться такого же результата как в ms
+	// TODO rework the search: achieve the same result as in ms
 	function XBinarySearch (target, array, match_mode, isReverse) {
 		let mid, item;
 		let index = -1;
@@ -597,6 +612,7 @@ function (window, undefined) {
 	cAREAS.prototype.argumentsMax = 1;
 	cAREAS.prototype.argumentsType = [argType.reference];
 	cAREAS.prototype.arrayIndexes = {0: 1};
+	cAREAS.prototype.enabledToSingle = {"0": true};
 	cAREAS.prototype.Calculate = function (arg) {
 		let arg0 = arg[0];
 		if (arg0.type !== AscCommonExcel.cElementType.cell && arg0.type !== AscCommonExcel.cElementType.cell3D && 
@@ -625,6 +641,7 @@ function (window, undefined) {
 	// todo add arrayIndex to all n-arguments (in array)
 	cCHOOSE.prototype.arrayIndexes = {0: 1, 1: 1, 2: 1, 3: 1, 4: 1};
 	cCHOOSE.prototype.argumentsType = [argType.number, [argType.any]];
+	cCHOOSE.prototype.enabledToSingle = {"allFrom": 1};
 	cCHOOSE.prototype.Calculate = function (arg) {
 		const args = arguments;
 		let arg0 = arg[0];
@@ -861,6 +878,7 @@ function (window, undefined) {
 	cCHOOSECOLS.prototype.argumentsType = [argType.reference, [argType.number]];
 	cCHOOSECOLS.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cCHOOSECOLS.prototype.isXLFN = true;
+	cCHOOSECOLS.prototype.enabledToSingle = {"0": true};
 	cCHOOSECOLS.prototype.Calculate = function (arg) {
 		return chooseRowsCols(arg, arguments[1], true);
 	};
@@ -881,6 +899,7 @@ function (window, undefined) {
 	cCHOOSEROWS.prototype.argumentsType = [argType.reference, [argType.number]];
 	cCHOOSEROWS.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cCHOOSEROWS.prototype.isXLFN = true;
+	cCHOOSEROWS.prototype.enabledToSingle = {"0": true};
 	cCHOOSEROWS.prototype.Calculate = function (arg) {
 		return chooseRowsCols(arg, arguments[1]);
 	};
@@ -899,6 +918,7 @@ function (window, undefined) {
 	cCOLUMN.prototype.argumentsMax = 1;
 	cCOLUMN.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.setArrayRefAsArg;
 	cCOLUMN.prototype.argumentsType = [argType.reference];
+	cCOLUMN.prototype.enabledToSingle = {"0": true};
 	cCOLUMN.prototype.Calculate = function (arg) {
 		var bbox;
 		var res;
@@ -946,6 +966,7 @@ function (window, undefined) {
 	cCOLUMNS.prototype.argumentsMax = 1;
 	cCOLUMNS.prototype.arrayIndexes = {0: 1};
 	cCOLUMNS.prototype.argumentsType = [argType.reference];
+	cCOLUMNS.prototype.enabledToSingle = {"0": true};
 	cCOLUMNS.prototype.Calculate = function (arg) {
 		var arg0 = arg[0];
 		var range;
@@ -975,6 +996,7 @@ function (window, undefined) {
 	cEXPAND.prototype.argumentsMax = 4;
 	cEXPAND.prototype.arrayIndexes = {0: 1, 3: 1};
 	cEXPAND.prototype.argumentsType = [argType.reference, argType.number, argType.number, argType.any];
+	cEXPAND.prototype.enabledToSingle = {"0": true};
 	cEXPAND.prototype.Calculate = function (arg) {
 		const MAX_ARRAY_SIZE = 1048576;
 		let array,
@@ -1028,7 +1050,7 @@ function (window, undefined) {
 		} else if(cElementType.array === rows.type) {
 			rows = rows.getElementRowCol(0, 0);
 		} else if(cElementType.cellsRange === rows.type || cElementType.cellsRange3D === rows.type) {
-			// TODO не получилось точно выяснить поведение функции при передаче в нее cellsRange вторым или третьим аргументом, поэтому пока возвращаем ошибку 
+			// TODO could not figure out exactly the behavior of the function when cellsRange is passed to it as the second or third argument, so for now we return an error 
 			rows = new cError(cErrorType.wrong_value_type);
 		};
 		rows = rows.tocNumber();
@@ -1045,7 +1067,7 @@ function (window, undefined) {
 		} else if(cElementType.array === columns.type) {
 			columns = columns.getElementRowCol(0, 0);
 		} else if(cElementType.cellsRange === columns.type || cElementType.cellsRange3D === columns.type) {
-			// TODO не получилось точно выяснить поведение функции при передаче в нее cellsRange вторым или третьим аргументом, поэтому пока возвращаем ошибку
+			// TODO could not figure out exactly the behavior of the function when cellsRange is passed to it as the second or third argument, so for now we return an error
 			columns = new cError(cErrorType.wrong_value_type);
 		}
 		columns = columns.tocNumber();
@@ -1090,13 +1112,14 @@ function (window, undefined) {
 	cFILTER.prototype.isXLWS = true;
 	cFILTER.prototype.arrayIndexes = {0: 1, 1: 1};
 	cFILTER.prototype.argumentsType = [argType.reference, argType.reference, argType.any];
+	cFILTER.prototype.enabledToSingle = {"0": true, "1": true};
 	cFILTER.prototype.Calculate = function (arg) {
 		function rangeModeLoop (rows, columns, isColumnMode) {
 			let resArr = new cArray();
 
 			for (let i = 0; i < rows; i++) {
 				for (let j = 0; j < columns; j++) {
-					let val = arg1.getValueByRowCol ? arg1.getValueByRowCol(i, j) : arg1.getElementRowCol(i, j, true);
+					let val = arg1.getValueByRowCol ? arg1.getValueByRowCol(i, j, true) : arg1.getElementRowCol(i, j, true);
 
 					val = val.tocBool();
 					val = val.toBool ? val.toBool() : new cError(cErrorType.wrong_value_type);
@@ -1222,6 +1245,7 @@ function (window, undefined) {
 	cFORMULATEXT.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.area_to_ref;
 	cFORMULATEXT.prototype.argumentsType = [argType.reference];
 	cFORMULATEXT.prototype.arrayIndexes = {0: 1};
+	cFORMULATEXT.prototype.enabledToSingle = {"0": true};
 	cFORMULATEXT.prototype.Calculate = function (arg) {
 
 		var arg0 = arg[0];
@@ -1259,6 +1283,7 @@ function (window, undefined) {
 	cGETPIVOTDATA.prototype.arrayIndexes = {0: 1, 1: 1};
 	cGETPIVOTDATA.prototype.argumentsType = [argType.text, argType.text, [argType.text, argType.any]];
 	cGETPIVOTDATA.prototype.numFormat = AscCommonExcel.cNumFormatNone;
+	cGETPIVOTDATA.prototype.enabledToSingle = {"0": true, "1": true};
 	cGETPIVOTDATA.prototype.Calculate = function (arg) {
 		// arg0 - data_field - pivot table name
 		//The name can be entered exactly like the existing field name or only the root of the name, for example, if you enter "second" in the argument, a field named "Sum of second", "Count of second", etc. will be returned.
@@ -1375,6 +1400,7 @@ function (window, undefined) {
 	cHLOOKUP.prototype.argumentsMax = 4;
 	cHLOOKUP.prototype.arrayIndexes = {0: 1, 1: 1, 2: 1};
 	cHLOOKUP.prototype.argumentsType = [argType.any, argType.number, argType.number, argType.logical];
+	cHLOOKUP.prototype.enabledToSingle = {"1": true};
 	cHLOOKUP.prototype.Calculate = function (arg) {
 		let retArr = new cArray();
 		let error = false;
@@ -1488,6 +1514,7 @@ function (window, undefined) {
 	cINDEX.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cINDEX.prototype.arrayIndexes = {0: 1};
 	cINDEX.prototype.argumentsType = [argType.reference, argType.number, argType.number];
+	cINDEX.prototype.enabledToSingle = {"0": true};
 	cINDEX.prototype.Calculate = function (arg) {
 		let arg0 = arg[0], arg1 = arg[1] && (cElementType.empty !== arg[1].type) ? arg[1] : new cNumber(0),
 			arg2 = arg[2] && (cElementType.empty !== arg[2].type) ? arg[2] : new cNumber(0),
@@ -1516,7 +1543,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		//TODO в дальнейшем необходимо продумать преобразования аргументов на основе argumentsType!!!
+		// TODO in the future, conversions of arguments based on argumentsType need to be thought through!!!
 		if (cElementType.array === arg1.type) {
 			arg1 = arg1.getElementRowCol(0,0);
 			if (cElementType.error === arg1.type) {
@@ -1673,7 +1700,7 @@ function (window, undefined) {
 	function cINDIRECT() {
 	}
 
-	//TODO есть разница с MS - в тестовом файле E6
+	// TODO there is a difference with MS - in the test file E6
 	//***array-formula***
 	cINDIRECT.prototype = Object.create(cBaseFunction.prototype);
 	cINDIRECT.prototype.constructor = cINDIRECT;
@@ -1785,6 +1812,7 @@ function (window, undefined) {
 	cLOOKUP.prototype.argumentsMax = 3;
 	cLOOKUP.prototype.arrayIndexes = {1: 1, 2: 1};
 	cLOOKUP.prototype.argumentsType = [argType.any, argType.reference, argType.reference];
+	cLOOKUP.prototype.enabledToSingle = {"1": true, "2": true};
 	cLOOKUP.prototype.Calculate = function (arg) {
 
 		if (!AscCommonExcel.bIsSupportDynamicArrays && arg[0].type === cElementType.cellsRange || arg[0].type === cElementType.cellsRange3D) {
@@ -1821,6 +1849,7 @@ function (window, undefined) {
 	cMATCH.prototype.argumentsMax = 3;
 	cMATCH.prototype.arrayIndexes = {1: 1};
 	cMATCH.prototype.argumentsType = [argType.any, argType.number, argType.number];
+	cMATCH.prototype.enabledToSingle = {"1": true, "2": true};
 	cMATCH.prototype.Calculate = function (arg) {
 		return g_oMatchCache.calculate(arg, arguments[1]);
 	};
@@ -1841,6 +1870,7 @@ function (window, undefined) {
 	cOFFSET.prototype.ca = true;
 	cOFFSET.prototype.arrayIndexes = {0: 1};
 	cOFFSET.prototype.argumentsType = [argType.reference, argType.number, argType.number, argType.number, argType.number];
+	cOFFSET.prototype.enabledToSingle = {"0": true};
 	cOFFSET.prototype.Calculate = function (arg) {
 
 		function validBBOX(bbox) {
@@ -1873,9 +1903,9 @@ function (window, undefined) {
 			if (box) {
 				box = box.clone(true);
 
-				//в документации написано, что в отрицательных значений в 4 и 5 аргументах быть не может
-				//но на деле ms рассчитывает такие формулы
-				//сделал аналогично
+				// the documentation says that there can be no negative values in the 4th and 5th arguments
+				// but in practice ms calculates such formulas
+				// the same was done here
 
 				box.c1 = box.c1 + arg2;
 				box.r1 = box.r1 + arg1;
@@ -1955,6 +1985,7 @@ function (window, undefined) {
 	cROW.prototype.argumentsMax = 1;
 	cROW.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.setArrayRefAsArg;
 	cROW.prototype.argumentsType = [argType.reference];
+	cROW.prototype.enabledToSingle = {"0": true};
 	cROW.prototype.Calculate = function (arg) {
 		var bbox;
 		var res;
@@ -2004,6 +2035,7 @@ function (window, undefined) {
 	cROWS.prototype.argumentsMax = 1;
 	cROWS.prototype.arrayIndexes = {0: 1};
 	cROWS.prototype.argumentsType = [argType.reference];
+	cROWS.prototype.enabledToSingle = {"0": true};
 	cROWS.prototype.Calculate = function (arg) {
 		var arg0 = arg[0];
 		var range;
@@ -2045,6 +2077,7 @@ function (window, undefined) {
 	cSORT.prototype.isXLWS = true;
 	cSORT.prototype.arrayIndexes = {0: 1, 1: 1, 2: 1, 3: 1};
 	cSORT.prototype.argumentsType = [argType.reference, argType.number, argType.number, argType.logical];
+	cSORT.prototype.enabledToSingle = {"0": true, "1": true, "2": true};
 	cSORT.prototype.Calculate = function (arg) {
 
 		function arrayHelper (byColArray) {
@@ -2276,6 +2309,7 @@ function (window, undefined) {
 		return 1;
 	};
 	cSORTBY.prototype.argumentsType = [argType.array, argType.array, argType.number, [argType.array, argType.number]];
+	cSORTBY.prototype.enabledToSingle = {"arg0orOdd": true};
 
 	cSORTBY.prototype.Calculate = function (arg) {
 		function arrayHelper (arr, args) {
@@ -2568,7 +2602,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0];
 		if (cElementType.cellsRange === arg0.type) {
-			//TODO возможно стоит на вход функции Calculate в случае применения как формулы массива сразу передавать преобразованный range в array
+			// TODO perhaps, when used as an array formula, the converted range should be passed straight into the Calculate function as an array
 			if(!this.bArrayFormula) {
 				arg0 = arg0.cross(arguments[1]);
 				return arg0;
@@ -2576,7 +2610,7 @@ function (window, undefined) {
 				arg0 = arg0.getMatrix();
 			}
 		} else if(cElementType.cellsRange3D === arg0.type) {
-			//TODO возможно стоит на вход функции в случае применения как формулы массива сразу передавать преобразованный range в array
+			// TODO perhaps, when used as an array formula, the converted range should be passed straight into the function as an array
 			arg0 = arg0.getMatrix()[0];
 		} else if(cElementType.array === arg0.type) {
 			arg0 = arg0.getMatrix();
@@ -2731,6 +2765,7 @@ function (window, undefined) {
 	cTAKE.prototype.isXLFN = true;
 	cTAKE.prototype.argumentsType = [argType.reference, argType.number, argType.number];
 	cTAKE.prototype.arrayIndexes = {0: 1};
+	cTAKE.prototype.enabledToSingle = {"0": true};
 	cTAKE.prototype.Calculate = function (arg) {
 		return takeDrop(arg, arguments[1]);
 	};
@@ -2753,6 +2788,7 @@ function (window, undefined) {
 	cDROP.prototype.isXLFN = true;
 	cDROP.prototype.argumentsType = [argType.reference, argType.number, argType.number];
 	cDROP.prototype.arrayIndexes = {0: 1};
+	cDROP.prototype.enabledToSingle = {"0": true};
 	cDROP.prototype.Calculate = function (arg) {
 		return takeDrop(arg, arguments[1], true);
 	};
@@ -2774,6 +2810,7 @@ function (window, undefined) {
 	cUNIQUE.prototype.arrayIndexes = {0: 1};
 	cUNIQUE.prototype.argumentsType = [argType.reference, argType.logical, argType.logical];
 	cUNIQUE.prototype.isXLFN = true;
+	cUNIQUE.prototype.enabledToSingle = {"0": true};
 	cUNIQUE.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cUNIQUE.prototype.Calculate = function (arg) {
 
@@ -3942,7 +3979,7 @@ function (window, undefined) {
 		}
 
 		if (cElementType.cellsRange3D === arg0.type || cElementType.cellsRange === arg0.type) {
-			// TODO пересмотреть поведение функции при получении массива первым аргументом
+			// TODO review the behavior of the function when an array is received as the first argument
 			arg0 = isXMatch ? arg0.getFullArray().getElementRowCol(0,0) : arg0.cross(_arg1);
 
 			if (cElementType.empty === arg0.type) {
@@ -4694,6 +4731,7 @@ function (window, undefined) {
 	cVLOOKUP.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	// cVLOOKUP.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.value_replace_area;
 	cVLOOKUP.prototype.argumentsType = [argType.any, argType.number, argType.number, argType.logical];
+	cVLOOKUP.prototype.enabledToSingle = {"1": true};
 	cVLOOKUP.prototype.Calculate = function (arg) {
 		let retArr = new cArray();
 		let error = false;
@@ -4752,6 +4790,7 @@ function (window, undefined) {
 	cXLOOKUP.prototype.argumentsType = [argType.any, argType.reference, argType.reference, argType.any, argType.number, argType.number];
 	cXLOOKUP.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.value_replace_area;
 	cXLOOKUP.prototype.isXLFN = true;
+	cXLOOKUP.prototype.enabledToSingle = {"1": true, "2": true, "3": true};
 	cXLOOKUP.prototype.Calculate = function (arg) {
 
 		let arg0 = arg[0], arg1 = arg[1], arg2 = arg[2];
@@ -4784,16 +4823,21 @@ function (window, undefined) {
 			arg3 = new cError(cErrorType.not_available);
 		}
 
-		//arg4/arg5 - только число
+		// arg4/arg5 - number only
 		//[match_mode]
 		//0 - If none found, return #N/A. This is the default.
 		//-1 - If none found, return the next smaller item.
 		//1 - If none found, return the next larger item.
 		//2 - A wildcard match where *, ?, and ~
-		//TODO если аргумент массив/area - результат становится размером с этот массив
-		//TODO либо обрабатывать выше и вызывать эту функцию для каждого элемента массива, либо здесь вычислять этот массив
+		// TODO if the argument is an array/area - the result becomes the size of this array
+		// TODO either handle it above and call this function for each element of the array, or compute this array here
 		if (!arg4) {
 			arg4 = new cNumber(0);
+		}
+		if (cElementType.cellsRange === arg4.type || cElementType.cellsRange3D === arg4.type) {
+			arg4 = arg4.cross(arguments[1]);
+		} else if (cElementType.array === arg4.type) {
+			arg4 = arg4.getElementRowCol(0, 0);
 		}
 		arg4 = arg4.tocNumber();
 		if (cElementType.error === arg4.type) {
@@ -4805,8 +4849,8 @@ function (window, undefined) {
 			}
 		}
 
-		//TODO если аргумент массив/area - результат становится размером с этот массив
-		//TODO либо обрабатывать выше и вызывать эту функцию для каждого элемента массива, либо здесь вычислять этот массив
+		// TODO if the argument is an array/area - the result becomes the size of this array
+		// TODO either handle it above and call this function for each element of the array, or compute this array here
 		//[search_mode]
 		//1 - Perform a search starting at the first item. This is the default.
 		//-1 - Perform a reverse search starting at the last item.
@@ -4814,6 +4858,11 @@ function (window, undefined) {
 		//-2 - Perform a binary search that relies on lookup_array being sorted in descending order. If not sorted, invalid results will be returned.
 		if (!arg5) {
 			arg5 = new cNumber(1);
+		}
+		if (cElementType.cellsRange === arg5.type || cElementType.cellsRange3D === arg5.type) {
+			arg5 = arg5.cross(arguments[1]);
+		} else if (cElementType.array === arg5.type) {
+			arg5 = arg5.getElementRowCol(0, 0);
 		}
 		arg5 = arg5.tocNumber();
 		if (cElementType.error === arg5.type) {
@@ -4825,7 +4874,7 @@ function (window, undefined) {
 			}
 		}
 
-		//массив arg1 должен содержать 1 строку или 1 столбец
+		// the array arg1 must contain 1 row or 1 column
 		let dimensions1 = arg1.getDimensions();
 		let dimensions2 = arg2.getDimensions();
 		let bVertical = null;
@@ -4860,7 +4909,7 @@ function (window, undefined) {
 						res += arrayOffset;
 					}
 				}
-				//возвращаем из arg2 строку или столбец
+				// we return a row or column from arg2
 				let _startRange = 0;
 				if (dimensions2.bbox) {
 					_startRange = bVertical ? dimensions2.bbox.r1 : dimensions2.bbox.c1;
@@ -4924,6 +4973,7 @@ function (window, undefined) {
 	cVSTACK.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cVSTACK.prototype.argumentsType = [[argType.reference]];
 	cVSTACK.prototype.isXLFN = true;
+	cVSTACK.prototype.enabledToSingle = {"*": true};
 	cVSTACK.prototype.Calculate = function (arg) {
 		let unionArray;
 		for (let i = 0; i < arg.length; i++) {
@@ -4944,7 +4994,7 @@ function (window, undefined) {
 				matrix = [[arg[i]]];
 			}
 
-			//добавляем по строкам
+			// we add by rows
 			for (let j = 0; j < matrix.length; j++) {
 				if (matrix[j]) {
 					if (!unionArray) {
@@ -4981,6 +5031,7 @@ function (window, undefined) {
 	cHSTACK.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cHSTACK.prototype.argumentsType = [[argType.reference]];
 	cHSTACK.prototype.isXLFN = true;
+	cHSTACK.prototype.enabledToSingle = {"*": true};
 	cHSTACK.prototype.Calculate = function (arg) {
 		let unionArray;
 		let startCol = 0;
@@ -5038,9 +5089,9 @@ function (window, undefined) {
 			return argError;
 		}
 
-		//из документации:
+		// from the documentation:
 		//Excel returns a #VALUE! when an array constant contains one or more numbers that are not a whole number.
-		//не повторил в мс
+		// did not replicate in ms
 
 		let arg1 = arg[0];
 		if (arg1.type === arg1.empty) {
@@ -5085,6 +5136,9 @@ function (window, undefined) {
 		arg3 = arg3.tocBool();
 		if (arg3.type === cElementType.error) {
 			return arg3;
+		}
+		if (arg3.type !== cElementType.bool) {
+			return new cError(cErrorType.wrong_value_type);
 		}
 		arg3 = arg3.toBool();
 
@@ -5144,6 +5198,7 @@ function (window, undefined) {
 	cTOROW.prototype.arrayIndexes = {0: 1};
 	cTOROW.prototype.argumentsType = [argType.reference, argType.number, argType.bool];
 	cTOROW.prototype.isXLFN = true;
+	cTOROW.prototype.enabledToSingle = {"0": true};
 	cTOROW.prototype.Calculate = function (arg) {
 		return toRowCol(arg, arguments[1]);
 	};
@@ -5165,6 +5220,7 @@ function (window, undefined) {
 	cTOCOL.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cTOCOL.prototype.argumentsType = [argType.reference, argType.number, argType.bool];
 	cTOCOL.prototype.isXLFN = true;
+	cTOCOL.prototype.enabledToSingle = {"0": true};
 	cTOCOL.prototype.Calculate = function (arg) {
 		return toRowCol(arg, arguments[1], true);
 	};
@@ -5267,6 +5323,7 @@ function (window, undefined) {
 	cWRAPROWS.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cWRAPROWS.prototype.argumentsType = [argType.any/*vector*/, argType.number, argType.any];
 	cWRAPROWS.prototype.isXLFN = true;
+	cWRAPROWS.prototype.enabledToSingle = {"0": true};
 	cWRAPROWS.prototype.Calculate = function (arg) {
 		return wrapRowsCols(arg, arguments[1]);
 	};
@@ -5288,6 +5345,7 @@ function (window, undefined) {
 	cWRAPCOLS.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cWRAPCOLS.prototype.argumentsType = [argType.any/*vector*/, argType.number, argType.any];
 	cWRAPCOLS.prototype.isXLFN = true;
+	cWRAPCOLS.prototype.enabledToSingle = {"0": true};
 	cWRAPCOLS.prototype.Calculate = function (arg) {
 		return wrapRowsCols(arg, arguments[1], true);
 	};
@@ -5308,6 +5366,7 @@ function (window, undefined) {
 	cXMATCH.prototype.arrayIndexes = {1: 1};
 	cXMATCH.prototype.argumentsType = [argType.any, argType.reference, argType.number, argType.number];
 	cXMATCH.prototype.isXLFN = true;
+	cXMATCH.prototype.enabledToSingle = {"1": true};
 	cXMATCH.prototype.Calculate = function (arg) {
 		arg[4] = true;
 		return g_oMatchCache.calculate(arg, arguments[1]);

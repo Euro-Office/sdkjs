@@ -1,39 +1,54 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 /**
- * Базовый класс для контент контролов
+ * Base class for content controls
  * @constructor
  */
 function CSdtBase()
 {}
 
 /**
- * Получаем текст плейсхолдера
+ * Get the placeholder text
  * @returns {string}
  */
 CSdtBase.prototype.GetPlaceholderText = function()
@@ -48,7 +63,7 @@ CSdtBase.prototype.GetPlaceholderText = function()
 	return String.fromCharCode(nbsp_charcode, nbsp_charcode, nbsp_charcode, nbsp_charcode);
 };
 /**
- * Выставляем простой плейсхолдера в виде текста
+ * Set a simple placeholder in the form of text
  * @param {string} sText
  */
 CSdtBase.prototype.SetPlaceholderText = function(sText)
@@ -120,7 +135,7 @@ CSdtBase.prototype.SetPlaceholderText = function(sText)
 	return oDocPart;
 };
 /**
- * Выставляем параметр, что данный контрол должен быть простым текстовым
+ * Set the parameter that this control must be plain text
  * @param {boolean} isText
  */
 CSdtBase.prototype.SetContentControlText = function(isText)
@@ -136,13 +151,13 @@ CSdtBase.prototype.SetContentControlText = function(isText)
  */
 CSdtBase.prototype.IsContentControlText = function()
 {
-	// Временно отключаем запись этого флага, т.к. мы пока его не обрабатываем в редакторе вообще
-	// и можем создать некорректный файл для других редакторов. См. баг #51589
+	// Temporarily turn off writing of this flag, since we do not handle it in the editor at all yet
+	// and could create an incorrect file for other editors. See bug #51589
 	return false;
 	return this.Pr.Text;
 };
 /**
- * Выставляем параметр, что данный контрол специальный для вставки формул
+ * Set the parameter that this control is special for inserting formulas
  * @param {boolean} isEquation
  */
 CSdtBase.prototype.SetContentControlEquation = function(isEquation)
@@ -154,7 +169,7 @@ CSdtBase.prototype.SetContentControlEquation = function(isEquation)
 	}
 };
 /**
- * Применяем настройку, что данный контрол будет специальным для формул
+ * Apply the setting that this control will be special for formulas
  * @constructor
  */
 CSdtBase.prototype.ApplyContentControlEquationPr = function()
@@ -182,7 +197,7 @@ CSdtBase.prototype.IsContentControlEquation = function()
 	return this.Pr.Equation;
 };
 /**
- * Выставляем параметр, что данный контрол при редактировании должен быть удален
+ * Set the parameter that this control must be deleted on editing
  * @param {boolean} isTemporary
  */
 CSdtBase.prototype.SetContentControlTemporary = function(isTemporary)
@@ -243,10 +258,10 @@ CSdtBase.prototype.private_CheckFieldMasterBeforeSet = function(formPr)
 	if (!roleName)
 		return;
 	
-	// Настройки formPr могут прийти в интерфейс с заполненным fieldMaster, если в интерфейсе меняется роль, значит
-	// она будет здесь выставлена и имеет больший приоритет, чем выставленный fieldMaster
-	// Если данное поле не копируется вместе с FieldMaster, то имя роли мы у него не сбрасываем, чтобы
-	// его можно было сохранить и выставить на вставке
+	// The formPr settings may arrive in the interface with a filled fieldMaster; if the role is changed in the interface, it means
+	// it will be set here and has higher priority than the set fieldMaster
+	// If this field is not copied together with FieldMaster, then we do not reset its role name, so that
+	// it can be saved and set on insertion
 	
 	formPr.SetFieldMaster(null);
 	
@@ -285,7 +300,7 @@ CSdtBase.prototype.private_CheckFieldMasterBeforeSet = function(formPr)
 	formPr.SetFieldMaster(fieldMaster);
 };
 /**
- * Удаляем настройки специальных форм
+ * Remove the special forms settings
  */
 CSdtBase.prototype.RemoveFormPr = function()
 {
@@ -341,7 +356,7 @@ CSdtBase.prototype.IsFormRequired = function()
 	return (this.Pr.FormPr ? this.Pr.FormPr.GetRequired() : false);
 };
 /**
- * Устанавливаем флаг Required
+ * Set the Required flag
  * @param {boolean} isRequired
  */
 CSdtBase.prototype.SetFormRequired = function(isRequired)
@@ -355,7 +370,7 @@ CSdtBase.prototype.SetFormRequired = function(isRequired)
 	}
 };
 /**
- * Получаем ключ для специальной формы, если он задан
+ * Get the key for a special form, if it is set
  * @returns {?string}
  */
 CSdtBase.prototype.GetFormKey = function()
@@ -366,7 +381,7 @@ CSdtBase.prototype.GetFormKey = function()
 	return (this.Pr.FormPr.Key);
 };
 /**
- * Задаем новый ключ для специальной формы
+ * Set a new key for a special form
  * @param key {string}
  */
 CSdtBase.prototype.SetFormKey = function(key)
@@ -383,7 +398,7 @@ CSdtBase.prototype.SetFormKey = function(key)
 	this.SetFormPr(formPr);
 };
 /**
- * Проверяем, является ли данный контейнер чекбоксом
+ * Check whether this container is a checkbox
  * @returns {boolean}
  */
 CSdtBase.prototype.IsCheckBox = function()
@@ -391,7 +406,7 @@ CSdtBase.prototype.IsCheckBox = function()
 	return false;
 };
 /**
- * Чекбокс с текстом
+ * Checkbox with text
  * @returns {boolean}
  */
 CSdtBase.prototype.IsLabeledCheckBox = function()
@@ -446,7 +461,7 @@ CSdtBase.prototype.GetCheckBoxLabel = function()
 	return visitor._text;
 };
 /**
- * Проверяем, является ли заданный контрол радио-кнопкой
+ * Check whether the given control is a radio button
  * @returns {boolean}
  */
 CSdtBase.prototype.IsRadioButton = function()
@@ -454,7 +469,7 @@ CSdtBase.prototype.IsRadioButton = function()
 	return !!(this.IsCheckBox() && this.Pr.CheckBox && this.Pr.CheckBox.GroupKey);
 };
 /**
- * Проверяем является ли данный контейнер специальным для поля со списком
+ * Check whether this container is special for a combo box
  * @returns {boolean}
  */
 CSdtBase.prototype.IsComboBox = function()
@@ -462,7 +477,7 @@ CSdtBase.prototype.IsComboBox = function()
 	return (undefined !== this.Pr.ComboBox);
 };
 /**
- * Проверяем является ли данный контейнер специальным для выпадающего списка
+ * Check whether this container is special for a drop-down list
  * @returns {boolean}
  */
 CSdtBase.prototype.IsDropDownList = function()
@@ -470,7 +485,7 @@ CSdtBase.prototype.IsDropDownList = function()
 	return (undefined !== this.Pr.DropDown);
 };
 /**
- * Проверяем является ли данный контейнер специальным для даты
+ * Check whether this container is special for a date
  * @returns {boolean}
  */
 CSdtBase.prototype.IsDatePicker = function()
@@ -478,7 +493,7 @@ CSdtBase.prototype.IsDatePicker = function()
 	return (undefined !== this.Pr.Date);
 };
 /**
- * Является ли данный контейнер специальной текстовой формой
+ * Whether this container is a special text form
  * @returns {boolean}
  */
 CSdtBase.prototype.IsTextForm = function()
@@ -486,7 +501,7 @@ CSdtBase.prototype.IsTextForm = function()
 	return false;
 };
 /**
- * Получаем ключ для группы радио-кнопок
+ * Get the key for a group of radio buttons
  * @returns {?string}
  */
 CSdtBase.prototype.GetRadioButtonGroupKey = function()
@@ -497,7 +512,7 @@ CSdtBase.prototype.GetRadioButtonGroupKey = function()
 	return (this.Pr.CheckBox.GroupKey);
 };
 /**
- * Задаем групповой ключ для радио кнопки
+ * Set the group key for a radio button
  * @param {string }groupKey
  */
 CSdtBase.prototype.SetRadioButtonGroupKey = function(groupKey)
@@ -511,7 +526,7 @@ CSdtBase.prototype.SetRadioButtonGroupKey = function(groupKey)
 	this.SetCheckBoxPr(checkBoxPr);
 };
 /**
- * Для чекбоксов и радио-кнопок получаем состояние
+ * For checkboxes and radio buttons get the state
  * @returns {bool}
  */
 CSdtBase.prototype.IsCheckBoxChecked = function()
@@ -522,7 +537,7 @@ CSdtBase.prototype.IsCheckBoxChecked = function()
 	return false;
 };
 /**
- * Копируем placeholder
+ * Copy the placeholder
  * @return {string}
  */
 CSdtBase.prototype.private_CopyPlaceholder = function(oPr)
@@ -561,7 +576,7 @@ CSdtBase.prototype.private_CopyPlaceholder = function(oPr)
 	}
 };
 /**
- * Проверяем является ли данный контрол текущим
+ * Check whether this control is the current one
  * @return {boolean}
  */
 CSdtBase.prototype.IsCurrent = function()
@@ -569,7 +584,7 @@ CSdtBase.prototype.IsCurrent = function()
 	return this.Current;
 };
 /**
- * Выставляем, является ли данный контрол текущим
+ * Set whether this control is the current one
  * @param {boolean} isCurrent
  */
 CSdtBase.prototype.SetCurrent = function(isCurrent)
@@ -577,13 +592,13 @@ CSdtBase.prototype.SetCurrent = function(isCurrent)
 	this.Current = isCurrent;
 };
 /**
- * Специальная функция, которая обновляет текстовые настройки у плейсхолдера для форм
+ * A special function that updates the text settings of the placeholder for forms
  */
 CSdtBase.prototype.UpdatePlaceHolderTextPrForForm = function()
 {
 };
 /**
- * Проверяем попадание в контейнер
+ * Check whether it falls into the container
  * @param X
  * @param Y
  * @param nPageAbs
@@ -594,7 +609,7 @@ CSdtBase.prototype.CheckHitInContentControlByXY = function(X, Y, nPageAbs)
 	return false;
 };
 /**
- * Ищем ближаюшую позицию, которая попадала бы в контейнер
+ * Look for the nearest position that would fall into the container
  * @param X
  * @param Y
  * @param nPageAbs
@@ -605,7 +620,7 @@ CSdtBase.prototype.CorrectXYToHitIn = function(X, Y, nPageAbs)
 	return null;
 };
 /**
- * Расширенное очищение контрола, с учетом типа контрола
+ * Extended clearing of the control, taking the control type into account
  */
 CSdtBase.prototype.ClearContentControlExt = function()
 {
@@ -647,7 +662,7 @@ CSdtBase.prototype.ClearContentControlExt = function()
 	}
 };
 /**
- * Проверяем правильно ли заполнена форма
+ * Check whether the form is filled in correctly
  * @returns {boolean}
  */
 CSdtBase.prototype.IsFormFilled = function()
@@ -655,7 +670,7 @@ CSdtBase.prototype.IsFormFilled = function()
 	return true;
 }
 /**
- * Проверка заполненности формы для составных форм
+ * Check whether the form is filled for composite forms
  * @returns {boolean}
  */
 CSdtBase.prototype.IsComplexFormFilled = function()
@@ -677,7 +692,7 @@ CSdtBase.prototype.IsComplexFormFilled = function()
 	return true;
 };
 /**
- * Оборачиваем форму в графический контейнер
+ * Wrap the form in a graphic container
  * @returns {?ParaDrawing}
  */
 CSdtBase.prototype.ConvertFormToFixed = function()
@@ -685,7 +700,7 @@ CSdtBase.prototype.ConvertFormToFixed = function()
 	return null;
 };
 /**
- * Уладаляем графичейский контейнер у формы
+ * Remove the graphic container from the form
  * @returns {?CSdtBase}
  */
 CSdtBase.prototype.ConvertFormToInline = function()
@@ -711,13 +726,13 @@ CSdtBase.prototype.IsSignatureForm = function()
 	return false;
 };
 /**
- * Функция обновления картиночной формы
+ * Function for updating a picture form
  */
 CSdtBase.prototype.UpdatePictureFormLayout = function()
 {
 };
 /**
- * Выставляем настройку, что заданный контрол является составным полем
+ * Set the setting that the given control is a composite field
  * @param oPr {AscWord.CSdtComplexFormPr}
  */
 CSdtBase.prototype.SetComplexFormPr = function(oPr)
@@ -738,7 +753,7 @@ CSdtBase.prototype.GetComplexFormPr = function()
 	return this.Pr.ComplexFormPr;
 }
 /**
- * Получаем главную родительскую сложную форму
+ * Get the main parent complex form
  * @returns {?AscWord.CInlineLevelSdt}
  */
 CSdtBase.prototype.GetMainComplexForm = function()
@@ -768,7 +783,7 @@ CSdtBase.prototype.GetMainForm = function()
 	return oMain ? oMain : this;
 };
 /**
- * Данная функция возвращает все дочерние формы по отношению к данной форме
+ * This function returns all the child forms relative to this form
  * @returns {CSdtBase[]}
  */
 CSdtBase.prototype.GetAllChildForms = function()
@@ -785,7 +800,7 @@ CSdtBase.prototype.GetAllChildForms = function()
 	return arrForms;
 };
 /**
- * Получаем все простые подформы (т.е. если подформы - составное поле, то мы пробегаемся по её простым подформам)
+ * Get all simple subforms (i.e. if a subform is a composite field, then we go through its simple subforms)
  * @param arrForms
  * @returns {CSdtBase[]}
  */
@@ -808,8 +823,8 @@ CSdtBase.prototype.GetAllSubForms = function(arrForms)
 	return arrForms;
 };
 /**
- * Получаем порядковый номер данного подполя в родительском сложном поле
- * Если данный объект не является полем или подполем в сложном поле, то вернется -1
+ * Get the ordinal number of this subfield in the parent complex field
+ * If this object is not a field or a subfield in a complex field, then -1 will be returned
  * @returns {number}
  */
 CSdtBase.prototype.GetSubFormIndex = function()
@@ -831,13 +846,13 @@ CSdtBase.prototype.GetSubFormIndex = function()
 	return -1;
 };
 /**
- * Провяеряем является ли данная форма текущей, с учетом того, что она либо сама является составной формой, либо
- * лежит в составной
+ * Check whether this form is the current one, taking into account that it is either itself a composite form, or
+ * lies inside a composite one
  * @returns {boolean}
  */
 CSdtBase.prototype.IsCurrentComplexForm = function()
 {
-	// Текущая форма есть только в режиме заполнения. В режиме редактирования не даем заполнять форму
+	// The current form exists only in fill mode. In editing mode we do not allow filling the form
 	let logicDocument = this.GetLogicDocument();
 	if (logicDocument && logicDocument.IsDocumentEditor() && !logicDocument.IsFillingFormMode())
 		return false;
@@ -862,7 +877,7 @@ CSdtBase.prototype.IsCurrentComplexForm = function()
 	return false;
 };
 /**
- * Является ли данная форма основной (а не подформой внутри другой формы)
+ * Whether this form is the main one (and not a subform inside another form)
  * @returns {boolean}
  */
 CSdtBase.prototype.IsMainForm = function()
@@ -870,7 +885,7 @@ CSdtBase.prototype.IsMainForm = function()
 	return (this === this.GetMainForm());
 };
 /**
- * Возвращаем следующую простую подформу в составе сложной формы
+ * Return the next simple subform within a complex form
  * @returns {?CSdtBase}
  */
 CSdtBase.prototype.GetNextSubForm = function()
@@ -893,7 +908,7 @@ CSdtBase.prototype.GetNextSubForm = function()
 	return (nIndex < arrForms.length - 1 ? arrForms[nIndex + 1] : this);
 };
 /**
- * Возвращаем предыдущую простую подформу в составе сложной формы
+ * Return the previous simple subform within a complex form
  * @returns {?CSdtBase}
  */
 CSdtBase.prototype.GetPrevSubForm = function()
@@ -1077,7 +1092,7 @@ CSdtBase.prototype.SetFormValue = function(value)
 	{
 		this.SetInnerText(AscBuilder.GetStringParameter(value, ""));
 		
-		// TODO: Надо FullDate попытаться выставить по заданному значение. Сейчас мы всегда сбрасываем на текущую дату
+		// TODO: We should try to set FullDate from the given value. Currently we always reset it to the current date
 		let datePickerPr = this.GetDatePickerPr().Copy();
 		datePickerPr.SetFullDate(null);
 		this.SetDatePickerPr(datePickerPr);
@@ -1099,7 +1114,7 @@ CSdtBase.prototype.GetFieldMaster = function()
 	return formPr.GetFieldMaster();
 };
 /**
- * Получаем название роли данного поля
+ * Get the role name of this field
  * @returns {string}
  */
 CSdtBase.prototype.GetFormRole = function()
@@ -1219,7 +1234,7 @@ CSdtBase.prototype.CheckOFormUserMaster = function()
 	return logicDocument.CheckOFormUserMaster(this);
 };
 /**
- * Проверяем, можно ли ставить курсор внутрь
+ * Check whether the cursor can be placed inside
  */
 CSdtBase.prototype.CanPlaceCursorInside = function()
 {
@@ -1230,7 +1245,7 @@ CSdtBase.prototype.SkipFillingFormModeCheck = function(isSkip)
 {
 };
 /**
- * Нужно ли рисовать рамку вокруг контрола
+ * Whether a frame needs to be drawn around the control
  * @returns {boolean}
  */
 CSdtBase.prototype.IsHideContentControlTrack = function()
@@ -1255,7 +1270,7 @@ CSdtBase.prototype.getDataBinding = function()
 	return this.Pr.DataBinding;
 };
 /**
- * Проверяем, есть ли привязанные данные, и если есть заполняем ими содержимое контрола
+ * Check whether there is bound data, and if so, fill the control content with it
  */
 CSdtBase.prototype.checkDataBinding = function()
 {

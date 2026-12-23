@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2025
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -232,7 +247,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		const randomArray = [];
 		let randomStrArray = "{";
 		let maxArg = 4;
@@ -9616,14 +9631,14 @@ $(function () {
 		}
 
 
-		//TODO в хроме при расчёте разница, временно убираю
+		// TODO in Chrome the calculation gives a difference, temporarily removing
 		oParser = new parserFormula("IRR({-70000,12000,15000,18000,21000})", "A2", ws);
 		assert.ok(oParser.parse());
 		//assert.strictEqual( oParser.calculate().getValue(), -0.021244848273410923 );
 
 		ws.getRange2("A705").setValue("43191");
 
-		//TODO в хроме при расчёте разница, временно убираю
+		// TODO in Chrome the calculation gives a difference, temporarily removing
 		oParser = new parserFormula("IRR({-70000,12000,15000,18000,21000,26000})", "A2", ws);
 		assert.ok(oParser.parse());
 		//assert.strictEqual( oParser.calculate().getValue(), 0.08663094803653171 );
@@ -9636,7 +9651,7 @@ $(function () {
 		assert.ok(oParser.parse());
 		assert.strictEqual(oParser.calculate().getValue(), "#NUM!");
 
-		//TODO пересмотреть тест для этой функции
+		// TODO revisit the test for this function
 		//testArrayFormula2(assert, "IRR", 1, 2, true)
 
 		ws.getRange2("A1:C214").cleanAll();
@@ -11177,7 +11192,7 @@ $(function () {
 
 	QUnit.test("Test: \"NPV\"", function (assert) {
 
-		//TODO в хроме при расчёте разница, временно убираю
+		// TODO in Chrome the calculation gives a difference, temporarily removing
 		oParser = new parserFormula("NPV(0.1,-10000,3000,4200,6800)", "A2", ws);
 		assert.ok(oParser.parse());
 		//assert.strictEqual( oParser.calculate().getValue(), 1188.4434123352216 );
@@ -17685,7 +17700,7 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: XIRR({-100,200},{1,2958465},-1) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Bounded case: Array. Negative guess with extreme dates.');
 
-		// TODO множественное расхождение в базовых результатах с ms
+		// TODO multiple discrepancies in the base results with ms
 		// Need to fix:
 		// Case #1: Number,Number,Number. Basic valid input: cash flows and dates as arrays, guess provided. 3 of 3 arguments used.
 		// Case #2: Number,Number. Valid input without guess. 2 of 3 arguments used.

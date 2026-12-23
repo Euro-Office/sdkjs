@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -4174,7 +4189,7 @@
 			if (oTempElm instanceof AscCommonWord.ParaRun && !oTempElm.FieldType && !oTempElm.Guid)
 			{
 				var oRunObject = this.SerParaRun(oTempElm, aComplexFieldsToSave);
-				//if (oRunObject.content.length !== 0) // запись пустых ранов
+				// if (oRunObject.content.length !== 0) // writing empty runs
 				oParaObject["content"].push(oRunObject);
 			}
 			else if (oTempElm instanceof AscCommonWord.ParaMath)
@@ -4442,7 +4457,7 @@
 			"id":                oTheme.Id
 		}
 
-		// мамим, чтобы не записывать несколько раз
+		// map it so as not to write it several times
 		this.themesMap[oTheme.Id] = oThemeObj;
 
 		return oThemeObj;
@@ -4478,7 +4493,7 @@
 		for (var nFill = 0; nFill < oFmtScheme.bgFillStyleLst.length; nFill++)
 			aBgFillStyleLst.push(this.SerFill(oFmtScheme.bgFillStyleLst[nFill]));
 
-		//var aEffectStyleLst = []; // пока не поддерживаем
+		// var aEffectStyleLst = []; // not supported yet
 
 		var aFillStyleLst = [];
 		for (nFill = 0; nFill < oFmtScheme.fillStyleLst.length; nFill++)
@@ -5208,19 +5223,19 @@
 		var sType = undefined;
 		switch (oFootnoteRef.Type)
 		{
-			// Ссылка на сноску
+			// Reference to the footnote
 			case para_FootnoteReference:
 				sType = "footnoteRef";
 				break;
-			// Номер сноски (должен быть только внутри сноски)
+			// Footnote number (must be only inside a footnote)
 			case para_FootnoteRef:
 				sType = "footnoteNum";
 				break;
-			// Ссылка на сноску
+			// Reference to the footnote
 			case para_EndnoteReference:
 				sType = "endnoteRef";
 				break;
-			// Номер сноски (должен быть только внутри сноски)
+			// Footnote number (must be only inside a footnote)
 			case para_EndnoteRef:
 				sType = "endnoteNum"
 		}
@@ -5370,7 +5385,7 @@
 	WriterToJSON.prototype.SerWrappingPolygon = function(aContour)
 	{
 		var oResult = {
-			//всегда пишем Edited == true потому что наш контур отличается от word.
+			// always write Edited == true because our contour differs from Word.
 			"edited": true
 		}
 
@@ -5397,7 +5412,7 @@
 	WriterToJSON.prototype.SerPolygonPoints = function(aPolygonPoints)
 	{
 		var aResult = [];
-		// начинаем со второй, потому что первая идет в поле start
+		// start with the second one, because the first one goes into the start field
 		for (var nPoint = 1; nPoint < aPolygonPoints.length; nPoint++)
 			aResult.push(this.SerPolygonPoint(aPolygonPoints[nPoint]));
 
@@ -8692,7 +8707,7 @@
 
 		for (nElm = 0; nElm < aContent.length; nElm++)
 		{
-			// записываем текстовый контент в ран(либо обычный ран либо mathRun)
+			// write the text content into the run (either a regular run or a mathRun)
 			if (typeof aContent[nElm] === "string" || aContent[nElm]["type"] === "mathTxt")
 			{
 				if (oParsedRun["type"] === "mathRun")
@@ -8782,8 +8797,8 @@
 					oDrawing.Set_Parent(oRun.Paragraph);
 					break;
 				case "revisionMove":
-					// создаём новый moveId(moveName), мапим к нему значения moveId(moveName) из JSON
-					// таким образом задаем соответствия
+					// create a new moveId(moveName), map the moveId(moveName) values from JSON to it
+					// this is how we set the correspondences
 					var sMoveName = undefined;
 					if (!this.MoveMap[aContent[nElm]["name"]])
 					{
@@ -8836,7 +8851,7 @@
 		var aContent     = oParsedFootEndnote["content"];
 		var oFootEndnote = oParsedFootEndnote["type"] === "footnote" ? oDocument.Footnotes.CreateFootnote() : oDocument.Endnotes.CreateEndnote();
 		
-		// мапим сносну, для привязки к ссылке внутри рана
+		// map the footnote, to bind it to the reference inside the run
 		this.FootEndNoteMap[oParsedFootEndnote["id"]] = oFootEndnote;
 
 		var notCompletedFields = [];
@@ -8862,7 +8877,7 @@
 		}
 
 		if (oFootEndnote.Content.length > 1)
-			// удаляем параграф, который добавляется при создании CDocumentContent
+			// delete the paragraph that is added when creating CDocumentContent
 			oFootEndnote.RemoveFromContent(0, 1);
 
 		oFootEndnote.CustomMarkFollow = oParsedFootEndnote["customMarkFollow"];
@@ -8974,7 +8989,7 @@
 		var oParaPr   = oParsedPara["bFromDocument"] === true ? this.ParaPrFromJSON(oParsedPara["pPr"], oPrevNumIdInfo) : this.ParaPrDrawingFromJSON(oParsedPara["pPr"]);
 		var oPara     = new AscWord.Paragraph(oParent || oDocument, !oParsedPara["bFromDocument"]);
 
-		// символ конца параграфа
+		// paragraph end character
 		oPara.TextPr.Set_Value(oParsedPara["bFromDocument"] === true ? this.TextPrFromJSON(oParsedPara["rPr"]) : this.TextPrDrawingFromJSON(oParsedPara["rPr"]));
 
 		oPara.SetParagraphPr(oParaPr);
@@ -8982,7 +8997,7 @@
 		// section prop.
 		oParsedPara["pPr"]["sectPr"] && oPara.Set_SectionPr(this.SectPrFromJSON(oParsedPara["pPr"]["sectPr"]));
 
-		// массив меток переноса
+		// array of break marks
 		var arrTrackMoves = [];
 
 		var Comment, CommentStart, CommentEnd, oBookmark, sBookmarkId,
@@ -9048,8 +9063,8 @@
 					oPara.Add_ToContent(oPara.Content.length - 1, new CParagraphBookmark(false, oBookmark.BookmarkId, sBookmarkName));
 					break;
 				case "revisionMove":
-					// создаём новый moveId(moveName), мапим к нему значения moveId(moveName) из JSON
-					// таким образом задаем соответствия
+					// create a new moveId(moveName), map the moveId(moveName) values from JSON to it
+					// this is how we set the correspondences
 					sMoveName = undefined;
 					if (!this.MoveMap[aContent[nElm]["name"]])
 					{
@@ -10479,7 +10494,7 @@
 		}
 		
 		// numbering
-		var sNumId  = this.NumberingFromJSON(oParsedNumPr["numId"]); // тут создаем AbstrackNum и CNum 
+		var sNumId  = this.NumberingFromJSON(oParsedNumPr["numId"]); // here we create AbstrackNum and CNum 
 		if (sNumId == null)
 			return undefined;
 
@@ -10622,7 +10637,7 @@
 		var aContent = oParsedLink["content"];   
 		var oHyper   = new AscCommonWord.ParaHyperlink();
 
-		// Заполняем гиперссылку полями
+		// Fill the hyperlink with fields
 		if (undefined !== oParsedLink["anchor"] && null !== oParsedLink["anchor"])
 		{
 			oHyper.SetAnchor(oParsedLink["anchor"]);
@@ -10958,7 +10973,7 @@
 	};
 	ReaderFromJSON.prototype.TableMeasurementFromJSON = function(oParsedObj)
 	{
-		// тут отсюда
+		// here from here
 		var nType = tblwidth_Auto;
 		var nW    = 0;
 
@@ -11110,7 +11125,7 @@
 		for (var nRow = 0; nRow < aContent.length; nRow++)
 			oTable.private_AddRow(nRow, 0, false, this.TableRowFromJSON(aContent[nRow], oTable, nRow, notCompletedFields, oMapCommentsInfo, oMapBookmarksInfo));
 
-		// выставляем текущую ячейку
+		// set the current cell
 		oTable.CurCell = oTable.Content[0].Get_Cell(0);
 
 		//oTable.Update_TableMarkupFromRuler(this.TableMarkupFromJSON(oParsedTable["tableMarkup"], oTable), true, 0);
@@ -11438,7 +11453,7 @@
 		}
 
 		if (oDocContent.Content.length > 1)
-			// удаляем параграф, который добавляется при создании CDocumentContent
+			// delete the paragraph that is added when creating CDocumentContent
 			oDocContent.RemoveFromContent(0, 1);
 
 		return oDocContent;
@@ -11507,7 +11522,7 @@
 		}
 
 		if (oDocContent.Content.length > 1)
-			// удаляем параграф, который добавляется при создании CDocumentContent
+			// delete the paragraph that is added when creating CDocumentContent
 			oDocContent.RemoveFromContent(0, 1);
 
 		return oDocContent;
@@ -12213,13 +12228,13 @@
 	ReaderFromJSON.prototype.StylesFromJSON = function(oParsedStyles)
 	{
 		this.RestoredStylesMap = {};
-		// восстанавливаем все стили
+		// restore all styles
 		for (var key in oParsedStyles)
 		{
 			this.StyleFromJSON(oParsedStyles[key]);
 		}
 
-		// проставляем ссылки с новыми Id
+		// set references with the new Ids
 		for (var key in this.RestoredStylesMap)
 		{
 			if (this.RestoredStylesMap[key].BasedOn != null)
@@ -12306,7 +12321,7 @@
 		var oStyles = private_GetStyles();
 		if (oStyle)
 		{
-			// если такого стиля нет - добавляем новый
+			// if there is no such style - add a new one
 			var nExistingStyleId = oStyles.GetStyleIdByName(oStyle.Name);
 			if (nExistingStyleId === null)
 			{
@@ -12315,7 +12330,7 @@
 			else
 			{
 				var oExistingStyle = oStyles.Get(nExistingStyleId);
-				// если стили идентичны, стиль не добавляем
+				// if the styles are identical, do not add the style
 				if (!oStyle.IsEqual(oExistingStyle))
 					oStyles.Add(oStyle);
 				else

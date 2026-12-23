@@ -1,37 +1,52 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 (function(window)
 {
-	// TODO: Избавиться от использования TEXTWIDTH_DIVIDER константы вне данного модуля
+	// TODO: Get rid of using the TEXTWIDTH_DIVIDER constant outside this module
 	const TEXTWIDTH_DIVIDER = 16384;
 
 	/**
-	 * Базовый класс для элементов, лежащих внутри рана
+	 * Base class for elements lying inside a run
 	 * @constructor
 	 */
 	function CRunElementBase()
@@ -68,8 +83,8 @@
 		this.Width = (nWidth * TEXTWIDTH_DIVIDER) | 0;
 	};
 	/**
-	 * Функция GetWidth возвращает ширину объекта, данная функция возвращает ширину объекта, которую он занимает
-	 * внутри строки. Фактически, разница только для плавающих автофигур
+	 * The GetWidth function returns the width of the object, this function returns the width of the object that it occupies
+	 * inside a line. In fact, the difference is only for floating autoshapes
 	 * @returns {number}
 	 */
 	CRunElementBase.prototype.GetInlineWidth = function()
@@ -202,7 +217,7 @@
 		return true;
 	};
 	/**
-	 * Может ли строка начинаться с данного элемента
+	 * Whether a line can start with this element
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.CanBeAtBeginOfLine = function()
@@ -210,7 +225,7 @@
 		return true;
 	};
 	/**
-	 * Может ли строка заканчиваться данным элементом
+	 * Whether a line can end with this element
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.CanBeAtEndOfLine = function()
@@ -218,7 +233,7 @@
 		return true;
 	};
 	/**
-	 * Какие мы можем выполнять автозамены на вводе данного элемента
+	 * Which autocorrects we can perform on the input of this element
 	 * @returns {number}
 	 */
 	CRunElementBase.prototype.GetAutoCorrectFlags = function()
@@ -226,7 +241,7 @@
 		return AscWord.AUTOCORRECT_FLAGS_NONE;
 	};
 	/**
-	 * Является ли данный элемент символом пунктуации
+	 * Whether this element is a punctuation character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsPunctuation = function()
@@ -234,7 +249,7 @@
 		return false;
 	};
 	/**
-	 * Проверяем является ли элемент символом точки
+	 * Check whether the element is a period character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsDot = function()
@@ -242,7 +257,7 @@
 		return false;
 	};
 	/**
-	 * Проверяем является ли элемент символом знака восклицания
+	 * Check whether the element is an exclamation mark character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsExclamationMark = function()
@@ -250,7 +265,7 @@
 		return false;
 	};
 	/**
-	 * Проверяем является ли элемент символом знака вопроса
+	 * Check whether the element is a question mark character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsQuestionMark = function()
@@ -258,7 +273,7 @@
 		return false;
 	};
 	/**
-	 * Проверяем является ли элемент символом конца предложения
+	 * Check whether the element is a sentence end character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsSentenceEndMark = function()
@@ -266,7 +281,7 @@
 		return (this.IsDot() ||this.IsQuestionMark() || this.IsExclamationMark());
 	};
 	/**
-	 * Является ли данный элемент символом дефиса
+	 * Whether this element is a hyphen character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsHyphen = function()
@@ -282,7 +297,7 @@
 		return (this.Type === oElement.Type)
 	};
 	/**
-	 * Нужно ли ставить разрыв слова после данного элемента
+	 * Whether a word break needs to be placed after this element
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsSpaceAfter = function()
@@ -290,7 +305,7 @@
 		return false;
 	};
 	/**
-	 * Можно ли ставить разрыв слова перед данным элементом
+	 * Whether a word break can be placed before this element
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsSpaceBefore = function()
@@ -298,7 +313,7 @@
 		return false;
 	};
 	/**
-	 * Нужно ли ставить дефис для автоматического переноса
+	 * Whether a hyphen needs to be placed for automatic hyphenation
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.isHyphenAfter = function()
@@ -306,7 +321,7 @@
 		return false;
 	};
 	/**
-	 * Является ли данный элемент буквой (не цифрой, не знаком пунктуации и т.д.)
+	 * Whether this element is a letter (not a digit, not a punctuation mark, etc.)
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsLetter = function()
@@ -314,7 +329,7 @@
 		return false;
 	};
 	/**
-	 * Нужно ли сохранять данные этого элемента при сохранении состояния пересчета
+	 * Whether the data of this element needs to be saved when saving the recalculation state
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsNeedSaveRecalculateObject = function()
@@ -322,7 +337,7 @@
 		return false;
 	};
 	/**
-	 * Является ли данный элемент цифрой
+	 * Whether this element is a digit
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsDigit = function()
@@ -330,7 +345,7 @@
 		return false;
 	};
 	/**
-	 * Является ли данный элемент пробельным символом
+	 * Whether this element is a whitespace character
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsSpace = function()
@@ -338,7 +353,7 @@
 		return false;
 	};
 	/**
-	 * Преобразуем в элемент для поиска
+	 * Convert to an element for search
 	 * @returns {?CSearchTextItemBase}
 	 */
 	CRunElementBase.prototype.ToSearchElement = function(oProps)
@@ -346,7 +361,7 @@
 		return null;
 	};
 	/**
-	 * Преобразуем в элемент матиматического рана
+	 * Convert to an element of a math run
 	 * @returns {?CMathBaseText}
 	 */
 	CRunElementBase.prototype.ToMathElement = function()
@@ -354,7 +369,7 @@
 		return null;
 	};
 	/**
-	 * Является ли данный элемент автофигурой
+	 * Whether this element is an autoshape
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsDrawing = function()
@@ -362,7 +377,7 @@
 		return false;
 	};
 	/**
-	 * Является ли данный элемент текстовым элементом (но не пробелом и не табом)
+	 * Whether this element is a text element (but not a space and not a tab)
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsText = function()
@@ -370,7 +385,7 @@
 		return false;
 	};
 	/**
-	 * Является ли данный элемент специальным текстовым элементом для pdf
+	 * Whether this element is a special text element for pdf
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsPdfText = function()
@@ -378,7 +393,7 @@
 		return false;
 	};
 	/**
-	 * Является ли данный элемент текстовым элементом внутри математического выражения
+	 * Whether this element is a text element inside a mathematical expression
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsMathText = function()
@@ -428,7 +443,7 @@
 		return AscWord.fontslot_Unknown;
 	};
 	/**
-	 * Является ли элемент текстом из ComplexScript
+	 * Whether the element is text from ComplexScript
 	 * @returns {boolean}
 	 */
 	CRunElementBase.prototype.IsCS = function()
