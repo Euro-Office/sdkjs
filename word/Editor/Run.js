@@ -4210,7 +4210,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 {
                 	// TODO: Move the Balanced check to Measure (and get rid of WidthEn)
                 	if (PRS.IsBalanceSingleByteDoubleByteWidth(this, Pos))
-                		Item.BalanceSingleByteDoubleByteWidth();
+                		Item.BalanceSingleByteDoubleByteWidth(textPr);
 					else if (PRS.IsCondensedSpaces())
 						PRS.AddCondensedSpaceToRange(Item);
 					else
@@ -6905,24 +6905,6 @@ ParaRun.prototype.Set_ParaContentPos = function(ContentPos, Depth)
         Pos = 0;
 
     this.State.ContentPos = Pos;
-};
-/**
- * Function for converting a position inside the paragraph to a special position used in ApiRange
- * @param {AscWord.CParagraphContentPos} oContentPos - if null -> returns the number of characters in the element.
- * @param {number} nDepth
- * @return {number}
- */
-ParaRun.prototype.ConvertParaContentPosToRangePos = function(oContentPos, nDepth)
-{
-	var nRangePos = 0;
-
-	var nCurPos = oContentPos ? Math.max(0, Math.min(this.Content.length, oContentPos.Get(nDepth))) : this.Content.length;
-	for (var nPos = 0; nPos < nCurPos; ++nPos)
-	{
-		nRangePos++;
-    }
-
-	return nRangePos;
 };
 ParaRun.prototype.Get_PosByElement = function(Class, ContentPos, Depth, UseRange, Range, Line)
 {

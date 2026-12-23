@@ -1423,38 +1423,24 @@ Paragraph.prototype.Get_ParaPosByContentPos = function(ContentPos)
 };
 /**
  * Function for converting a position inside the paragraph into a special position used in ApiRange
- * @param {AscWord.CParagraphContentPos} oContentPos
+ * @param {AscWord.CParagraphContentPos} contentPos
  * @return {number}
  */
-Paragraph.prototype.ConvertParaContentPosToRangePos = function(oContentPos)
+Paragraph.prototype.GetFlatPos = function(contentPos)
 {
-	var nRangePos = 0;
-
-	var nCurPos = oContentPos ? Math.max(0, Math.min(this.Content.length - 1, oContentPos.Get(0))) : this.Content.length;
-	
-	for (var nPos = 0; nPos < nCurPos; ++nPos)
+	// ApiRange converts the position back with the same walk over the runs, equations included
+	let rangePos   = 0;
+	let isFirstRun = true;
+	this.CheckRunContent(function(run, startPos, endPos)
 	{
-		if (this.Content[nPos] instanceof CParagraphContentWithContentBase)
-		{
-			if (nPos != 0 && this.Content[nPos] instanceof ParaRun)
-				nRangePos++;
-			
-			nRangePos += this.Content[nPos].ConvertParaContentPosToRangePos(null);
-		}
-	}
-
-	if (this.Content[nCurPos])
-	{
-		if (this.Content[nCurPos] instanceof CParagraphContentWithContentBase)
-		{
-			if (nCurPos != 0 && this.Content[nCurPos] instanceof ParaRun)
-				nRangePos++;
-
-			nRangePos += this.Content[nCurPos].ConvertParaContentPosToRangePos(oContentPos, 1);
-		}
-	}
+		if (!isFirstRun)
+			rangePos++;
 		
-	return nRangePos;
+		isFirstRun = false;
+		rangePos += endPos;
+	}, null, contentPos);
+	
+	return rangePos;
 };
 Paragraph.prototype.Check_Range_OnlyMath = function(CurRange, CurLine)
 {
