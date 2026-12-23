@@ -156,7 +156,15 @@
 			
 			this.font           = null;
 			this.stringRenderer = null;
+
+			// Shaped fragments, for the native (server) engine only: it reads fonts from disk
+			// when they are needed. In the browser a font can arrive later and change the result.
+			this.cache  = window["NATIVE_EDITOR_ENJINE"] ? new Map() : null;
+			this.record = null;
+			this.cachedChars = 0;
 		}
+		// Limits the cache by cached characters, so long texts cannot make it grow without bound.
+		FragmentShaper.MAX_CACHED_CHARS = 1000000;
 		FragmentShaper.prototype = Object.create(AscFonts.CTextShaper.prototype);
 		FragmentShaper.prototype.constructor = FragmentShaper;
 		FragmentShaper.prototype.GetCodePoint = function(oItem)
@@ -173,6 +181,38 @@
 		FragmentShaper.prototype.shapeFragment = function(chars, font, stringRenderer, beginIndex) {
 			this.font           = font;
 			this.stringRenderer = stringRenderer;
+
+			if (!this.cache) {
+				this.private_ShapeFragment(chars, beginIndex);
+				return;
+			}
+
+			let fontInfo = this.GetFontInfo();
+			let key      = [fontInfo.Name, fontInfo.Size, fontInfo.Style, stringRenderer.drawingCtx.getPPIY(), chars.join(",")].join("|");
+			let items    = this.cache.get(key);
+			if (items) {
+				for (let i = 0; i < items.length; ++i) {
+					let item = items[i];
+					this.private_HandleItem({idx: beginIndex + item.offset, char: item.char}, item.grapheme, item.width);
+				}
+				return;
+			}
+
+			this.record = [];
+			this.private_ShapeFragment(chars, beginIndex);
+			for (let i = 0; i < this.record.length; ++i) {
+				this.record[i].offset -= beginIndex;
+			}
+			this.cachedChars += chars.length;
+			if (this.cachedChars > FragmentShaper.MAX_CACHED_CHARS) {
+				this.cache.clear();
+				this.cachedChars = chars.length;
+			}
+			this.cache.set(key, this.record);
+			this.record = null;
+		};
+		FragmentShaper.prototype.private_ShapeFragment = function(chars, beginIndex) {
+			let stringRenderer = this.stringRenderer;
 
 			this.StartString();
 			for (let i = 0; i < chars.length; ++i) {
@@ -270,6 +310,9 @@
 			st.charWidths[oItem.idx] = w;
 			st.chars[oItem.idx] = oItem.char;
 
+			if (this.record) {
+				this.record.push({offset: oItem.idx, char: oItem.char, grapheme: grapheme, width: w});
+			}
 		};
 
 		/**
