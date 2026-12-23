@@ -14,12 +14,12 @@
     "source-map-js": "^1.2.1",
     "terser": "^5.20.0",
     "terser-webpack-plugin": "^5.3.11",
-    "webpack": "5.113.0",
+    "webpack": "5.114.1",
     "webpack-cli": "^7.0.0"
   },
   "devDependencies": {
     "cross-env": "^10.0.0",
-    "eslint": "10.14.0"
+    "eslint": "10.17.0"
   },
   "scripts": {
     "build": "node scripts/build-pipeline.cjs",
