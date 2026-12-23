@@ -33425,6 +33425,10 @@ $(function () {
 		ws.getRange2("A102").setValue("0.5");
 		ws.getRange2("A103").setValue("");
 		ws.getRange2("A105").setValue("1");
+		// Dates, stored as serial numbers
+		ws.getRange2("A106").setValue("1/1/2025");
+		ws.getRange2("A107").setValue("1/1/1900");
+		ws.getRange2("A108").setValue("12/31/9999");
 		ws.getRange2("A110").setValue("TRUE");
 		ws.getRange2("A111").setValue("FALSE");
 
@@ -33630,10 +33634,11 @@ $(function () {
 		oParser = new parserFormula('RANK.AVG(9.99999999999999E+307,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(9.99999999999999E+307,A100:A101,0) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Number,Area,Number. Largest valid number, number not in range returns #N/A. 3 of 3 arguments used.');
-		// Case #3: Date,Area,Number. Minimum valid date serial (1/1/1900). 3 of 3 arguments used.
-		oParser = new parserFormula('RANK.AVG(1,A100:A101,0)', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,0) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Date,Area,Number. Minimum valid date serial (1/1/1900). 3 of 3 arguments used.');
+		// Case #3: Date,Area,Number. Minimum valid date (1/1/1900) in a range of dates. 3 of 3 arguments used.
+		assert.strictEqual(ws.getRange2("A107").getValue(), "1", 'Test: 1/1/1900 is stored as serial number 1.');
+		oParser = new parserFormula('RANK.AVG(DATE(1900,1,1),A106:A108,0)', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK.AVG(DATE(1900,1,1),A106:A108,0) is parsed.');
+		assert.strictEqual(oParser.calculate().getValue(), 3, 'Test: Bounded case: Date,Area,Number. Minimum valid date (1/1/1900) in a range of dates. 3 of 3 arguments used.');
 		// Case #4: Date,Area,Number. Maximum valid date serial (12/31/9999). 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(2958465.99999,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(2958465.99999,A100:A101,0) is parsed.');
