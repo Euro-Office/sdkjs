@@ -370,13 +370,14 @@ CBookmarksManager.prototype.GetBookmarkByName = function(sName)
 
 	return null;
 };
-CBookmarksManager.prototype.GetBookmarkByDocPos = function(docPos)
+CBookmarksManager.prototype.GetBookmarksByDocPos = function(docPos)
 {
 	if (!docPos)
-		return null;
+		return [];
 	
 	this.Update();
 	
+	let result = [];
 	for (let i = 0, count = this.Bookmarks.length; i < count; ++i)
 	{
 		let mark = this.Bookmarks[i][0];
@@ -391,11 +392,72 @@ CBookmarksManager.prototype.GetBookmarkByDocPos = function(docPos)
 		mark = this.Bookmarks[i][1];
 		markPos = mark.GetDocumentPositionFromObject();
 		if (AscWord.isInSameTopDocContent(docPos, markPos) && AscWord.CompareDocumentPositions(markPos, docPos) > 0)
-			return bookmarkName;
+			result.push(bookmarkName);
 	}
 	
-	return null;
+	return result;
 };
+CBookmarksManager.prototype.GetBookmarksByRange = function(startPos, endPos)
+{
+	if (!startPos || !endPos || !AscWord.isInSameTopDocContent(startPos, endPos))
+		return [];
+	
+	if (AscWord.CompareDocumentPositions(startPos, endPos) > 0)
+		return this.GetBookmarksByRange(endPos, startPos);
+	
+	this.Update();
+	
+	let result = [];
+	for (let i = 0, count = this.Bookmarks.length; i < count; ++i)
+	{
+		let startMark = this.Bookmarks[i][0];
+		let endMark   = this.Bookmarks[i][1];
+		
+		let bookmarkName = startMark.GetBookmarkName();
+		if (this.IsHiddenBookmark(bookmarkName))
+			continue;
+		
+		if (AscWord.CompareDocumentPositions(getMarkTextPosition(startMark, true), endPos) >= 0
+			|| AscWord.CompareDocumentPositions(getMarkTextPosition(endMark, false), startPos) <= 0)
+			continue;
+		
+		result.push(bookmarkName);
+	}
+	
+	return result;
+};
+/**
+ * The position of the bookmarked text next to the mark: the start of the run after a start mark or the end of the
+ * run before an end mark, so that a selection which only touches the bookmark from outside does not count. Other
+ * marks and empty runs next to it are skipped: they are the same place in the text, and an empty bookmark then
+ * starts after its end, so it only counts when the selection goes over it
+ * @param {CParagraphBookmark} mark
+ * @param {boolean} isStart
+ * @returns {Array}
+ */
+function getMarkTextPosition(mark, isStart)
+{
+	let docPos = mark.GetDocumentPositionFromObject();
+	let markPos = docPos[docPos.length - 1];
+	let content = markPos.Class.Content;
+	let step = isStart ? 1 : -1;
+	
+	let index = markPos.Position + step;
+	while (content && isSkippedNextToMark(content[index]))
+		index += step;
+	
+	let run = content ? content[index] : null;
+	if (!(run instanceof AscWord.Run))
+		return docPos;
+	
+	markPos.Position = index;
+	docPos.push({Class : run, Position : isStart ? 0 : run.Content.length});
+	return docPos;
+}
+function isSkippedNextToMark(element)
+{
+	return element instanceof CParagraphBookmark || (element instanceof AscWord.Run && element.IsEmpty());
+}
 CBookmarksManager.prototype.HaveBookmark = function(sName)
 {
 	var _sName = sName.toLowerCase();
