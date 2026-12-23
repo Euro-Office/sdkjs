@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined) {
@@ -1574,12 +1579,12 @@
 		this.m_oFill = null;
 
 
-		// чтобы выставилось в первый раз
+		// so that it is set for the first time
 		this.m_oPen.Color.R = -1;
 		this.m_oBrush.Color1.R = -1;
 		this.m_oBrush.Color2.R = -1;
 
-		// просто чтобы не создавать каждый раз
+		// just so as not to create it every time
 		this.m_oFontSlotFont = new AscCommon.CFontSetup();
 		this.LastFontOriginInfo = {Name: "", Replace: null};
 

@@ -195,6 +195,32 @@
 		});
 	}
 
+	// A result of a run started by a calculation is applied as if that
+	// calculation were still in progress (see the header comment). The field
+	// whose Calculate script this is may change itself, also when it is the
+	// source of the calculation (the setters check it). Returns the undo.
+	function enterCalc(oCalcInfo, oCtx) {
+		if (!oCalcInfo)
+			return function () {};
+		var bSetInProgress = !oCalcInfo.IsInProgress();
+		if (bSetInProgress) {
+			oCalcInfo.SetIsInProgress(true);
+			oCalcInfo.SetSourceField(oCtx.calcSourceField || null);
+		}
+		var bSetCurrent = oCtx.eventName === 'Calculate';
+		var oPrevCurrent = bSetCurrent ? oCalcInfo.GetCurrentField() : null;
+		if (bSetCurrent)
+			oCalcInfo.SetCurrentField(oCtx.calcCurrentField || null);
+		return function () {
+			if (bSetCurrent)
+				oCalcInfo.SetCurrentField(oPrevCurrent);
+			if (bSetInProgress) {
+				oCalcInfo.SetIsInProgress(false);
+				oCalcInfo.SetSourceField(null);
+			}
+		};
+	}
+
 	// Apply a validated plan (formScriptHost.planFromResult) to the live doc.
 	function applyPlan(oDoc, oEvent, plan, oCtx) {
 		var sName = oCtx.eventName;
@@ -215,14 +241,7 @@
 		var bInCalc = oCtx.inCalc || sName === 'Calculate';
 		_scope = { inCalc: bInCalc, depth: oCtx.depth || 0 };
 		oDoc.sandboxApplying = true;
-		// A result of a run started by a calculation is applied as if that
-		// calculation were still in progress (see the header comment).
-		var oCalcInfo = bInCalc && oDoc.GetCalculateInfo ? oDoc.GetCalculateInfo() : null;
-		var bSetInProgress = !!(oCalcInfo && !oCalcInfo.IsInProgress());
-		if (bSetInProgress) {
-			oCalcInfo.SetIsInProgress(true);
-			oCalcInfo.SetSourceField(oCtx.calcSourceField || null);
-		}
+		var restoreCalc = enterCalc(bInCalc && oDoc.GetCalculateInfo ? oDoc.GetCalculateInfo() : null, oCtx);
 		try {
 			// The real AF functions read oDoc.event, which the caller has already
 			// popped; make it this script's event again while applying.
@@ -232,10 +251,11 @@
 				// 1) field writes. A Validate script could not write fields in the
 				// editor (the setter throws while isOnValidate), nor could a
 				// Calculate script write the field whose change triggered the
-				// calculation.
+				// calculation, unless it is that field's own script.
+				var bOwnCalc = !!oCtx.calcSourceField && oCtx.calcCurrentField === oCtx.calcSourceField;
 				if (sName !== 'Validate') {
 					plan.writes.forEach(function (oWrite) {
-						if (sName === 'Calculate' && oWrite.name === oCtx.calcSourceName)
+						if (sName === 'Calculate' && oWrite.name === oCtx.calcSourceName && !bOwnCalc)
 							return;
 						var oFieldApi = oDocApi.getField(oWrite.name);
 						if (!oFieldApi)
@@ -275,10 +295,7 @@
 				rejectValue(oDoc, oEvent, oCtx);
 		}
 		finally {
-			if (bSetInProgress) {
-				oCalcInfo.SetIsInProgress(false);
-				oCalcInfo.SetSourceField(null);
-			}
+			restoreCalc();
 			oDoc.sandboxApplying = bPrevApplying;
 			_scope = oPrevScope;
 		}
@@ -435,6 +452,20 @@
 		return false;
 	}
 
+	// What runScriptIsolated reads from a calculation in progress.
+	function getCalcState(oDoc) {
+		var oCalcInfo = oDoc.GetCalculateInfo && oDoc.GetCalculateInfo();
+		if (!oCalcInfo || !oCalcInfo.IsInProgress())
+			return { inProgress: false };
+		var oSource = oCalcInfo.GetSourceField();
+		return {
+			inProgress: true,
+			sourceField: oSource || undefined,
+			sourceName: getFieldName(oSource),
+			currentField: oCalcInfo.GetCurrentField() || undefined
+		};
+	}
+
 	// Entry point for EvalScript. Captures what must be read synchronously,
 	// queues the run, and resolves once the result has been applied (with null
 	// if the run was not started).
@@ -442,10 +473,7 @@
 		var oTargetApi = oEvent["target"];
 		var sTargetName = getFieldName(oTargetApi && oTargetApi.field);
 		var sEventName = oEvent["name"];
-		var oCalcInfo = oDoc.GetCalculateInfo && oDoc.GetCalculateInfo();
-
-		var bCalcInProgress = !!(oCalcInfo && oCalcInfo.IsInProgress());
-		var oCalcSource = bCalcInProgress ? oCalcInfo.GetSourceField() : null;
+		var oCalc = getCalcState(oDoc);
 		var nDepth = _scope ? _scope.depth + 1 : 0;
 		if (!admitRun(nDepth, sEventName, sTargetName))
 			return Promise.resolve(null);
@@ -454,10 +482,11 @@
 			eventName: sEventName,
 			targetName: sTargetName,
 			sentEvent: serializeEvent(oEvent, sTargetName),
-			calcSourceField: oCalcSource || undefined,
-			calcSourceName: bCalcInProgress ? getFieldName(oCalcSource) : undefined,
+			calcSourceField: oCalc.sourceField,
+			calcSourceName: oCalc.sourceName,
+			calcCurrentField: oCalc.currentField,
 			// started by a calculation, or by applying or running one
-			inCalc: bCalcInProgress || !!(_scope && _scope.inCalc),
+			inCalc: oCalc.inProgress || !!(_scope && _scope.inCalc),
 			// a validation triggered by restoring a rejected value must not
 			// trigger another restore
 			noRevert: _nReverting > 0,

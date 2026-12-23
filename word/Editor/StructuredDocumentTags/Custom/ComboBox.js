@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс, представляющий элемент списка Combobox или DropDownList
+	 * Class representing an item of a Combobox or DropDownList list
 	 * @constructor
 	 */
 	function CSdtListItem()
@@ -69,7 +74,7 @@
 	};
 
 	/**
-	 * Класс с настройками для выпадающего списка
+	 * Class with settings for a drop-down list
 	 * @constructor
 	 */
 	function CSdtComboBoxPr()

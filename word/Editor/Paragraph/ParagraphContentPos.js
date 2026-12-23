@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Класс, для работы с позицией внутри содержимого параграфа
+	 * A class for working with a position inside the paragraph content
 	 * @constructor
 	 */
 	function CParagraphContentPos()
@@ -63,7 +68,7 @@
 		this.Data[nDepth] = nPos;
 	};
 	/**
-	 * Коипруем данные позиции
+	 * Copy the position data
 	 */
 	CParagraphContentPos.prototype.Set = function(oPos)
 	{
@@ -87,7 +92,7 @@
 		this.Depth = 0;
 	};
 	/**
-	 * Получаем текущую глубину позиции
+	 * Get the current depth of the position
 	 * @returns {number}
 	 */
 	CParagraphContentPos.prototype.GetDepth = function()
@@ -95,7 +100,7 @@
 		return this.Depth - 1;
 	};
 	/**
-	 * В данной функции мы устанавливаем глубину позиции (при этом не меняя сам массив позиции)
+	 * In this function we set the depth of the position (without changing the position array itself)
 	 * @param {number} nDepth
 	 */
 	CParagraphContentPos.prototype.SetDepth = function(nDepth)
@@ -103,7 +108,7 @@
 		this.Depth = Math.max(0, Math.min(nDepth + 1, this.Data.length - 1));
 	};
 	/**
-	 * Уменьшаем глубину на заданное значение
+	 * Decrease the depth by the given value
 	 * @param {number} nCount
 	 */
 	CParagraphContentPos.prototype.DecreaseDepth = function(nCount)
@@ -117,9 +122,9 @@
 		return oPos;
 	};
 	/**
-	 * Сравниваем текущую позицию с заданной
+	 * Compare the current position with the given one
 	 * @param {CParagraphContentPos} oPos
-	 * @returns {number} 0 - позиции совпадают, 1 - текущая позиция дальше заданной, -1 - текущая позиция до заданной
+	 * @returns {number} 0 - the positions are the same, 1 - the current position is after the given one, -1 - the current position is before the given one
 	 */
 	CParagraphContentPos.prototype.Compare = function(oPos)
 	{
@@ -150,7 +155,7 @@
 		return 0;
 	};
 	/**
-	 * Получаем позицию NearestPos
+	 * Get the NearestPos position
 	 * @param oParagraph
 	 */
 	CParagraphContentPos.prototype.ToAnchorPos = function(oParagraph)
@@ -168,7 +173,7 @@
 		return oNearPos;
 	};
 	/**
-	 * Проверяем позиции на совпадение
+	 * Check the positions for equality
 	 * @param {CParagraphContentPos} oPos
 	 * @returns {boolean}
 	 */
@@ -177,7 +182,7 @@
 		return (oPos && 0 === this.Compare(oPos));
 	};
 	/**
-	 * Проверяем, что текущая позиция является частью заданной
+	 * Check that the current position is a part of the given one
 	 * @param oPos {CParagraphContentPos}
 	 * @returns {boolean}
 	 */

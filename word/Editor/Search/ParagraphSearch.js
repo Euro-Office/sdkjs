@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 
 	/**
-	 * Класс для поиска внутри параграфа
+	 * Class for searching inside a paragraph
 	 * @constructor
 	 */
 	function CParagraphSearch(Paragraph, SearchEngine, Type)
@@ -50,8 +55,8 @@
 
 		this.ContentPos   = new AscWord.CParagraphContentPos();
 
-		this.StartPos     = null; // Запоминаем здесь стартовую позицию поиска
-		this.SearchIndex  = 0;    // Номер символа, с которым мы проверяем совпадение
+		this.StartPos     = null; // Remember the start position of the search here
+		this.SearchIndex  = 0;    // Number of the character with which we check the match
 		this.StartPosBuf  = [];
 	}
 
@@ -75,7 +80,7 @@
 	};
 
 	/**
-	 * Найденные элементы в параграфе. Записаны в массиве Paragraph.SearchResults
+	 * Elements found in the paragraph. Recorded in the Paragraph.SearchResults array
 	 * @constructor
 	 */
 	function CParagraphSearchElement(StartPos, EndPos, Type, Id)
@@ -99,7 +104,7 @@
 
 
 	/**
-	 * Метки начала и конца найденных элементов внутри параграфа
+	 * Marks of the start and end of the found elements inside the paragraph
 	 * @constructor
 	 */
 	function CParagraphSearchMark(SearchResult, Start, Depth)

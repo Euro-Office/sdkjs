@@ -41,8 +41,8 @@
 "use strict";
 
 /**
- * Класс, работающий со сносками документа.
- * @param {CDocument} LogicDocument - Ссылка на главный документ.
+ * Class that works with the document footnotes.
+ * @param {CDocument} LogicDocument - Reference to the main document.
  * @constructor
  * @extends {CDocumentControllerBase}
  */
@@ -52,13 +52,13 @@ function CFootnotesController(LogicDocument)
 
 	this.Id = LogicDocument.Get_IdCounter().Get_NewId();
 
-	this.FootnotePr = new AscWord.FootnotePr(); // Глобальные настройки для сносок
+	this.FootnotePr = new AscWord.FootnotePr(); // Global settings for notes
 	this.FootnotePr.InitDefault();
 
-	this.Footnote = {}; // Список всех сносок с ключом - Id.
+	this.Footnote = {}; // List of all notes keyed by Id.
 	this.Pages    = [];
 
-	// Специальные сноски
+	// Special notes
 	this.ContinuationNotice    = null;
 	this.ContinuationSeparator = null;
 	this.Separator             = null;
@@ -79,11 +79,11 @@ function CFootnotesController(LogicDocument)
 		Direction : 0
 	};
 
-	this.CellLimits = []; // Для рассчета сносок, встречающихся в ячейках с минимальной или фиксированной высотой строки
+	this.CellLimits = []; // For calculating notes found in cells with a minimum or fixed row height
 
 	this.CurFootnote = null;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	LogicDocument.Get_TableId().Add(this, this.Id);
 }
 
@@ -91,7 +91,7 @@ CFootnotesController.prototype = Object.create(CDocumentControllerBase.prototype
 CFootnotesController.prototype.constructor = CFootnotesController;
 
 /**
- * Получаем Id данного класса.
+ * Get the Id of this class.
  */
 CFootnotesController.prototype.Get_Id = function()
 {
@@ -118,7 +118,7 @@ CFootnotesController.prototype.Copy = function(oLogicDocument)
 	return oFootnotes;
 };
 /**
- * Начальная инициализация после загрузки всех файлов.
+ * Initial initialization after all files are loaded.
  */
 CFootnotesController.prototype.ResetSpecialFootnotes = function()
 {
@@ -137,7 +137,7 @@ CFootnotesController.prototype.ResetSpecialFootnotes = function()
 	this.SetContinuationNotice(null);
 };
 /**
- * Создаем новую сноску.
+ * Create a new note.
  * @returns {CFootEndnote}
  */
 CFootnotesController.prototype.CreateFootnote = function()
@@ -150,7 +150,7 @@ CFootnotesController.prototype.CreateFootnote = function()
 	return NewFootnote;
 };
 /**
- * Добавляем сноску (функция для открытия файла)
+ * Add a note (function for opening a file)
  * @param oFootnote
  */
 CFootnotesController.prototype.AddFootnote = function(oFootnote)
@@ -229,7 +229,7 @@ CFootnotesController.prototype.SetFootnotePrNumRestart = function(nRestartType)
 	}
 };
 /**
- * Сбрасываем рассчетные данный для заданной страницы.
+ * Reset the calculated data for the given page.
  * @param {number} nPageIndex
  * @param {AscWord.SectPr} oSectPr
  */
@@ -268,7 +268,7 @@ CFootnotesController.prototype.Reset = function(nPageIndex, oSectPr)
 	oPage.XLimit = XLimit;
 };
 /**
- * Рассчитываем сноски, которые перенеслись с предыдущей колонки
+ * Calculate the notes that were carried over from the previous column
  * @param {number} nPageAbs
  * @param {number} nColumnAbs
  * @param {number} Y
@@ -325,13 +325,13 @@ CFootnotesController.prototype.ContinueElementsFromPreviousColumn = function(nPa
 
 			if (recalcresult2_NextPage === nRecalcResult)
 			{
-				// Начиная с данной сноски мы все оставшиеся сноски заносим в массив ContinuesElements у данной колонки
+				// Starting from this note, put all the remaining notes into the ContinuesElements array of this column
 				var arrContinuesElements = arrElements.slice(nIndex);
 				oColumn.SetContinuesElements(arrContinuesElements);
 			}
 			else if (recalcresult2_CurPage === nRecalcResult)
 			{
-				// Такого не должно быть при расчете сносок
+				// This should not happen when calculating notes
 			}
 			
 			oColumn.Elements.push(oFootnote);
@@ -346,13 +346,13 @@ CFootnotesController.prototype.ContinueElementsFromPreviousColumn = function(nPa
 	}
 };
 /**
- * Рассчитываем сноски, которые перенеслись с предыдущей колонки
+ * Calculate the notes that were carried over from the previous column
  * @param {number} nPageAbs
  * @param {number} nColumnAbs
  * @param {number} dY
  * @param {Array.CFootEndnote} arrFootnotes
- * @returns {boolean} true - расчиталось нормально, и перенос делать не надо, false - данные сноски перенеслись на
- *     следующую страницу
+ * @returns {boolean} true - calculated normally and no carry-over is needed, false - these notes were carried over to the
+ *     next page
  */
 CFootnotesController.prototype.RecalculateFootnotes = function(nPageAbs, nColumnAbs, dY, arrFootnotes)
 {
@@ -374,10 +374,10 @@ CFootnotesController.prototype.RecalculateFootnotes = function(nPageAbs, nColumn
 
 	if (oColumn.GetContinuesElements().length > 0)
 	{
-		// Если уже есть элементы, которые переносятся, тогда данные сноски точно не убирутся
-		// Но если пришедший Y выше нашего самого нижнего, тогда мы все пришедшие элементы добавляем в список
-		// на следующую страницу. Такое возможно в таблицах, когда сноски расположены в разных ячейках одной строки,
-		// причем вторая сноска выше первой.
+		// If there are already elements being carried over, then these notes definitely will not fit
+		// But if the incoming Y is higher than our lowest one, then we add all the incoming elements to the list
+		// for the next page. This is possible in tables, when notes are located in different cells of the same row,
+		// and the second note is higher than the first.
 
 		if (isLowerY)
 		{
@@ -426,18 +426,18 @@ CFootnotesController.prototype.RecalculateFootnotes = function(nPageAbs, nColumn
 
 		if (recalcresult2_NextPage === nRecalcResult)
 		{
-			// Если у нас первая сноска не убирается, тогда мы переносим. Есть исключение, когда мы находимся в таблице
-			// и у нас уже есть сноски на странице, а ссылка на данную сноску выше чем те, которые мы уже добавили.
+			// If the first note does not fit, then we carry it over. There is an exception when we are in a table
+			// and there are already notes on the page, and the reference to this note is higher than those we have already added.
 			if (0 === nIndex && true !== oFootnote.IsContentOnFirstPage() && (0 === oColumn.Elements.length || !isLowerY))
 				return false;
 
-			// Начиная с данной сноски мы все оставшиеся сноски заносим в массив ContinuesElements у данной колонки
+			// Starting from this note, put all the remaining notes into the ContinuesElements array of this column
 			var arrContinuesElements = arrFootnotes.slice(nIndex);
 			oColumn.SetContinuesElements(arrContinuesElements);
 		}
 		else if (recalcresult2_CurPage === nRecalcResult)
 		{
-			// Такого не должно быть при расчете сносок
+			// This should not happen when calculating notes
 		}
 
 		oColumn.Elements.push(oFootnote);
@@ -458,7 +458,7 @@ CFootnotesController.prototype.RecalculateFootnotes = function(nPageAbs, nColumn
 	return true;
 };
 /**
- * Получаем суммарную высоту, занимаемую сносками на заданной странице.
+ * Get the total height occupied by notes on the given page.
  * @param {number} nPageAbs
  * @param {number} nColumnAbs
  * @returns {number}
@@ -472,7 +472,7 @@ CFootnotesController.prototype.GetHeight = function(nPageAbs, nColumnAbs)
 	return oColumn.Height;
 };
 /**
- * Отрисовываем сноски на заданной странице.
+ * Draw the notes on the given page.
  * @param {number} nPageAbs
  * @param {CGraphics} pGraphics
  */
@@ -509,7 +509,7 @@ CFootnotesController.prototype.Draw = function(nPageAbs, pGraphics)
 	}
 };
 /**
- * Сдвигаем все рассчитанные позиции на заданной странице.
+ * Shift all the calculated positions on the given page.
  * @param {number} nPageAbs
  * @param {number} nColumnAbs
  * @param {number} dX
@@ -559,20 +559,20 @@ CFootnotesController.prototype.GetFootnoteNumberOnPage = function(nPageAbs, nCol
 		nNumStart   = oSectPr.GetFootnoteNumStart();
 	}
 
-	// NumStart никак не влияет в случаях RestartEachPage и RestartEachSect. Влияет только на случай RestartContinuous:
-	// к общему количеству сносок добавляется данное значение, взятое для текущей секции, этоже значение из предыдущих
-	// секций не учитывается.
+	// NumStart has no effect in the RestartEachPage and RestartEachSect cases. It only affects the RestartContinuous case:
+	// this value, taken for the current section, is added to the total number of notes; the same value from the previous
+	// sections is not taken into account.
 
 	if (section_footnote_RestartEachPage === nNumRestart)
 	{
-		// Случай, когда своя отдельная нумерация на каждой странице
-		// Мы делаем не совсем как в Word, если у нас происходит ситуация, что ссылка на сноску на одной странице, а сама
-		// сноска на следующей, тогда у этих страниц нумерация общая, в Word ставится номер "1" в такой ситуации, и становится
-		// непонятно, потому что есть две ссылки с номером 1 на странице, ссылающиеся на разные сноски.
+		// The case when each page has its own separate numbering
+		// We do not do exactly what Word does: if a note reference is on one page, but the note itself is
+		// on the next one, then these pages share the numbering; Word puts the number "1" in such a situation, and it becomes
+		// unclear, because there are two references with number 1 on the page that refer to different notes.
 
-		// В таблицах сами сноски могут переносится на другую колонку, а ссылки будут оставаться на данной, и они пока еще
-		// не рассчитаны и никуда не добавлены, поэтому нам также надо учитывать количество переносимы сносок на следующую
-		// колонку.
+		// In tables the notes themselves may be carried over to another column while the references remain on this one, and they are not yet
+		// calculated and not added anywhere, so we also need to take into account the number of notes carried over to the next
+		// column.
 		var nAdditional = 0;
 
 		for (var nColumnIndex = nColumnAbs; nColumnIndex >= 0; --nColumnIndex)
@@ -620,15 +620,15 @@ CFootnotesController.prototype.GetFootnoteNumberOnPage = function(nPageAbs, nCol
 						nAdditional++;
 				}
 
-				// Второе условие не нужно, потому что если arrContinuesElements.length > 0, то на такой колонке
-				// пусть и пустая но должна быть хоть одна сноска рассчитана
+				// The second condition is not needed, because if arrContinuesElements.length > 0, then on such a column
+				// at least one note must have been calculated, even if empty
 
 				return oColumn.Elements[oColumn.Elements.length - 1].GetNumber() + 1 + nAdditional;
 			}
 		}
 
-		// Дальше мы ищем колонку, на которой была последняя сноска. Заметим, что переносы сносок мы не проверяем, т.к.
-		// их не может быть вплоть до последней сноски, а что последняя сноска не переносится мы проверили выше.
+		// Next we look for the column where the last note was. Note that we do not check note carry-overs, since
+		// there cannot be any up to the last note, and we checked above that the last note is not carried over.
 		for (var nPageIndex = nPageAbs; nPageIndex >= 0; --nPageIndex)
 		{
 			var nColumnStartIndex = (nPageIndex === nPageAbs ? nColumnAbs : this.Pages[nPageAbs].Columns.length - 1);
@@ -648,9 +648,9 @@ CFootnotesController.prototype.GetFootnoteNumberOnPage = function(nPageAbs, nCol
 	}
 	else// if (section_footnote_RestartContinuous === nNumRestart)
 	{
-		// Здесь нам надо считать, сколько сносок всего в документе до данного момента, отталкиваться от предыдущей мы
-		// не можем, потому что Word считает общее количество сносок, а не продолжает нумерацию с предыдущей секции,
-		// т.е. после последнего номера 4 в старой секции, в новой секции может идти уже, например, 9.
+		// Here we need to count how many notes there are in the document in total up to this point; we cannot start from the previous one,
+		// because Word counts the total number of notes rather than continuing the numbering from the previous section,
+		// i.e. after the last number 4 in the old section, the new section may already continue with, for example, 9.
 		var nFootnotesCount = 0;
 		for (var nPageIndex = nPageAbs; nPageIndex >= 0; --nPageIndex)
 		{
@@ -706,7 +706,7 @@ CFootnotesController.prototype.HaveContinuesFootnotes = function(nPageAbs, nColu
 	return (arrContinues.length > 0 ? true : false);
 };
 /**
- * Проверяем, используется заданная сноска в документе.
+ * Check whether the given note is used in the document.
  * @param {string} sFootnoteId
  * @param {CFootEndnote.array} arrFootnotesList
  * @returns {boolean}
@@ -733,7 +733,7 @@ CFootnotesController.prototype.IsUseInDocument = function(sFootnoteId, arrFootno
 	return false;
 };
 /**
- * Проверяем является ли данная сноска текущей.
+ * Check whether the given note is the current one.
  * @param oFootnote
  * return {boolean}
  */
@@ -749,7 +749,7 @@ CFootnotesController.prototype.OnContentReDraw = function(StartPageAbs, EndPageA
 	this.LogicDocument.OnContentReDraw(StartPageAbs, EndPageAbs);
 };
 /**
- * Проверяем пустая ли страница.
+ * Check whether the page is empty.
  * @param {number} nPageIndex
  * @returns {boolean}
  */
@@ -865,7 +865,7 @@ CFootnotesController.prototype.GetNearestPos = function(X, Y, PageAbs, bAnchor, 
 	return null;
 };
 /**
- * Проверяем попадание в сноски на заданной странице.
+ * Check for a hit on the notes on the given page.
  * @param X
  * @param Y
  * @param nPageAbs
@@ -994,17 +994,17 @@ CFootnotesController.prototype.EndSelection = function(X, Y, PageAbs, MouseEvent
 	var sStartId = this.Selection.Start.Footnote.Get_Id();
 	var sEndId   = this.Selection.End.Footnote.Get_Id();
 
-	// Очищаем старый селект везде кроме начальной сноски
+	// Clear the old selection everywhere except the initial note
 	for (var sFootnoteId in this.Selection.Footnotes)
 	{
 		if (sFootnoteId !== sStartId)
 			this.Selection.Footnotes[sFootnoteId].RemoveSelection();
 	}
 
-	// ВАЖНО: На Selection_SetEnd и Selection_SetStart не должно происходить никаких действий
-	//        вызывающих пересчет, как например, ExtendToPos, потому что может быть рассинхрон
-	//        предыдущего вызова oResult = this.private_GetFootnoteByXY(X, Y, PageAbs)
-	//        и нового положения сносок на странице
+	// IMPORTANT: Selection_SetEnd and Selection_SetStart must not trigger any actions
+	//        that cause recalculation, such as ExtendToPos, because it may get out of sync with
+	//        the previous call oResult = this.private_GetFootnoteByXY(X, Y, PageAbs)
+	//        and the new position of the notes on the page
 	if (this.Selection.Start.Footnote !== this.Selection.End.Footnote)
 	{
 		this.Selection.Direction = this.private_GetSelectionDirection();
@@ -1348,7 +1348,7 @@ CFootnotesController.prototype.private_GetFootnotesOnPageColumn = function(nPage
 };
 CFootnotesController.prototype.private_OnNotValidActionForFootnotes = function()
 {
-	// Пока ничего не делаем, если надо будет выдавать сообщение, то обработать нужно будет здесь.
+	// Do nothing for now; if a message needs to be shown, it should be handled here.
 };
 CFootnotesController.prototype.private_IsOnFootnoteSelected = function()
 {
@@ -1399,7 +1399,7 @@ CFootnotesController.prototype.private_GetNextFootnote = function(oFootnote)
 };
 CFootnotesController.prototype.private_GetDirection = function(oFootnote1, oFootnote2)
 {
-	// Предполагается, что эти сноски обязательно есть в документе
+	// It is assumed that these notes are definitely present in the document
 	if (oFootnote1 == oFootnote2)
 		return 0;
 
@@ -1602,7 +1602,7 @@ CFootnotesController.prototype.Remove = function(Count, bOnlyText, bRemoveOnlySe
 };
 CFootnotesController.prototype.GetCursorPosXY = function()
 {
-	// Если есть селект, тогда конец селекта совпадает с CurFootnote
+	// If there is a selection, then the end of the selection coincides with CurFootnote
 	if (null !== this.CurFootnote)
 		return this.CurFootnote.GetCursorPosXY();
 
@@ -2478,7 +2478,7 @@ CFootnotesController.prototype.SetParagraphBorders = function(Borders)
 };
 CFootnotesController.prototype.SetParagraphFramePr = function(FramePr, bDelete)
 {
-	// Не позволяем делать рамки внутри сносок
+	// Do not allow frames inside notes
 };
 CFootnotesController.prototype.IncreaseDecreaseFontSize = function(bIncrease)
 {
@@ -3347,7 +3347,7 @@ CFootnotesController.prototype.RestoreDocumentStateAfterLoadChanges = function(S
 };
 CFootnotesController.prototype.GetColumnSize = function()
 {
-	// TODO: Переделать
+	// TODO: Rework
 	var _w = Math.max(1, AscCommon.Page_Width - (AscCommon.X_Left_Margin + AscCommon.X_Right_Margin));
 	var _h = Math.max(1, AscCommon.Page_Height - (AscCommon.Y_Top_Margin + AscCommon.Y_Bottom_Margin));
 
@@ -3423,14 +3423,14 @@ CFootnotesController.prototype.GetPlaceHolderObject = function()
 };
 CFootnotesController.prototype.GetAllFields = function(isUseSelection, arrFields)
 {
-	// Поиск по всем сноскам должен происходить не здесь
+	// Searching across all notes should not happen here
 	if (!isUseSelection || !this.CurFootnote)
 		return arrFields ? arrFields : [];
 
 	return this.CurFootnote.GetAllFields(isUseSelection, arrFields);
 };
 /**
- * Получаем список всех автофигур, находящихся в сносках
+ * Get the list of all shapes located in notes
  * @param arrDrawings {array}
  * @returns {array}
  */
@@ -3606,8 +3606,8 @@ function CFootEndnotePageColumn()
 
 	this.ReferenceY        = 0;
 	this.Height            = 0;
-	this.Elements          = []; // Элементы, которые пересчитаны на данной странице
-	this.ContinuesElements = []; // Элементы, которые нужно пересчитывать на следующей колонке
+	this.Elements          = []; // Elements that were recalculated on this page
+	this.ContinuesElements = []; // Elements that need to be recalculated on the next column
 
 	this.SeparatorRecalculateObject             = null;
 	this.ContinuationSeparatorRecalculateObject = null;

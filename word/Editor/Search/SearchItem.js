@@ -33,12 +33,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
 {
 	/**
-	 * Базовый класс элемента поиска в патерне
+	 * Base class of a search element in the pattern
 	 * @constructor
 	 */
 	function CSearchTextItemBase()
@@ -53,7 +58,7 @@
 		return this.Value;
 	};
 	/**
-	 * Проверяем, подходит ли заданный символ под текущий
+	 * Check whether the given character matches the current one
 	 * @param {CSearchTextItemBase} oItem
 	 * @returns {boolean}
 	 */
@@ -62,7 +67,7 @@
 		return false;
 	};
 	/**
-	 * Конвертируем данный элемент в элемент рана для вставки в документ
+	 * Convert this element into a run element for insertion into the document
 	 * @param {boolean} isMathRun
 	 * @returns {?AscWord.CRunElementBase}
 	 */

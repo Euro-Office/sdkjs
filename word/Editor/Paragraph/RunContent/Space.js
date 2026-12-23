@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -42,15 +47,15 @@
 	const FLAGS_FONTKOEF_SMALLCAPS = 0x02;
 	const FLAGS_GAPS               = 0x04;
 	
-	// 16-31 биты зарезервированы под FontSize
+	// bits 16-31 are reserved for FontSize
 
 	const FLAGS_NON_FONTKOEF_SCRIPT    = FLAGS_MASK ^ FLAGS_FONTKOEF_SCRIPT;
 	const FLAGS_NON_FONTKOEF_SMALLCAPS = FLAGS_MASK ^ FLAGS_FONTKOEF_SMALLCAPS;
 	const FLAGS_NON_GAPS               = FLAGS_MASK ^ FLAGS_GAPS;
 
 	/**
-	 * Класс представляющий пробелбный символ
-	 * @param {number} [nCharCode=0x20] - Юникодное значение символа
+	 * A class representing a whitespace character
+	 * @param {number} [nCharCode=0x20] - Unicode value of the character
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
 	 */
@@ -108,8 +113,8 @@
 		this.SetScriptFlag(textPr.VertAlign !== AscCommon.vertalign_Baseline);
 		this.SetSmallCapsFlag(!textPr.Caps && textPr.SmallCaps);
 		let fontCoef = this.GetFontCoef();
-		// Разрешенные размеры шрифта только либо целое, либо целое/2. Даже после применения fontCoef, поэтому
-		// мы должны подкрутить коэффициент так, чтобы после домножения на него, у на получался разрешенный размер.
+		// The allowed font sizes are only either an integer or an integer/2. Even after applying fontCoef, therefore
+		// we must adjust the coefficient so that after multiplying by it, we get an allowed size.
 		fontSize = (((fontSize * fontCoef * 2 + 0.5) | 0) / 2);
 		this.Flags = (this.Flags & 0xFFFF) | (((fontSize * 64) & 0xFFFF) << 16);
 	};
@@ -169,7 +174,7 @@
 			this.SpaceGap = 0;
 		}
 		
-		// Не меняем здесь WidthVisible, это значение для пробела высчитывается отдельно, и не должно меняться при пересчете
+		// We do not change WidthVisible here, this value for a space is calculated separately, and must not change on recalculation
 	};
 	CRunSpace.prototype.Measure = function(Context, TextPr)
 	{
@@ -297,6 +302,12 @@
 	CPdfRunSpace.prototype.GetWidth        = AscWord.CPdfRunText.prototype.GetWidth;
 	CPdfRunSpace.prototype.GetWidthVisible = AscWord.CPdfRunText.prototype.GetWidthVisible;
 	CPdfRunSpace.prototype.SetMetrics      = AscWord.CPdfRunText.prototype.SetMetrics;
+
+	CPdfRunSpace.prototype.Copy = function()
+	{
+		return new CPdfRunSpace(this.charGid, this.Value, this.originWidth, this.originSize);
+	};
+
 	CPdfRunSpace.prototype.GetWidth = function()
 	{
 		return (this.originSize && this.originWidth ? this.originWidth * this.originCoeff + this.spacing : this.Width / AscWord.TEXTWIDTH_DIVIDER);

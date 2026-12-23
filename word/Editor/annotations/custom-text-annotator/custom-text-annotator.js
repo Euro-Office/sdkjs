@@ -30,6 +30,11 @@
  *
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -174,7 +179,7 @@
 		});
 		//console.log(`Response from handlerId=${handlerId} ParaId=${paraId}; Ranges=${_ranges}`);
 		
-		// TODO: Надо проверить ситуацию, когда меток не было, и они не появились
+		// TODO: Need to check the situation when there were no marks and none appeared
 		paragraph.ReDraw();
 	};
 	CustomTextAnnotator.prototype.getCurrentRanges = function(paragraph)

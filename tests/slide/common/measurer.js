@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -44,7 +49,7 @@
   const FontAscent  = 15;
   const FontDescent = 5;
 
-  // TODO: Сейчас fontSize=10, потому что по умолчанию такой в редакторе, нужно, чтобы здесь он выставлялся
+  // TODO: Currently fontSize=10, because that is the default in the editor, it needs to be set here
 
   const GraphemeNormal       = 20;
   const GraphemeLigature_ffi = 25;

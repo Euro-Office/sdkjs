@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_TableCell_GridSpan]      = CChangesTableCellGridSpan;
@@ -52,7 +57,7 @@ AscDFH.changesFactory[AscDFH.historyitem_TableCell_HMerge]        = CChangesTabl
 AscDFH.changesFactory[AscDFH.historyitem_TableCell_PrChange]      = CChangesTableCellPrChange;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_TableCell_GridSpan]      = [
 	AscDFH.historyitem_TableCell_GridSpan,
@@ -128,7 +133,7 @@ AscDFH.changesRelationMap[AscDFH.historyitem_TableCell_PrChange] = [
 	AscDFH.historyitem_TableCell_Pr
 ];
 /**
- * Общая функция объединения изменений, которые зависят только от себя и AscDFH.historyitem_TableCell_Pr
+ * Common function for merging changes that depend only on themselves and AscDFH.historyitem_TableCell_Pr
  * @param oChange
  * @returns {boolean}
  */

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
 	let logicDocument = AscTest.CreateLogicDocument();
@@ -430,8 +435,8 @@ $(function () {
 		assert.strictEqual(textForm.GetInnerText(), "AB", "Check entered text to a text form");
 		assert.strictEqual(formsManager.IsAllRequiredFormsFilled(), true, "Fill text form and check");
 
-		// Поля заполненные неправильно по формату мы тоже учитываем в функции IsAllRequiredFormsFilled
-		// Возможно стоит сделать две отдельные проверки и одну общую: что форма заполнена, в которой обе проверки будут запускаться
+		// Fields filled incorrectly with respect to the format are also taken into account in the IsAllRequiredFormsFilled function
+		// Perhaps we should make two separate checks and one common one: that the form is filled, in which both checks will be run
 
 		let textForm2Pr = textForm2.GetTextFormPr();
 		textForm2Pr.SetMaskFormat("999-aaa");
@@ -694,6 +699,182 @@ $(function () {
 			{"key" : "ComboBox1",  "value" : "",             "tag" : "", "type" : "comboBox",     "role" : "", "roleColor" : undefined, "options" : [{"value" : "opt1", "label" : "Option1"}, {"value" : "opt2", "label" : "Option2"}]},
 			{"key" : "DatePicker1", "value" : "07/24/2024", "tag" : "", "type" : "dateTime", "role" : "", "roleColor" : undefined, "format" : "mm/dd/yyyy", "lang" : "en-US"}
 		], "Add text forms and check GetAllFormsData");
+	});
+
+	QUnit.test("Restored upload signature drops the previous image", function (assert)
+	{
+		let props = new Asc.CSignatureFormProps(null, null);
+		props.ImageUrl = "media/previous.png";
+		props.ProcessedCanvas = document.createElement("canvas");
+		props.ProcessedCanvas.width = props.ProcessedCanvas.height = 1;
+
+		props.deserialize({"mode" : 0});
+		assert.strictEqual(props.getResult().imageData, null, "No image until the restored one is loaded");
+		assert.strictEqual(props.getSignatureImage(), null, "No signature image either");
+	});
+
+	function createSignatureApi()
+	{
+		let api = {
+			events : [],
+			ImageLoader : {
+				map_image_index : {},
+				LoadImagesWithCallback : function(urls, callback) {callback();}
+			},
+			sendEvent : function(name, value) {this.events.push(value === undefined ? name : name + ":" + value);}
+		};
+		return api;
+	}
+
+	function withPendingImageUploads(test)
+	{
+		let sendImgUrls = AscCommon.sendImgUrls;
+		let pending = [];
+		AscCommon.sendImgUrls = function(api, images, callback) {pending.push(callback);};
+		try
+		{
+			test(function(data, index) {pending.splice(index || 0, 1)[0](data);});
+		}
+		finally
+		{
+			AscCommon.sendImgUrls = sendImgUrls;
+		}
+	}
+
+	QUnit.test("Stored signature data", function (assert)
+	{
+		let props = new Asc.CSignatureFormProps(null, null);
+		props.Mode = 1;
+		props.DrawPaths = [[{x : 0, y : 0, size : 2}, {x : 10, y : 10, size : 2}]];
+		assert.notOk("signatureImage" in props.serialize(), "Draw mode keeps no image, it is restored from the paths");
+
+		props = new Asc.CSignatureFormProps(null, null);
+		props.Mode = 2;
+		props.TypeText = "Name";
+		assert.notOk("signatureImage" in props.serialize(), "Type mode keeps no image, it is restored from the text");
+
+		// a large noisy picture, so the PNG cannot be small by compression
+		let canvas = document.createElement("canvas");
+		canvas.width = 2000;
+		canvas.height = 1200;
+		let ctx = canvas.getContext("2d");
+		let pixels = ctx.createImageData(canvas.width, canvas.height);
+		for (let i = 0; i < pixels.data.length; ++i)
+			pixels.data[i] = (i * 2654435761) >>> 24;
+		ctx.putImageData(pixels, 0, 0);
+
+		let api = createSignatureApi();
+		props = new Asc.CSignatureFormProps(api, null);
+		props.ImageUrl = "media/large.png";
+		api.ImageLoader.map_image_index[AscCommon.getFullImageSrc2(props.ImageUrl)] = {Image : canvas};
+		let image = props.serialize()["signatureImage"];
+		let box = Math.ceil(50 * 300 / 25.4);
+		// a PNG data URL never needs more than about 4 bytes per pixel, as base64
+		let maxLength = Math.ceil(box * box * 600 / 1000 * 4 * 4 / 3) + 1000;
+		assert.ok(image && image.length < maxLength, "The upload image is scaled to the 50 mm box at 300 dpi: " + (image ? image.length : 0) + " chars");
+
+		let done = assert.async();
+		let img = new Image();
+		img.onload = function()
+		{
+			assert.ok(img.naturalWidth <= box && img.naturalHeight <= box, "It fits the box: " + img.naturalWidth + "x" + img.naturalHeight);
+			done();
+		};
+		img.src = image;
+	});
+
+	QUnit.test("A restored signature keeps its background when remove background is unticked", function (assert)
+	{
+		let done = assert.async();
+		let api = createSignatureApi();
+		let loadImage = function(src, callback)
+		{
+			let img = new Image();
+			img.onload = function() {callback(img);};
+			img.src = src;
+		};
+
+		// white background with a black stroke
+		let canvas = document.createElement("canvas");
+		canvas.width = 40;
+		canvas.height = 20;
+		let ctx = canvas.getContext("2d");
+		ctx.fillStyle = "#ffffff";
+		ctx.fillRect(0, 0, 40, 20);
+		ctx.fillStyle = "#000000";
+		ctx.fillRect(10, 5, 20, 10);
+
+		loadImage(canvas.toDataURL("image/png"), function(source)
+		{
+			let props = new Asc.CSignatureFormProps(api, null);
+			props.ImageUrl = "media/uploaded.png";
+			api.ImageLoader.map_image_index[AscCommon.getFullImageSrc2(props.ImageUrl)] = {Image : source, Status : AscFonts.ImageLoadStatus.Complete};
+			props.put_RemoveBackground(true);
+			let data = props.serialize();
+			let restoredProps = new Asc.CSignatureFormProps(api, null);
+
+			let sendImgUrls = AscCommon.sendImgUrls;
+			AscCommon.sendImgUrls = function(api, images, callback) {callback([{"url" : "http://example/media/restored.png", "path" : "media/restored.png"}]);};
+			api.ImageLoader.LoadImagesWithCallback = function(urls, callback)
+			{
+				loadImage(data["signatureImage"], function(restored)
+				{
+					api.ImageLoader.map_image_index[urls[0]] = {Image : restored, Status : AscFonts.ImageLoadStatus.Complete};
+					callback();
+					AscCommon.sendImgUrls = sendImgUrls;
+
+					restoredProps.updateView(0);
+					let alpha = function() {return restoredProps.ProcessedCanvas.getContext("2d").getImageData(1, 1, 1, 1).data[3];};
+					assert.strictEqual(alpha(), 0, "Restored with remove background on, the background is transparent");
+					restoredProps.put_RemoveBackground(false);
+					assert.strictEqual(alpha(), 255, "Unticked, the original background comes back");
+					done();
+				});
+			};
+			restoredProps.deserialize(data);
+		});
+	});
+
+	QUnit.test("Restoring an uploaded signature", function (assert)
+	{
+		let upload = [{"url" : "http://example/media/restored.png", "path" : "media/restored.png"}];
+		withPendingImageUploads(function(finishUpload)
+		{
+			let api = createSignatureApi();
+			let props = new Asc.CSignatureFormProps(api, null);
+			props.deserialize({"mode" : 0, "signatureImage" : "data:image/png;base64,AA=="});
+			finishUpload(upload);
+			assert.strictEqual(props.ImageUrl, AscCommon.g_oDocumentUrls.imagePath2Local("media/restored.png"), "The restored image is used");
+			assert.deepEqual(api.events, ["asc_onSignatureImageLoaded"], "and reported as loaded");
+
+			api = createSignatureApi();
+			props = new Asc.CSignatureFormProps(api, null);
+			props.deserialize({"mode" : 0, "signatureImage" : "data:image/png;base64,AA=="});
+			props.put_ImageUrl("http://example/picked.png");
+			finishUpload([{"url" : "http://example/media/picked.png", "path" : "media/picked.png"}], 1);
+			finishUpload(upload);
+			assert.strictEqual(props.ImageUrl, AscCommon.g_oDocumentUrls.imagePath2Local("media/picked.png"), "An image picked meanwhile is kept");
+
+			props = new Asc.CSignatureFormProps(api, null);
+			props.deserialize({"mode" : 0, "signatureImage" : "data:image/png;base64,AA=="});
+			props.clearImg();
+			finishUpload(upload);
+			assert.strictEqual(props.ImageUrl, null, "A cleared image stays cleared");
+
+			props = new Asc.CSignatureFormProps(api, null);
+			props.deserialize({"mode" : 0, "signatureImage" : "data:image/png;base64,AA=="});
+			props.updateView(1);
+			finishUpload(upload);
+			assert.strictEqual(props.ImageUrl, null, "After switching to draw mode the restore is dropped");
+			assert.strictEqual(props.getResult().imageData, null, "so OK does not insert the old image");
+
+			api = createSignatureApi();
+			props = new Asc.CSignatureFormProps(api, null);
+			props.deserialize({"mode" : 0, "signatureImage" : "data:image/png;base64,AA=="});
+			finishUpload([{"url" : "error", "path" : "error"}]);
+			assert.strictEqual(props.ImageUrl, null, "A failed restore sets no image");
+			assert.deepEqual(api.events, ["asc_onError:" + Asc.c_oAscError.ID.UplImageUrl], "and is reported");
+		});
 	});
 
 });

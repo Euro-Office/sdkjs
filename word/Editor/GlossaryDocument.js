@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 var c_oAscDefaultPlaceholderName = {
@@ -48,7 +53,7 @@ var c_oAscDefaultPlaceholderName = {
 };
 
 /**
- * Класс для хранения и работы с дополнительными DocContents
+ * Class for storing and working with additional DocContents
  * @param {CDocument} oLogicDocument
  * @constructor
  */
@@ -62,7 +67,7 @@ function CGlossaryDocument(oLogicDocument)
 
 	this.DocParts = {};
 
-	// Инициализировать нужно сразу, чтобы не было проблем с совместным редактированием
+	// It must be initialized right away, to avoid problems with co-editing
 	this.DefaultPlaceholder = {
 		Text           : this.private_CreateDefaultPlaceholder(c_oAscDefaultPlaceholderName.Text, AscCommon.translateManager.getValue("Your text here")),
 		List           : this.private_CreateDefaultPlaceholder(c_oAscDefaultPlaceholderName.List, AscCommon.translateManager.getValue("Choose an item")),
@@ -75,7 +80,7 @@ function CGlossaryDocument(oLogicDocument)
 		SignatureOform : this.private_CreateDefaultOformPlaceholder(c_oAscDefaultPlaceholderName.SignatureOform, AscCommon.translateManager.getValue("Signature"))
 	};
 
-	// TODO: Реализовать работу нумерации, стилей, сносок, заданных в контентах по-нормальному
+	// TODO: Properly implement the handling of numbering, styles and notes specified in the contents
 	this.Numbering = new AscWord.CNumbering();
 	this.CreateStyles();
 	this.Footnotes = new CFootnotesController(oLogicDocument);
@@ -91,7 +96,7 @@ CGlossaryDocument.prototype.GetLogicDocument = function()
 	return this.LogicDocument;
 };
 /**
- * Получаем идентификатор данного класса
+ * Get the identifier of this class
  * @returns {string}
  */
 CGlossaryDocument.prototype.GetId = function()
@@ -136,7 +141,7 @@ CGlossaryDocument.prototype.GetEndnotes = function()
 	return this.Endnotes;
 };
 /**
- * Создаем новый контент
+ * Create a new content
  * @param {string} sName
  * @returns {CDocPart}
  */
@@ -150,7 +155,7 @@ CGlossaryDocument.prototype.CreateDocPart = function(sName)
 	return oDocPart;
 };
 /**
- * Добавляем новый контент
+ * Add a new content
  * @param {CDocPart} oDocPart
  */
 CGlossaryDocument.prototype.AddDocPart = function(oDocPart)
@@ -159,7 +164,7 @@ CGlossaryDocument.prototype.AddDocPart = function(oDocPart)
 	this.LogicDocument.GetHistory().Add(new CChangesGlossaryAddDocPart(this, oDocPart.GetId()));
 };
 /**
- * Ищем контент по имени
+ * Look for a content by name
  * @param {string} sName
  * @returns {?CDocPart}
  */
@@ -175,7 +180,7 @@ CGlossaryDocument.prototype.GetDocPartByName = function(sName)
 	return null;
 };
 /**
- * Получаем дефолтовый контент для плейсхолдера для обычного текста
+ * Get the default content for the plain text placeholder
  * @returns {CDocPart}
  */
 CGlossaryDocument.prototype.GetDefaultPlaceholderText = function()
@@ -183,7 +188,7 @@ CGlossaryDocument.prototype.GetDefaultPlaceholderText = function()
 	return this.DefaultPlaceholder.Text;
 };
 /**
- * Получаем дефолтовый контент для плейсхолдера для списка
+ * Get the default content for the list placeholder
  * @returns {CDocPart}
  */
 CGlossaryDocument.prototype.GetDefaultPlaceholderList = function()
@@ -191,7 +196,7 @@ CGlossaryDocument.prototype.GetDefaultPlaceholderList = function()
 	return this.DefaultPlaceholder.List;
 };
 /**
- * Получаем дефолтовый контент для плейсхолдера для поля даты-время
+ * Get the default content for the date-time field placeholder
  * @returns {CDocPart}
  */
 CGlossaryDocument.prototype.GetDefaultPlaceholderDateTime = function()
@@ -199,7 +204,7 @@ CGlossaryDocument.prototype.GetDefaultPlaceholderDateTime = function()
 	return this.DefaultPlaceholder.DateTime;
 };
 /**
- * Получаем дефолтовый контент для плейсхолдера для формулы
+ * Get the default content for the formula placeholder
  * @returns {CDocPart}
  */
 CGlossaryDocument.prototype.GetDefaultPlaceholderEquation = function()
@@ -207,7 +212,7 @@ CGlossaryDocument.prototype.GetDefaultPlaceholderEquation = function()
 	return this.DefaultPlaceholder.Equation;
 };
 /**
- * Получаем дефолтовый контент для плейсхолдера для текстовых форм
+ * Get the default content for the text form placeholders
  * @returns {CDocPart}
  */
 CGlossaryDocument.prototype.GetDefaultPlaceholderTextForm = function()
@@ -309,16 +314,16 @@ CGlossaryDocument.prototype.private_CreateDefaultTextFormPlaceholder = function(
 	return oDocPart;
 };
 /**
- * Проверяем залоченность данного класса для совсместного редактирования
+ * Check whether this class is locked for co-editing
  * @param {number} nCheckType
  */
 CGlossaryDocument.prototype.Document_Is_SelectionLocked = function(nCheckType)
 {
-	// GlossaryDocument пока даем редактировать только одному пользователю за раз
+	// For now GlossaryDocument is allowed to be edited by only one user at a time
 	return this.Lock.Check(this.GetId());
 };
 /**
- * Получем новое уникальное имя
+ * Get a new unique name
  * @returns {string}
  */
 CGlossaryDocument.prototype.GetNewName = function()
@@ -326,7 +331,7 @@ CGlossaryDocument.prototype.GetNewName = function()
 	return AscCommon.CreateUUID(true);
 };
 /**
- * Проверяем, является ли заданный контент контентом по умолчанию
+ * Check whether the given content is a default content
  * @param {CDocPart} oDocPart
  * @returns {boolean}
  */
@@ -389,7 +394,7 @@ CGlossaryDocument.prototype.UpdateStyleLinks = function()
 	let styles = logicDocument ? logicDocument.GetStyles() : null;
 	let defaultStyle = styles ? styles.GetDefaultPlaceholderText() : null;
 	
-	// Пока так жестко проверяем дефолтовый стиль, вообще надо сделать нормальное обновление стилей
+	// For now the default style is checked this rigidly; proper style updating should really be implemented
 	for (let docPartId in this.DefaultPlaceholder)
 	{
 		let docPart = this.DefaultPlaceholder[docPartId];
@@ -405,7 +410,7 @@ CGlossaryDocument.prototype.UpdateStyleLinks = function()
 };
 
 /**
- * Класс, представляющий дополнительное содержимое документа (например, для плейсхолдеров документа)
+ * Class representing additional document content (for example, for document placeholders)
  * @param {CGlossaryDocument} oGlossary
  * @param {string} sName
  * @constructor
@@ -418,7 +423,7 @@ function CDocPart(oGlossary, sName)
 	this.Glossary = oGlossary;
 	this.Pr       = new CDocPartPr(sName);
 
-	// Конструктор базового класса должен быть в конце, т.к. там идет добавление класса по Id
+	// The base class constructor must be at the end, since the class is added by Id there
 	CDocumentContent.call(this, oLogicDocument, oLogicDocument ? oLogicDocument.GetDrawingDocument() : undefined, 0, 0, 0, 0, true, false, false);
 }
 
@@ -426,8 +431,8 @@ CDocPart.prototype = Object.create(CDocumentContent.prototype);
 CDocPart.prototype.constructor = CDocPart;
 
 /**
- * Делаем копию данного контента
- * @param {string} [sNewName=""] Опционально можно задать новое имя
+ * Make a copy of this content
+ * @param {string} [sNewName=""] A new name can optionally be set
  * @returns {CDocPart}
  */
 CDocPart.prototype.Copy = function(sNewName)
@@ -446,7 +451,7 @@ CDocPart.prototype.Copy = function(sNewName)
 	if (this.Pr.Behavior)
 		oDocPart.SetDocPartBehavior(this.Pr.Behavior);
 
-	// TODO: GUID наверное надо новый генерить
+	// TODO: Probably a new GUID needs to be generated
 	// if (this.Pr.GUID)
 	// 	oDocPart.SetDocPartGUID(this.Pr.GUID);
 
@@ -480,7 +485,7 @@ CDocPart.prototype.Read_FromBinary2 = function(oReader)
 	// CDocPartPr
 	this.Glossary =  AscCommon.g_oTableId.Get_ById(oReader.GetString2());
 	this.Pr.ReadFromBinary(oReader);
-	oReader.GetLong(); // Должен вернуть historyitem_type_DocumentContent
+	oReader.GetLong(); // Must return historyitem_type_DocumentContent
 	CDocumentContent.prototype.Read_FromBinary2.call(this, oReader);
 };
 CDocPart.prototype.SetDocPartName = function(sName)
@@ -628,7 +633,7 @@ var c_oAscDocPartBehavior = {
 };
 
 /**
- * Настройки для дополнительного содержимого документа
+ * Settings for additional document content
  * @param {string} sName
  * @constructor
  */
@@ -648,7 +653,7 @@ CDocPartPr.prototype.WriteToBinary = function(oWriter)
 	// String           : Name
 	// Long             : Types
 	// Long             : Behavior
-	// Flags            : Флаг, означающий заданы ли следующие поля
+	// Flags            : Flag indicating whether the following fields are set
 	// String           : Style
 	// String           : Description
 	// String           : GUID
@@ -696,7 +701,7 @@ CDocPartPr.prototype.ReadFromBinary = function(oReader)
 	// String           : Name
 	// Long             : Types
 	// Long             : Behavior
-	// Flags            : Флаг, означающий заданы ли следующие поля
+	// Flags            : Flag indicating whether the following fields are set
 	// String           : Style
 	// String           : Description
 	// String           : GUID
@@ -766,7 +771,7 @@ var c_oAscDocPartGallery = {
 };
 
 /**
- * Класс для определения категории заданного специального содержимого
+ * Class for determining the category of the given special content
  * @param {string} sName
  * @param {number} nGallery
  * @constructor
@@ -799,7 +804,7 @@ CDocPartCategory.prototype.Read_FromBinary = function(oReader)
 	return this.ReadFromBinary(oReader);
 };
 /**
- * Проверяем на совпадение
+ * Check for a match
  * @param {CDocPartCategory} oCategory
  * @returns {boolean}
  */

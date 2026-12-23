@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 (function (window)
 {
 	window.AscTestShortcut = {};
@@ -234,7 +239,6 @@
 	];
 	testHotkeyEvents[testHotkeyActions.showContextMenu] = [
 		CreateTestEvent(93, false, false, false, false),
-		CreateTestEvent(57351, false, false, false, false),
 		CreateTestEvent(121, false, true, false, false)
 	];
 	testHotkeyEvents[testHotkeyActions.disableNumLock] = [CreateTestEvent(144, false, false, false, false)];

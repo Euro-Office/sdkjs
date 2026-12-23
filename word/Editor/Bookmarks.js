@@ -131,8 +131,8 @@ CParagraphBookmark.prototype.GetXY = function()
 };
 CParagraphBookmark.prototype.GoToBookmark = function()
 {
-	// Данный метод широко используется в макросах, если будет переделываться, то надо иметь ввиду, что сейчас
-	// мы считаем, что курсор ставится ПЕРЕД меткой закладки
+	// This method is widely used in macros; if it is redone, keep in mind that currently
+	// we assume that the cursor is placed BEFORE the bookmark mark
 	
 	var oParagraph = this.Paragraph;
 	if (!oParagraph)
@@ -147,7 +147,7 @@ CParagraphBookmark.prototype.GoToBookmark = function()
 		return;
 
 	oLogicDocument.RemoveSelection();
-	oParagraph.Set_ParaContentPos(oCurPos, false, -1, -1, true); // Корректировать позицию нужно обязательно
+	oParagraph.Set_ParaContentPos(oCurPos, false, -1, -1, true); // The position must be corrected
 	oParagraph.Document_SetThisElementCurrent(true);
 };
 CParagraphBookmark.prototype.GetDestinationXY = function()
@@ -198,7 +198,7 @@ CParagraphBookmark.prototype.ChangeBookmarkName = function(sNewName)
 	return oNewMark;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphBookmark.prototype.Refresh_RecalcData = function()
 {
@@ -208,8 +208,8 @@ CParagraphBookmark.prototype.Write_ToBinary2 = function(Writer)
 	Writer.WriteLong(AscDFH.historyitem_type_ParaBookmark);
 
 	// String   : Id
-	// String   : Id закладки
-	// String   : Имя закладки
+	// String   : Bookmark Id
+	// String   : Bookmark name
 	// Bool     : Start
 
 	Writer.WriteString2("" + this.Id);
@@ -230,13 +230,13 @@ function CBookmarksManager(oLogicDocument)
 {
 	this.LogicDocument = oLogicDocument;
 
-	// Список всех закладок
+	// List of all bookmarks
 	this.Bookmarks = [];
 
-	// Массив с временными элементами
+	// Array with temporary elements
 	this.BookmarksChars = {};
 
-	// Нужно ли обновлять список закладок
+	// Whether the bookmark list needs to be updated
 	this.NeedUpdate = true;
 
 	this.IdCounter    = 0;
@@ -370,13 +370,14 @@ CBookmarksManager.prototype.GetBookmarkByName = function(sName)
 
 	return null;
 };
-CBookmarksManager.prototype.GetBookmarkByDocPos = function(docPos)
+CBookmarksManager.prototype.GetBookmarksByDocPos = function(docPos)
 {
 	if (!docPos)
-		return null;
+		return [];
 	
 	this.Update();
 	
+	let result = [];
 	for (let i = 0, count = this.Bookmarks.length; i < count; ++i)
 	{
 		let mark = this.Bookmarks[i][0];
@@ -391,11 +392,72 @@ CBookmarksManager.prototype.GetBookmarkByDocPos = function(docPos)
 		mark = this.Bookmarks[i][1];
 		markPos = mark.GetDocumentPositionFromObject();
 		if (AscWord.isInSameTopDocContent(docPos, markPos) && AscWord.CompareDocumentPositions(markPos, docPos) > 0)
-			return bookmarkName;
+			result.push(bookmarkName);
 	}
 	
-	return null;
+	return result;
 };
+CBookmarksManager.prototype.GetBookmarksByRange = function(startPos, endPos)
+{
+	if (!startPos || !endPos || !AscWord.isInSameTopDocContent(startPos, endPos))
+		return [];
+	
+	if (AscWord.CompareDocumentPositions(startPos, endPos) > 0)
+		return this.GetBookmarksByRange(endPos, startPos);
+	
+	this.Update();
+	
+	let result = [];
+	for (let i = 0, count = this.Bookmarks.length; i < count; ++i)
+	{
+		let startMark = this.Bookmarks[i][0];
+		let endMark   = this.Bookmarks[i][1];
+		
+		let bookmarkName = startMark.GetBookmarkName();
+		if (this.IsHiddenBookmark(bookmarkName))
+			continue;
+		
+		if (AscWord.CompareDocumentPositions(getMarkTextPosition(startMark, true), endPos) >= 0
+			|| AscWord.CompareDocumentPositions(getMarkTextPosition(endMark, false), startPos) <= 0)
+			continue;
+		
+		result.push(bookmarkName);
+	}
+	
+	return result;
+};
+/**
+ * The position of the bookmarked text next to the mark: the start of the run after a start mark or the end of the
+ * run before an end mark, so that a selection which only touches the bookmark from outside does not count. Other
+ * marks and empty runs next to it are skipped: they are the same place in the text, and an empty bookmark then
+ * starts after its end, so it only counts when the selection goes over it
+ * @param {CParagraphBookmark} mark
+ * @param {boolean} isStart
+ * @returns {Array}
+ */
+function getMarkTextPosition(mark, isStart)
+{
+	let docPos = mark.GetDocumentPositionFromObject();
+	let markPos = docPos[docPos.length - 1];
+	let content = markPos.Class.Content;
+	let step = isStart ? 1 : -1;
+	
+	let index = markPos.Position + step;
+	while (content && isSkippedNextToMark(content[index]))
+		index += step;
+	
+	let run = content ? content[index] : null;
+	if (!(run instanceof AscWord.Run))
+		return docPos;
+	
+	markPos.Position = index;
+	docPos.push({Class : run, Position : isStart ? 0 : run.Content.length});
+	return docPos;
+}
+function isSkippedNextToMark(element)
+{
+	return element instanceof CParagraphBookmark || (element instanceof AscWord.Run && element.IsEmpty());
+}
 CBookmarksManager.prototype.HaveBookmark = function(sName)
 {
 	var _sName = sName.toLowerCase();
@@ -550,7 +612,7 @@ CBookmarksManager.prototype.GetNameForHeadingBookmark = function(oParagraph)
 	return "_" + sName;
 };
 /**
- * Выделяем содержимое закладки
+ * Select the bookmark content
  * @param sName
  * @returns {boolean}
  */
@@ -591,7 +653,7 @@ CBookmarksManager.prototype.SelectBookmark = function(sName)
 	return false;
 };
 /**
- * Возвращаем список связанных с данной закладкой параграфов (где лежит начало и конец)
+ * Return the list of paragraphs associated with this bookmark (where the start and end are located)
  * @param {string} bookmarkName
  * @returns {AscWord.Paragraph[]}
  */

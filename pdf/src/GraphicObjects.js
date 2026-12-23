@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window) {
@@ -1191,7 +1196,7 @@
                 return this.handleMoveHit(object, e, x, y, group, false, pageIndex, bWord);
             }
     
-            // Обработка выбора объекта (для одиночного объекта или группы)
+            // Processing of object selection (for a single object or a group)
             if (!group) {
                 if (this.selection.textSelection !== object) {
                     this.resetSelection(true);
@@ -1212,7 +1217,7 @@
                 }
             }
     
-            // Вызываем начало выделения без проверки isSlideShow
+            // Call the selection start without checking isSlideShow
             object.selectionSetStart(e, x, y, pageIndex);
             this.changeCurrentState(new AscFormat.TextAddState(this, object, x, y, e.Button));
             return true;
@@ -1225,7 +1230,7 @@
                 tx = invert_transform_text.TransformPointX(x, y);
                 ty = invert_transform_text.TransformPointY(x, y);
     
-                // Отрисовка контролов для Document Editor
+                // Drawing of controls for the Document Editor
                 if (this.document.IsDocumentEditor() && object instanceof AscFormat.CShape && object.isForm()) {
                     var oForm = object.getInnerForm();
                     if (oForm)
@@ -1906,6 +1911,10 @@
         if (bRedraw) {
             function redraw(oContent) {
                 let oObject = oContent.GetParent();
+				if (!oObject) {
+					return;
+				}
+				
                 while (!oObject.AddToRedraw) {
                     if (oObject.GetParent) {
                         oObject = oObject.GetParent();

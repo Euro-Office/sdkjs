@@ -33,9 +33,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
-// Функция копирует объект или массив. (Обычное равенство в javascript приравнивает указатели)
+// The function copies an object or array. (Plain assignment in javascript assigns pointers)
 function Common_CopyObj(Obj)
 {
     if( !Obj || !('object' == typeof(Obj) || 'array' == typeof(Obj)) )
@@ -64,7 +69,7 @@ function Common_CopyObj(Obj)
 }
 
 /**
- * Класс для обркботки конвертации текста в таблицу
+ * Class for handling the conversion of text to a table
  * @constructor
  */
 function CTextToTableEngine()
@@ -73,10 +78,10 @@ function CTextToTableEngine()
 	this.Separator     = 0;
 	this.MaxCols       = 0;
 
-	this.Mode = 0; // Режим работы
-	               // 0 - вычисляем размер
-				   // 1 - проверяем типы разделителей
-	               // 2 - набиваем элементы
+	this.Mode = 0; // Operating mode
+	               // 0 - calculate the size
+				   // 1 - check the delimiter types
+	               // 2 - fill in the elements
 
 	this.Cols    = 0;
 	this.Rows    = 0;
@@ -204,9 +209,9 @@ CTextToTableEngine.prototype.OnEndParagraph = function(oParagraph)
 	}
 	else if (this.IsConvertMode())
 	{
-		// Если у нас данный параграф не делится на несколько частей и находится в контроле и он единственный
-		// элемент в этом контроле, то его надо оставить в том контроле
-		// За исключением самого первого контрола, который лежит в верху, его мы используем для обертки
+		// If this paragraph is not split into several parts and is located in a control and is the only
+		// element in this control, then it should be left in that control
+		// Except for the very first control, which is at the top; we use it for wrapping
 		var oElement = oParagraph;
 		var oParent  = oParagraph.GetParent();
 		if (this.ItemsBuffer.length <= 0 && oParent
@@ -304,7 +309,7 @@ CTextToTableEngine.prototype.FinalizeConvert = function()
 {
 	if (this.IsConvertMode() && this.ItemsBuffer.length > 0)
 	{
-		// Случай, когда последним элементом идет таблица
+		// The case when the last element is a table
 		this.CheckBuffer();
 	}
 };

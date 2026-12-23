@@ -43,17 +43,17 @@
 (function(window, undefined)
 {
 	///
-	// api редактора должен иметь методы
-	// 1) asc_IsFocus(true /* bIsNaturalFocus */) - это принимаем ли мы сейчас клавиатуру.
-	// bIsNaturalFocus - это параметр, говорящий о том, что нам нужен фокус наш, исключая поля для ввода (иероглифы например)
-	// 2) asc_CheckCopy(_clipboard /* CClipboardData */, _formats) - для наполнения буфера обмена.
-	// В нем вызывать _clipboard.pushData(_format, _data); _formats - какие форматы нужны
+	// the editor api must have the methods
+	// 1) asc_IsFocus(true /* bIsNaturalFocus */) - whether we are currently accepting the keyboard.
+	// bIsNaturalFocus - a parameter saying that we need our own focus, excluding input fields (hieroglyphs for example)
+	// 2) asc_CheckCopy(_clipboard /* CClipboardData */, _formats) - to fill the clipboard.
+	// It should call _clipboard.pushData(_format, _data); _formats - which formats are needed
 	// 3) asc_PasteData(_format, ...)
-	// 4) incrementCounterLongAction / decrementCounterLongAction - для залочивания вставки
+	// 4) incrementCounterLongAction / decrementCounterLongAction - to lock pasting
 	// 5) asc_SelectionCut();
 	///
 
-	// Для инициализации вызвать g_clipboardBase.Init(api); в любой момент времени
+	// To initialize, call g_clipboardBase.Init(api); at any moment
 
 	// Import
 	var AscBrowser = AscCommon.AscBrowser;
@@ -103,7 +103,7 @@
 		this.CopyPasteFocusTimer = -1;
 
 		this.inputContext = null;
-		this.LastCopyBinary = null; // для вставки по кнопке, когда браузер не позволяет
+		this.LastCopyBinary = null; // for pasting via a button, when the browser does not allow it
 
 		// images counter
 		this.PasteImagesCount = 0;
@@ -113,7 +113,7 @@
 		this.DivOnCopyHtmlPresent = false;
 		this.DivOnCopyText = "";
 
-		this.bSaveFormat = false; //для вставки, допустим, из плагина необходимо чтобы при добавлении текста в шейп сохранялось форматирование
+		this.bSaveFormat = false; // for pasting, say, from a plugin, the formatting must be preserved when adding text to a shape
 		this.bCut = false;
 		this.forceCutSelection = null;
 
@@ -186,8 +186,8 @@
 				this.checkCopy(AscCommon.c_oAscClipboardDataFormat.Text | AscCommon.c_oAscClipboardDataFormat.Html | AscCommon.c_oAscClipboardDataFormat.Internal);
 
 				setTimeout(function(){
-					//вызываю CommonDiv_End, поскольку на _private_onbeforecopy всегда делается CommonDiv_Start
-					//TODO перепроверить!
+					// CommonDiv_End is called, because CommonDiv_Start is always done on _private_onbeforecopy
+					// TODO recheck!
 					g_clipboardBase.CommonDiv_End();
 				}, 0);
 
@@ -227,8 +227,8 @@
 			if (!this.IsNeedDivOnCopy)
 			{
 				setTimeout(function(){
-					//вызываю CommonDiv_End, поскольку на _private_onbeforecopy всегда делается CommonDiv_Start
-					//TODO перепроверить!
+					// CommonDiv_End is called, because CommonDiv_Start is always done on _private_onbeforecopy
+					// TODO recheck!
 					g_clipboardBase.CommonDiv_End();
 				}, 0);
 
@@ -422,7 +422,7 @@
 		{
 			this._console_log("onbeforepaste");
 			
-			//TODO условие добавил, чтобы не терялся фокус со строки формул при copy/paste. проверить!
+			// TODO the condition was added so that focus is not lost from the formula bar on copy/paste. check!
 			if (!this.Api.asc_IsFocus(true))
 				return;
 			
@@ -444,7 +444,7 @@
 		{
 			this._console_log("onbeforecopy");
 			
-			//TODO условие добавил, чтобы не терялся фокус со строки формул при copy/paste. проверить!
+			// TODO the condition was added so that focus is not lost from the formula bar on copy/paste. check!
 			if (!this.Api.asc_IsFocus(true))
 				return;
 			
@@ -662,14 +662,14 @@
 
 		StartFocus : function()
 		{
-			// не плодим таймеры
+			// do not spawn timers
 			this.EndFocus(false);
 
 			this.CopyPasteFocus = true;
 
-			// этот метод используется на beforeCopy/Cut/Paste
-			// нужно не отдать фокус текстовому полю (до настоящих Copy/Cut/Paste)
-			// время ставим с запасом, так как обрубим на конец Copy/Cut/Paste
+			// this method is used on beforeCopy/Cut/Paste
+			// we must not give focus to the text field (until the real Copy/Cut/Paste)
+			// we set the time with a margin, since we will cut it off at the end of Copy/Cut/Paste
 			this.CopyPasteFocusTimer = setTimeout(function(){
 				g_clipboardBase.EndFocus();
 			}, 1000);
@@ -714,8 +714,8 @@
 				ElemToSelect.style.overflow               = 'hidden';
 				ElemToSelect.style.zIndex                 = -1000;
 				ElemToSelect.style.MozUserSelect          = "text";
-				ElemToSelect.style.fontFamily             = "onlyofficeDefaultFont";//дефолтовый шрифт
-				ElemToSelect.style.fontSize               = "11pt";//дефолтовый размер. значения 0 и тп не подходят - изменяются такие параметры, как line-height
+				ElemToSelect.style.fontFamily             = "onlyofficeDefaultFont";// default font
+				ElemToSelect.style.fontSize               = "11pt";// default size. values like 0 do not work - parameters such as line-height change
 				ElemToSelect.style.color                  = "black";
 				ElemToSelect.style["-khtml-user-select"]  = "text";
 				ElemToSelect.style["-o-user-select"]      = "text";
@@ -1683,7 +1683,7 @@
 			}
 			if (!_ret)
 			{
-				//　копирования не было
+				//　there was no copy
 				this.LastCopyBinary = null;
 				this.checkCopy(AscCommon.c_oAscClipboardDataFormat.Text | AscCommon.c_oAscClipboardDataFormat.Html | AscCommon.c_oAscClipboardDataFormat.Internal);
 			}
@@ -1729,7 +1729,7 @@
 			}
 			if (!_ret)
 			{
-				//　копирования не было
+				//　there was no copy
 				this.LastCopyBinary = null;
 				this.bCut = true;
 				this.checkCopy(AscCommon.c_oAscClipboardDataFormat.Text | AscCommon.c_oAscClipboardDataFormat.Html | AscCommon.c_oAscClipboardDataFormat.Internal);
@@ -1936,32 +1936,32 @@
 		this.Api = null;
 
 		//special paste
-		this.specialPasteData = {};//данные последней вставки перед специальной вставкой
+		this.specialPasteData = {};// data of the last paste before the special paste
 
-		//параметры специальной вставки из меню.используется класс для EXCEL СSpecialPasteProps. чтобы не протаскивать через все вызываемые функции, добавил это свойство
+		// special paste parameters from the menu. the class for EXCEL CSpecialPasteProps is used. so as not to pass it through all the called functions, this property was added
 		this.specialPasteProps = null;
 
-		this.showSpecialPasteButton = false;//нужно показывать или нет кнопку специальной вставки
-		this.buttonInfo = new Asc.SpecialPasteShowOptions();//параметры кнопки специальной вставки - позиция. нужно при прокрутке документа, изменения масштаба и тп
+		this.showSpecialPasteButton = false;// whether the special paste button needs to be shown or not
+		this.buttonInfo = new Asc.SpecialPasteShowOptions();// special paste button parameters - position. needed when scrolling the document, changing the zoom, etc.
 
-		this.specialPasteStart = false;//если true, то в данный момент выполняется специальная вставка
-		this.pasteStart = false;//идет процесс вставки, выставится в false только после полного ее окончания(загрузка картинок и шрифтов)
+		this.specialPasteStart = false;// if true, a special paste is currently being performed
+		this.pasteStart = false;// the paste process is in progress, will be set to false only after it completely finishes (loading of images and fonts)
 
-		this.bIsEndTransaction = false;//временный флаг для excel. TODO пересмотреть!
+		this.bIsEndTransaction = false;// temporary flag for excel. TODO review!
 
 		this.showButtonIdParagraph = null;
-		this.endRecalcDocument = false;//для документов, закончен ли пересчет документа. нужно, чтобы грамотно рассчитать позицию иконки с/в
+		this.endRecalcDocument = false;// for documents, whether the document recalculation is finished. needed to correctly calculate the position of the paste icon
 		this.doNotShowButton = false;
 		this.visiblePasteButton = true;
 
-		//активный диапазон до первой вставки
+		// active range before the first paste
 		this.selectionRange = null;
 
-		//добавил флаг для возможности применения друг за другом нескольких математических операций(paste special)
-		//если данный флаг выставлен в true и делается новая математическая операция
+		// a flag was added to allow applying several mathematical operations (paste special) one after another
+		// if this flag is set to true and a new mathematical operation is performed
 		this.isAppliedOperation = false;
 
-		//избегаем повторных ошибок при вставке от формул
+		// avoid repeated errors when pasting from formulas
 		this._formulaError = null;
 	}
 
@@ -1985,7 +1985,7 @@
 		{
 			this.specialPasteStart = true;
 
-			//для того, чтобы были доступны скомпилированые стили во время вставки
+			// so that the compiled styles are available during pasting
 			if (g_clipboardBase.CommonIframe && g_clipboardBase.CommonIframe.style.display != "block")
 			{
 				g_clipboardBase.CommonIframe.style.display = "block";
@@ -2021,12 +2021,12 @@
 
 		Paste_Process_End : function(checkEnd)
 		{
-			// при открытии хтмл не инициализируется. так как нет никакого ввода.
+			// it is not initialized when opening html. since there is no input.
 			if (!this.Api)
 				return;
 
 			AscFonts.IsCheckSymbols             = false;
-			//todo возможно стоит добавить проверку
+			// todo maybe a check should be added
 			/*if(!this.pasteStart)
 			{
 				return;
@@ -2034,11 +2034,11 @@
 			this.pasteStart = false;
 			this.specialPasteProps = null;
 			this.bSaveFormat = false;
-			//процесс специальной вставки заканчивается вместе с общей вставкой
+			// the special paste process ends together with the general paste
 			if(this.specialPasteStart)
 			{
 				this.Special_Paste_End();
-				//TODO только для презентаций! проверить на остальных редакторах!
+				// TODO only for presentations! check on the other editors!
 				if (this.isPasteOptions) {
 					this.SpecialPasteButton_Show();
 				} else if(!this.buttonInfo.isClean()){
@@ -2046,7 +2046,7 @@
 					this.Api.asc_ShowSpecialPasteButton(this.buttonInfo);
 				}
 			}
-			else//если не было специальной вставки, необходимо показать кнопку специальной вставки
+			else// if there was no special paste, the special paste button must be shown
 			{
 				this.SpecialPasteButton_Show();
 			}
@@ -2057,7 +2057,7 @@
 				this.doNotShowButton = false;
 			}
 
-			//TODO для excel заглушка. пересмотреть!
+			// TODO stub for excel. review!
 			if(this.bIsEndTransaction)
 			{
 				this.bIsEndTransaction = false;
@@ -2075,7 +2075,7 @@
 			if (!this.Api || this.doNotShowButton || !this.visiblePasteButton)
 				return;
 
-			//при быстром совместном редактировании отключаем возможность специальной вставки
+			// during fast co-editing we disable the special paste option
 			if(this.CheckFastCoEditing())
 			{
 				return;

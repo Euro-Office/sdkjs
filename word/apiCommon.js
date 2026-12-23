@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined)
 {
 // ---------------------------------------------------------------
 // CBackground
-// Value : тип заливки(прозрачная или нет),
+// Value : fill type (transparent or not),
 // Color : { r : 0, g : 0, b : 0 }
 	function CBackground(obj)
 	{
@@ -49,7 +54,7 @@
 
 			if (obj.GetSimpleColor)
 			{
-				// TODO: Поддерживаем пока только Asc.c_oAscShd.Clear и Asc.c_oAscShd.Nil
+				// TODO: For now only Asc.c_oAscShd.Clear and Asc.c_oAscShd.Nil are supported
 				if (undefined !== obj.Value && Asc.c_oAscShd.Nil !== this.Value)
 					this.Value = Asc.c_oAscShd.Clear;
 
@@ -233,10 +238,10 @@
 
 	/*
 	 {
-	 TableWidth   : null - галочка убрана, либо заданное значение в мм
-	 TableSpacing : null - галочка убрана, либо заданное значение в мм
+	 TableWidth   : null - the checkbox is cleared, or the specified value in mm
+	 TableSpacing : null - the checkbox is cleared, or the specified value in mm
 
-	 TableDefaultMargins :  // маргины для всей таблицы(значение по умолчанию)
+	 TableDefaultMargins :  // margins for the whole table (default value)
 	 {
 	 Left   : 1.9,
 	 Right  : 1.9,
@@ -246,17 +251,17 @@
 
 	 CellMargins :
 	 {
-	 Left   : 1.9, (null - неопределенное значение)
-	 Right  : 1.9, (null - неопределенное значение)
-	 Top    : 0,   (null - неопределенное значение)
-	 Bottom : 0,   (null - неопределенное значение)
-	 Flag   : 0 - У всех выделенных ячеек значение берется из TableDefaultMargins
-	 1 - У выделенных ячеек есть ячейки с дефолтовыми значениями, и есть со своими собственными
-	 2 - У всех ячеек свои собственные значения
+	 Left   : 1.9, (null - undefined value)
+	 Right  : 1.9, (null - undefined value)
+	 Top    : 0,   (null - undefined value)
+	 Bottom : 0,   (null - undefined value)
+	 Flag   : 0 - All selected cells take the value from TableDefaultMargins
+	 1 - The selected cells include cells with default values and cells with their own
+	 2 - All cells have their own values
 	 }
 
-	 TableAlignment : 0, 1, 2 (слева, по центру, справа)
-	 TableIndent : значение в мм,
+	 TableAlignment : 0, 1, 2 (left, center, right)
+	 TableIndent : value in mm,
 	 TableWrappingStyle : 0, 1 (inline, flow)
 	 TablePaddings:
 	 {
@@ -266,7 +271,7 @@
 	 Bottom : 0
 	 }
 
-	 TableBorders : // границы таблицы
+	 TableBorders : // table borders
 	 {
 	 Bottom :
 	 {
@@ -317,7 +322,7 @@
 	 }
 	 }
 
-	 CellBorders : // границы выделенных ячеек
+	 CellBorders : // borders of the selected cells
 	 {
 	 ForSelectedCells : true,
 
@@ -353,8 +358,8 @@
 	 Space :
 	 },
 
-	 InsideH : // данного элемента может не быть, если у выделенных ячеек
-	 // нет горизонтальных внутренних границ
+	 InsideH : // this element may be absent if the selected cells
+	 // have no horizontal inner borders
 	 {
 	 Color : { r : 0, g : 0, b : 0 },
 	 Value : border_Single,
@@ -362,8 +367,8 @@
 	 Space :
 	 },
 
-	 InsideV : // данного элемента может не быть, если у выделенных ячеек
-	 // нет вертикальных внутренних границ
+	 InsideV : // this element may be absent if the selected cells
+	 // have no vertical inner borders
 	 {
 	 Color : { r : 0, g : 0, b : 0 },
 	 Value : border_Single,
@@ -374,12 +379,12 @@
 
 	 TableBackground :
 	 {
-	 Value : тип заливки(прозрачная или нет),
+	 Value : fill type (transparent or not),
 	 Color : { r : 0, g : 0, b : 0 }
 	 }
-	 CellsBackground : null если заливка не определена для выделенных ячеек
+	 CellsBackground : null if the fill is not defined for the selected cells
 	 {
-	 Value : тип заливки(прозрачная или нет),
+	 Value : fill type (transparent or not),
 	 Color : { r : 0, g : 0, b : 0 }
 	 }
 
@@ -446,9 +451,9 @@
 		}
 		else
 		{
-			//Все свойства класса CTableProp должны быть undefined если они не изменялись
+			// All properties of the CTableProp class must be undefined if they were not changed
 			//this.CanBeFlow = false;
-			this.CellSelect = false; //обязательное свойство
+			this.CellSelect = false; // required property
 			/*this.TableWidth = null;
 			 this.TableSpacing = null;
 			 this.TableDefaultMargins = new Asc.asc_CPaddings ();
@@ -879,7 +884,7 @@
 			this.InsideH = (undefined != obj.InsideH && null != obj.InsideH) ? new Asc.asc_CTextBorder(obj.InsideH) : null;
 			this.InsideV = (undefined != obj.InsideV && null != obj.InsideV) ? new Asc.asc_CTextBorder(obj.InsideV) : null;
 		}
-		//Все свойства класса CBorders должны быть undefined если они не изменялись
+		// All properties of the CBorders class must be undefined if they were not changed
 		/*else
 		 {
 		 this.Left = null;
@@ -1039,34 +1044,34 @@
 			this.PageBreakBefore = (undefined != obj.PageBreakBefore) ? obj.PageBreakBefore : null;
 			this.Spacing = (undefined != obj.Spacing && null != obj.Spacing) ? new AscCommon.asc_CParagraphSpacing(obj.Spacing) : null;
 			this.Shd = (undefined != obj.Shd && null != obj.Shd) ? new Asc.asc_CParagraphShd(obj.Shd) : null;
-			this.WidowControl = (undefined != obj.WidowControl) ? obj.WidowControl : null;                  // Запрет висячих строк
+			this.WidowControl = (undefined != obj.WidowControl) ? obj.WidowControl : null;                  // Widow control (prohibit widow lines)
 			this.Tabs = obj.Tabs;
 			this.OutlineLvl = (undefined !== obj.OutlineLvl) ? obj.OutlineLvl : 0;
 		}
 		else
 		{
-			//ContextualSpacing : false,            // Удалять ли интервал между параграфами одинакового стиля
+			// ContextualSpacing : false,            // Whether to remove the spacing between paragraphs of the same style
 			//
 			//    Ind :
 			//    {
-			//        Left      : 0,                    // Левый отступ
-			//        Right     : 0,                    // Правый отступ
-			//        FirstLine : 0                     // Первая строка
+			//        Left      : 0,                    // Left indent
+			//        Right     : 0,                    // Right indent
+			//        FirstLine : 0                     // First line
 			//    },
 			//
-			//    Jc : align_Left,                      // Прилегание параграфа
+			//    Jc : align_Left,                      // Paragraph alignment
 			//
-			//    KeepLines : false,                    // переносить параграф на новую страницу,
-			//                                          // если на текущей он целиком не убирается
-			//    KeepNext  : false,                    // переносить параграф вместе со следующим параграфом
+			//    KeepLines : false,                    // move the paragraph to a new page
+			//                                          if it does not fit entirely on the current one
+			//    KeepNext  : false,                    // keep the paragraph together with the next paragraph
 			//
-			//    PageBreakBefore : false,              // начинать параграф с новой страницы
+			//    PageBreakBefore : false,              // start the paragraph on a new page
 			//    Spacing :
 			//    {
-			//        Line     : 1.15,                  // Расстояние между строками внутри абзаца
-			//        LineRule : linerule_Auto,         // Тип расстрояния между строками
-			//        Before   : 0,                     // Дополнительное расстояние до абзаца
-			//        After    : 10 * g_dKoef_pt_to_mm  // Дополнительное расстояние после абзаца
+			//        Line     : 1.15,                  // Distance between lines within the paragraph
+			//        LineRule : linerule_Auto,         // Type of line spacing
+			//        Before   : 0,                     // Additional spacing before the paragraph
+			//        After    : 10 * g_dKoef_pt_to_mm  // Additional spacing after the paragraph
 			//    },
 			//
 			//    Shd :
@@ -1080,7 +1085,7 @@
 			//        }
 			//    },
 			//
-			//    WidowControl : true,                  // Запрет висячих строк
+			//    WidowControl : true,                  // Widow control (prohibit widow lines)
 			//
 			//    Tabs : []
 			this.ContextualSpacing = false;
@@ -1091,7 +1096,7 @@
 			this.PageBreakBefore = false;
 			this.Spacing = new AscCommon.asc_CParagraphSpacing();
 			this.Shd = new Asc.asc_CParagraphShd();
-			this.WidowControl = true;                  // Запрет висячих строк
+			this.WidowControl = true;                  // Widow control (prohibit widow lines)
 			this.Tabs = null;
 			this.OutlineLvl = 0;
 		}
@@ -1332,34 +1337,34 @@
 // ---------------------------------------------------------------
 
 	/*
-	 структура заголовков, предварительно, выглядит так
+	 the structure of headings, preliminarily, looks like this
 	 {
-	 headerText: "Header1",//заголовок
-	 pageNumber: 0, //содержит номер страницы, где находится искомая последовательность
-	 X: 0,//координаты по OX начала последовательности на данной страницы
-	 Y: 0,//координаты по OY начала последовательности на данной страницы
-	 level: 0//уровень заголовка
+	 headerText: "Header1",// heading
+	 pageNumber: 0, // contains the number of the page where the searched sequence is located
+	 X: 0,// OX coordinates of the start of the sequence on this page
+	 Y: 0,// OY coordinates of the start of the sequence on this page
+	 level: 0//heading level
 	 }
-	 заголовки приходят либо в списке, либо последовательно.
+	 headings come either in a list or sequentially.
 	 */
 
 	function CHeader(obj)
 	{
 		if (obj)
 		{
-			this.headerText = (undefined != obj.headerText) ? obj.headerText : null;	//заголовок
-			this.pageNumber = (undefined != obj.pageNumber) ? obj.pageNumber : null;	//содержит номер страницы, где находится искомая последовательность
-			this.X = (undefined != obj.X) ? obj.X : null;						//координаты по OX начала последовательности на данной страницы
-			this.Y = (undefined != obj.Y) ? obj.Y : null;						//координаты по OY начала последовательности на данной страницы
-			this.level = (undefined != obj.level) ? obj.level : null;				//позиция заголовка
+			this.headerText = (undefined != obj.headerText) ? obj.headerText : null;	// heading
+			this.pageNumber = (undefined != obj.pageNumber) ? obj.pageNumber : null;	// contains the number of the page where the searched sequence is located
+			this.X = (undefined != obj.X) ? obj.X : null;						// OX coordinates of the start of the sequence on this page
+			this.Y = (undefined != obj.Y) ? obj.Y : null;						// OY coordinates of the start of the sequence on this page
+			this.level = (undefined != obj.level) ? obj.level : null;				// heading position
 		}
 		else
 		{
-			this.headerText = null;				//заголовок
-			this.pageNumber = null;				//содержит номер страницы, где находится искомая последовательность
-			this.X = null;				//координаты по OX начала последовательности на данной страницы
-			this.Y = null;				//координаты по OY начала последовательности на данной страницы
-			this.level = null;				//позиция заголовка
+			this.headerText = null;				// heading
+			this.pageNumber = null;				// contains the number of the page where the searched sequence is located
+			this.X = null;				// OX coordinates of the start of the sequence on this page
+			this.Y = null;				// OY coordinates of the start of the sequence on this page
+			this.level = null;				// heading position
 		}
 	}
 
@@ -1392,7 +1397,7 @@
 	CHeader.prototype['get_Level'] = CHeader.prototype.get_Level;
 
 	/**
-	 * Класс для работы с настройками таблицы содержимого
+	 * Class for working with the table of contents settings
 	 * @constructor
 	 */
 	function CTableOfContentsPr()
@@ -1404,7 +1409,7 @@
 		this.PageNumbers  = true;
 		this.RightTab     = true;
 
-		// Эти параметры задаются только из интерфейса
+		// These parameters are set only from the interface
 		this.TabLeader    = undefined;
 
 		this.StylesType   = Asc.c_oAscTOCStylesType.Current;
@@ -1615,7 +1620,7 @@
 
 
 	/**
-	 * Класс для работы с настройками стиля
+	 * Class for working with style settings
 	 * @constructor
 	 */
 	function CAscStyle()
@@ -1686,7 +1691,7 @@
 	CAscStyle.prototype['get_TranslatedName'] = CAscStyle.prototype.get_TranslatedName;
 	
 	/**
-	 * Класс для работы с настройками нумерации
+	 * Class for working with numbering settings
 	 * @constructor
 	 */
 	function CAscNumbering()
@@ -1732,7 +1737,7 @@
 	CAscNumbering.prototype['put_FromJSON']      = CAscNumbering.prototype.put_FromJSON;
 
 	/**
-	 * Класс для работы с текстом конкретного уровня нумерации
+	 * Class for working with the text of a specific numbering level
 	 * @constructor
 	 */
 	function CAscNumberingLvlText(Type, Value)
@@ -1764,7 +1769,7 @@
 
 
 	/**
-	 * Класс для работы с настройками конкретного уровня нумерации
+	 * Class for working with the settings of a specific numbering level
 	 * @constructor
 	 */
 	function CAscNumberingLvl(nLvlNum)
@@ -2572,7 +2577,7 @@
 	};
 
 	/**
-	* Класс для настроек конвертации текста в таблицу
+	* Class for the text-to-table conversion settings
 	* oSelectedContent {AscCommonWord.CSelectedContent}
 	* @constructor
 	*/
@@ -2675,6 +2680,7 @@
 		this.RemoveBackground = false;
 		this.PreviewImgId = null;
 		this.ProcessedCanvas = null;
+		this.ImageVersion = 0;       // changes with every new or cleared image, so a late restore does not overwrite it
 
 		// Draw state
 		this.PreviewDrawId = null;
@@ -2759,9 +2765,7 @@
 				{
 					if (urls.length > 0)
 					{
-						_this.ImageUrl = urls[0];
-						_this.ProcessedCanvas = null;
-						t.sendEvent("asc_onSignatureImageLoaded");
+						_this._setImageUrl(urls[0]);
 					}
 				});
 			});
@@ -2792,9 +2796,7 @@
 							{
 								if (urls.length > 0)
 								{
-									_this.ImageUrl = urls[0];
-									_this.ProcessedCanvas = null;
-									t.sendEvent("asc_onSignatureImageLoaded");
+									_this._setImageUrl(urls[0]);
 								}
 								t.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.UploadImage);
 							});
@@ -2819,12 +2821,19 @@
 				const url = AscCommon.g_oDocumentUrls.imagePath2Local(data[0].path);
 				t.ImageLoader.LoadImagesWithCallback([AscCommon.getFullImageSrc2(url)], function()
 				{
-					_this.ImageUrl = url;
-					_this.ProcessedCanvas = null;
-					t.sendEvent("asc_onSignatureImageLoaded");
+					_this._setImageUrl(url);
 				});
 			}
 		}, undefined, token);
+	};
+
+	CSignatureFormProps.prototype._setImageUrl = function(url)
+	{
+		++this.ImageVersion;
+		this.ImageUrl = url;
+		this.ProcessedCanvas = null;
+		if (this.Api)
+			this.Api.sendEvent("asc_onSignatureImageLoaded");
 	};
 
 	CSignatureFormProps.prototype.put_RemoveBackground = function(val)
@@ -2836,6 +2845,7 @@
 
 	CSignatureFormProps.prototype.clearImg = function()
 	{
+		++this.ImageVersion;
 		this.ImageUrl = null;
 		this.ProcessedCanvas = null;
 		if (this.PreviewImgId)
@@ -3405,6 +3415,218 @@
 		graphics.restore();
 	};
 
+	CSignatureFormProps.prototype.getSignatureImage = function()
+	{
+		switch (this.Mode)
+		{
+			case 0:
+				return this._getUploadImageData(Infinity, Infinity, false);
+			case 1:
+				return this._getDrawImageData();
+			case 2:
+				return this._getTypeImageData();
+		}
+		return null;
+	};
+
+	CSignatureFormProps.prototype.get_Mode = function()
+	{
+		return this.Mode;
+	};
+
+	CSignatureFormProps.prototype.getText = function()
+	{
+		return this.TypeText;
+	};
+
+	CSignatureFormProps.prototype.get_TypeFont = function()
+	{
+		return this.TypeFont;
+	};
+
+	CSignatureFormProps.prototype.get_TypeFontSize = function()
+	{
+		return this.TypeFontSize;
+	};
+
+	CSignatureFormProps.prototype.get_TypeBold = function()
+	{
+		return this.TypeBold;
+	};
+
+	CSignatureFormProps.prototype.get_TypeItalic = function()
+	{
+		return this.TypeItalic;
+	};
+
+	/**
+	 * The uploaded image as a PNG data URL, scaled down to fit maxW x maxH px
+	 * @param {boolean} isOriginal the image as uploaded, else with the background removed if that is set
+	 * @returns {?string}
+	 */
+	CSignatureFormProps.prototype._getUploadImageData = function(maxW, maxH, isOriginal)
+	{
+		let source = isOriginal ? null : this.ProcessedCanvas;
+		if (!source && this.ImageUrl && this.Api)
+		{
+			let _img = this.Api.ImageLoader.map_image_index[AscCommon.getFullImageSrc2(this.ImageUrl)];
+			source = _img ? _img.Image : null;
+		}
+
+		let nW = source ? source.naturalWidth || source.width : 0;
+		let nH = source ? source.naturalHeight || source.height : 0;
+		if (!nW || !nH)
+			return null;
+
+		const dScale = Math.min(1, maxW / nW, maxH / nH);
+		const oCanvas = document.createElement('canvas');
+		oCanvas.width = Math.max(1, Math.round(nW * dScale));
+		oCanvas.height = Math.max(1, Math.round(nH * dScale));
+		oCanvas.getContext('2d').drawImage(source, 0, 0, oCanvas.width, oCanvas.height);
+		return oCanvas.toDataURL("image/png");
+	};
+
+	CSignatureFormProps.prototype._getFormControl = function()
+	{
+		return this.FormObj ? (this.FormObj.get_Obj ? this.FormObj.get_Obj() : this.FormObj["obj"]) : null;
+	};
+
+	/**
+	 * Size in px of the signature box at print resolution (300 dpi): the form picture, or the default 50 mm
+	 * picture form when the form is unknown
+	 * @returns {{w: number, h: number}}
+	 */
+	CSignatureFormProps.prototype._getBoxSizePx = function()
+	{
+		const dPxPerMM = 300 / 25.4;
+		const oControl = this._getFormControl();
+		const oDrawing = oControl && oControl.GetAllDrawingObjects ? oControl.GetAllDrawingObjects()[0] : null;
+		const oExtent = oDrawing ? oDrawing.Extent : {W : 50, H : 50};
+		return {w : Math.ceil(oExtent.W * dPxPerMM), h : Math.ceil(oExtent.H * dPxPerMM)};
+	};
+
+	CSignatureFormProps.prototype.serialize = function()
+	{
+		let result = {
+			'mode': this.Mode
+		};
+
+		switch (this.Mode)
+		{
+			case 0:
+			{
+				// only the uploaded image is restored from the stored data, draw and type restore from their settings;
+				// it is stored as uploaded, the background is removed again on restore if removeBackground is set
+				const box = this._getBoxSizePx();
+				result['signatureImage'] = this._getUploadImageData(box.w, box.h, true);
+				result['removeBackground'] = this.RemoveBackground;
+				break;
+			}
+			case 1:
+			{
+				result['paths'] = this.DrawPaths;
+				result['lineSize'] = this.LineSize;
+				result['lineColor'] = this.LineColor;
+				break;
+			}
+			case 2:
+			{
+				result['text'] = this.TypeText;
+				result['font'] = this.TypeFont;
+				result['fontSize'] = this.TypeFontSize;
+				result['bold'] = this.TypeBold;
+				result['italic'] = this.TypeItalic;
+				break;
+			}
+		}
+
+		return result;
+	};
+
+	CSignatureFormProps.prototype.deserialize = function(data)
+	{
+		if (!data)
+			return;
+
+		this.Mode = data['mode'] || 0;
+
+		switch (this.Mode)
+		{
+			case 0:
+			{
+				this.RemoveBackground = !!data['removeBackground'];
+				this.ImageUrl = null;
+				this.ProcessedCanvas = null;
+				++this.ImageVersion;
+
+				if (data['signatureImage'] && this.Api)
+					this._restoreImage(data['signatureImage']);
+				break;
+			}
+			case 1:
+			{
+				if (data['paths'])
+					this.DrawPaths = data['paths'];
+				if (data['lineSize'] !== undefined)
+					this.LineSize = data['lineSize'];
+				if (data['lineColor'] !== undefined)
+					this.LineColor = data['lineColor'];
+				this.UndoStack = [];
+				this.RedoStack = [];
+				break;
+			}
+			case 2:
+			{
+				if (data['text'] !== undefined)
+					this.TypeText = data['text'];
+				if (data['font'] !== undefined)
+					this.TypeFont = data['font'];
+				if (data['fontSize'] !== undefined)
+					this.TypeFontSize = data['fontSize'];
+				if (data['bold'] !== undefined)
+					this.TypeBold = data['bold'];
+				if (data['italic'] !== undefined)
+					this.TypeItalic = data['italic'];
+				break;
+			}
+		}
+	};
+
+	/**
+	 * Uploads the stored image again. It only becomes the current image if no other image was picked or cleared and
+	 * the mode was not changed meanwhile
+	 * @param {string} imageData
+	 */
+	CSignatureFormProps.prototype._restoreImage = function(imageData)
+	{
+		const _this = this;
+		const t = this.Api;
+		const nVersion = this.ImageVersion;
+		const isCurrent = function()
+		{
+			return nVersion === _this.ImageVersion && 0 === _this.Mode;
+		};
+
+		AscCommon.sendImgUrls(t, [imageData], function(imgData)
+		{
+			if (!isCurrent())
+				return;
+
+			if (!imgData || !imgData[0] || imgData[0].url === "error")
+			{
+				t.sendEvent("asc_onError", Asc.c_oAscError.ID.UplImageUrl, Asc.c_oAscError.Level.NoCritical);
+				return;
+			}
+
+			const url = AscCommon.g_oDocumentUrls.imagePath2Local(imgData[0].path);
+			t.ImageLoader.LoadImagesWithCallback([AscCommon.getFullImageSrc2(url)], function()
+			{
+				if (isCurrent())
+					_this._setImageUrl(url);
+			});
+		}, true);
+	};
+
 	CSignatureFormProps.prototype.getResult = function()
 	{
 		let imageData = null;
@@ -3413,9 +3635,9 @@
 		switch (mode)
 		{
 			case 0:
-				if (this.RemoveBackground && this.ProcessedCanvas)
+				if (this.ProcessedCanvas && this.RemoveBackground)
 					imageData = this.ProcessedCanvas.toDataURL("image/png");
-				else
+				else if (this.ImageUrl)
 					imageData = AscCommon.getFullImageSrc2(this.ImageUrl);
 				break;
 			case 1:
@@ -3426,7 +3648,7 @@
 				break;
 		}
 
-		const oControl = this.FormObj ? (this.FormObj.get_Obj ? this.FormObj.get_Obj() : this.FormObj["obj"]) : null;
+		const oControl = this._getFormControl();
 		return {
 			imageData: imageData,
 			internalId: oControl ? oControl.Get_Id() : null
@@ -3539,6 +3761,15 @@
 	prot['put_TypeItalic']      = prot.put_TypeItalic;
 	prot['setText']             = prot.setText;
 	prot['clearType']           = prot.clearType;
+	prot['getSignatureImage']   = prot.getSignatureImage;
+	prot['get_Mode']            = prot.get_Mode;
+	prot['getText']             = prot.getText;
+	prot['get_TypeFont']        = prot.get_TypeFont;
+	prot['get_TypeFontSize']    = prot.get_TypeFontSize;
+	prot['get_TypeBold']        = prot.get_TypeBold;
+	prot['get_TypeItalic']      = prot.get_TypeItalic;
+	prot['serialize']           = prot.serialize;
+	prot['deserialize']         = prot.deserialize;
 	prot['getResult']           = prot.getResult;
 
 	window['Asc']['CAscTextToTableProperties']				 = window['Asc'].CAscTextToTableProperties = CAscTextToTableProperties;

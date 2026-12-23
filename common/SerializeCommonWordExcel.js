@@ -41,7 +41,7 @@
 "use strict";
 (function(window, undefined){
 
-//зависимости
+// dependencies
 //stream
 //memory
 //c_oAscChartType
@@ -193,7 +193,7 @@ BinaryCommonWriter.prototype.WriteItemWithLength = function(fWrite)
 };
 BinaryCommonWriter.prototype.WriteItemWithLengthStart = function()
 {
-    //Запоминаем позицию чтобы в конце записать туда длину
+    // Remember the position to write the length there at the end
     var nStart = this.memory.GetCurPosition();
     this.memory.Skip(4);
     return nStart;
@@ -470,7 +470,7 @@ Binary_CommonReader.prototype.ReadTable = function(fReadContent)
     if(c_oSerConstants.ReadOk != res)
         return res;
     var stLen = this.stream.GetULongLE();
-    //Смотрим есть ли данные под всю таблицу в дальнейшем спокойно пользуемся get функциями
+    // See whether there is data for the whole table, afterwards we can use the get functions freely
     res = this.stream.EnterFrame(stLen);
     if(c_oSerConstants.ReadOk != res)
         return res;
@@ -1049,7 +1049,7 @@ var g_oCellAddressUtils = new CellAddressUtils();
 		this.col = Math.max(0, Math.min(this.col - 1, gc_nMaxCol0));
 	};
 	CellBase.prototype.toRefA1 = function (row, col) {
-		//TODO функция неверно работает, если кол-во столбцов превышает 26
+		// TODO the function works incorrectly if the number of columns exceeds 26
 		var res = '';
 		do {
 			res += String.fromCharCode(col % 26 + 65);
@@ -1074,20 +1074,20 @@ function CellAddress(){
 	this.bIsRow = false;
 	this.colLetter = null;
 	if(1 == argc){
-		//Сразу пришло ID вида "A1"
+		// An ID like "A1" came right away
 		this.id = arguments[0].toUpperCase();
 		this._invalidCoord = true;
 		this._checkId();
 	}
 	else if(2 == argc){
-		//адрес вида (1,1) = "A1". Внутренний формат начинается с 1
+		// address like (1,1) = "A1". The internal format starts from 1
 		this.row = arguments[0];
 		this.col = arguments[1];
 		this._checkCoord();
 		this._invalidId = true;
 	}
 	else if(3 == argc){
-		//тоже самое что и 2 аргумента, только 0-based
+		// the same as with 2 arguments, only 0-based
 		this.row = arguments[0] + 1;
 		this.col = arguments[1] + 1;
 		this._checkCoord();
@@ -1119,10 +1119,10 @@ CellAddress.prototype._recalculate=function(bCoord, bId){
 	if(bCoord && this._invalidCoord){
 		this._invalidCoord = false;
 		var sId = this.id;
-		this.row = this.col = 0;//выставляем невалидные значения, чтобы не присваивать их при каждом else
+		this.row = this.col = 0;// set invalid values so as not to assign them in every else
 		var indexes = {}, i = -1, indexesCount = 0;
 		while ((i = sId.indexOf("$", i + 1)) != -1) {
-		    indexes[i - indexesCount++] = 1;//отнимаем количество, чтобы индексы указывали на следующий после них символ после удаления $
+		    indexes[i - indexesCount++] = 1;// subtract the count so that the indices point to the character following them after removing $
 		}
 		if (indexesCount <= 2) {
 		    if (indexesCount > 0)

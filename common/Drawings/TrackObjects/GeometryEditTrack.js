@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (function(window, undefined) {
 
@@ -1336,7 +1341,7 @@
         var tx = this.invertTransform.TransformPointX(x, y);
         var ty = this.invertTransform.TransformPointY(x, y);
         if(gmEditPoint) {
-            // не разрешаем ломать линии в pdf
+            // we do not allow breaking lines in pdf
             if (Asc.editor.isPdfEditor() == false) {
                 dxC1 = tx - gmEditPoint.g1X;
                 dyC1 = ty - gmEditPoint.g1Y;
@@ -1354,7 +1359,7 @@
             return oGeomData;
         }
 
-        // не разрешаем ломать линии в pdf
+        // we do not allow breaking lines in pdf
         if (Asc.editor.isPdfEditor())
             return null;
 

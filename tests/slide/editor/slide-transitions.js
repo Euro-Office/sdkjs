@@ -29,6 +29,38 @@ $(function ()
 
 	QUnit.module("Slide transitions");
 
+	QUnit.test("Transition duration respects the editor limit", function (assert)
+	{
+		const transition = new Asc.CAscSlideTransition();
+		transition.put_TransitionDuration(0);
+		assert.strictEqual(transition.get_TransitionDuration(), 0);
+		transition.put_TransitionDuration(120000);
+		assert.strictEqual(transition.get_TransitionDuration(), 120000);
+		transition.applyProps({TransitionDuration: 300001});
+		assert.strictEqual(transition.get_TransitionDuration(), 300000);
+		transition.put_TransitionDuration(300001);
+		assert.strictEqual(transition.get_TransitionDuration(), 300000);
+	});
+
+	QUnit.test("Reading an oversized transition caps its duration", function (assert)
+	{
+		const transition = new Asc.CAscSlideTransition();
+		const data = new Uint8Array([0, 0, 1, 255, 255, 255, 127, 0, 0, 0, 0]);
+		transition.Read_FromBinary(new AscCommon.FileStream(data, data.length));
+		assert.strictEqual(transition.get_TransitionDuration(), 300000);
+	});
+
+	QUnit.test("Imported transitions respect the duration limit", function (assert)
+	{
+		const loader = new AscCommon.BinaryPPTYLoader();
+		const data = new Uint8Array([7, 0, 0, 0, AscCommon.g_nodeAttributeStart, 2, 255, 255, 255, 127, AscCommon.g_nodeAttributeEnd]);
+		loader.stream = new AscCommon.FileStream(data, data.length);
+		assert.strictEqual(loader.ReadTransition().get_TransitionDuration(), 300000);
+
+		const reader = Object.create(AscJsonConverter.ReaderFromJSON.prototype);
+		assert.strictEqual(reader.TransitionFromJSON({type: "fade", transDur: 300001}).get_TransitionDuration(), 300000);
+	});
+
 	QUnit.test("New WebGL transition types are read from the XML", function (assert)
 	{
 		let result = Parse("p14:vortex", {dir : "r"});

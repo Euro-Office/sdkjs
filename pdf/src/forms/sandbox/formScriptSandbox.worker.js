@@ -19,7 +19,6 @@
  *   host -> worker : { id, input: { script, event, fields, color } }
  *   worker -> host : { id, result: { event, writes, apiCalls, error } }
  */
-/* eslint-env worker */
 (function () {
 	'use strict';
 	var sandbox = self.AscPDFFormSandbox;

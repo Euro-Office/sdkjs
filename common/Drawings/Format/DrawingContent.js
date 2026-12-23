@@ -530,7 +530,7 @@
                     var ColumnStartPos = Column.Pos;
                     var ColumnEndPos   = Column.EndPos;
 
-                    // Плавающие объекты не должны попадать в клип колонок
+                    // Floating objects must not fall into the column clip
                     var FlowElements = [];
 
                     if (ColumnsCount > 1)
@@ -656,7 +656,7 @@
     {
         if (undefined === PageNum || null === PageNum)
             PageNum = this.CurPage;
-        // Теперь проверим пустые параграфы с окончанием секций
+        // Now check the empty paragraphs with section endings
         var SectCount = this.Pages[PageNum].EndSectionParas.length;
         if(this.Pages[PageNum].Sections.length === 0){
             return CDocumentContent.prototype.Internal_GetContentPosByXY.call(this, X, Y, PageNum);
@@ -670,7 +670,7 @@
                 return Item.Index;
         }
 
-        // Сначала мы определим секцию и колонку, в которую попали
+        // First we determine the section and the column that we landed in
         var Page = this.Pages[PageNum];
 
         var SectionIndex = 0;
@@ -689,7 +689,7 @@
                 break;
         }
 
-        // TODO: Разобраться с ситуацией, когда пустые колонки стоят не только в конце
+        // TODO: Deal with the situation when empty columns are not only at the end
         while (ColumnIndex > 0 && true === PageSection.Columns[ColumnIndex].Empty)
             ColumnIndex--;
 
@@ -724,7 +724,7 @@
     {
         var DC = new CDrawingDocContent(Parent, DrawingDocument ? DrawingDocument : this.DrawingDocument, 0, 0, 0, 0, this.Split, this.TurnOffInnerWrap, this.bPresentation);
 
-        // Копируем содержимое
+        // Copy the content
         DC.Internal_Content_RemoveAll();
 
         var Count = this.Content.length;
@@ -735,11 +735,11 @@
 
         return DC;
     };
-    CDrawingDocContent.prototype.Copy3           = function(Parent)//для заголовков диаграмм
+    CDrawingDocContent.prototype.Copy3           = function(Parent)// for chart titles
     {
         var DC = new CDrawingDocContent(Parent, this.DrawingDocument, 0, 0, 0, 0, this.Split, this.TurnOffInnerWrap, true);
 
-        // Копируем содержимое
+        // Copy the content
         DC.Internal_Content_RemoveAll();
 
         var Count = this.Content.length;
@@ -995,7 +995,7 @@
 			});
 			return nContentLength;
 		};
-    // TODO: сделать по-нормальному!!!
+    // TODO: do it properly!!!
     function CDocument_prototype_private_GetElementPageIndexByXY(ElementPos, X, Y, PageIndex)
     {
         var Element = this.Content[ElementPos];
@@ -1038,7 +1038,7 @@
     		EndColumn   = Math.min(ElementPagesCount - ElementStartColumn + (PageIndex - ElementStartPage) * ColumnsCount, ColumnsCount - 1);
     	}
 
-    	// TODO: Разобраться с ситуацией, когда пустые колонки стоят не только в конце
+    	// TODO: Deal with the situation when empty columns are not only at the end
     	while (true === PageSection.Columns[EndColumn].Empty && EndColumn > StartColumn)
     		EndColumn--;
 

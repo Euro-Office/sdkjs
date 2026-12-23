@@ -98,25 +98,13 @@
 		}
 
 		var url = "../../../../sdkjs/common/libfont/engine/";
-		var useWasm = false;
-		var webAsmObj = window["WebAssembly"];
-		if (typeof webAsmObj === "object")
-		{
-			if (typeof webAsmObj["Memory"] === "function")
-			{
-				if ((typeof webAsmObj["instantiateStreaming"] === "function") || (typeof webAsmObj["instantiate"] === "function"))
-					useWasm = true;
-			}
-		}
-
-		var engine_name_ext = useWasm ? ".js" : "_ie.js";
 		var _onSuccess = function(){
 		};
 		var _onError = function(){
 			window['AscFonts'].onError();
 		};
 
-		AscCommon.loadScript(url + "fonts" + engine_name_ext, _onSuccess, _onError);
+		AscCommon.loadScript(url + "fonts.js", _onSuccess, _onError);
 	};
 
 	function FontStream(data, size)
@@ -169,8 +157,8 @@
 		};
 		this.AllocHeap = function()
 		{
-			// TODO: нужно посмотреть, как эта память будет использоваться.
-			// нужно ли здесь делать стек, либо все время от нуля делать??
+			// TODO: need to look at how this memory will be used.
+			// do we need to make a stack here, or always start from zero??
 		};
 		this.CreateStream = function(size)
 		{
@@ -181,7 +169,7 @@
 	window['AscFonts'].FT_Memory = FT_Memory;
 	window['AscFonts'].g_memory = new FT_Memory();
 
-	// память для растеризации буквы
+	// memory for rasterizing a letter
 	function CRasterMemory()
 	{
 		this.width = 0;
@@ -191,7 +179,7 @@
 		this.m_oBuffer = null;
 		this.CheckSize = function(w, h)
 		{
-			let extra = 10; // с запасом под device pixelratio
+			let extra = 10; // with a margin for device pixelratio
 			if (this.width < (w + extra) || this.height < (h + extra))
 			{
 				this.width = Math.max(this.width, w + extra);

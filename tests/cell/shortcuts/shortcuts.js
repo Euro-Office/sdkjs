@@ -1991,4 +1991,266 @@ QUnit.config.autostart = false;
 		ws.getRange4(0, 0).fillData([['']]);
 		assert.strictEqual(GetCellText(0, 0), '', 'A1 is empty again');
 	});
+
+	QUnit.module('Test BiDi cell editor', {
+		afterEach: function ()
+		{
+			CloseCellEditor();
+		}
+	});
+
+	QUnit.test('Arrow keys swap in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('\u05E9\u05DC\u05D5\u05DD');
+
+		assert.strictEqual(cellEditor.cursorPos, 4, 'Cursor at end after entering Hebrew text');
+
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToRightChar);
+		assert.strictEqual(cellEditor.cursorPos, 3, 'Right arrow in RTL moves to prev char');
+
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToRightChar);
+		assert.strictEqual(cellEditor.cursorPos, 2, 'Right arrow in RTL moves to prev char again');
+
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveCursorLeftChar);
+		assert.strictEqual(cellEditor.cursorPos, 3, 'Left arrow in RTL moves to next char');
+
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveCursorLeftChar);
+		assert.strictEqual(cellEditor.cursorPos, 4, 'Left arrow in RTL moves to next char again');
+	});
+
+	QUnit.test('Cursor visual position in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('\u05E9\u05DC\u05D5\u05DD');
+
+		let tr = cellEditor.textRender;
+		let offsetBegin = tr.calcCharOffset(0);
+		let offsetEnd = tr.calcCharOffset(4);
+
+		assert.ok(offsetBegin !== null, 'Offset at pos=0 is not null');
+		assert.ok(offsetEnd !== null, 'Offset at pos=4 is not null');
+		assert.ok(offsetBegin.left > offsetEnd.left, 'In RTL: cursor at pos=0 is visually to the right of cursor at pos=4');
+
+		let offsetMid = tr.calcCharOffset(2);
+		assert.ok(offsetMid.left > offsetEnd.left && offsetMid.left < offsetBegin.left,
+			'Cursor at pos=2 is between pos=0 and pos=4');
+	});
+
+	QUnit.test('Hit-testing in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('\u05E9\u05DC\u05D5\u05DD');
+
+		let tr = cellEditor.textRender;
+		let zoom = cellEditor.getZoom();
+		let offsetBegin = tr.calcCharOffset(0);
+		let offsetEnd = tr.calcCharOffset(4);
+
+		let posAtRight = tr.getCharPosByXY(offsetBegin.left, 1, 0, zoom);
+		assert.strictEqual(posAtRight, 0, 'Click at right edge of RTL text gives pos=0');
+
+		let posAtLeft = tr.getCharPosByXY(offsetEnd.left, 1, 0, zoom);
+		assert.strictEqual(posAtLeft, 4, 'Click at left edge of RTL text gives pos=4');
+	});
+
+	QUnit.test('Selection rects in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('\u05E9\u05DC\u05D5\u05DD');
+
+		let rects = cellEditor._collectSelectionRects(0, 1, 3);
+		assert.strictEqual(rects.length, 1, 'Pure RTL selection produces one contiguous rect');
+		assert.ok(rects[0].w > 0, 'Selection rect has positive width');
+	});
+
+	QUnit.test('Mixed LTR/RTL cursor positions', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('AB\u05E9\u05DCCD');
+
+		let tr = cellEditor.textRender;
+		let offset0 = tr.calcCharOffset(0);
+		let offset2 = tr.calcCharOffset(2);
+		let offset4 = tr.calcCharOffset(4);
+		let offset6 = tr.calcCharOffset(6);
+
+		assert.ok(offset0.left < offset2.left, 'LTR part: pos=0 is left of pos=2');
+		assert.ok(offset2.left >= offset4.left, 'RTL part: pos=2 boundary is at or right of pos=4 boundary');
+		assert.ok(offset4.left < offset6.left, 'LTR part after RTL: pos=4 is left of pos=6');
+	});
+
+	QUnit.test('Cursor at BiDi boundary with trailing edge hint', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('AB\u05E9\u05DCCD');
+
+		let tr = cellEditor.textRender;
+
+		tr.cursorAtTrailingEdge = true;
+		let offsetTrailing = tr.calcCharOffset(2);
+
+		tr.cursorAtTrailingEdge = false;
+		let offsetLeading = tr.calcCharOffset(2);
+
+		tr.cursorAtTrailingEdge = undefined;
+
+		assert.ok(offsetTrailing !== null && offsetLeading !== null,
+			'Both cursor positions at BiDi boundary are valid');
+	});
+
+	QUnit.test('Home/End keys work in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('\u05E9\u05DC\u05D5\u05DD');
+
+		cellEditor._moveCursor(-11, 2);
+		assert.strictEqual(cellEditor.cursorPos, 2, 'Cursor moved to pos=2');
+
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToStartLine);
+		assert.strictEqual(cellEditor.cursorPos, 0, 'Home moves to logical start (pos=0)');
+
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToEndLine);
+		assert.strictEqual(cellEditor.cursorPos, 4, 'End moves to logical end (pos=4)');
+	});
+
+	QUnit.module('Test cell editor text fixes', {
+		afterEach: function ()
+		{
+			CloseCellEditor();
+		}
+	});
+
+	function ClickCellEditor(clickCount, x, y)
+	{
+		const counter = cellEditor.clickCounter;
+		const originalCoordinates = cellEditor._getCoordinates;
+		const originalMouseDown = counter.mouseDownEvent;
+		const originalClickCount = counter.getClickCount;
+		cellEditor._getCoordinates = () => ({x: x || 0, y: y || 0});
+		counter.mouseDownEvent = () => {};
+		counter.getClickCount = () => clickCount;
+		try
+		{
+			cellEditor._onMouseDown({button: 0, shiftKey: false});
+			cellEditor._onMouseUp({button: 0});
+		}
+		finally
+		{
+			cellEditor._getCoordinates = originalCoordinates;
+			counter.mouseDownEvent = originalMouseDown;
+			counter.getClickCount = originalClickCount;
+		}
+	}
+
+	QUnit.test('Word end search uses letters and numbers', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abc def');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(0), 3, 'ASCII word ends before the space');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(4), 7, 'Last word ends at the text end');
+		CloseCellEditor();
+
+		OpenCellEditor();
+		EnterText('äöü1,x');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(0), 4, 'Non-ASCII letters and digits are word chars');
+		CloseCellEditor();
+
+		OpenCellEditor();
+		EnterText('don\'t x');
+		assert.strictEqual(cellEditor.textRender.getEndOfWord(0), 5, 'An apostrophe does not end a word');
+	});
+
+	QUnit.test('Double click selects the word without the trailing space', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abc def');
+		cellEditor._moveCursor(-1);
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToRightChar);
+		ClickCellEditor(2);
+		assert.strictEqual(GetSelectedCellEditorText(), 'abc', 'Double click selects only the word');
+	});
+
+	QUnit.test('Triple click selects all text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abc def');
+		ClickCellEditor(3);
+		assert.strictEqual(GetSelectedCellEditorText(), 'abc def', 'Triple click selects everything');
+	});
+
+	QUnit.test('Undo restores the format of a single styled char', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('abcd');
+		const wasBold = !!cellEditor._getFragments(1, 1)[0].format.getBold();
+		cellEditor._moveCursor(-1);
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.moveToRightChar);
+		ExecuteCellEditorHotkey(cellEditorHotkeyTypes.selectRightChar);
+		assert.strictEqual(GetSelectedCellEditorText(), 'b', 'One char is selected');
+
+		cellEditor.setTextStyle('b', !wasBold);
+		assert.strictEqual(!!cellEditor._getFragments(1, 1)[0].format.getBold(), !wasBold, 'Bold is toggled on the selected char');
+
+		ExecuteShortcut(Asc.c_oAscSpreadsheetShortcutType.EditUndo);
+		assert.strictEqual(GetCellEditorText(), 'abcd', 'Undo keeps the text');
+		assert.strictEqual(!!cellEditor._getFragments(1, 1)[0].format.getBold(), wasBold, 'Undo restores bold');
+
+		ExecuteShortcut(Asc.c_oAscSpreadsheetShortcutType.EditRedo);
+		assert.strictEqual(GetCellEditorText(), 'abcd', 'Redo keeps the text');
+		assert.strictEqual(!!cellEditor._getFragments(1, 1)[0].format.getBold(), !wasBold, 'Redo toggles bold again');
+	});
+
+	QUnit.test('Cursor moves over trailing spaces in RTL text', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('של  ');
+		const tr = cellEditor.textRender;
+		const offset2 = tr.calcCharOffset(2);
+		const offset3 = tr.calcCharOffset(3);
+		const offset4 = tr.calcCharOffset(4);
+		assert.ok(offset2.left > offset3.left, 'First trailing space moves the cursor left');
+		assert.ok(offset3.left > offset4.left, 'Second trailing space moves the cursor left');
+	});
+
+	QUnit.test('Unwrapped LTR line width keeps trailing spaces', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		OpenCellEditor();
+		EnterText('ab  ');
+		const tr = cellEditor.textRender;
+		assert.ok(tr._calcLineWidth(0) > tr._calcLineWidth(0, 1), 'Trailing spaces count in the line width');
+		assert.strictEqual(tr._calcLineWidth(0, undefined, true), tr._calcLineWidth(0, 1), 'Trailing spaces are skipped on request');
+	});
+
+	QUnit.test('RTL text in a general aligned cell is right aligned in the editor', (assert) =>
+	{
+		Select(0, 0, 0, 0, 0, 0);
+		const range = ws.getRange4(0, 0);
+		const originalAlign = range.getAlign().getAlignHorizontal();
+		range.setAlignHorizontal(null);
+		try
+		{
+			OpenCellEditor();
+			EnterText('\u05E9\u05DC\u05D5\u05DD');
+			assert.strictEqual(cellEditor.textFlags.textAlign, AscCommon.align_Right, 'Editor aligns RTL text to the right');
+		}
+		finally
+		{
+			CloseCellEditor();
+			range.setAlignHorizontal(originalAlign);
+		}
+	});
 })(window);

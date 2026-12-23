@@ -30,6 +30,7 @@ function makeDoc(values) {
 		isOnValidate: false,
 		calcInProgress: false,
 		calcSource: null,
+		calcCurrent: null,
 		warning: null,
 		sets: [],
 		redrawn: [],
@@ -67,6 +68,8 @@ function makeDoc(values) {
 		GetSourceField: () => d.calcSource,
 		SetIsInProgress: (b) => { d.calcInProgress = b; },
 		SetSourceField: (f) => { d.calcSource = f; },
+		GetCurrentField: () => d.calcCurrent,
+		SetCurrentField: (f) => { d.calcCurrent = f; },
 	});
 	d.GetWarningInfo = () => d.warning;
 	d.SetWarningInfo = (info) => { d.warning = info; };

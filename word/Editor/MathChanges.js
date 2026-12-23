@@ -33,11 +33,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
-// TODO: Изменения с добавлениями строк и колонок матриц работают не совсем корректно:
-//       Нужно либо сделать специальнный класс CContentChanges для случая прямоугольной матрицы,
-//       либо навсегда запретить одновременное редактирования колонок и строк одной и той же матрицы
+// TODO: Changes that add rows and columns of matrices do not work quite correctly:
+//       Either a special CContentChanges class needs to be made for the case of a rectangular matrix,
+//       or simultaneous editing of columns and rows of the same matrix must be forbidden forever
 
 AscDFH.changesFactory[AscDFH.historyitem_MathContent_AddItem]      = CChangesMathContentAddItem;
 AscDFH.changesFactory[AscDFH.historyitem_MathContent_RemoveItem]   = CChangesMathContentRemoveItem;
@@ -99,7 +104,7 @@ AscDFH.changesFactory[AscDFH.historyitem_MathMatrix_Plh]           = CChangesMat
 AscDFH.changesFactory[AscDFH.historyitem_MathDegree_SubSupType]    = CChangesMathDegreeSubSupType;
 
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Change dependency map
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_MathContent_AddItem]      = [
 	AscDFH.historyitem_MathContent_AddItem,
@@ -598,7 +603,7 @@ CChangesMathContentTextPr.prototype.Merge = function(oChange)
 
 
 /**
- * Изменение настроек ArgSize в классе CMathContent
+ * Change of the ArgSize settings in the CMathContent class
  * @constructor
  * @extends {AscDFH.CChangesBaseLongProperty}
  */
@@ -617,7 +622,7 @@ CChangesMathContentArgSize.prototype.private_SetValue = function(Value)
 };
 
 /**
- * Изменение прилегания всей формулы (ParaMath)
+ * Change of the justification of the whole formula (ParaMath)
  * @constructor
  * @extends {AscDFH.CChangesBaseLongProperty}
  */
@@ -914,7 +919,7 @@ CChangesMathBaseRFontsAscii.prototype.private_SetValue = function(Value)
 CChangesMathBaseRFontsAscii.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -942,7 +947,7 @@ CChangesMathBaseRFontsAscii.prototype.WriteToBinary = function(Writer)
 CChangesMathBaseRFontsAscii.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is undefined Old ?
 	// String : New
@@ -1063,13 +1068,13 @@ CChangesMathBaseHighLight.prototype.private_SetValue = function(Value)
 CChangesMathBaseHighLight.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is "none" New ?
 	// 4-bit : Is undefined New ?
 	// 5-bit : Is "none" New ?
-	// Variable(?CDocumentColor) : New (если 2 и 3 биты нулевые)
-	// Variable(?CDocumentColor) : Old (если 4 и 5 биты нулевые)
+	// Variable(?CDocumentColor) : New (if bits 2 and 3 are zero)
+	// Variable(?CDocumentColor) : Old (if bits 4 and 5 are zero)
 
 	var nFlags = 0;
 
@@ -1097,13 +1102,13 @@ CChangesMathBaseHighLight.prototype.WriteToBinary = function(Writer)
 CChangesMathBaseHighLight.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : Is undefined New ?
 	// 3-bit : Is "none" New ?
 	// 4-bit : Is undefined New ?
 	// 5-bit : Is "none" New ?
-	// Variable(?CDocumentColor) : New (если 2 и 3 биты нулевые)
-	// Variable(?CDocumentColor) : Old (если 4 и 5 биты нулевые)
+	// Variable(?CDocumentColor) : New (if bits 2 and 3 are zero)
+	// Variable(?CDocumentColor) : Old (if bits 4 and 5 are zero)
 
 	var nFlags = Reader.GetLong();
 
@@ -1678,11 +1683,11 @@ CChangesMathMatrixAddRow.prototype.Redo = function()
 };
 CChangesMathMatrixAddRow.prototype.WriteToBinary = function(Writer)
 {
-	// Long     : Количество элементов
+	// Long     : Number of elements
 	// Array of :
 	//  {
-	//    Long     : Позиция
-	//    Variable : Id элемента
+	//    Long     : Position
+	//    Variable : Element Id
 	//  }
 
 	var bArray = this.UseArray;
@@ -1701,11 +1706,11 @@ CChangesMathMatrixAddRow.prototype.WriteToBinary = function(Writer)
 };
 CChangesMathMatrixAddRow.prototype.ReadFromBinary = function(Reader)
 {
-	// Long     : Количество элементов
+	// Long     : Number of elements
 	// Array of :
 	//  {
-	//    Long     : Позиция
-	//    Variable : Id Элемента
+	//    Long     : Position
+	//    Variable : Element Id
 	//  }
 
 	this.UseArray = true;
@@ -1721,12 +1726,12 @@ CChangesMathMatrixAddRow.prototype.ReadFromBinary = function(Reader)
 };
 CChangesMathMatrixAddRow.prototype.CreateReverseChange = function()
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return new CChangesMathMatrixRemoveRow(this.Class, this.Pos, this.Items);
 };
 CChangesMathMatrixAddRow.prototype.Merge = function(oChange)
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return true;
 };
 CChangesMathMatrixAddRow.prototype.Load = function()
@@ -1761,11 +1766,11 @@ CChangesMathMatrixRemoveRow.prototype.Redo = function()
 };
 CChangesMathMatrixRemoveRow.prototype.WriteToBinary = function(Writer)
 {
-	// Long          : Количество удаляемых элементов
+	// Long          : Number of elements being deleted
 	// Array of
 	// {
-	//    Long : позиции удаляемых элементов
-	//    String : id удаляемых элементов
+	//    Long : positions of the elements being deleted
+	//    String : ids of the elements being deleted
 	// }
 
 	var bArray = this.UseArray;
@@ -1803,11 +1808,11 @@ CChangesMathMatrixRemoveRow.prototype.WriteToBinary = function(Writer)
 };
 CChangesMathMatrixRemoveRow.prototype.ReadFromBinary = function(Reader)
 {
-	// Long          : Количество удаляемых элементов
+	// Long          : Number of elements being deleted
 	// Array of
 	// {
-	//    Long : позиции удаляемых элементов
-	//    String : id удаляемых элементов
+	//    Long : positions of the elements being deleted
+	//    String : ids of the elements being deleted
 	// }
 
 	this.UseArray = true;
@@ -1823,12 +1828,12 @@ CChangesMathMatrixRemoveRow.prototype.ReadFromBinary = function(Reader)
 };
 CChangesMathMatrixRemoveRow.prototype.CreateReverseChange = function()
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return new CChangesMathMatrixAddRow(this.Class, this.Pos, this.Items);
 };
 CChangesMathMatrixRemoveRow.prototype.Merge = function(oChange)
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return true;
 };
 CChangesMathMatrixRemoveRow.prototype.Load = function()
@@ -1865,12 +1870,12 @@ CChangesMathMatrixAddColumn.prototype.WriteToBinary  = CChangesMathMatrixAddRow.
 CChangesMathMatrixAddColumn.prototype.ReadFromBinary = CChangesMathMatrixAddRow.prototype.ReadFromBinary;
 CChangesMathMatrixAddColumn.prototype.CreateReverseChange = function()
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return new CChangesMathMatrixRemoveColumn(this.Class, this.Pos, this.Items);
 };
 CChangesMathMatrixAddColumn.prototype.Merge = function(oChange)
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return true;
 };
 CChangesMathMatrixAddColumn.prototype.Load = function()
@@ -1907,12 +1912,12 @@ CChangesMathMatrixRemoveColumn.prototype.WriteToBinary  = CChangesMathMatrixRemo
 CChangesMathMatrixRemoveColumn.prototype.ReadFromBinary = CChangesMathMatrixRemoveRow.prototype.ReadFromBinary;
 CChangesMathMatrixRemoveColumn.prototype.CreateReverseChange = function()
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return new CChangesMathMatrixAddColumn(this.Class, this.Pos, this.Items);
 };
 CChangesMathMatrixRemoveColumn.prototype.Merge = function(oChange)
 {
-	// TODO: Это изменение надо целиком переделать
+	// TODO: This change needs to be completely redone
 	return true;
 };
 CChangesMathMatrixRemoveColumn.prototype.Load = function()
@@ -1956,7 +1961,7 @@ CChangesMathMatrixColumnJc.prototype.private_SetValue = function(Value)
 CChangesMathMatrixColumnJc.prototype.WriteToBinary = function(Writer)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : IsUndefined New
 	// 3-bit : IsUndefined Old
 	// long : New
@@ -1987,7 +1992,7 @@ CChangesMathMatrixColumnJc.prototype.WriteToBinary = function(Writer)
 CChangesMathMatrixColumnJc.prototype.ReadFromBinary = function(Reader)
 {
 	// Long  : Flag
-	// 1-bit : Подсвечивать ли данные изменения
+	// 1-bit : Whether to highlight these changes
 	// 2-bit : IsUndefined New
 	// 3-bit : IsUndefined Old
 	// long : New

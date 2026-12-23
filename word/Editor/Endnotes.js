@@ -41,8 +41,8 @@
 "use strict";
 
 /**
- * Класс, работающий с концевыми сносками документа
- * @param {CDocument} oLogicDocument - Ссылка на главный документ.
+ * Class that works with the document endnotes
+ * @param {CDocument} oLogicDocument - Reference to the main document.
  * @constructor
  * @extends {CDocumentControllerBase}
  */
@@ -52,14 +52,14 @@ function CEndnotesController(oLogicDocument)
 
 	this.Id = oLogicDocument.GetIdCounter().Get_NewId();
 
-	this.EndnotePr = new AscWord.FootnotePr(); // Глобальные настройки для сносок
+	this.EndnotePr = new AscWord.FootnotePr(); // Global settings for notes
 	this.EndnotePr.InitDefaultEndnotePr();
 
 	this.Endnote = {};
 	this.Pages   = [];
 	this.Sections = {};
 
-	// Специальные сноски
+	// Special notes
 	this.ContinuationNotice    = null;
 	this.ContinuationSeparator = null;
 	this.Separator             = null;
@@ -91,7 +91,7 @@ function CEndnotesController(oLogicDocument)
 
 	this.CurEndnote = null;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	oLogicDocument.GetTableId().Add(this, this.Id);
 }
 
@@ -99,21 +99,21 @@ CEndnotesController.prototype = Object.create(CDocumentControllerBase.prototype)
 CEndnotesController.prototype.constructor = CEndnotesController;
 
 /**
- * Получаем Id данного класса
+ * Get the Id of this class
  */
 CEndnotesController.prototype.Get_Id = function()
 {
 	return this.Id;
 };
 /**
- * Получаем Id данного класса
+ * Get the Id of this class
  */
 CEndnotesController.prototype.GetId = function()
 {
 	return this.Id;
 };
 /**
- * Начальная инициализация после загрузки
+ * Initial initialization after loading
  */
 CEndnotesController.prototype.ResetSpecialEndnotes = function()
 {
@@ -132,7 +132,7 @@ CEndnotesController.prototype.ResetSpecialEndnotes = function()
 	this.SetContinuationNotice(null);
 };
 /**
- * Создаем новую сноску
+ * Create a new note
  * @returns {CFootEndnote}
  */
 CEndnotesController.prototype.CreateEndnote = function()
@@ -145,7 +145,7 @@ CEndnotesController.prototype.CreateEndnote = function()
 	return oEndnote;
 };
 /**
- * Добавляем сноску (функция для открытия файла)
+ * Add a note (function for opening a file)
  * @param {CFootEndnote} oEndnote
  */
 CEndnotesController.prototype.AddEndnote = function(oEndnote)
@@ -200,7 +200,7 @@ CEndnotesController.prototype.GetEndnotePrPos = function()
 	return this.EndnotePr.Pos;
 };
 /**
- * Проверяем, используется заданная сноска в документе.
+ * Check whether the given note is used in the document.
  * @param {string} sEndnoteId
  * @param {CFootEndnote.array} arrEndnotesList
  * @returns {boolean}
@@ -227,7 +227,7 @@ CEndnotesController.prototype.IsUseInDocument = function(sEndnoteId, arrEndnotes
 	return false;
 };
 /**
- * Проверяем является ли данная сноска текущей.
+ * Check whether the given note is the current one.
  * @param oEndnote
  * return {boolean}
  */
@@ -239,7 +239,7 @@ CEndnotesController.prototype.IsThisElementCurrent = function(oEndnote)
 	return false;
 };
 /**
- * Есть ли сноски на заданной странице
+ * Whether there are notes on the given page
  * @param {number} nPageAbs
  * @returns {boolean}
  */
@@ -329,9 +329,9 @@ CEndnotesController.prototype.GetEndnoteNumberOnPage = function(nPageAbs, nColum
 		nNumStart   = oSectPr.GetEndnoteNumStart();
 	}
 
-	// NumStart никак не влияет в случае RestartEachSect. Влияет только на случай RestartContinuous:
-	// к общему количеству сносок добавляется данное значение, взятое для текущей секции, этоже значение из предыдущих
-	// секций не учитывается.
+	// NumStart has no effect in the RestartEachSect case. It only affects the RestartContinuous case:
+	// this value, taken for the current section, is added to the total number of notes; the same value from the previous
+	// sections is not taken into account.
 
 	if (section_footnote_RestartEachSect === nNumRestart)
 	{
@@ -353,9 +353,9 @@ CEndnotesController.prototype.GetEndnoteNumberOnPage = function(nPageAbs, nColum
 	}
 	else// if (section_footnote_RestartContinuous === nNumRestart)
 	{
-		// Здесь нам надо считать, сколько сносок всего в документе до данного момента, отталкиваться от предыдущей мы
-		// не можем, потому что Word считает общее количество сносок, а не продолжает нумерацию с предыдущей секции,
-		// т.е. после последнего номера 4 в старой секции, в новой секции может идти уже, например, 9.
+		// Here we need to count how many notes there are in the document in total up to this point; we cannot start from the previous one,
+		// because Word counts the total number of notes rather than continuing the numbering from the previous section,
+		// i.e. after the last number 4 in the old section, the new section may already continue with, for example, 9.
 		var nEndnotesCount = 0;
 		for (var nPageIndex = nPageAbs; nPageIndex >= 0; --nPageIndex)
 		{
@@ -381,7 +381,7 @@ CEndnotesController.prototype.GetEndnoteNumberOnPage = function(nPageAbs, nColum
 	return 1;
 };
 /**
- * Сбрасываем расчетные данные с заданного места
+ * Reset the calculated data starting from the given place
  * @param nPageIndex
  * @param nSectionIndex
  * @param nColumnIndex
@@ -400,7 +400,7 @@ CEndnotesController.prototype.Reset = function(nPageIndex, nSectionIndex, nColum
 	}
 };
 /**
- * Регистрируем сноски на заданной странице
+ * Register the notes on the given page
  * @param nPageAbs
  * @param arrEndnotes
  */
@@ -412,9 +412,9 @@ CEndnotesController.prototype.RegisterEndnotes = function(nPageAbs, arrEndnotes)
 	this.Pages[nPageAbs].AddEndnotes(arrEndnotes);
 };
 /**
- * Проверяем, есть ли сноски, которые нужно пересчитать в конце заданной секции
- * @param oSectPr {AscWord.SectPr} секция, в конце которой мы расчитываем сноски
- * @param isFinal {boolean} последняя ли это секция документа
+ * Check whether there are notes that need to be recalculated at the end of the given section
+ * @param oSectPr {AscWord.SectPr} section at the end of which we calculate the notes
+ * @param isFinal {boolean} whether this is the last section of the document
  * @returns {boolean}
  */
 CEndnotesController.prototype.HaveEndnotes = function(oSectPr, isFinal)
@@ -431,8 +431,8 @@ CEndnotesController.prototype.HaveEndnotes = function(oSectPr, isFinal)
 	}
 	else if (Asc.c_oAscEndnotePos.SectEnd === nEndnotesPos)
 	{
-		// Мы должны найти просто ссылку на самую последнюю сноску, и если она привязана не данной секции, значит
-		// в данной секции и не было никаких сносок
+		// We simply need to find a reference to the very last note, and if it is not attached to the given section, then
+		// there were no notes in the given section at all
 		for (var nCurPage = this.Pages.length - 1; nCurPage >= 0; --nCurPage)
 		{
 			var oPage = this.Pages[nCurPage];
@@ -473,7 +473,7 @@ CEndnotesController.prototype.Recalculate = function(X, Y, XLimit, YLimit, nPage
 
 	if (nPageAbs < oSection.StartPage || (nPageAbs === oSection.StartPage && nColumnAbs < oSection.StartColumn))
 	{
-		// Такого не должно быть
+		// This should not happen
 		return recalcresult2_End;
 	}
 	else if (nPageAbs === oSection.StartPage && nColumnAbs === oSection.StartColumn)
@@ -495,7 +495,7 @@ CEndnotesController.prototype.Recalculate = function(X, Y, XLimit, YLimit, nPage
 		isStart   = false;
 	}
 
-	// Случай, когда на предыдущей странице не убралось ни одной сноски и мы перенеслись сразу на следующую
+	// The case when not a single note fit on the previous page and we moved straight to the next one
 	if (-1 === nStartPos)
 	{
 		nStartPos = 0;
@@ -598,7 +598,7 @@ CEndnotesController.prototype.Recalculate = function(X, Y, XLimit, YLimit, nPage
 		}
 		else if (recalcresult2_CurPage === nRecalcResult)
 		{
-			// Такого не должно быть при расчете сносок
+			// This should not happen when calculating notes
 		}
 
 		oColumn.EndPos = nPos;
@@ -658,7 +658,7 @@ CEndnotesController.prototype.GetLastSectionIndexOnPage = function(nPageAbs)
 	return -1;
 };
 /**
- * Отрисовываем сноски на заданной странице.
+ * Draw the notes on the given page.
  * @param {number} nPageAbs
  * @param {number} nSectionIndex
  * @param {CGraphics} oGraphics
@@ -744,7 +744,7 @@ CEndnotesController.prototype.EndSelection = function(X, Y, nPageAbs, oMouseEven
 	var sStartId = this.Selection.Start.Endnote.GetId();
 	var sEndId   = this.Selection.End.Endnote.GetId();
 
-	// Очищаем старый селект везде кроме начальной сноски
+	// Clear the old selection everywhere except the initial note
 	for (let sEndnoteId in this.Selection.Endnotes)
 	{
 		if (sEndnoteId !== sStartId)
@@ -889,7 +889,7 @@ CEndnotesController.prototype.GetNearestPos = function(X, Y, nPageAbs, bAnchor, 
 	return null;
 };
 /**
- * Проверяем попадание в сноски на заданной странице.
+ * Check for a hit on the notes on the given page.
  * @param X
  * @param Y
  * @param nPageAbs
@@ -988,7 +988,7 @@ CEndnotesController.prototype.GetFirstParagraphs = function()
 };
 
 /**
- * Перенеслись ли сноски с предыдущей страницы, на новую
+ * Whether notes moved from the previous page to the new one
  * @param nPageAbs
  * @returns {boolean}
  */
@@ -1284,7 +1284,7 @@ CEndnotesController.prototype.private_GetEndnotesOnPageColumn = function(nPageAb
 };
 CEndnotesController.prototype.private_OnNotValidActionForEndnotes = function()
 {
-	// Пока ничего не делаем, если надо будет выдавать сообщение, то обработать нужно будет здесь
+	// Do nothing for now; if a message needs to be shown, it should be handled here
 };
 CEndnotesController.prototype.private_IsOneEndnoteSelected = function()
 {
@@ -1335,7 +1335,7 @@ CEndnotesController.prototype.private_GetNextEndnote = function(oEndnote)
 };
 CEndnotesController.prototype.private_GetDirection = function(oEndote1, oEndnote2)
 {
-	// Предполагается, что эти сноски обязательно есть в документе
+	// It is assumed that these notes are definitely present in the document
 	if (oEndote1 === oEndnote2)
 		return 0;
 
@@ -1610,7 +1610,7 @@ CEndnotesController.prototype.Remove = function(Count, bOnlyText, bRemoveOnlySel
 };
 CEndnotesController.prototype.GetCursorPosXY = function()
 {
-	// Если есть селект, тогда конец селекта совпадает с CurEndnote
+	// If there is a selection, then the end of the selection coincides with CurEndnote
 	if (null !== this.CurEndnote)
 		return this.CurEndnote.GetCursorPosXY();
 
@@ -2486,7 +2486,7 @@ CEndnotesController.prototype.SetParagraphBorders = function(Borders)
 };
 CEndnotesController.prototype.SetParagraphFramePr = function(FramePr, bDelete)
 {
-	// Не позволяем делать рамки внутри сносок
+	// Do not allow frames inside notes
 };
 CEndnotesController.prototype.IncreaseDecreaseFontSize = function(bIncrease)
 {
@@ -3267,7 +3267,7 @@ CEndnotesController.prototype.RestoreDocumentStateAfterLoadChanges = function(St
 };
 CEndnotesController.prototype.GetColumnSize = function()
 {
-	// TODO: Переделать
+	// TODO: Rework
 	var _w = Math.max(1, AscCommon.Page_Width - (AscCommon.X_Left_Margin + AscCommon.X_Right_Margin));
 	var _h = Math.max(1, AscCommon.Page_Height - (AscCommon.Y_Top_Margin + AscCommon.Y_Bottom_Margin));
 
@@ -3343,7 +3343,7 @@ CEndnotesController.prototype.GetPlaceHolderObject = function()
 };
 CEndnotesController.prototype.GetAllFields = function(isUseSelection, arrFields)
 {
-	// Поиск по всем сноскам должен происходить не здесь
+	// Searching across all notes should not happen here
 	if (!isUseSelection || !this.CurEndnote)
 		return arrFields ? arrFields : [];
 
@@ -3524,16 +3524,16 @@ CEndnotesController.prototype.GetSelectedTopDocContents = function()
 };
 
 /**
- * Класс регистрирующий концевые сноски на странице
- * и номера секций, сноски которых были пересчитаны на данной странице
+ * Class that registers endnotes on a page
+ * and the numbers of the sections whose notes were recalculated on this page
  * @constructor
  */
 function CEndnotePage()
 {
 	this.Endnotes    = [];
 	this.Sections    = [];
-	this.Continue    = false; // Сноски на данной странице не закончились и переносятся на следующую
-	this.EndnotesPos = [];    // Логическая позиция на странице (номер секции на странице и номер колонки)
+	this.Continue    = false; // The notes on this page have not ended and are carried over to the next page
+	this.EndnotesPos = [];    // Logical position on the page (section number on the page and column number)
 	this.CurSection  = 0;
 	this.CurColumn   = 0;
 }
@@ -3563,9 +3563,9 @@ CEndnotePage.prototype.ResetColumn = function(nSectionIndex, nColumnIndex)
 };
 CEndnotePage.prototype.AddEndnotes = function(arrEndnotes)
 {
-	// Может прийти добавление одной и той же сноски несколько раз, т.к. мы можем пересчитывать одну и ту же колонку
-	// или страницу несколько раз. Но при этом сама последовательность сносок не должна меняться, поэтому
-	// точку поиска следующей сноски спокойно сдвигаем, если нашли для предыдущей.
+	// The same note may be added several times, since we may recalculate the same column
+	// or page several times. But the sequence of notes itself must not change, so
+	// we can safely move the search point for the next note forward if we found one for the previous note.
 
 	var nStartPos = 0;
 	for (var nAddIndex = 0, nAddCount = arrEndnotes.length; nAddIndex < nAddCount; ++nAddIndex)

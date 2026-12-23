@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 AscDFH.changesFactory[AscDFH.historyitem_SdtPr_Alias]					= CChangesSdtPrAlias;
@@ -66,7 +71,7 @@ AscDFH.changesFactory[AscDFH.historyitem_SdtPr_DataBinding]				= CChangesSdtPrDa
 AscDFH.changesFactory[AscDFH.historyitem_SdtPr_ShdColor]				= CChangesSdtPrShdColor;
 AscDFH.changesFactory[AscDFH.historyitem_SdtPr_BorderColor]				= CChangesSdtPrBorderColor;
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Dependency map of changes
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_SdtPr_Alias] = [
 	AscDFH.historyitem_SdtPr_Alias

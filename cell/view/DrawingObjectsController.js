@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (
 /**
@@ -52,7 +57,7 @@ if(window.editor === "undefined" && window["Asc"]["editor"])
 	window.editor;
 }
 
-// ToDo убрать это отсюда!!!
+// ToDo remove this from here!!!
 AscCommon.CContentChangesElement.prototype.Refresh_BinaryData = function()
 {
     if(this.m_aPositions.length > 0){
@@ -203,7 +208,7 @@ DrawingObjectsController.prototype.recalculate = function(bAll, Point, bCheckPoi
     if(bCheckPoint !== false)
     {
         this.objectsForRecalculate = {};
-        History.Get_RecalcData(Point);//Только для таблиц
+        History.Get_RecalcData(Point);// Only for tables
     }
     this.recalculate2(bAll);
 };
@@ -250,7 +255,7 @@ DrawingObjectsController.prototype.startRecalculate = function(bCheckPoint)
 
 DrawingObjectsController.prototype.getDrawingObjects = function()
 {
-    //TODO: переделать эту функцию. Нужно где-то паралельно с массивом DrawingBas'ов хранить масси graphicObject'ов.
+    // TODO: redo this function. Somewhere an array of graphicObjects needs to be stored in parallel with the array of DrawingBases.
     var ret = [];
     var drawing_bases = this.drawingObjects.getDrawingObjects();
     for(var i = 0; i < drawing_bases.length; ++i)

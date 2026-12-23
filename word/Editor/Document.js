@@ -40,8 +40,8 @@
 
 "use strict";
 
-// TODO: Сейчас Paragraph.Recalculate_FastWholeParagraph работает только на добавлении текста, надо переделать
-//       алгоритм определения изменений, чтобы данная функция работала и при других изменениях.
+// TODO: Currently Paragraph.Recalculate_FastWholeParagraph works only on adding text, need to redo
+//       the algorithm for determining changes so that this function works for other changes too.
 
 // Import
 var c_oAscLineDrawingRule = AscCommon.c_oAscLineDrawingRule;
@@ -81,8 +81,8 @@ var docpostype_Footnotes      = 0x04;
 var docpostype_Endnotes       = 0x05;
 
 var selectionflag_Common        = 0x000;
-var selectionflag_Numbering     = 0x001; // Выделена нумерация
-var selectionflag_NumberingCur  = 0x002; // Выделена нумерация и данный параграф является текущим
+var selectionflag_Numbering     = 0x001; // Numbering is selected
+var selectionflag_NumberingCur  = 0x002; // Numbering is selected and this paragraph is the current one
 
 AscWord.TEXT_SELECTION_TYPE = {
 	Common    : 1,
@@ -90,46 +90,46 @@ AscWord.TEXT_SELECTION_TYPE = {
 	Paragraph : 3
 };
 
-var search_Common              = 0x0000; // Поиск в простом тексте
-var search_Header              = 0x0100; // Поиск в верхнем колонтитуле
-var search_Footer              = 0x0200; // Поиск в нижнем колонтитуле
-var search_Footnote            = 0x0400; // Поиск в сноске
-var search_Endnote             = 0x0800; // Поиск в концевой сноске
+var search_Common              = 0x0000; // Search in plain text
+var search_Header              = 0x0100; // Search in the header
+var search_Footer              = 0x0200; // Search in the footer
+var search_Footnote            = 0x0400; // Search in a footnote
+var search_Endnote             = 0x0800; // Search in an endnote
 
-var search_HdrFtr_All          = 0x0001; // Поиск в колонтитуле, который находится на всех страницах
-var search_HdrFtr_All_no_First = 0x0002; // Поиск в колонтитуле, который находится на всех страницах, кроме первой
-var search_HdrFtr_First        = 0x0003; // Поиск в колонтитуле, который находится только на первой страниц
-var search_HdrFtr_Even         = 0x0004; // Поиск в колонтитуле, который находится только на четных страницах
-var search_HdrFtr_Odd          = 0x0005; // Поиск в колонтитуле, который находится только на нечетных страницах, включая первую
-var search_HdrFtr_Odd_no_First = 0x0006; // Поиск в колонтитуле, который находится только на нечетных страницах, кроме первой
+var search_HdrFtr_All          = 0x0001; // Search in a header/footer that is on all pages
+var search_HdrFtr_All_no_First = 0x0002; // Search in a header/footer that is on all pages except the first
+var search_HdrFtr_First        = 0x0003; // Search in a header/footer that is only on the first page
+var search_HdrFtr_Even         = 0x0004; // Search in a header/footer that is only on even pages
+var search_HdrFtr_Odd          = 0x0005; // Search in a header/footer that is only on odd pages, including the first
+var search_HdrFtr_Odd_no_First = 0x0006; // Search in a header/footer that is only on odd pages, except the first
 
-// Типы, которые возвращают классы Paragraph/Table/BlockLevelSdt после пересчета страницы
-var recalcresult_NextElement     = 0x0001; // Пересчитываем следующий элемент
-var recalcresult_PrevPage        = 0x0002; // Пересчитываем заново предыдущую страницу
-var recalcresult_CurPage         = 0x0004; // Пересчитываем заново текущую страницу
-var recalcresult_NextPage        = 0x0008; // Пересчитываем следующую страницу
-var recalcresult_NextLine        = 0x0010; // Пересчитываем следующую строку
-var recalcresult_CurLine         = 0x0020; // Пересчитываем текущую строку
-var recalcresult_CurPagePara     = 0x0040; // Специальный случай, когда мы встретили картинку в начале параграфа
-var recalcresult_ParaMath        = 0x0080; // Пересчитываем заново неинлайновую формулу
-var recalcresult_NextSection     = 0x0100; // Пересчитываем следующий элемент уже в новой секции (Paragraph/BlockLevelSdt)
-var recalcresult_NextSection_Cur = 0x0200; // Пересчитываем текущий элемент уже в новой секции (только BlockLevelSdt)
+// Types returned by the Paragraph/Table/BlockLevelSdt classes after recalculating a page
+var recalcresult_NextElement     = 0x0001; // Recalculate the next element
+var recalcresult_PrevPage        = 0x0002; // Recalculate the previous page again
+var recalcresult_CurPage         = 0x0004; // Recalculate the current page again
+var recalcresult_NextPage        = 0x0008; // Recalculate the next page
+var recalcresult_NextLine        = 0x0010; // Recalculate the next line
+var recalcresult_CurLine         = 0x0020; // Recalculate the current line
+var recalcresult_CurPagePara     = 0x0040; // Special case when we met a picture at the beginning of a paragraph
+var recalcresult_ParaMath        = 0x0080; // Recalculate the non-inline formula again
+var recalcresult_NextSection     = 0x0100; // Recalculate the next element, already in the new section (Paragraph/BlockLevelSdt)
+var recalcresult_NextSection_Cur = 0x0200; // Recalculate the current element, already in the new section (BlockLevelSdt only)
 
-var recalcresultflags_Column            = 0x010000; // Пересчитываем только колонку
-var recalcresultflags_Page              = 0x020000; // Пересчитываем всю страницу
-var recalcresultflags_LastFromNewPage   = 0x040000; // Используется совместно с recalcresult_NextPage, означает, что начало последнего элемента нужно перенести на новую страницу
-var recalcresultflags_LastFromNewColumn = 0x080000; // Используется совместно с recalcresult_NextPage, означает, что начало последнего элемента нужно перенести на новую колонку
-var recalcresultflags_Footnotes         = 0x010000; // Сообщаем, что необходимо пересчитать сноски на данной странице
+var recalcresultflags_Column            = 0x010000; // Recalculate only the column
+var recalcresultflags_Page              = 0x020000; // Recalculate the whole page
+var recalcresultflags_LastFromNewPage   = 0x040000; // Used together with recalcresult_NextPage, means that the start of the last element needs to be moved to a new page
+var recalcresultflags_LastFromNewColumn = 0x080000; // Used together with recalcresult_NextPage, means that the start of the last element needs to be moved to a new column
+var recalcresultflags_Footnotes         = 0x010000; // Report that the footnotes on this page need to be recalculated
 
-// Типы, которые возвращают классы CDocument и CDocumentContent после пересчета страницы
-var recalcresult2_End             = 0x00; // Документ рассчитан до конца
-var recalcresult2_NextPage        = 0x01; // Расчет нужно продолжить
-var recalcresult2_CurPage         = 0x02; // Нужно заново пересчитать данную страницу
-var recalcresult2_NextSection     = 0x03; // Рассчитали до конца, но в конце был разрыв секции
-var recalcresult2_NextSection_Cur = 0x04; // Рассчитали не до конца, остановились на разрыве секции
+// Types returned by the CDocument and CDocumentContent classes after recalculating a page
+var recalcresult2_End             = 0x00; // The document is calculated to the end
+var recalcresult2_NextPage        = 0x01; // The calculation needs to continue
+var recalcresult2_CurPage         = 0x02; // This page needs to be recalculated again
+var recalcresult2_NextSection     = 0x03; // Calculated to the end, but there was a section break at the end
+var recalcresult2_NextSection_Cur = 0x04; // Not calculated to the end, stopped at a section break
 
-var document_EditingType_Common = 0x00; // Обычный режим редактирования
-var document_EditingType_Review = 0x01; // Режим рецензирования
+var document_EditingType_Common = 0x00; // Normal editing mode
+var document_EditingType_Review = 0x01; // Review mode
 
 var keydownflags_PreventDefault  = 0x0001;
 var keydownflags_PreventKeyPress = 0x0002;
@@ -140,7 +140,7 @@ var keydownresult_PreventKeyPress = 0x0002;
 var keydownresult_PreventPropagation = 0x0004;
 var keydownresult_PreventAll      = 0xFFFF;
 
-var MEASUREMENT_MAX_MM_VALUE = 1000; // Маскимальное значение в мм, используемое в документе (MS Word) - 55,87 см, или 558,7 мм.
+var MEASUREMENT_MAX_MM_VALUE = 1000; // Maximum value in mm used in a document (MS Word) - 55.87 cm, or 558.7 mm.
 
 var document_recalcresult_FastFlag = 0x1000;
 
@@ -172,12 +172,12 @@ function CDocumentRecalculateState()
 	this.TimerStartTime = 0;
 	this.TimerStartPage = 0;
 	
-	this.StartPagesCount   = 2;     // количество страниц, которые мы обсчитываем в первый раз без таймеров
-	this.ResetStartElement = false; // для стартового элемента расчета колонки или страницы
-	this.ResetSectionStart = false; // для стартового элемента расчета секции на странице
+	this.StartPagesCount   = 2;     // number of pages that we calculate the first time without timers
+	this.ResetStartElement = false; // for the starting element of the column or page calculation
+	this.ResetSectionStart = false; // for the starting element of the section calculation on the page
 	this.MainStartPos      = -1;
 
-    this.Continue     = false; // параметр сигнализирующий, о том что нужно продолжить пересчет (для нерекурсивного метода)
+    this.Continue     = false; // parameter signaling that the recalculation needs to continue (for the non-recursive method)
 
 	this.ScrollToTarget = true;
 }
@@ -207,14 +207,25 @@ function CStatistics(LogicDocument)
     this.LogicDocument = LogicDocument;
     this.Api           = LogicDocument.Get_Api();
 
-    this.Id       = null; // Id таймера для подсчета всего кроме страниц
-    this.PagesId  = null; // Id таймера для подсчета страниц
+    this.Id       = null; // Timer Id for calculating everything except pages
+    this.PagesId  = null; // Timer Id for calculating pages
+
+    // options of the count, see SetOptions
+    this.IncludeHdrFtr      = false;
+    this.IncludeComments    = false;
+    this.DashSeparatesWords = false;
+
+    // counting a selection: notes are counted only when they are selected themselves
+    this.IsSelection = false;
+
+    // drawings of the main text and of the notes are counted per page; those of headers and footers in the runs
+    this.CountDrawingsInRuns = false;
 
     this.Reset();
 }
 
 //-----------------------------------------------------------------------------------
-// Функции для запуска и остановки сбора статистики
+// Functions for starting and stopping statistics collection
 //-----------------------------------------------------------------------------------
 
 CStatistics.prototype.Reset = function()
@@ -227,10 +238,40 @@ CStatistics.prototype.Reset = function()
 	this.Paragraphs      = 0;
 	this.SymbolsWOSpaces = 0;
 	this.SymbolsWhSpaces = 0;
+	this.AddedWords      = 0;
+	this.DeletedWords    = 0;
+
+	this.CountDrawingsInRuns = false;
 };
-CStatistics.prototype.Start = function()
+/**
+ * @param {{includeHdrFtr: ?boolean, includeComments: ?boolean, dashSeparatesWords: ?boolean}} [options]
+ *     includeHdrFtr - also count the text of headers and footers
+ *     includeComments - also count the text of comments and their replies
+ *     dashSeparatesWords - en and em dashes separate words, as in LibreOffice ("Haus–Boot" is two words);
+ *     off by default, as in Word
+ */
+CStatistics.prototype.SetOptions = function(options)
+{
+	options = options || {};
+	this.IncludeHdrFtr      = !!options.includeHdrFtr;
+	this.IncludeComments    = !!options.includeComments;
+	this.DashSeparatesWords = !!options.dashSeparatesWords;
+};
+/**
+ * @param {number} codePoint
+ * @returns {boolean}
+ */
+CStatistics.prototype.IsWordSeparatorDash = function(codePoint)
+{
+	return this.DashSeparatesWords && AscCommon.isWordSeparatorDash(codePoint);
+};
+/**
+ * @param {Object} [options] see SetOptions
+ */
+CStatistics.prototype.Start = function(options)
 {
 	this.Reset();
+	this.SetOptions(options);
 
 	var LogicDocument = this.LogicDocument;
 	this.PagesId = setTimeout(function(){LogicDocument.Statistics_GetPagesInfo();}, 1);
@@ -293,7 +334,10 @@ CStatistics.prototype.GetInfo = function()
 		WordsCount     : this.Words,
 		ParagraphCount : this.Paragraphs,
 		SymbolsCount   : this.SymbolsWOSpaces,
-		SymbolsWSCount : this.SymbolsWhSpaces
+		SymbolsWSCount : this.SymbolsWhSpaces,
+
+		AddedWordsCount   : this.AddedWords,
+		DeletedWordsCount : this.DeletedWords
 	};
 };
 CStatistics.prototype.Send = function()
@@ -326,27 +370,70 @@ CStatistics.prototype.Add_Symbol = function(bSpace)
 	if ( true != bSpace )
 		this.SymbolsWOSpaces++;
 };
+/**
+ * Counts a plain text, e.g. of a comment, with the same rules as the document text
+ * @param {string} text
+ */
+CStatistics.prototype.AddText = function(text)
+{
+	let isWord      = false;
+	let isEmptyLine = true;
+	for (let iter = text.getUnicodeIterator(); iter.check(); iter.next())
+	{
+		let codePoint = iter.value();
+		if (0x0A === codePoint || 0x0D === codePoint)
+		{
+			if (!isEmptyLine)
+				this.Add_Paragraph();
+			isEmptyLine = true;
+			isWord      = false;
+			continue;
+		}
+
+		let isSpace = AscCommon.IsSpace(codePoint) || 0x09 === codePoint || 0xA0 === codePoint;
+		this.Add_Symbol(isSpace);
+		if (isSpace || this.IsWordSeparatorDash(codePoint))
+		{
+			isWord = false;
+		}
+		else if (AscCommon.isCJWordChar(codePoint))
+		{
+			this.Add_Word();
+			isWord = false;
+		}
+		else
+		{
+			if (!isWord)
+				this.Add_Word();
+			isWord = true;
+		}
+		isEmptyLine = false;
+	}
+
+	if (!isEmptyLine)
+		this.Add_Paragraph();
+};
 
 function CDocumentRecalcInfo()
 {
-    this.FlowObject                = null;   // Текущий float-объект, который мы пересчитываем
-    this.FlowObjectPageBreakBefore = false;  // Нужно ли перед float-объектом поставить pagebreak
-    this.FlowObjectPage            = 0;      // Количество обработанных страниц
-    this.FlowObjectElementsCount   = 0;      // Количество элементов подряд идущих в рамке (только для рамок)
-	this.FlowObjectNoWrap          = false;  // Для случая, когда у плавающего объекта отключаем обтекание
+    this.FlowObject                = null;   // Current float object that we are recalculating
+    this.FlowObjectPageBreakBefore = false;  // Whether a pagebreak needs to be placed before the float object
+    this.FlowObjectPage            = 0;      // Number of processed pages
+    this.FlowObjectElementsCount   = 0;      // Number of consecutive elements in a frame (for frames only)
+	this.FlowObjectNoWrap          = false;  // For the case when we turn off wrapping for a floating object
     this.RecalcResult              = recalcresult_NextElement;
 
-    this.WidowControlParagraph     = null;   // Параграф, который мы пересчитываем из-за висячих строк
-    this.WidowControlLine          = -1;     // Номер строки, перед которой надо поставить разрыв страницы
+    this.WidowControlParagraph     = null;   // Paragraph that we are recalculating because of widow/orphan lines
+    this.WidowControlLine          = -1;     // Number of the line before which a page break must be placed
     this.WidowControlReset         = false;  //
 
-    this.KeepNextParagraph         = null;    // Параграф, который надо пересчитать из-за того, что следующий начался с новой страницы
-    this.KeepNextEndParagraph      = null;    // Параграф, на котором определилось, что нужно делать пересчет предыдущих
+    this.KeepNextParagraph         = null;    // Paragraph that must be recalculated because the next one started on a new page
+    this.KeepNextEndParagraph      = null;    // Paragraph on which it was determined that the previous ones need to be recalculated
 
-    this.FrameRecalc               = false;   // Пересчитываем ли рамку
+    this.FrameRecalc               = false;   // Whether we are recalculating a frame
     this.ParaMath                  = null;
 
-    this.FootnoteReference         = null;    // Ссылка на сноску, которую мы пересчитываем
+    this.FootnoteReference         = null;    // Reference to the footnote that we are recalculating
     this.FootnotePage              = 0;
     this.FootnoteColumn            = 0;
 
@@ -414,8 +501,8 @@ CDocumentRecalcInfo.prototype =
 
     Can_RecalcWidowControl : function()
     {
-        // TODO: Пока нельзя отдельно проверять объекты, вызывающие пересчет страниц, потому что возможны зависания.
-        //       Надо обдумать новую более грамотную схему, при которой можно будет вызывать независимые пересчеты заново.
+        // TODO: For now, objects that cause page recalculation cannot be checked separately, because hangs are possible.
+        //       Need to think through a new, more sensible scheme in which independent recalculations can be called again.
         return this.Can_RecalcObject();
     },
 
@@ -622,9 +709,9 @@ CDocumentFieldsManager.prototype.Restore_MailMergeTemplate = function()
 {
     if (true === AscCommon.CollaborativeEditing.Is_SingleUser())
     {
-        // В такой ситуации мы восстанавливаем стандартный текст полей. Чтобы это сделать нам сначала надо пробежаться
-        // по всем таким полям, определить параграфы, в которых необходимо восстановить поля. Залочить эти параграфы,
-        // и произвести восстановление полей.
+        // In such a situation we restore the standard text of the fields. To do this we first need to run through
+        // all such fields, determine the paragraphs in which the fields need to be restored. Lock these paragraphs,
+        // and perform the restoration of the fields.
 
         var FieldsToRestore    = [];
         var FieldsRemain       = [];
@@ -678,7 +765,7 @@ CDocumentFieldsManager.prototype.Restore_MailMergeTemplate = function()
         }
         else
         {
-            // Восстанавливать ничего не надо просто возващаем значения тимплейтов
+            // Nothing needs to be restored, just return the template values
             for (var FieldName in this.m_oMailMergeFields)
             {
                 for (var Index = 0, Count = this.m_oMailMergeFields[FieldName].length; Index < Count; Index++)
@@ -745,22 +832,22 @@ var selected_DrawingObjectText = 1;
 function CSelectedElementsInfo(oPr)
 {
 	this.m_bSkipTOC = !!(oPr && oPr.SkipTOC);
-	this.m_bCheckAllSelection = !!(oPr && oPr.CheckAllSelection); // Проверять все выделение, или только 1 элемент
+	this.m_bCheckAllSelection = !!(oPr && oPr.CheckAllSelection); // Check the whole selection, or only 1 element
     this.m_bAddAllComplexFields = !!(oPr && oPr.AddAllComplexFields);
 
 
-	this.m_bTable             = false; // Находится курсор или выделение целиком в какой-нибудь таблице
-	this.m_bMixedSelection    = false; // Попадает ли в выделение одновременно несколько элементов
+	this.m_bTable             = false; // Whether the cursor or the whole selection is in some table
+	this.m_bMixedSelection    = false; // Whether several elements fall into the selection at once
 	this.m_nDrawing           = selected_None;
-	this.m_pParagraph         = null;  // Параграф, в котором находится выделение
-	this.m_oMath              = null;  // Формула, в которой находится выделение
-	this.m_oHyperlink         = null;  // Гиперссылка, в которой находится выделение
-	this.m_oField             = null;  // Поле, в котором находится выделение
-	this.m_oCell              = null;  // Выделенная ячейка (специальная ситуация, когда выделена ровно одна ячейка)
-	this.m_oBlockLevelSdt     = null;  // Если мы находимся в классе CBlockLevelSdt
-	this.m_oInlineLevelSdt    = null;  // Если мы находимся в классе CInlineLevelSdt (важно, что мы находимся внутри класса)
-	this.m_bSdtOverDrawing    = false; // Последний контент контрол обернут вокруг Drawing
-	this.m_arrSdts            = [];    // Список всех контейнеров, попавших в селект
+	this.m_pParagraph         = null;  // Paragraph in which the selection is located
+	this.m_oMath              = null;  // Formula in which the selection is located
+	this.m_oHyperlink         = null;  // Hyperlink in which the selection is located
+	this.m_oField             = null;  // Field in which the selection is located
+	this.m_oCell              = null;  // Selected cell (special situation when exactly one cell is selected)
+	this.m_oBlockLevelSdt     = null;  // If we are in the CBlockLevelSdt class
+	this.m_oInlineLevelSdt    = null;  // If we are in the CInlineLevelSdt class (it is important that we are inside the class)
+	this.m_bSdtOverDrawing    = false; // The last content control is wrapped around a Drawing
+	this.m_arrSdts            = [];    // List of all containers that fell into the selection
 	this.m_arrComplexFields   = [];
 	this.m_oPageNum           = null;
 	this.m_oPagesCount        = null;
@@ -768,7 +855,7 @@ function CSelectedElementsInfo(oPr)
 	this.m_oPresentationField = null;
 	this.m_arrMoveMarks       = [];
 	this.m_arrFootEndNoteRefs = [];
-	this.m_bFixedFormShape    = false; // Специальная ситуация, когда выделена автофигура вокруг fixed-form, но при этом мы в m_oInlineLevelSdt мы возвращаем эту форму (хотя в ней не находимся по факту)
+	this.m_bFixedFormShape    = false; // Special situation when an autoshape around a fixed-form is selected, but in m_oInlineLevelSdt we return this form (although we are not actually in it)
 	this.m_arrCustomMarks     = [];
 }
 CSelectedElementsInfo.prototype.Reset = function()
@@ -1168,7 +1255,7 @@ ACTION_FLAGS.UPDATEALL_RECALCULATE_NOSCROLL = ACTION_FLAGS.UPDATEALL | ACTION_FL
 AscWord.ACTION_FLAGS = ACTION_FLAGS;
 
 /**
- * Основной класс для работы с документом в Word.
+ * Main class for working with a document in Word.
  * @param DrawingDocument
  * @param isMainLogicDocument
  * @constructor
@@ -1179,7 +1266,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 	CDocumentContentBase.call(this);
 
     //------------------------------------------------------------------------------------------------------------------
-    //  Сохраняем ссылки на глобальные объекты
+    //  Save references to global objects
     //------------------------------------------------------------------------------------------------------------------
     this.History              = History;
     this.IdCounter            = AscCommon.g_oIdCounter;
@@ -1187,7 +1274,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     this.CollaborativeEditing = (("undefined" !== typeof(AscCommon.CWordCollaborativeEditing) && AscCommon.CollaborativeEditing instanceof AscCommon.CWordCollaborativeEditing) ? AscCommon.CollaborativeEditing : null);
     this.Api                  = Asc.editor;
     //------------------------------------------------------------------------------------------------------------------
-    //  Выставляем ссылки на главный класс
+    //  Set references to the main class
     //------------------------------------------------------------------------------------------------------------------
     if (false !== isMainLogicDocument)
     {
@@ -1210,12 +1297,12 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     this.CustomProperties = new AscCommon.CCustomProperties();
     this.customXmlManager = new AscWord.CustomXmlManager(this);
 
-    // Сначала настраиваем размеры страницы и поля
+    // First set up the page sizes and margins
     this.SectPr = new AscWord.SectPr(this);
     this.SectionsInfo = new AscWord.DocumentSections(this);
 
-	// Режим рецензирования
-	this.TrackRevisions = null; // Локальный флаг рецензирования, который перекрывает флаг Settings.TrackRevisions, если сам не null
+	// Review mode
+	this.TrackRevisions = null; // Local review flag that overrides the Settings.TrackRevisions flag, if it is not null itself
 	this.TrackRevisionsManager = new AscWord.CTrackRevisionsManager(this);
 
 	this.Settings = new AscWord.DocumentSettings(this);
@@ -1240,9 +1327,9 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     {
         X          : 0,
         Y          : 0,
-        ContentPos : 0, // в зависимости, от параметра Type: позиция в Document.Content
-        RealX      : 0, // позиция курсора, без учета расположения букв
-        RealY      : 0, // это актуально для клавиш вверх и вниз
+        ContentPos : 0, // depending on the Type parameter: position in Document.Content
+        RealX      : 0, // cursor position, without taking the placement of the letters into account
+        RealY      : 0, // this is relevant for the up and down keys
         Type       : docpostype_Content,
 		CC         : null,
 		MainCC     : null,
@@ -1277,7 +1364,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 		}
     };
 
-	// TODO: Пока временно так сделаем, в будущем надо переделать в общий класс позиции документа
+	// TODO: For now let's do it this way temporarily, in the future it needs to be redone into a common document position class
 	this.FocusCC = null;
 	
 	let _t = this;
@@ -1337,7 +1424,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
         Data     : null,
         UpdateOnRecalc : false,
 		Type : AscWord.TEXT_SELECTION_TYPE.Common,
-        DragDrop : { Flag : 0, Data : null }  // 0 - не drag-n-drop, и мы его проверяем, 1 - drag-n-drop, -1 - не проверять drag-n-drop
+        DragDrop : { Flag : 0, Data : null }  // 0 - not drag-n-drop, and we check it, 1 - drag-n-drop, -1 - do not check drag-n-drop
     };
 
 	this.Action = {
@@ -1358,7 +1445,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 			Start : undefined,
 			End   : undefined
 		},
-		UndoRedo        : false, // В текущий момент идет действие Undo/Redo
+		UndoRedo        : false, // An Undo/Redo action is currently in progress
 
 		Additional : {}
 	};
@@ -1366,22 +1453,22 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     if (false !== isMainLogicDocument)
         this.ColumnsMarkup = new CColumnsMarkup();
 
-    // Здесь мы храним инфрмацию, связанную с разбивкой на страницы и самими страницами
+    // Here we store information related to pagination and the pages themselves
     this.Pages = [];
 
     this.RecalcInfo = new CDocumentRecalcInfo();
 
-    this.RecalcId     = 0; // Номер пересчета
-    this.FullRecalc   = new CDocumentRecalculateState(); // Объект полного пересчета
-    this.HdrFtrRecalc = new CDocumentRecalculateHdrFtrPageCountState(); // Объект дополнительного пересчета колонтитулов после полного пересчета
+    this.RecalcId     = 0; // Recalculation number
+    this.FullRecalc   = new CDocumentRecalculateState(); // Full recalculation object
+    this.HdrFtrRecalc = new CDocumentRecalculateHdrFtrPageCountState(); // Object of the additional recalculation of headers/footers after the full recalculation
 
     this.TurnOffRecalc          = 0;
     this.TurnOffInterfaceEvents = false;
     this.TurnOffRecalcCurPos    = false;
 
-	this.Numbering           = new AscWord.CNumbering();               // Форматный класс для хранения всех нумераций согласно формату
-	this.NumberingApplicator = new AscWord.CNumberingApplicator(this); // Класс для применения нумерации к текущему выделение
-	this.NumberingCollection = new AscWord.CNumberingCollection(this); // Класс, хранящий нумерации, используемые в документе
+	this.Numbering           = new AscWord.CNumbering();               // Format class for storing all numberings according to the format
+	this.NumberingApplicator = new AscWord.CNumberingApplicator(this); // Class for applying numbering to the current selection
+	this.NumberingCollection = new AscWord.CNumberingCollection(this); // Class storing the numberings used in the document
 
 
     this.CreateStyles();
@@ -1389,19 +1476,19 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     this.DrawingDocument = DrawingDocument;
 
     this.NeedUpdateTarget = false;
-	this.ViewPosition     = null;  // Позиция, куда мы должны проскроллиться после пересчета (если задана)
+	this.ViewPosition     = null;  // Position to which we must scroll after the recalculation (if set)
 
-    // Флаг, который контролирует нужно ли обновлять наш курсор у остальных редакторов нашего документа.
-    // Также следим за частотой обновления, чтобы оно проходило не чаще одного раза в секунду.
+    // Flag that controls whether our cursor needs to be updated in the other editors of our document.
+    // We also monitor the update frequency so that it happens no more than once per second.
     this.NeedUpdateTargetForCollaboration = true;
     this.LastUpdateTargetTime             = 0;
 
     this.ReindexStartPos = 0;
 
-    // Класс для работы с колонтитулами
+    // Class for working with headers/footers
     this.HdrFtr = new CHeaderFooterController(this, this.DrawingDocument);
 
-    // Класс для работы с поиском
+    // Class for working with search
     this.SearchInfo =
     {
         Id       : null,
@@ -1410,7 +1497,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
         String   : null
     };
 
-    // Позция каретки
+    // Caret position
     this.TargetPos =
     {
         X       : 0,
@@ -1420,7 +1507,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 	
 	this.NumeralType = Asc.c_oNumeralType.arabic;
 
-    // Класс для работы со статискикой документа
+    // Class for working with document statistics
     this.Statistics = new CStatistics( this );
 
     this.HighlightColor = null;
@@ -1430,9 +1517,9 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 
     this.Lock = new AscCommon.CLock();
 
-    this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+    this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
-    // Массив укзателей на все инлайновые графические объекты
+    // Array of pointers to all inline graphic objects
     this.DrawingObjects = null;
 
     if (typeof CGraphicObjects !== "undefined")
@@ -1441,41 +1528,41 @@ function CDocument(DrawingDocument, isMainLogicDocument)
     this.theme          = AscFormat.GenerateDefaultTheme(this);
     this.clrSchemeMap   = AscFormat.GenerateDefaultColorMap();
 
-    // Класс для работы с поиском и заменой в документе
+    // Class for working with search and replace in the document
     this.SearchEngine = null;
     if (typeof AscCommonWord.CDocumentSearch !== "undefined")
         this.SearchEngine = new AscCommonWord.CDocumentSearch(this);
 
-    // Параграфы, в которых есть ошибки в орфографии (объект с ключом - Id параграфа)
+    // Paragraphs that have spelling errors (object keyed by the paragraph Id)
     this.Spelling = new AscWord.CDocumentSpellChecker();
 	
-    // Дополнительные настройки
-	this.ForceHideCCTrack          = false; // Насильно запрещаем отрисовку рамок у ContentControl
-    this.UseTextShd                = true;  // Использовать ли заливку текста
-    this.ForceCopySectPr           = false; // Копировать ли настройки секции, если родительский класс параграфа не документ
-    this.CopyNumberingMap          = null;  // Мап старый индекс -> новый индекс для копирования нумерации
-    this.CheckLanguageOnTextAdd    = false; // Проверять ли язык при добавлении текста в ран
-	this.RemoveCommentsOnPreDelete = true;  // Удалять ли комментарий при удалении объекта
-	this.CheckInlineSdtOnDelete    = null;  // Проверяем заданный InlineSdt на удалении символов внутри него
-	this.DragAndDropAction         = false; // Происходит ли сейчас действие drag-n-drop
-	this.RecalcTableHeader         = false; // Пересчитываем ли сейчас заголовок таблицы
-	this.TrackMoveId               = null;  // Идентификатор переноса внутри рецензирования
-	this.TrackMoveRelocation       = false; // Перенос ранее перенесенного текста внутри рецензирования
-	this.RemoveEmptySelection      = true;  // При обновлении селекта, если он пустой тогда сбрасываем его
-	this.MoveDrawing               = false; // Происходит ли сейчас перенос автофигуры
-	this.PrintSelection            = false; // Печатаем выделенный фрагмент
-	this.CheckFormPlaceHolder      = true;  // Выполняем ли специальную обработку для плейсхолдеров у форм
+    // Additional settings
+	this.ForceHideCCTrack          = false; // Forcibly disable drawing of frames for ContentControl
+    this.UseTextShd                = true;  // Whether to use text fill
+    this.ForceCopySectPr           = false; // Whether to copy the section settings if the paragraph's parent class is not the document
+    this.CopyNumberingMap          = null;  // Map old index -> new index for copying numbering
+    this.CheckLanguageOnTextAdd    = false; // Whether to check the language when adding text to a run
+	this.RemoveCommentsOnPreDelete = true;  // Whether to delete a comment when deleting an object
+	this.CheckInlineSdtOnDelete    = null;  // Check the given InlineSdt when deleting characters inside it
+	this.DragAndDropAction         = false; // Whether a drag-n-drop action is currently in progress
+	this.RecalcTableHeader         = false; // Whether a table header is currently being recalculated
+	this.TrackMoveId               = null;  // Identifier of a move within review
+	this.TrackMoveRelocation       = false; // Move of previously moved text within review
+	this.RemoveEmptySelection      = true;  // When updating the select, if it is empty then reset it
+	this.MoveDrawing               = false; // Whether an autoshape move is currently in progress
+	this.PrintSelection            = false; // Print the selected fragment
+	this.CheckFormPlaceHolder      = true;  // Whether special handling for form placeholders is performed
 	this.MathInputType             = Asc.c_oAscMathInputType.Unicode;
-	this.ForceDrawPlaceHolders     = null;  // true/false - насильно заставляем рисовать или не рисовать плейсхолдеры и подсветку,
-	this.ForceDrawFormHighlight    = null;  // null - редактор решает рисовать или нет в зависимости от других параметров
-	this.ConcatParagraphsOnRemove  = false; // Во время удаления объединять ли первый и последний параграфы
-	this.StartCheckTextFormFormat  = false; // Флаг, что в данный момент мы уже проверяем формат текстовых форм, чтобы не вызывать повторно
+	this.ForceDrawPlaceHolders     = null;  // true/false - forcibly make placeholders and highlighting be drawn or not drawn,
+	this.ForceDrawFormHighlight    = null;  // null - the editor decides whether to draw or not depending on other parameters
+	this.ConcatParagraphsOnRemove  = false; // Whether to merge the first and last paragraphs during deletion
+	this.StartCheckTextFormFormat  = false; // Flag that we are already checking the format of text forms at the moment, so as not to call it again
 	this.StartCheckCCPlaceholder   = false; //
-	this.CompileStyleOnLoad        = false; // Компилировать ли принудительно стили во время загрузки
-	this.SmartParagraphSelection   = true;  // Выделять ли автоматически знак параграфа, когда все содержимое параграфа выделено
-	this.PreventPreDelete          = false; // Заглушка на случай, когда удаляемые объекты, не удаляются, а переносятся
-	this.ClearNotesOnPreDelete     = true;  // Очищать ли сноски при удалении (выключаем, при сплите параграфа) // TODO: Объединить с PreventPreDelete
-	this.ForceScrollToSelectionEnd = false; // При некоторых действиях (переход стрелками), нужно переместиться к концу селекта, даже если часть селекта видна
+	this.CompileStyleOnLoad        = false; // Whether to forcibly compile styles during loading
+	this.SmartParagraphSelection   = true;  // Whether to automatically select the paragraph mark when all the paragraph content is selected
+	this.PreventPreDelete          = false; // Stub for the case when objects being deleted are not deleted but moved
+	this.ClearNotesOnPreDelete     = true;  // Whether to clear footnotes on deletion (turned off when splitting a paragraph) // TODO: Merge with PreventPreDelete
+	this.ForceScrollToSelectionEnd = false; // For some actions (arrow navigation), we need to move to the end of the select, even if part of the select is visible
 
 	this.DrawTableMode = {
 		Start  : false,
@@ -1563,26 +1650,26 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 		}
 	};
 
-	// Параметры для случая, когда мы не можем сразу перерисовать треки и нужно перерисовывать их на таймере пересчета
+	// Parameters for the case when we cannot redraw the tracks immediately and need to redraw them on the recalculation timer
 	this.NeedUpdateTracksOnRecalc = false;
 	this.NeedUpdateTracksParams   = {
 		Selection      : false,
 		EmptySelection : false
 	};
 
-    // Мап для рассылки
+    // Map for mail merge
     this.MailMergeMap             = null;
     this.MailMergePreview         = false;
-    this.MailMergeFieldsHighlight = false; // Подсвечивать ли все поля связанные с рассылкой
+    this.MailMergeFieldsHighlight = false; // Whether to highlight all fields related to mail merge
     this.MailMergeFields          = [];
 
-    // Класс, управляющий полями
+    // Class that manages fields
     this.FieldsManager = new CDocumentFieldsManager();
 	
 	if (typeof AscWord.PermRangesManager !== "undefined")
 		this.PermRangesManager = new AscWord.PermRangesManager(this);
 
-    // Класс, управляющий закладками
+    // Class that manages bookmarks
 	if (typeof CBookmarksManager !== "undefined")
 		this.BookmarksManager = new CBookmarksManager(this);
 
@@ -1592,18 +1679,18 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 
 	this.AutoCorrectSettings = new AscCommon.CAutoCorrectSettings();
 
-    // Контролируем изменения интерфейса
-    this.ChangedStyles      = []; // Объект с Id стилями, которые были изменены/удалены/добавлены
-	this.TurnOffPanelStyles = 0;  // == 0 - можно обновлять панельку со стилями, != 0 - нельзя обновлять
+    // We control interface changes
+    this.ChangedStyles      = []; // Object with Ids of styles that were changed/removed/added
+	this.TurnOffPanelStyles = 0;  // == 0 - the styles panel can be updated, != 0 - it cannot be updated
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     this.TableId.Add(this, this.Id);
 
-	// Объект для составного ввода текста
+	// Object for composite text input
 	this.CompositeInput = null;
 	this.compositeInput = null;
 
-	// Нужно ли проверять тип лока у ContentControl при проверке залоченности выделенных объектов
+	// Whether to check the lock type of the ContentControl when checking whether the selected objects are locked
 	this.CheckContentControlsLock = true;
 
 	this.ViewModeInReview = {
@@ -1615,15 +1702,15 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 	this.FormsManager            = new AscWord.CFormsManager(this);
 	this.CurrentForm             = null;
 	this.CurrentFormFixed        = false;
-	this.HighlightRequiredFields = false;  // Выделяем ли обязательные поля
+	this.HighlightRequiredFields = false;  // Whether to highlight required fields
 	this.RequiredFieldsBorder    = new CDocumentBorder();
 	this.RequiredFieldsBorder.SetSimpleColor(255, 0, 0);
 
-	this.SectionEndMark = {}; // Храним пересчитанные метки конца секции
+	this.SectionEndMark = {}; // We store the recalculated section end marks
 
-	this.LineNumbersInfo = new CDocumentLineNumbersInfo(this); // Класс для кэширования информации для отрисовки нумерации строк
+	this.LineNumbersInfo = new CDocumentLineNumbersInfo(this); // Class for caching information for drawing line numbering
 
-	// Класс для работы со сносками
+	// Class for working with footnotes
 	this.Footnotes               = new CFootnotesController(this);
 	this.LogicDocumentController = new CLogicDocumentController(this);
 	this.DrawingsController      = new CDrawingsController(this, this.DrawingObjects);
@@ -1632,9 +1719,9 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 
 	this.Controller = this.LogicDocumentController;
 
-    // Кэш для некоторых запросов, которые могут за раз делаться несколько раз
+    // Cache for some queries that may be made several times at once
     this.AllParagraphsList = null;
-    this.AllFootnotesList  = null; // TODO: Переделать
+    this.AllFootnotesList  = null; // TODO: Redo
     this.AllEndnotesList   = null;
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -1693,24 +1780,24 @@ CDocument.prototype.On_EndLoad                     = function()
 
 	this.TrackRevisionsManager.InitSelectedChanges();
 
-    // Обновляем информацию о секциях
+    // Update the section information
     this.UpdateAllSectionsInfo();
 
 	this.SectionsInfo.RemoveEmptyHdrFtrs();
 
-    // Проверяем последний параграф на наличие секции
+    // Check the last paragraph for the presence of a section
     this.CheckSectionBreakInLastParagraph();
 
     this.Styles.OnEndDocumentLoad(this);
 
-    // Обновляем массив позиций для комментариев
+    // Update the position array for comments
     this.Comments.UpdateAll();
 
-	// ВАЖНО: Вызываем данную функцию после обновления секций
+	// IMPORTANT: Call this function after the sections are updated
 	this.private_UpdateFieldsOnEndLoad();
 	this.RemoveSelection();
 
-    // Перемещаем курсор в начало документа
+    // Move the cursor to the beginning of the document
 	this.SetDocPosType(docpostype_Content);
 	this.MoveCursorToStartOfDocument();
 
@@ -1758,8 +1845,8 @@ CDocument.prototype.private_UpdateFieldsOnEndLoad = function()
 		oContent.GetAllFields(false, arrFields);
 	}
 
-	// Мы пока не умеем обрабытывать атоматически обновляющиеся FldSimple поля в колонтитулах, поэтому
-	// преобразуем их в состатовное поле
+	// We cannot yet handle automatically updating FldSimple fields in headers/footers, therefore
+	// we convert them into a complex field
 	for (let nFieldIndex = 0, nFieldsCount = arrFields.length; nFieldIndex < nFieldsCount; ++nFieldIndex)
 	{
 		let oField = arrFields[nFieldIndex];
@@ -1776,7 +1863,7 @@ CDocument.prototype.private_UpdateFieldsOnEndLoad = function()
 	if (undefined === openedAt)
 		return;
 	
-	// Для правильного обновления полей нам нужно, чтобы стили компилировались в обход флага загрузки
+	// To update fields correctly, we need the styles to be compiled bypassing the load flag
 	this.CompileStyleOnLoad = true;
 
 	this.ProcessComplexFields();
@@ -2003,9 +2090,9 @@ CDocument.prototype.GetColorMap = function()
 	return this.Get_ColorMap();
 };
 /**
- * Начинаем новое действие, связанное с изменением документа
+ * Start a new action related to changing the document
  * @param {number} nDescription
- * @param {object} [oSelectionState=null] - начальное состояние селекта, до начала действия
+ * @param {object} [oSelectionState=null] - initial state of the select, before the action started
  * @param {number} [flags=null]
  * @param {object} additional
  */
@@ -2058,7 +2145,7 @@ CDocument.prototype.StartAction = function(nDescription, oSelectionState, flags,
 	this.Api.getMacroRecorder().addStepData(nDescription, additional);
 };
 /**
- * В процессе ли какое-либо действие
+ * Whether some action is in progress
  * @returns {boolean}
  */
 CDocument.prototype.IsActionStarted = function()
@@ -2081,8 +2168,8 @@ CDocument.prototype.IsMultiplePointAction = function ()
 	}
 };
 /**
- * Сообщаем документу, что потребуется пересчет
- * @param {boolean} [isForceRecalculate = false] Запускать ли пересчет прямо сейчас
+ * Tell the document that a recalculation will be required
+ * @param {boolean} [isForceRecalculate = false] Whether to start the recalculation right now
  */
 CDocument.prototype.Recalculate = function(isForceRecalculate)
 {
@@ -2092,7 +2179,7 @@ CDocument.prototype.Recalculate = function(isForceRecalculate)
 		this.private_Recalculate();
 };
 /**
- * Сообщаем документу, что потребуется обновить состояние селекта
+ * Tell the document that the select state will need to be updated
  * @param {boolean} [isRemoveEmptySelection = true]
  */
 CDocument.prototype.UpdateSelection = function(isRemoveEmptySelection)
@@ -2124,9 +2211,9 @@ CDocument.prototype.UpdatePlaceholders = function ()
 	}
 };
 /**
- * Сообщаем документу, что потребуется обновить состояние интерфейса
+ * Tell the document that the interface state will need to be updated
  * @param {?boolean} bSaveCurRevisionChange
- * @param {boolean} [isExternalTrigger=false] - обновление интерфейса вызвано не действиями данного пользователя (например, совместкой)
+ * @param {boolean} [isExternalTrigger=false] - the interface update was triggered not by this user's actions (for example, by co-editing)
  */
 CDocument.prototype.UpdateInterface = function(bSaveCurRevisionChange, isExternalTrigger)
 {
@@ -2138,7 +2225,7 @@ CDocument.prototype.UpdateInterface = function(bSaveCurRevisionChange, isExterna
 		this.private_UpdateInterface();
 };
 /**
- * Сообщаем документу, что потребуется обновить линейки
+ * Tell the document that the rulers will need to be updated
  */
 CDocument.prototype.UpdateRulers = function()
 {
@@ -2148,7 +2235,7 @@ CDocument.prototype.UpdateRulers = function()
 		this.private_UpdateRulers();
 };
 /**
- * Сообщаем документу, что потребуется обновить состояние кнопки Undo/Redo
+ * Tell the document that the Undo/Redo button state will need to be updated
  */
 CDocument.prototype.UpdateUndoRedo = function()
 {
@@ -2158,7 +2245,7 @@ CDocument.prototype.UpdateUndoRedo = function()
 		this.private_UpdateUndoRedo();
 };
 /**
- * Сообщаем документу, что нужно обновить треки
+ * Tell the document that the tracks need to be updated
  */
 CDocument.prototype.UpdateTracks = function()
 {
@@ -2168,7 +2255,7 @@ CDocument.prototype.UpdateTracks = function()
 		this.private_UpdateDocumentTracks();
 };
 /**
- * Перерисовываем заданные страницы
+ * Redraw the given pages
  * @param {number} nStartPage
  * @param {number} nEndPage
  */
@@ -2212,9 +2299,9 @@ CDocument.prototype.private_Redraw = function(nStartPage, nEndPage)
 	}
 };
 /**
- * Завершаем действие
- * @param {boolean} [checkEmptyAction=true] Нужно ли проверять, что действие ничего не делало
- * @returns {boolean} Выполнилось ли действие
+ * Finish the action
+ * @param {boolean} [checkEmptyAction=true] Whether to check that the action did nothing
+ * @returns {boolean} Whether the action was performed
  */
 CDocument.prototype.FinalizeAction = function(checkEmptyAction, additional)
 {
@@ -2223,7 +2310,7 @@ CDocument.prototype.FinalizeAction = function(checkEmptyAction, additional)
 
 	if (this.Action.Depth > 0)
 	{
-		// Если на каждое действие создавалась точка, но последнее действие оказалось пустым
+		// If a point was created for each action, but the last action turned out to be empty
 		if (this.Action.Depth + 1 === this.Action.PointsCount && this.History.Is_LastPointEmpty())
 		{
 			this.History.Remove_LastPoint();
@@ -2337,7 +2424,7 @@ CDocument.prototype.AddMacroData = function(type, additional)
 	this.Api.getMacroRecorder().addStepData(type, additional);
 };
 /**
- * Сообщаем, что нужно отменить начатое действие
+ * Report that the started action needs to be canceled
  */
 CDocument.prototype.CancelAction = function()
 {
@@ -2347,8 +2434,8 @@ CDocument.prototype.CancelAction = function()
 	this.Action.CancelAction = true;
 };
 /**
- * Сообщаем, что перед окончанием действия нужно проверить, что все выполненные изменения были разрешены
- * Используется, когда мы не может проверить лок объектов до самого действия
+ * Report that before the end of the action it needs to be checked that all the changes made were allowed
+ * Used when we cannot check the object locks before the action itself
  */
 CDocument.prototype.CheckActionLock = function()
 {
@@ -2379,7 +2466,7 @@ CDocument.prototype.FinalizeUndoRedoAction = function()
 	this.Action.UndoRedo   = false;
 	this.Action.Additional = {};
 	
-	// TODO: Перенести в общий метод
+	// TODO: Move to a common method
 	this.Action.UpdateStates = true;
 	
 	if (this.Action.UpdateInterface)
@@ -2489,12 +2576,12 @@ CDocument.prototype.private_CheckActionLock = function()
 	if (this.EndSelectionLockCheck())
 		this.Action.CancelAction = true;
 
-	// TODO: Если сервер нам запрещает делать действие, то мы делаем Undo из совместки. Но там делается отмена
-	//       только для одной точки, а в действии их может быть несколько. Надо доработать этот момент (но в текущий
-	//       момент данная проверка не вызывается для случаев, где в действии более одной точки)
+	// TODO: If the server forbids us to perform the action, we do Undo from co-editing. But there the undo is done
+	//       only for one point, while an action may have several. This needs to be reworked (but currently
+	//       this check is not called for cases where the action has more than one point)
 };
 /**
- * Пересчитываем нумерацию строк
+ * Recalculate the line numbering
  */
 CDocument.prototype.RecalculateLineNumbers = function()
 {
@@ -2553,9 +2640,9 @@ CDocument.prototype.private_FinalizeCheckTrackMove = function()
 		|| !oMarks.From.End
 		|| !oMarks.From.End.IsUseInDocument()))
 	{
-		// TODO: Вообще лучше переделать схему, потому что она не всегда правильно работает
-		//       Если удаляемый элемент попадает в ранее добавленный текст, тогда и метка удалится, хотя такого быть не
-		//       должно
+		// TODO: In general it is better to redo the scheme, because it does not always work correctly.
+		//       If the element being deleted falls into previously added text, then the mark will be deleted too, although this should not
+		//       happen
 
 		this.TrackMoveId = null;
 		this.RemoveTrackMoveMarks(sMoveId);
@@ -2602,7 +2689,7 @@ CDocument.prototype.private_FinalizeValidateForm = function()
 	if (this.Action.CancelAction)
 		return;
 
-	// По логике заполнять одновременно более одной формы нельзя
+	// Logically, more than one form cannot be filled at the same time
 	if (1 === arrForms.length && !arrForms[0].IsPlaceHolder())
 		this.History.SetAdditionalFormFilling(arrForms[0], this.Action.PointsCount);
 };
@@ -2707,13 +2794,13 @@ CDocument.prototype.private_FinalizeDeletingAnnotationsMarks = function()
 	{
 		_t.RefreshDocumentPositions2([docPos]);
 		
-		// Удалим метку из её родительского класса, если по какой-то причине она не была удалена
+		// Remove the mark from its parent class if for some reason it was not removed
 		mark.removeMark();
 		
 		let lastClass = docPos[docPos.length - 1].Class;
 		if (lastClass instanceof AscWord.Run && docPos.length > 1)
 		{
-			// Если мы не в начале рана, то позицию выставляем за раном
+			// If we are not at the beginning of the run, then set the position after the run
 			let lastPos = docPos[docPos.length - 1].Position;
 			
 			if ((!isEnd && lastPos === lastClass.GetElementsCount()) || (isEnd && 0 !== lastPos))
@@ -2726,17 +2813,17 @@ CDocument.prototype.private_FinalizeDeletingAnnotationsMarks = function()
 		
 		if (lastClass instanceof AscWord.Paragraph || lastClass instanceof AscWord.ParagraphContentWithParagraphLikeContent)
 		{
-			// Сначала удали метку из старого места, если она не была удалена
+			// First remove the mark from the old place, if it was not removed
 			let newPosition = Math.min(lastClass.GetElementsCount(), Math.max(docPos[docPos.length - 1].Position, 0));
 			lastClass.AddToContent(newPosition, mark);
 			
-			// Чтобы между метками всегда был Run, ставим пустой ран перед концевой меткой и поле начальной
+			// So that there is always a Run between the marks, put an empty run before the end mark and after the start field
 			lastClass.AddToContent(isEnd ? newPosition : newPosition + 1 , new AscWord.Run());
 		}
 		else
 		{
-			// TODO: Сделать ветку, если последний элемент Document/DocumentContent
-			// Ничего не делаем, отрезок должен удалиться на PermRangesManager.checkRange
+			// TODO: Make a branch for when the last element is Document/DocumentContent
+			// Do nothing, the range must be deleted in PermRangesManager.checkRange
 		}
 		
 		_t.CollaborativeEditing.Remove_DocumentPosition(docPos);
@@ -2784,16 +2871,16 @@ CDocument.prototype.private_FinalizeCheckFocusAndBlurCC = function()
 
 };
 /**
- * Данная функция предназначена для отключения пересчета. Это может быть полезно, т.к. редактор всегда запускает
- * пересчет после каждого действия.
+ * This function is intended for disabling recalculation. This can be useful, since the editor always starts
+ * a recalculation after each action.
  */
 CDocument.prototype.TurnOff_Recalculate = function()
 {
     this.TurnOffRecalc++;
 };
 /**
- * Включаем пересчет, если он был отключен.
- * @param {boolean} bRecalculate Запускать ли пересчет
+ * Enable recalculation if it was disabled.
+ * @param {boolean} bRecalculate Whether to start the recalculation
  */
 CDocument.prototype.TurnOn_Recalculate = function(bRecalculate)
 {
@@ -2803,7 +2890,7 @@ CDocument.prototype.TurnOn_Recalculate = function(bRecalculate)
         this.Recalculate();
 };
 /**
- * Проверяем включен ли пересчет.
+ * Check whether recalculation is enabled.
  * @returns {boolean}
  */
 CDocument.prototype.Is_OnRecalculate = function()
@@ -2814,7 +2901,7 @@ CDocument.prototype.Is_OnRecalculate = function()
     return false;
 };
 /**
- * Пересчитываем весь документ без включения таймеров
+ * Recalculate the whole document without turning on timers
  * @param {boolean} isFromStart
  * @param {number} [nPagesCount=-1]
  */
@@ -2843,7 +2930,7 @@ CDocument.prototype.RecalculateAllAtOnce = function(isFromStart, nPagesCount)
 		this.FullRecalc.Continue = false;
 		this.Recalculate_Page();
 
-		// Если задано количество страниц для пересчета, то считаем, что страница пересчитана, если текущая PageIndex + 2
+		// If the number of pages to recalculate is set, then we consider the page recalculated if the current PageIndex + 2
 		if (undefined !== nPagesCount && null !== nPagesCount && nPagesCount > 0 && this.FullRecalc.PageIndex >= nPagesCount + 1)
 			break;
 	}
@@ -2851,10 +2938,10 @@ CDocument.prototype.RecalculateAllAtOnce = function(isFromStart, nPagesCount)
 	//console.log("RecalcTime: " + ((new Date().getTime() - nStartTime) / 1000));
 };
 /**
- * Запускаем пересчет документа.
+ * Start the document recalculation.
  * @param _RecalcData
- * @param [isForceStrictRecalc=false] {boolean} Запускать ли пересчет первый раз без таймера
- * @param [nNoTimerPageIndex=undefined] {number} Номер страницы, до которой мы считаем без таймера
+ * @param [isForceStrictRecalc=false] {boolean} Whether to start the recalculation the first time without a timer
+ * @param [nNoTimerPageIndex=undefined] {number} Number of the page up to which we calculate without a timer
  */
 CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRecalc, nNoTimerPageIndex)
 {
@@ -2876,13 +2963,13 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 	
     this.private_ClearSearchOnRecalculate();
 
-    // Обновляем позицию курсора
+    // Update the cursor position
     this.NeedUpdateTarget = this.Action.Start ? this.Action.ScrollToTarget : true;
 
-    // Увеличиваем номер пересчета
+    // Increase the recalculation number
     this.RecalcId++;
 
-    // Если задан параметр _RecalcData, тогда мы не можем ориентироваться на историю
+    // If the _RecalcData parameter is set, then we cannot rely on the history
     if (undefined === _RecalcData)
     {
     	var arrChanges = this.History.GetNonRecalculatedChanges();
@@ -2900,7 +2987,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
     var ChangeIndex = 0;
     var MainChange  = false;
 
-    // Получаем данные об произошедших изменениях
+    // Get the data about the changes that occurred
     var RecalcData = History.Get_RecalcData(_RecalcData);
 
     History.Reset_RecalcIndex();
@@ -2910,14 +2997,14 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 
     this.DrawingObjects.recalculate(RecalcData.Drawings);
 
-    // 1. Пересчитываем все автофигуры, которые нужно пересчитать. Изменения в них ни на что не влияют.
+    // 1. Recalculate all autoshapes that need to be recalculated. Changes in them do not affect anything.
     for (var GraphIndex = 0; GraphIndex < RecalcData.Flow.length; GraphIndex++)
     {
         RecalcData.Flow[GraphIndex].recalculateDocContent();
     }
 
-    // 2. Просмотрим все колонтитулы, которые подверглись изменениям. Найдем стартовую страницу, с которой надо
-    //    запустить пересчет.
+    // 2. Look through all the headers/footers that have undergone changes. Find the starting page from which the
+    //    recalculation must be started.
 
     var SectPrIndex = -1;
     for (var HdrFtrIndex = 0; HdrFtrIndex < RecalcData.HdrFtr.length; HdrFtrIndex++)
@@ -2928,8 +3015,8 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
         if (-1 === FindIndex)
             continue;
 
-        // Колонтитул может быть записан в данной секции, но в ней не использоваться. Нам нужно начинать пересчет
-        // с места использования данного колонтитула.
+        // A header/footer may be recorded in this section but not used in it. We need to start the recalculation
+        // from the place where this header/footer is used.
 
         var SectPr     = this.SectionsInfo.GetSectPrByIndex(FindIndex);
         var HdrFtrInfo = SectPr.GetHdrFtrInfo(HdrFtr);
@@ -2962,7 +3049,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
                     }
                     else
                     {
-                        // Если мы попали сюда, значит данный колонтитул нигде не используется
+                        // If we got here, then this header/footer is not used anywhere
                         break;
                     }
 
@@ -2984,7 +3071,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
         }
     }
 
-    // 3. Пересчитываем нумерацию строк отдельно, если нужно
+    // 3. Recalculate the line numbering separately, if needed
 	if (true === RecalcData.LineNumbers)
 	{
 		this.RecalculateLineNumbers();
@@ -2992,37 +3079,37 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 
 	if (-1 === RecalcData.Inline.Pos && -1 === SectPrIndex)
 	{
-		// Никаких изменений не было ни с самим документом, ни секциями
+		// There were no changes either to the document itself or to the sections
 		ChangeIndex               = -1;
 		RecalcData.Inline.PageNum = 0;
 	}
 	else if (-1 === RecalcData.Inline.Pos)
 	{
-		// Были изменения только внутри секций
+		// There were changes only inside the sections
 		MainChange = false;
 
-		// Выставляем начало изменений на начало секции
-		// TODO: Для блочного контент контрола нужно расчитывать номер страницы, а не выставлять 0
+		// Set the start of the changes to the start of the section
+		// TODO: For a block content control, the page number needs to be calculated rather than set to 0
 		let firstParagraph = this.SectionsInfo.GetFirstParagraph(SectPrIndex);
 		ChangeIndex               = firstParagraph.GetTopIndex();
 		RecalcData.Inline.PageNum = 0;
 	}
 	else if (-1 === SectPrIndex)
 	{
-		// Изменения произошли только внутри основного документа
+		// The changes occurred only inside the main document
 		MainChange = true;
 
 		ChangeIndex = RecalcData.Inline.Pos;
 	}
 	else
 	{
-		// Изменения произошли и внутри документа, и внутри секций. Смотрим на более ранюю точку начала изменений
-		// для секций и основоной части документа.
+		// The changes occurred both inside the document and inside the sections. Look at the earlier start point of the changes
+		// for the sections and the main part of the document.
 		MainChange = true;
 
 		ChangeIndex = RecalcData.Inline.Pos;
 		
-		// TODO: Для блочного контент контрола нужно расчитывать номер страницы, а не выставлять 0
+		// TODO: For a block content control, the page number needs to be calculated rather than set to 0
 		let firstParagraph = this.SectionsInfo.GetFirstParagraph(SectPrIndex);
 		let ChangeIndex2   = firstParagraph.GetTopIndex();
 
@@ -3033,7 +3120,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 		}
 	}
 
-	// Найдем начальную страницу, с которой мы начнем пересчет
+	// Find the starting page from which we will start the recalculation
 	var StartPage  = 0;
 	var StartIndex = 0;
 
@@ -3041,7 +3128,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 
 	if (ChangeIndex < 0 && true === RecalcData.NotesEnd)
 	{
-		// Сюда мы попадаем при рассчете сносок, которые выходят за пределы самого документа
+		// We get here when calculating footnotes that extend beyond the document itself
 		StartIndex = this.Content.length;
 		StartPage  = RecalcData.NotesEndPage;
 		MainChange = true;
@@ -3060,7 +3147,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 			ChangeIndex = this.Content.length - 1;
 		}
 
-		// Проверяем предыдущие элементы на наличие параметра KeepNext, но не более, чем на 1 страницу
+		// Check the previous elements for the KeepNext parameter, but for no more than 1 page
 		var nTempPage  = this.private_GetPageByPos(ChangeIndex);
 		var nTempIndex = (-1 !== nTempPage && nTempPage > 1) ? this.Pages[nTempPage - 1].Pos : 0;
 		while (ChangeIndex > nTempIndex)
@@ -3070,7 +3157,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 			{
 				ChangeIndex--;
 				RecalcData.Inline.PageNum = PrevElement.GetAbsolutePage(PrevElement.GetPagesCount());
-				// считаем, что изменилась последняя страница
+				// we consider that the last page has changed
 			}
 			else
 			{
@@ -3101,15 +3188,15 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 				StartPage = RecalcData.Inline.PageNum - 1;
 		}
 
-		// Если у нас уже начался долгий пересчет, тогда мы его останавливаем, и запускаем новый с текущими параметрами.
-		// Здесь возможен случай, когда мы долгий пересчет основной части документа останавливаем из-за пересчета
-		// колонтитулов, в этом случае параметр MainContentPos не меняется, и мы будем пересчитывать только колонтитулы
-		// либо до страницы, на которой они приводят к изменению основную часть документа, либо до страницы, где
-		// остановился предыдущий пересчет.
+		// If a long recalculation has already started, then we stop it and start a new one with the current parameters.
+		// Here a case is possible where we stop a long recalculation of the main part of the document because of the recalculation of
+		// headers/footers; in this case the MainContentPos parameter does not change, and we will recalculate only the headers/footers
+		// either up to the page on which they cause a change of the main part of the document, or up to the page where
+		// the previous recalculation stopped.
 
 		if (null !== this.FullRecalc.Id)
 		{
-			// В такой ситуации не надо запускать заново пересчет
+			// In such a situation the recalculation does not need to be started again
 			if (this.FullRecalc.StartIndex < StartIndex || (this.FullRecalc.StartIndex === StartIndex && this.FullRecalc.PageIndex <= StartPage))
 			{
 				// // Recalculation LOG
@@ -3131,7 +3218,7 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 
 	this.HdrFtrRecalc.PageCount = -1;
 
-    // Очищаем данные пересчета
+    // Clear the recalculation data
     this.RecalcInfo.Reset();
 	
 	this.FullRecalc.PageIndex         = StartPage;
@@ -3152,15 +3239,15 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
 	
 
 
-	// Если у нас произошли какие-либо изменения с основной частью документа, тогда начинаем его пересчитывать сразу,
-    // а если изменения касались только секций, тогда пересчитываем основную часть документа только с того места, где
-    // остановился предыдущий пересчет, либо с того места, где изменения секций приводят к пересчету документа.
+	// If any changes occurred to the main part of the document, then we start recalculating it immediately,
+    // and if the changes concerned only the sections, then we recalculate the main part of the document only from the place where
+    // the previous recalculation stopped, or from the place where the section changes lead to a recalculation of the document.
     if (true === MainChange)
 	{
 		if (StartIndex > 0)
 		{
-			// В текущей схеме нам достаточно обновить у предыдущего элемента RecalcId. По хорошему
-			// это надо делать у всех элементов до StartIndex
+			// In the current scheme it is enough for us to update RecalcId of the previous element. Ideally
+			// this should be done for all elements up to StartIndex
 			let lastParagraph = this.Content[StartIndex - 1].GetLastParagraph();
 			if (lastParagraph)
 				lastParagraph.UpdateEndInfoRecalcId();
@@ -3172,10 +3259,10 @@ CDocument.prototype.private_Recalculate = function(_RecalcData, isForceStrictRec
     this.DrawingDocument.OnStartRecalculate(StartPage);
 
 
-    // TODO: По большому счету всегда можно запускать пересчет с нулевым таймаутом, но сейчас при переносе картинок и
-	//       некоторых других действиях нам важно, чтобы пересчет первый раз сработал сразу. Поэтому запускаем пересчет
-	//       на таймере ТОЛЬКО если он уже был запущен на таймере до этого. Если избавиться от первого условия, то
-	//       запускать на таймере можно будет всегда.
+    // TODO: By and large the recalculation can always be started with a zero timeout, but for now, when moving pictures and
+	//       some other actions, it is important to us that the recalculation fires immediately the first time. Therefore we start the recalculation
+	//       on a timer ONLY if it was already started on a timer before. If we get rid of the first condition, then
+	//       it will be possible to always start on a timer.
     // if (isUseTimeout && !isForceStrictRecalc)
 	// {
 	// 	this.FullRecalc.Id = setTimeout(Document_Recalculate_Page, 0);
@@ -3222,8 +3309,8 @@ CDocument.prototype.ContinueRecalculationLoop = function(timerId)
 		
 		this.Recalculate_Page();
 		
-		// Такое возможно, если пересчет сам вызвал пересчет, и у нас крутится несколько таких циклов
-		// завершаем все неактуальные
+		// This is possible if a recalculation itself triggered a recalculation, and several such loops are spinning
+		// finish all the stale ones
 		if (this.FullRecalc.Id !== timerId)
 			break;
 		
@@ -3238,10 +3325,10 @@ CDocument.prototype.ContinueRecalculationLoop = function(timerId)
 	}
 };
 /**
- * Запускаем пересчет документа.
+ * Start the document recalculation.
  * @param oRecalcData
- * @param [isForceStrictRecalc=false] {boolean} Запускать ли пересчет первый раз без таймера
- * @param [nNoTimerPageIndex=undefined] {number} Номер страницы, до которой мы считаем без таймера
+ * @param [isForceStrictRecalc=false] {boolean} Whether to start the recalculation the first time without a timer
+ * @param [nNoTimerPageIndex=undefined] {number} Number of the page up to which we calculate without a timer
  */
 CDocument.prototype.RecalculateWithParams = function(oRecalcData, isForceStrictRecalc, nNoTimerPageIndex)
 {
@@ -3251,10 +3338,10 @@ CDocument.prototype.RecalculateByChanges = function(arrChanges, nStartIndex, nEn
 {
 	this.private_ClearSearchOnRecalculate();
 
-	// Обновляем позицию курсора
+	// Update the cursor position
 	this.NeedUpdateTarget = true;
 
-	// Увеличиваем номер пересчета
+	// Increase the recalculation number
 	this.RecalcId++;
 
 	if (this.private_RecalculateFastRunRange(arrChanges, nStartIndex, nEndIndex))
@@ -3299,12 +3386,12 @@ CDocument.prototype.private_RecalculateFastRunRange = function(arrChanges, nStar
 
 		if (-1 !== nPageIndex && this.Pages[nPageIndex])
 		{
-			// Если за данным параграфом следовал пустой параграф с новой секцией, тогда его тоже надо пересчитать.
+			// If this paragraph was followed by an empty paragraph with a new section, then it also needs to be recalculated.
 			var NextElement = oParagraph.Get_DocumentNext();
 			if (null !== NextElement && true === this.Pages[nPageIndex].Check_EndSectionPara(NextElement))
 				this.private_RecalculateEmptySectionParagraph(NextElement, oParagraph, nPageIndex, oParagraph.GetAbsoluteColumn(oParagraph.Get_PagesCount() - 1), oParagraph.GetColumnCount());
 
-			// Перерисуем страницу, на которой произошли изменения
+			// Redraw the page on which the changes occurred
 			this.DrawingDocument.OnRecalculatePage(nPageIndex, this.Pages[nPageIndex]);
 			this.DrawingDocument.OnEndRecalculate(false, true);
 			this.History.Reset_RecalcIndex();
@@ -3336,9 +3423,9 @@ CDocument.prototype.private_RecalculateFastParagraph = function(arrChanges, nSta
 	var _nEndIndex   = undefined !== nEndIndex ? nEndIndex : arrChanges.length - 1;
 
 
-	// Смотрим, чтобы изменения происходили только внутри параграфов. Если есть изменение,
-	// которое не возвращает параграф, значит возвращаем null.
-	// А также проверяем, что каждое из этих изменений влияет только на параграф.
+	// Make sure that the changes occur only inside paragraphs. If there is a change
+	// that does not return a paragraph, then return null.
+	// And also check that each of these changes affects only the paragraph.
 	var arrParagraphs = [];
 	for (var nIndex = _nStartIndex; nIndex <= _nEndIndex; ++nIndex)
 	{
@@ -3355,9 +3442,9 @@ CDocument.prototype.private_RecalculateFastParagraph = function(arrChanges, nSta
 		else
 			return false;
 
-		// Такое может быть, если класс еще не приписан ни к какому параграфу. Либо класс дальше небудет
-		// использован, либо его добавят в параграф и в этом изменении мы отметим параграф
-		// Поэтому мы не отказываемся от быстрого пересчета в данной ситуации
+		// This can happen if the class is not yet assigned to any paragraph. Either the class will not be
+		// used further, or it will be added to a paragraph and in this change we will mark the paragraph
+		// Therefore we do not give up the fast recalculation in this situation
 		if (!oPara)
 			continue;
 
@@ -3388,9 +3475,9 @@ CDocument.prototype.private_RecalculateFastParagraph = function(arrChanges, nSta
 		
 		if (this.FullRecalc.Id)
 		{
-			// TODO: По-хорошему надо для случая docPos[0].Class !== this
-			//       сделать тоже проверку. Для автофигур и сносок можно найти параграф, к которому они привязаны, а для
-			//       колонтитулов проверить какую секцию сейчас расчитываем
+			// TODO: Ideally, for the case docPos[0].Class !== this
+			//       a check should be done too. For autoshapes and footnotes the paragraph they are attached to can be found, and for
+			//       headers/footers check which section is currently being calculated
 			let docPos = para.GetDocumentPositionFromObject();
 			if (!docPos.length || (docPos[0].Class === this && docPos[0].Position >= this.FullRecalc.StartIndex))
 				return false;
@@ -3408,8 +3495,8 @@ CDocument.prototype.private_RecalculateFastParagraph = function(arrChanges, nSta
 			changedPages[_pages[pageIndex]] = _pages[pageIndex];
 		}
 		
-		// Если изменения произошли на последней странице параграфа, и за данным параграфом следовал
-		// пустой параграф с новой секцией, тогда его тоже надо пересчитать.
+		// If the changes occurred on the last page of the paragraph, and this paragraph was followed by an
+		// empty paragraph with a new section, then it also needs to be recalculated.
 		var oNextElement  = para.Get_DocumentNext();
 		var nLastFastPage = _pages[_pages.length - 1];
 		if (null !== oNextElement && true === this.Pages[nLastFastPage].Check_EndSectionPara(oNextElement))
@@ -3445,14 +3532,14 @@ CDocument.prototype.private_RecalculateFastParagraph = function(arrChanges, nSta
 	return true;
 };
 /**
- * Пересчитываем следующую страницу.
+ * Recalculate the next page.
  */
 CDocument.prototype.Recalculate_Page = function()
 {
     var SectionIndex = this.FullRecalc.SectionIndex;
     var PageIndex    = this.FullRecalc.PageIndex;
     var ColumnIndex  = this.FullRecalc.ColumnIndex;
-    var bStart       = this.FullRecalc.Start;        // флаг, который говорит о том, рассчитываем мы эту страницу первый раз или нет (за один общий пересчет)
+    var bStart       = this.FullRecalc.Start;        // flag that says whether we are calculating this page for the first time or not (within one overall recalculation)
     var StartIndex   = this.FullRecalc.StartIndex;
 	let SectPr       = this.FullRecalc.SectPr;
 
@@ -3488,7 +3575,7 @@ CDocument.prototype.Recalculate_Page = function()
 
         var Count = this.Content.length;
 
-        // Проверяем нужно ли пересчитывать основную часть документа на данной странице
+        // Check whether the main part of the document needs to be recalculated on this page
         var MainStartPos = this.FullRecalc.MainStartPos;
         if (null !== OldPage && ( -1 === MainStartPos || MainStartPos > StartIndex ))
         {
@@ -3520,7 +3607,7 @@ CDocument.prototype.Recalculate_Page = function()
 				// // // Recalculation LOG
 				//  console.log("HdrFtr Recalculation " + PageIndex);
 
-                // Переходим к следующей странице
+                // Go to the next page
                 this.Pages[PageIndex] = OldPage;
                 this.DrawingDocument.OnRecalculatePage(PageIndex, this.Pages[PageIndex]);
 
@@ -3575,7 +3662,7 @@ CDocument.prototype.Recalculate_Page = function()
 	// console.log("PageIndex " + PageIndex + " " + ((new Date()).getTime() - nStartTime)/ 1000);
 };
 /**
- * Пересчитываем следующую колонку.
+ * Recalculate the next column.
  */
 CDocument.prototype.Recalculate_PageColumn                   = function()
 {
@@ -3643,7 +3730,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 
 		if (PageIndex <= 0)
 		{
-			// Такого не должно быть
+			// This should not happen
 			nEndnoteSectionIndex = this.Layout.GetSectionIndex(SectPr);
 			oEndnoteSectPr       = SectPr;
 		}
@@ -3662,7 +3749,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 		{
 			PageColumn.EndPos = -1;
 
-			// Сноски закончились на данной странице
+			// The footnotes have ended on this page
 			Y = this.Endnotes.GetPageBounds(PageIndex, ColumnIndex, this.Layout.GetSectionIndex(SectPr)).Bottom;
 			PageColumn.Bounds.Bottom = Y;
 			_bEndnotesContinue = false;
@@ -3705,13 +3792,13 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 				_bEndnotesContinue  = true;
 			}
 
-			nEndIndex = StartIndex; // Выставляем так, чтобы ничего не пересчитывать из основной части документа
+			nEndIndex = StartIndex; // Set so that nothing from the main part of the document is recalculated
 		}
 	}
 
     for (Index = StartIndex; Index < nEndIndex; ++Index)
     {
-        // Пересчитываем элемент документа
+        // Recalculate the document element
         var Element = this.Content[Index];
 
         var RecalcResult = recalcresult_NextElement;
@@ -3724,7 +3811,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 			{
 				bFlow = true;
 
-				// Проверяем PageBreak и ColumnBreak в предыдущей строке
+				// Check PageBreak and ColumnBreak in the previous line
 				var isPageBreakOnPrevLine   = false;
 				var isColumnBreakOnPrevLine = false;
 
@@ -3801,15 +3888,15 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 				}
 				
 
-				// Делаем как в Word: Обработаем особый случай, когда на данном параграфе заканчивается секция, и он
-				// пустой. В такой ситуации этот параграф не добавляет смещения по Y, и сам приписывается в конец
-				// предыдущего элемента. Второй подряд идущий такой же параграф обсчитывается по-обычному.
+				// Do as in Word: handle the special case when a section ends on this paragraph, and it is
+				// empty. In such a situation this paragraph adds no offset in Y, and is itself attached to the end of
+				// the previous element. A second such paragraph in a row is calculated as usual.
 				if ((Index !== StartIndex || true !== bResetStartElement) && this.IsEmptySectionFlowParagraph(Index))
 				{
 					RecalcResult = this.private_RecalculateEmptySectionParagraph(Element, this.Content[Index - 1], PageIndex, ColumnIndex, ColumnsCount);
 					this.Pages[PageIndex].EndSectionParas.push(Element);
 
-					// Выставляем этот флаг, чтобы у нас не менялось значение по Y
+					// Set this flag so that the Y value does not change
 					bFlow = true;
 				}
 				else
@@ -3832,7 +3919,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 			PageColumn.Bounds.Bottom = Y;
 		}
 		
-		// Такого не должно быть, всегда должен быть в конце документа параграф без настроек секции (MSWord ведет себя также)
+		// This should not happen, there must always be a paragraph without section settings at the end of the document (MSWord behaves the same way)
 		if ((RecalcResult & recalcresult_NextSection) && Index >= Count - 1)
 			RecalcResult = recalcresult_NextElement;
 
@@ -3851,7 +3938,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
             }
             else
             {
-				// TODO: По верхней границе объекта можно расчитать более точно секцию, с которой следует начать пересчет
+				// TODO: By the top boundary of the object the section from which to start the recalculation can be calculated more precisely
 				if (this.RecalcInfo.HaveFlowObject())
 					_SectionIndex = 0;
 				
@@ -3878,7 +3965,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 					var nEndnoteRecalcResult = this.Endnotes.Recalculate(X, Y, XLimit, YLimit - this.Footnotes.GetHeight(PageIndex, ColumnIndex), PageIndex, ColumnIndex, ColumnsCount, lastSectPr, nSectionIndexAbs, true);
 					if (recalcresult2_End === nEndnoteRecalcResult)
 					{
-						// Сноски закончились на данной странице
+						// The footnotes have ended on this page
 						Y = this.Endnotes.GetPageBounds(PageIndex, ColumnIndex, nSectionIndexAbs).Bottom;
 					}
 					else
@@ -4065,9 +4152,9 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 				_PageIndex   = Math.max(PageIndex - 1, 0);
 				_ColumnIndex = 0;
 				
-				// TODO: Если пересчет происходит из-за плавающей фигуры, то мы можем прикинуть с какой секции надо
-				//       начать по её положению, а еще лучше записать это при первом повтороном пересчете
-				//       recalcresult_CurPage, и начать с сохраненной секции
+				// TODO: If the recalculation occurs because of a floating shape, we can estimate from which section to
+				//       start by its position, and even better, record this at the first repeated recalculation
+				//       recalcresult_CurPage, and start from the saved section
 				if (this.RecalcInfo.HaveFlowObject())
 					_SectionIndex = 0;
 				else
@@ -4094,8 +4181,8 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 		{
 			let nextIndex = RecalcResult & recalcresult_NextSection ? Index + 1 : Index;
 			
-			// Даже если следующая секция точно такая же, как и предудущая, все равно разбиваем на секции,
-			// т.к. внутренние элементы уже разбиты на секции (одинаковые секции могут быть в ReadMode)
+			// Even if the next section is exactly the same as the previous one, we still split into sections,
+			// since the inner elements are already split into sections (identical sections can occur in ReadMode)
 			
 			let curSectPr  = _sectPr;
 			let nextSectPr = this.Layout.CheckSectPr(this.SectionsInfo.GetNextSectPr(curSectPr));
@@ -4111,7 +4198,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 					this.Endnotes.FillSection(PageIndex, ColumnIndex, curSectPr, nSectionIndexAbs, false);
 					var nEndnoteRecalcResult = this.Endnotes.Recalculate(X, Y, XLimit, YLimit - this.Footnotes.GetHeight(PageIndex, ColumnIndex), PageIndex, ColumnIndex, ColumnsCount, curSectPr, nSectionIndexAbs, true);
 					
-					// Сноски закончились на данной странице
+					// The footnotes have ended on this page
 					Y = this.Endnotes.GetPageBounds(PageIndex, ColumnIndex, nSectionIndexAbs).Bottom;
 					PageColumn.Bounds.Bottom = Y;
 					
@@ -4159,14 +4246,14 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 			
 			if (c_oAscSectionBreakType.Continuous === nextSectPr.Get_Type() && true === curSectPr.Compare_PageSize(nextSectPr) && this.Footnotes.IsEmptyPage(PageIndex))
 			{
-				// Запрещаем начинать пересчет нового объекта, если расчитываем нижний край секции, но если какой-то
-				// объект был добавлен до начала пересчета (т.е. логически он шел после), тогда его не сбрасываем
+				// Forbid starting the recalculation of a new object if we are calculating the bottom edge of the section, but if some
+				// object was added before the recalculation started (i.e. logically it came after), then we do not reset it
 				if (this.RecalcInfo.CheckPageSection(PageSection))
 					this.RecalcInfo.ResetPageSection();
 				
-				// Новая секция начинается на данной странице. Нам надо получить новые поля данной секции, но
-				// на данной странице мы будем использовать только новые горизонтальные поля, а поля по вертикали
-				// используем от предыдущей секции.
+				// A new section starts on this page. We need to get the new margins of this section, but
+				// on this page we will use only the new horizontal margins, and for the vertical margins
+				// we use those of the previous section.
 				
 				let SectionY = PageSection.GetBottomLimit();
 				PageSection.YLimit = SectionY;
@@ -4210,8 +4297,8 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 					NewPageSection.YLimit2           = this.Pages[PageIndex].YLimit;
 					NewPageSection.ResetSectionStart = nextIndex === Index;
 					Page.Sections[_SectionIndex] = NewPageSection;
-					// YLimit, YLimit2 проставляем здесь, потому что в функции Init учитываются настройки уже
-					// новой секции, а нам нужно расчет вести с учетом отступов самой первой секции
+					// We set YLimit, YLimit2 here, because the Init function takes into account the settings of the
+					// new section already, while we need to do the calculation taking into account the margins of the very first section
 					break;
 				}
 			}
@@ -4237,7 +4324,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
             if (type_Paragraph === Element.GetType())
                 this.CurPage = PageIndex;
             else
-                this.CurPage = PageIndex; // TODO: переделать
+                this.CurPage = PageIndex; // TODO: redo
         }
 
 		let cursorPos = true !== this.Selection.Use ? this.CurPos.ContentPos : Math.max(this.Selection.EndPos, this.Selection.StartPos);
@@ -4247,7 +4334,7 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 
     if (Index >= Count)
     {
-        // До перерисовки селекта должны выставить
+        // Before redrawing the select, we must set
         Page.EndPos        = Count - 1;
         PageSection.EndPos = Count - 1;
         PageColumn.EndPos  = Count - 1;
@@ -4265,8 +4352,8 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 
     if (Index >= Count)
     {
-		// Пересчет основной части документа закончен. Возможна ситуация, при которой последние сноски с данной
-		// страницы переносятся на следующую (т.е. остались непересчитанные сноски). Эти сноски нужно пересчитать
+		// The recalculation of the main part of the document is finished. A situation is possible in which the last footnotes from this
+		// page are moved to the next one (i.e. unrecalculated footnotes remain). These footnotes need to be recalculated
 		if (_bEndnotesContinue || this.Footnotes.HaveContinuesFootnotes(PageIndex, ColumnIndex))
 		{
 			bContinue     = true;
@@ -4294,11 +4381,11 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 				this.DrawingDocument.OnSelectEnd();
 			}
 
-			// Основной пересчет окончен, если в колонтитулах есть элемент с количеством страниц, тогда нам надо
-			// запустить дополнительный пересчет колонтитулов.
-			// Если так случилось, что после повторного полного пересчета, вызванного изменением количества страниц и
-			// изменением метрик колонтитула, новое количество страниц стало меньше, чем раньше, тогда мы не пересчитываем
-			// дальше, чтобы избежать зацикливаний.
+			// The main recalculation is finished; if there is a page count element in the headers/footers, then we need to
+			// start an additional recalculation of the headers/footers.
+			// If it happens that after the repeated full recalculation, caused by a change in the number of pages and
+			// a change in the header/footer metrics, the new number of pages became smaller than before, then we do not recalculate
+			// further, to avoid loops.
 
 			if (-1 === this.HdrFtrRecalc.PageCount || this.HdrFtrRecalc.PageCount < this.Pages.length)
 			{
@@ -4333,18 +4420,18 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 		this.UpdatePlaceholders();
 	}
 	
-	// Обновление треков может вызывать пересчет, обязательно в самом конце вызываем, чтобы все параметры FullRecalc были высталены актуально
+	// Updating tracks may cause a recalculation, be sure to call it at the very end so that all FullRecalc parameters are set up to date
 	if (this.NeedUpdateTracksOnRecalc)
 		this.private_UpdateTracks(this.NeedUpdateTracksParams.Selection, this.NeedUpdateTracksParams.EmptySelection);
 };
 CDocument.prototype.IsContinueRecalculateOnTimer = function()
 {
-	// TODO: заменить window["native"]["WC_CheckSuspendRecalculate"] -> window['IS_NATIVE_EDITOR']
+	// TODO: replace window["native"]["WC_CheckSuspendRecalculate"] -> window['IS_NATIVE_EDITOR']
 	if (true === window["NATIVE_EDITOR_ENJINE_SYNC_RECALC"]
 		&& (!window["native"] || undefined === window["native"]["WC_CheckSuspendRecalculate"]))
 		return false;
 	
-	// this.FullRecalc.PageIndex - страница, с которой продолжится пересчет, значит рассчитана предыдущая страница
+	// this.FullRecalc.PageIndex - the page from which the recalculation will continue, which means the previous page has been calculated
 	let page = this.FullRecalc.PageIndex - 1;
 	
 	let timeLimit = this.Layout.GetCalculateTimeLimit();
@@ -4368,7 +4455,7 @@ CDocument.prototype.private_IsStartTimeoutOnRecalc = function(page)
 };
 CDocument.prototype.private_RecalculateIsResetStartElement = function(nPageAbs, startIndex)
 {
-	// Определим, является ли данная страница первой в новой секции
+	// Determine whether this page is the first in a new section
 	if (0 === nPageAbs)
 		return true;
 	
@@ -4400,9 +4487,9 @@ CDocument.prototype.private_RecalculateShiftFootnotes = function(nPageAbs, nColu
 {
 	var nPosType = oSectPr.GetFootnotePos();
 
-	// DocEnd, SectEnd ненужные константы по логике, но Word воспринимает их
-	// именно как BeneathText, в то время как все остальное (даже константа не по формату)
-	// воспринимает как PageBottom.
+	// DocEnd, SectEnd are unneeded constants by logic, but Word perceives them
+	// exactly as BeneathText, whereas everything else (even a constant not per the format)
+	// is perceived as PageBottom.
 	if (Asc.c_oAscFootnotePos.BeneathText === nPosType || Asc.c_oAscFootnotePos.DocEnd === nPosType || Asc.c_oAscFootnotePos.SectEnd === nPosType)
 	{
 		this.Footnotes.Shift(nPageAbs, nColumnAbs, 0, dY);
@@ -4431,7 +4518,7 @@ CDocument.prototype.private_RecalculateFlowTable             = function(RecalcIn
 	let SectionIndexAbs    = RecalcInfo.SectionIndexAbs;
     var RecalcResult       = RecalcInfo.RecalcResult;
 
-    // Когда у нас колонки мы не разбиваем плавающую таблицу на страницы.
+    // When we have columns, we do not split a floating table across pages.
     var isColumns = ColumnsCount > 1 ? true : false;
     if (true === isColumns)
         YLimit = 10000;
@@ -4441,7 +4528,7 @@ CDocument.prototype.private_RecalculateFlowTable             = function(RecalcIn
         var ElementPageIndex = 0;
         if ((0 === Index && 0 === PageIndex) || Index !== StartIndex || (Index === StartIndex && true === bResetStartElement))
         {
-        	// См. баги #42163 #55288
+        	// See bugs #42163 #55288
 			let oPageSection = this.Pages[PageIndex].Sections[RecalcInfo.SectionIndex];
 			if (ColumnIndex > 0 && oPageSection.IsCalculatingSectionBottomLine())
 				Y = oPageSection.Y;
@@ -4491,7 +4578,7 @@ CDocument.prototype.private_RecalculateFlowTable             = function(RecalcIn
                 XLimit = this.RecalcInfo.AdditionalInfo.XLimit;
                 YLimit = this.RecalcInfo.AdditionalInfo.YLimit;
 
-                // Пересчет нужнен для обновления номеров колонок и страниц
+                // Recalculation is needed to update the column and page numbers
                 Element.Reset(X, Y, XLimit, YLimit, PageIndex, ColumnIndex, ColumnsCount, SectionIndexAbs, SectPr);
                 RecalcResult = Element.Recalculate_Page(0);
                 this.RecalcInfo.FlowObjectPage++;
@@ -4566,7 +4653,7 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
         var Column_Field_R = XLimit;
 
         //--------------------------------------------------------------------------------------------------
-        // 1. Рассчитаем размер рамки
+        // 1. Calculate the frame size
         //--------------------------------------------------------------------------------------------------
         var FrameH = 0;
         var FrameW = -1;
@@ -4631,8 +4718,8 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
 			var ParaPr = Element.Get_CompiledPr2(false).ParaPr;
 			FrameW += ParaPr.Ind.Left + ParaPr.Ind.FirstLine;
 
-            // Если прилегание в данном случае не к левой стороне, тогда пересчитываем параграф,
-            // с учетом того, что ширина буквицы должна быть FrameW
+            // If the alignment in this case is not to the left side, then recalculate the paragraph,
+            // taking into account that the drop cap width must be FrameW
             if (align_Left != ParaPr.Jc)
             {
                 Element.Reset(0, 0, FrameW, Frame_YLimit, PageIndex, ColumnIndex, ColumnsCount, SectionIndexAbs, SectPr);
@@ -4660,14 +4747,14 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
             FrameH = FramePr.H;
         }
         //--------------------------------------------------------------------------------------------------
-        // 2. Рассчитаем положение рамки
+        // 2. Calculate the frame position
         //--------------------------------------------------------------------------------------------------
 
-        // Теперь зная размеры рамки можем рассчитать ее позицию
+        // Now, knowing the frame sizes, we can calculate its position
         var FrameHAnchor = ( FramePr.HAnchor === undefined ? c_oAscHAnchor.Margin : FramePr.HAnchor );
         var FrameVAnchor = ( FramePr.VAnchor === undefined ? c_oAscVAnchor.Text : FramePr.VAnchor );
 
-        // Рассчитаем положение по горизонтали
+        // Calculate the horizontal position
         var FrameX = 0;
         if (undefined !== FramePr.XAlign || undefined === FramePr.X)
         {
@@ -4736,12 +4823,12 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
         if (FrameX < 0)
             FrameX = 0;
 
-        // Рассчитаем положение по вертикали
+        // Calculate the vertical position
         var FrameY = 0;
         if (undefined !== FramePr.YAlign)
         {
             var YAlign = FramePr.YAlign;
-            // Случай c_oAscYAlign.Inline не обрабатывается, потому что такие параграфы считаются Inline
+            // The case c_oAscYAlign.Inline is not handled, because such paragraphs are considered Inline
 
             switch (FrameVAnchor)
             {
@@ -4806,9 +4893,9 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
 					break;
 				case c_oAscVAnchor.Margin :
 
-					// Если Y не задано, либо ровно 0, тогда MSWord считает это как привязка к тексту (баг 52903)
+					// If Y is not set, or exactly 0, then MSWord treats it as anchoring to the text (bug 52903)
 					if (undefined === FramePr.Y || 0 === AscCommon.MMToTwips(FramePr.Y))
-						FrameY = Y + 0.001; // Погрешность, чтобы не сдвигалась предыдущая строка из-за обтекания
+						FrameY = Y + 0.001; // Tolerance so that the previous line does not shift because of wrapping
 					else
 						FrameY = FramePrY + Page_Field_T;
 
@@ -4819,9 +4906,9 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
         if (FrameH + FrameY > Page_H)
             FrameY = Page_H - FrameH;
 	
-		// Начинаем рамку с позиции начала следующего твипса, чтобы не было пересечений с объектами, заканчивающимися
-		// на текущем твипсе
-		// TODO: Проверить, нужно ли уменьшать размер рамки на 2 твипса (ранее уменьшали на 0.002, когда исправляли проблему с пересечением объектов в обтекании)
+		// Start the frame from the position of the start of the next twip, so that there are no intersections with objects ending
+		// on the current twip
+		// TODO: Check whether the frame size needs to be reduced by 2 twips (previously it was reduced by 0.002, when fixing the problem with intersecting objects in wrapping)
 		let twFrameY = AscCommon.MMToTwips(AscCommon.CorrectMMToTwips(FrameY));
 	
 		FrameY = AscCommon.TwipsToMM(twFrameY + 1);
@@ -4843,12 +4930,12 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
 
         if (!(RecalcResult & recalcresult_NextElement))
         {
-            // Ничего не делаем здесь, пересчитываем текущую страницу заново, либо предыдущую
+            // Do nothing here, recalculate the current page again, or the previous one
 
             if (RecalcResult & recalcresult_PrevPage)
                 this.RecalcInfo.Set_FrameRecalc(false);
 
-            // TODO: Если мы заново пересчитываем текущую страницу, проверить надо ли обнулять параметр RecalcInfo.FrameRecalc
+            // TODO: If we recalculate the current page again, check whether the RecalcInfo.FrameRecalc parameter needs to be reset
         }
         else if ((FrameY2 + FrameH2 > Page_H || Y > Page_H - 0.001) && Index != StartIndex)
         {
@@ -4896,8 +4983,8 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
     {
         if (this.RecalcInfo.FlowObjectPage !== PageIndex)
         {
-            // Номер страницы не такой же (должен быть +1), значит нам надо заново персесчитать предыдущую страницу
-            // с условием, что данная рамка начнется с новой страницы
+            // The page number is not the same (should be +1), so we need to recalculate the previous page again
+            // with the condition that this frame will start on a new page
             this.RecalcInfo.Set_PageBreakBefore(true);
             this.Pages[this.RecalcInfo.FlowObjectPage].RemoveFrame(Index);
             this.DrawingObjects.removeFloatTableById(this.RecalcInfo.FlowObjectPage, Element.Get_Id());
@@ -4905,10 +4992,10 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
         }
         else
         {
-            // Все нормально рассчиталось
+            // Everything was calculated fine
 
-            // В случае колонок может так случится, что логическое место окажется в другой колонке, поэтому мы делаем
-            // Reset для обновления логической позиции, но физическую позицию не меняем.
+            // In the case of columns it may happen that the logical place ends up in another column, so we do a
+            // Reset to update the logical position, but we do not change the physical position.
             var FlowCount = this.RecalcInfo.FlowObjectElementsCount;
             for (var TempIndex = Index; TempIndex < Index + FlowCount; ++TempIndex)
             {
@@ -4924,8 +5011,8 @@ CDocument.prototype.private_RecalculateFlowParagraph         = function(RecalcIn
     }
     else
     {
-        // В случае колонок может так случится, что логическое место окажется в другой колонке, поэтому мы делаем
-        // Reset для обновления логической позиции, но физическую позицию не меняем.
+        // In the case of columns it may happen that the logical place ends up in another column, so we do a
+        // Reset to update the logical position, but we do not change the physical position.
         var FlowCount = this.CountElementsInFrame(Index);
         for (var TempIndex = Index; TempIndex < Index + FlowCount; ++TempIndex)
         {
@@ -5063,7 +5150,7 @@ CDocument.prototype.IsCalculatingContinuousSectionBottomLine = function()
 	return oPageSection.IsCalculatingSectionBottomLine();
 };
 /**
- * Получаем номер рассчитанной страницы, с которой начинается заданный элемент
+ * Get the number of the calculated page on which the given element starts
  * @param nElementPos
  * @returns {number}
  */
@@ -5101,7 +5188,7 @@ CDocument.prototype.Reset_RecalculateCache                   = function()
     this.Footnotes.ResetRecalculateCache();
 };
 /**
- * Получаем идентификатор текущего пересчета
+ * Get the identifier of the current recalculation
  * @returns {number}
  */
 CDocument.prototype.GetRecalcId = function()
@@ -5109,7 +5196,7 @@ CDocument.prototype.GetRecalcId = function()
 	return this.RecalcId;
 };
 /**
- * Останавливаем процесс пересчета (если пересчет был запущен и он долгий)
+ * Stop the recalculation process (if the recalculation was started and it is a long one)
  */
 CDocument.prototype.StopRecalculate = function()
 {
@@ -5122,7 +5209,7 @@ CDocument.prototype.StopRecalculate = function()
 	}
 };
 /**
- * Временно приостанавливаем долгий пересчет
+ * Temporarily pause the long recalculation
  */
 CDocument.prototype.PauseRecalculate = function()
 {
@@ -5142,7 +5229,7 @@ CDocument.prototype.PauseRecalculate = function()
 	}
 };
 /**
- * Возобнавляем долгий пересчет
+ * Resume the long recalculation
  */
 CDocument.prototype.ResumeRecalculate = function()
 {
@@ -5166,12 +5253,12 @@ CDocument.prototype.OnContentReDraw                          = function(StartPag
 };
 CDocument.prototype.CheckTargetUpdate = function()
 {
-	// TODO: Эту заглушку стоит поменять на что-то более понятное
-	// Документ ни разу не был расчитан
+	// TODO: This stub should be changed to something more understandable
+	// The document has never been calculated
 	if (this.RecalcId <= 0)
 		return;
 	
-	// Проверим можно ли вообще пересчитывать текущее положение.
+	// Check whether the current position can be recalculated at all.
 	if (this.DrawingDocument.UpdateTargetFromPaint === true)
 	{
 		if (true === this.DrawingDocument.UpdateTargetCheck)
@@ -5198,7 +5285,7 @@ CDocument.prototype.CheckTargetUpdate = function()
 	{
 		if (this.Controller.CanUpdateTarget() && !this.IsMovingTableBorder())
 		{
-			// Обновляем курсор сначала, чтобы обновить текущую страницу
+			// Update the cursor first, to update the current page
 			this.RecalculateCurPos();
 			this.NeedUpdateTarget = false;
 		}
@@ -5281,8 +5368,8 @@ CDocument.prototype.RecalculateCurPos = function()
 
 	this.Controller.RecalculateCurPos();
 
-	// TODO: Здесь добавлено обновление линейки, чтобы обновлялись границы рамки при наборе текста, а также чтобы
-	//       обновлялись поля колонтитулов при наборе текста.
+	// TODO: The ruler update is added here so that the frame bounds are updated while typing, and also so that
+	//       the header/footer margins are updated while typing.
 	this.Document_UpdateRulersState();
 };
 CDocument.prototype.private_CheckCurPage = function()
@@ -5308,7 +5395,7 @@ CDocument.prototype.Get_TargetPos = function()
 	return this.TargetPos;
 };
 /**
- * Запрос на перерисовку заданного отрезка страниц.
+ * Request to redraw the given range of pages.
  * @param StartPage
  * @param EndPage
  */
@@ -5334,30 +5421,30 @@ CDocument.prototype.CanDrawPage = function(nPageAbs)
 	return true;
 };
 /**
- * Перерисовка заданной страницы документа.
+ * Redraw the given page of the document.
  * @param nPageIndex
  * @param pGraphics
  */
 CDocument.prototype.Draw                                     = function(nPageIndex, pGraphics)
 {
-    // TODO: Пока делаем обновление курсоров при каждой отрисовке. Необходимо поменять
+    // TODO: For now we update the cursors on every draw. Need to change
     this.CollaborativeEditing.Update_ForeignCursorsPositions();
     //--------------------------------------------------------------------------------------------------------------
 
     this.Comments.Reset_Drawing(nPageIndex);
 
-    // Определим секцию
+    // Determine the section
     var SectPr = this.Pages[nPageIndex].GetFirstSectPr();
 
 	this.Background.draw(pGraphics, SectPr, this.GetTheme(), this.GetColorMap());
 
-	// Рисуем границы вокруг страницы (если границы надо рисовать под текстом)
+	// Draw the borders around the page (if the borders must be drawn under the text)
 	if (section_borders_ZOrderBack === SectPr.Get_Borders_ZOrder())
 		this.DrawPageBorders(pGraphics, SectPr, nPageIndex);
 
 	this.HdrFtr.Draw(nPageIndex, pGraphics);
 
-	// Рисуем содержимое документа на данной странице
+	// Draw the document content on this page
 	if (pGraphics.isSupportEditFeatures())
 	{
 		if (docpostype_HdrFtr === this.CurPos.Type)
@@ -5464,7 +5551,7 @@ CDocument.prototype.Draw                                     = function(nPageInd
 
     this.DrawingObjects.drawBeforeObjects(nPageIndex, pGraphics);
 
-    // Рисуем границы вокруг страницы (если границы надо рисовать перед текстом)
+    // Draw the borders around the page (if the borders must be drawn in front of the text)
     if (section_borders_ZOrderFront === SectPr.Get_Borders_ZOrder())
         this.DrawPageBorders(pGraphics, SectPr, nPageIndex);
 
@@ -5531,12 +5618,12 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 	var W = oSectPr.GetPageWidth();
 	var H = oSectPr.GetPageHeight();
 
-	// Порядок отрисовки границ всегда одинаковый вне зависимости от цветы и толщины: сначала вертикальные,
-	// потом горизонтальные поверх вертикальных
+	// The order of drawing borders is always the same regardless of color and thickness: first vertical,
+	// then horizontal on top of the vertical
 
 	if (section_borders_OffsetFromPage === oSectPr.GetBordersOffsetFrom())
 	{
-		// Рисуем левую границу
+		// Draw the left border
 		if (border_None !== LBorder.Value)
 		{
 			var X  = LBorder.Space + LBorder.Size / 2;
@@ -5547,7 +5634,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 			Graphics.drawVerLine(c_oAscLineDrawingRule.Center, X, Y0, Y1, LBorder.Size);
 		}
 
-		// Рисуем правую границу
+		// Draw the right border
 		if (border_None !== RBorder.Value)
 		{
 			var X  = W - RBorder.Space - RBorder.Size / 2;
@@ -5558,7 +5645,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 			Graphics.drawVerLine(c_oAscLineDrawingRule.Center, X, Y0, Y1, RBorder.Size);
 		}
 
-		// Рисуем верхнюю границу
+		// Draw the top border
 		if (border_None !== TBorder.Value)
 		{
 			var Y  = TBorder.Space;
@@ -5569,7 +5656,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 			Graphics.drawHorLineExt(c_oAscLineDrawingRule.Top, Y, X0, X1, TBorder.Size, ( border_None !== LBorder.Value ? -LBorder.Size / 2 : 0 ), ( border_None !== RBorder.Value ? RBorder.Size / 2 : 0 ));
 		}
 
-		// Рисуем нижнюю границу
+		// Draw the bottom border
 		if (border_None !== BBorder.Value)
 		{
 			var Y  = H - BBorder.Space;
@@ -5589,7 +5676,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 		var _Y0 = oFrame.Top;
 		var _Y1 = oFrame.Bottom;
 
-		// Рисуем левую границу
+		// Draw the left border
 		if (border_None !== LBorder.Value)
 		{
 			var X  = _X0 - LBorder.Space;
@@ -5600,7 +5687,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 			Graphics.drawVerLine(c_oAscLineDrawingRule.Right, X, Y0, Y1, LBorder.Size);
 		}
 
-		// Рисуем правую границу
+		// Draw the right border
 		if (border_None !== RBorder.Value)
 		{
 			var X  = _X1 + RBorder.Space;
@@ -5611,7 +5698,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 			Graphics.drawVerLine(c_oAscLineDrawingRule.Left, X, Y0, Y1, RBorder.Size);
 		}
 
-		// Рисуем верхнюю границу
+		// Draw the top border
 		if (border_None !== TBorder.Value)
 		{
 			var Y  = _Y0 - TBorder.Space;
@@ -5622,7 +5709,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 			Graphics.drawHorLineExt(c_oAscLineDrawingRule.Bottom, Y, X0, X1, TBorder.Size, ( border_None !== LBorder.Value ? -LBorder.Size : 0 ), ( border_None !== RBorder.Value ? RBorder.Size : 0 ));
 		}
 
-		// Рисуем нижнюю границу
+		// Draw the bottom border
 		if (border_None !== BBorder.Value)
 		{
 			var Y  = _Y1 + BBorder.Space;
@@ -5634,10 +5721,10 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
 		}
 	}
 
-	// TODO: Реализовать:
+	// TODO: Implement:
 	//       1. ArtBorders
-	//       2. Различные типы обычных границ. Причем, если пересакающиеся границы имеют одинаковый тип и размер,
-	//          тогда надо специально отрисовывать места соединения данных линий.
+	//       2. Different types of regular borders. Moreover, if intersecting borders have the same type and size,
+	//          then the places where these lines join must be specially drawn.
 
 };
 CDocument.prototype.setBackgroundColor = function(color, unifill)
@@ -5651,7 +5738,7 @@ CDocument.prototype.setBackgroundColor = function(color, unifill)
 /**
  *
  * @param bRecalculate
- * @param bForceAdd - добавляем параграф, пропуская всякие проверки типа пустого параграфа с нумерацией.
+ * @param bForceAdd - add a paragraph, skipping all checks such as an empty paragraph with numbering.
  */
 CDocument.prototype.AddNewParagraph = function(bRecalculate, bForceAdd)
 {
@@ -5664,8 +5751,8 @@ CDocument.prototype.AddNewParagraph = function(bRecalculate, bForceAdd)
 	this.private_UpdateCursorXY(true, true);
 };
 /**
- * Расширяем документ до точки (X,Y) с помощью новых параграфов.
- * Y0 - низ последнего параграфа, YLimit - предел страницы.
+ * Extend the document to the point (X,Y) with new paragraphs.
+ * Y0 - bottom of the last paragraph, YLimit - page limit.
  * @param X
  * @param Y
  */
@@ -5701,7 +5788,7 @@ CDocument.prototype.Extend_ToPos = function(X, Y)
                 NextId = StyleId;
         }
 
-        // Простое добавление стиля, без дополнительных действий
+        // Simple addition of a style, without additional actions
         if (NextId === this.Styles.Get_Default_Paragraph() || NextId === this.Styles.Get_Default_ParaList())
             NewParagraph.Style_Remove();
         else
@@ -5749,7 +5836,7 @@ CDocument.prototype.Extend_ToPos = function(X, Y)
             CheckType : changestype_Paragraph_Content
         }))
     {
-        // Теперь нам нужно вставить таб по X
+        // Now we need to insert a tab at X
         LastPara.extendLastLineToPos(X);
     }
 
@@ -5939,10 +6026,10 @@ CDocument.prototype.HaveInks = function()
     return this.DrawingObjects.haveInks();
 };
 /**
- * Добавляем таблицу в текущую позицию курсора
+ * Add a table at the current cursor position
  * @param {number} nCols
  * @param {number} nRows
- * @param {number} [nMode=0] 0 - делим параграф в текущей точке, -1 добавляем до текущего параграфа, 1 - добавляем после текущего параграфа
+ * @param {number} [nMode=0] 0 - split the paragraph at the current point, -1 add before the current paragraph, 1 - add after the current paragraph
  * @returns {?CTable}
  */
 CDocument.prototype.AddInlineTable = function(nCols, nRows, nMode)
@@ -5998,7 +6085,7 @@ CDocument.prototype.CheckTableForPreview = function(oTable)
 {};
 CDocument.prototype.AddDropCap = function(bInText)
 {
-	// Определим параграф, к которому мы будем добавлять буквицу
+	// Determine the paragraph to which we will add the drop cap
 	var Pos = -1;
 
 	if (false === this.Selection.Use)
@@ -6071,7 +6158,7 @@ CDocument.prototype.RemoveDropCap = function(bDropCap)
 	var Para    = this.Content[Pos];
 	var FramePr = Para.Get_FramePr();
 
-	// Возможно буквицой является предыдущий параграф
+	// Perhaps the previous paragraph is the drop cap
 	if (undefined === FramePr && true === bDropCap)
 	{
 		var Prev = Para.Get_DocumentPrev();
@@ -6118,7 +6205,7 @@ CDocument.prototype.RemoveDropCap = function(bDropCap)
 	}
 	else
 	{
-		// Сначала найдем параграф, к которому относится буквица
+		// First find the paragraph the drop cap belongs to
 		var Next = Para.Get_DocumentNext();
 		var Last = Para;
 		while (null != Next)
@@ -6141,10 +6228,10 @@ CDocument.prototype.RemoveDropCap = function(bDropCap)
 			{
 				this.StartAction(AscDFH.historydescription_Document_RemoveDropCap);
 
-				// Удалим ненужный элемент
+				// Delete the unneeded element
 				FrameParas.splice(FrameParas.length - 1, 1);
 
-				// Передвинем курсор в начало следующего параграфа, и рассчитаем текстовые настройки и расстояния между строк
+				// Move the cursor to the beginning of the next paragraph, and calculate the text settings and line spacing
 				Next.MoveCursorToStartPos();
 				var Spacing = Next.Get_CompiledPr2(false).ParaPr.Spacing.Copy();
 				var TextPr  = Next.GetFirstRunPr();
@@ -6284,9 +6371,9 @@ CDocument.prototype.setMergeFormatComplexFieldOnApplyTextPr = function()
 	this.FinalizeAction();
 };
 /**
- * Очищаем форматирование внутри селекта
- * {boolean} [isClearParaPr=true] Очищать ли настройки параграфа
- * {boolean} [isClearTextPr=true] Очищать ли настройки текста
+ * Clear the formatting inside the select
+ * {boolean} [isClearParaPr=true] Whether to clear the paragraph settings
+ * {boolean} [isClearTextPr=true] Whether to clear the text settings
  */
 CDocument.prototype.ClearParagraphFormatting = function(isClearParaPr, isClearTextPr)
 {
@@ -6348,7 +6435,7 @@ CDocument.prototype.Remove = function(nDirection, isRemoveWholeElement, bRemoveO
 
 	if (isCheckInlineLevelSdt)
 	{
-		// Эта проверка важна для работы с fixed-form, чтобы CC не удалялся при простом backspace/remove/cut
+		// This check is important for working with fixed-form, so that the CC is not deleted on a simple backspace/remove/cut
 		let selectedInfo = this.GetSelectedElementsInfo();
 		let inlineSdt    = selectedInfo.GetInlineLevelSdt();
 		if (inlineSdt && inlineSdt.IsForm() && inlineSdt.IsMainForm())
@@ -6429,7 +6516,7 @@ CDocument.prototype.GetCursorPosXY = function()
 	return this.Controller.GetCursorPosXY();
 };
 /**
- * Получаем точное физическое положение курсора
+ * Get the exact physical position of the cursor
  * @returns {{X: number, Y: number}}
  */
 CDocument.prototype.GetCursorRealPosition = function()
@@ -6446,7 +6533,7 @@ CDocument.prototype.CorrectCursorPosition = function(isForward)
 		let oInfo = this.GetSelectedElementsInfo();
 		let oForm = oInfo.GetInlineLevelSdt();
 
-		// Селект может быть внутри составных форм в режиме заполнения, а вот курсор там не должен находиться
+		// The select may be inside complex forms in fill mode, but the cursor must not be there
 		if (oForm && oForm.IsForm() && oForm.IsComplexForm())
 		{
 			let oSubForm = oForm.GetSubFormFromCurrentPosition(isForward);
@@ -6670,9 +6757,9 @@ CDocument.prototype.MoveCursorToPageEnd = function()
 	this.UpdateSelection();
 };
 /**
- * Переходим на заданную страницу, если на ней нет ничего из основной части документа, то идем вперед
- * пока не найдем подходящую, если не нашли, то ищем в обратном направлении первую подходящую страницу
- * (т.е. пустые страницы или страницы состоящие целиком из сносок мы пропускаем и на такие не переходим)
+ * Go to the given page; if there is nothing from the main part of the document on it, then go forward
+ * until we find a suitable one; if we did not find one, then look in the opposite direction for the first suitable page
+ * (i.e. empty pages or pages consisting entirely of footnotes are skipped and we do not go to them)
  * @param nPageAbs
  * @returns {number}
  */
@@ -6832,9 +6919,9 @@ CDocument.prototype.SetParagraphShd = function(Shd)
 	this.Document_UpdateInterfaceState();
 };
 /**
- * Выставляем стиль для выделенных параграфов
- * @param {string} sName - название стиля
- * @param {boolean} [isCheckLinkedStyle=false] - если true и если выделен текст внутри одного параграфа, то мы выставляем линкованный стиль текста, если он есть
+ * Set the style for the selected paragraphs
+ * @param {string} sName - style name
+ * @param {boolean} [isCheckLinkedStyle=false] - if true and if text inside one paragraph is selected, then we set the linked text style, if there is one
  */
 CDocument.prototype.SetParagraphStyle = function(sName, isCheckLinkedStyle)
 {
@@ -7036,7 +7123,7 @@ CDocument.prototype.SetTableProps = function(Props)
 	this.Document_UpdateSelectionState();
 };
 /**
- * Получаем рассчитанные настройки параграфа (полностью заполненные)
+ * Get the calculated paragraph settings (fully filled)
  * @returns {CParaPr}
  */
 CDocument.prototype.GetCalculatedParaPr = function()
@@ -7044,7 +7131,7 @@ CDocument.prototype.GetCalculatedParaPr = function()
 	return this.Controller.GetCalculatedParaPr();
 };
 /**
- * Получаем рассчитанные настройки текста (полностью заполненные)
+ * Get the calculated text settings (fully filled)
  * @returns {CTextPr}
  */
 CDocument.prototype.GetCalculatedTextPr = function()
@@ -7063,7 +7150,7 @@ CDocument.prototype.GetCalculatedTextPr = function()
 	return textPr;
 };
 /**
- * Получаем прямые настройки параграфа, т.е. которые выставлены непосредственно у параграфа, без учета стилей
+ * Get the direct paragraph settings, i.e. those set directly on the paragraph, without taking styles into account
  * @returns {CTextPr}
  */
 CDocument.prototype.GetDirectTextPr = function()
@@ -7071,7 +7158,7 @@ CDocument.prototype.GetDirectTextPr = function()
 	return this.Controller.GetDirectTextPr();
 };
 /**
- * Получаем прямые настройки текста, т.е. которые выставлены непосредственно у рана, без учета стилей
+ * Get the direct text settings, i.e. those set directly on the run, without taking styles into account
  * @returns {CParaPr}
  */
 CDocument.prototype.GetDirectParaPr = function()
@@ -7083,13 +7170,13 @@ CDocument.prototype.Get_PageSizesByDrawingObjects = function()
 	return this.DrawingObjects.getPageSizesByDrawingObjects();
 };
 /**
- * Выставляем поля документа
+ * Set the document margins
  * @param oMargins {{Left : number, Top : number, Right : number, Bottom : number}}
- * @param isFromRuler {boolean} пришло ли изменение из линейки
+ * @param isFromRuler {boolean} whether the change came from the ruler
  */
 CDocument.prototype.SetDocumentMargin = function(oMargins, isFromRuler)
 {
-	// TODO: Document.Set_DocumentOrientation Сделать в зависимости от выделения
+	// TODO: Document.Set_DocumentOrientation Make it depend on the selection
 
 	var oSectPr = this.GetCurrentSectPr();
 
@@ -7131,7 +7218,7 @@ CDocument.prototype.SetDocumentMargin = function(oMargins, isFromRuler)
 };
 CDocument.prototype.Set_DocumentPageSize = function(W, H, bNoRecalc)
 {
-	// TODO: Document.Set_DocumentOrientation Сделать в зависимости от выделения
+	// TODO: Document.Set_DocumentOrientation Make it depend on the selection
 	
 	let sectPr = this.GetCurrentSectPr();
 	sectPr.SetPageSize(W, H);
@@ -7147,7 +7234,7 @@ CDocument.prototype.Set_DocumentPageSize = function(W, H, bNoRecalc)
 };
 CDocument.prototype.Get_DocumentPageSize = function()
 {
-	// TODO: Document.Get_DocumentOrientation Сделать в зависимости от выделения
+	// TODO: Document.Get_DocumentOrientation Make it depend on the selection
 	let sectPr = this.GetCurrentSectPr();
 	return {
 		W : sectPr.GetPageWidth(),
@@ -7156,7 +7243,7 @@ CDocument.prototype.Get_DocumentPageSize = function()
 };
 CDocument.prototype.Set_DocumentOrientation = function(Orientation, bNoRecalc)
 {
-	// TODO: Document.Set_DocumentOrientation Сделать в зависимости от выделения
+	// TODO: Document.Set_DocumentOrientation Make it depend on the selection
 	let sectPr = this.GetCurrentSectPr();
 	sectPr.SetOrientation(Orientation, true);
 
@@ -7171,7 +7258,7 @@ CDocument.prototype.Set_DocumentOrientation = function(Orientation, bNoRecalc)
 };
 CDocument.prototype.Get_DocumentOrientation = function()
 {
-	// TODO: Document.Get_DocumentOrientation Сделать в зависимости от выделения
+	// TODO: Document.Get_DocumentOrientation Make it depend on the selection
 	let sectPr = this.GetCurrentSectPr();
 	return (sectPr.GetOrientation() === Asc.c_oAscPageOrientation.PagePortrait);
 };
@@ -7242,7 +7329,7 @@ CDocument.prototype.CanAddDropCap = function()
 			|| !prev.GetFramePr().DropCap));
 };
 /**
- * Обновляем данные в интерфейсе о свойствах графики (картинки, автофигуры).
+ * Update the data in the interface about the graphics properties (pictures, autoshapes).
  * @returns {*}
  */
 CDocument.prototype.Interface_Update_DrawingPr = function()
@@ -7263,7 +7350,7 @@ CDocument.prototype.Interface_Update_DrawingPr = function()
 	}
 };
 /**
- * Обновляем данные в интерфейсе о свойствах таблицы.
+ * Update the data in the interface about the table properties.
  * @param Flag
  * @returns {*}
  */
@@ -7287,7 +7374,7 @@ CDocument.prototype.Interface_Update_TablePr = function(Flag)
 		this.Api.sync_TblPropCallback(TablePr);
 };
 /**
- * Обновляем данные в интерфейсе о свойствах колонотитулов.
+ * Update the data in the interface about the header/footer properties.
  */
 CDocument.prototype.Interface_Update_HdrFtrPr = function()
 {
@@ -7306,13 +7393,13 @@ CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)
     else if (nCurPage < 0)
     	nCurPage = 0;
 
-    // Сначала проверим попадание в плавающие объекты
+    // First check hitting floating objects
 	var oFlow    = this.DrawingObjects.getTableByXY(X, Y, nCurPage, this);
 	var nFlowPos = this.private_GetContentIndexByFlowObject(oFlow, X, Y);
 	if (-1 !== nFlowPos)
 		return nFlowPos;
 
-    // Теперь проверим пустые параграфы с окончанием секций
+    // Now check empty paragraphs with section ends
     var SectCount = this.Pages[nCurPage].EndSectionParas.length;
     for (var Index = 0; Index < SectCount; ++Index)
     {
@@ -7323,7 +7410,7 @@ CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)
             return Item.GetIndex();
     }
 
-    // Сначала мы определим секцию и колонку, в которую попали
+    // First we determine the section and column that we hit
     var Page = this.Pages[nCurPage];
 
     var SectionIndex = 0;
@@ -7342,7 +7429,7 @@ CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)
             break;
     }
 
-    // TODO: Разобраться с ситуацией, когда пустые колонки стоят не только в конце
+    // TODO: Sort out the situation when empty columns are not only at the end
     while (ColumnIndex > 0 && (true === PageSection.Columns[ColumnIndex].Empty || PageSection.Columns[ColumnIndex].EndPos < PageSection.Columns[ColumnIndex].Pos))
         ColumnIndex--;
 
@@ -7350,7 +7437,7 @@ CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)
     var StartPos = Column.Pos;
     var EndPos   = Column.EndPos;
 
-    // Сохраним позиции всех Inline элементов на данной странице
+    // Save the positions of all Inline elements on this page
     var InlineElements = [];
     for (var Index = StartPos; Index <= EndPos; Index++)
     {
@@ -7385,7 +7472,7 @@ CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)
 
         if (Pos === Count - 2)
         {
-            // Такое возможно, если страница заканчивается Flow-таблицей
+            // This is possible if the page ends with a Flow table
             return InlineElements[Count - 1];
         }
     }
@@ -7394,8 +7481,8 @@ CDocument.prototype.Internal_GetContentPosByXY = function(X, Y, nCurPage)
 };
 CDocument.prototype.RemoveSelection = function(bNoCheckDrawing)
 {
-	// Не отправляем во время действия, потому что во время некоторых действий это может происходить по нескольку раз
-	// Если появится необходимость, то это надо обработать на окончании действия
+	// We do not send during an action, because during some actions this may happen several times
+	// If the need arises, this must be handled at the end of the action
 	if (this.IsTextSelectionUse() && !this.Action.Start)
 		this.private_OnSelectionCancel();
 	
@@ -7427,7 +7514,7 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
     var nInDrawing   = this.DrawingObjects.IsInDrawingObject(X, Y, this.CurPage, this);
 	var bFlowTable   = (null === this.DrawingObjects.getTableByXY(X, Y, this.CurPage, this) ? false : true);
 
-	// Сначала посмотрим, попалили мы в текстовый селект (но при этом не в границу таблицы и не более чем одинарным кликом)
+	// First check whether we hit a text select (but not a table border and not with more than a single click)
 	if (this.CanDragAndDrop()
 		&& -1 !== this.Selection.DragDrop.Flag
 		&& MouseEvent.ClickCount <= 1
@@ -7441,10 +7528,10 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
 				&& this.DrawingObjects.getGraphicInfoUnderCursor(this.CurPage, X, Y).cursorType === "text"))
 		&& true === this.CheckPosInSelection(X, Y, this.CurPage, undefined))
 	{
-		// Здесь мы сразу не начинаем перемещение текста. Его мы начинаем, курсор хотя бы немного изменит свою позицию,
-		// это проверяется на MouseMove.
-		// TODO: В ворде кроме изменения положения мыши, также запускается таймер для стартования drag-n-drop по времени,
-		//       его можно здесь вставить.
+		// Here we do not start moving the text right away. We start it once the cursor changes its position at least a little,
+		// this is checked in MouseMove.
+		// TODO: In Word, besides the change of mouse position, a timer is also started to start drag-n-drop by time,
+		//       it can be inserted here.
 
 		this.Selection.DragDrop.Flag = 1;
 		this.Selection.DragDrop.Data = {X : X, Y : Y, PageNum : this.CurPage};
@@ -7476,7 +7563,7 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
 		bEndnotes  = this.Endnotes.CheckHitInEndnote(X, Y, this.CurPage);
 	}
 
-	// На странице нет ничего из основной части документа
+	// There is nothing from the main part of the document on the page
 	if (-1 === this.Pages[this.CurPage].Pos || this.Pages[this.CurPage].Pos > this.Pages[this.CurPage].EndPos)
 	{
 		if (!bEndnotes && !this.Endnotes.IsEmptyPage(this.CurPage))
@@ -7488,16 +7575,16 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
     var PageMetrics = this.GetPageContentFrame(this.CurPage);
 
 	var oldDocPosType = this.GetDocPosType();
-    // Проверяем, не попали ли мы в колонтитул (если мы попадаем в Flow-объект, то попадание в колонтитул не проверяем)
+    // Check whether we hit a header/footer (if we hit a Flow object, we do not check hitting a header/footer)
     if (true != bFlowTable && nInDrawing < 0 && true === bCheckHdrFtr && MouseEvent.ClickCount >= 2 && ( Y <= PageMetrics.Y || Y > PageMetrics.YLimit ))
     {
-        // Если был селект, тогда убираем его
+        // If there was a select, then remove it
         if (true === this.Selection.Use)
             this.RemoveSelection();
 
         this.SetDocPosType(docpostype_HdrFtr);
 
-        // Переходим к работе с колонтитулами
+        // Switch to working with headers/footers
         MouseEvent.ClickCount = 1;
         this.HdrFtr.Selection_SetStart(X, Y, this.CurPage, MouseEvent, true);
         this.Interface_Update_HdrFtrPr();
@@ -7529,7 +7616,7 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
         if (docpostype_DrawingObjects != this.CurPos.Type)
             this.RemoveSelection();
 
-        // Прячем курсор
+        // Hide the cursor
         this.DrawingDocument.TargetEnd();
         this.DrawingDocument.SetCurrentPage(this.CurPage);
 
@@ -7564,7 +7651,7 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
 		var ElementPageIndex = this.private_GetElementPageIndexByXY(ContentPos, X, Y, this.CurPage);
 		var bTableBorder     = null === Item.IsTableBorder(X, Y, ElementPageIndex) ? false : true;
 
-        // Убираем селект, кроме случаев либо текущего параграфа, либо при движении границ внутри таблицы
+        // Remove the select, except for cases of either the current paragraph, or moving borders inside a table
         if (!(true === SelectionUse_old && true === MouseEvent.ShiftKey && true === bOldSelectionIsCommon))
         {
             if ((selectionflag_Common != this.Selection.Flag) || ( true === this.Selection.Use && MouseEvent.ClickCount <= 1 && true != bTableBorder ))
@@ -7590,7 +7677,7 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
 
 			if (this.IsNumberingSelection())
 			{
-				// TODO: Можно сделать передвигание нумерации как в Word
+				// TODO: Moving the numbering can be implemented as in Word
 				return;
 			}
 
@@ -7637,7 +7724,7 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
 		}
 	}
 
-	//при переходе из колонтитула в контент(и обратно) необходимо скрывать иконку с/в
+	// when going from the header/footer to the content (and back), the icon with/to must be hidden
 	var newDocPosType = this.GetDocPosType();
     if((docpostype_HdrFtr === newDocPosType && docpostype_Content === oldDocPosType) || (docpostype_Content === newDocPosType && docpostype_HdrFtr === oldDocPosType))
     {
@@ -7645,8 +7732,8 @@ CDocument.prototype.Selection_SetStart         = function(X, Y, MouseEvent)
     }
 };
 /**
- * Данная функция может использоваться как при движении, так и при окончательном выставлении селекта.
- * Если bEnd = true, тогда это конец селекта.
+ * This function can be used both during movement and when finally setting the select.
+ * If bEnd = true, then this is the end of the select.
  * @param X
  * @param Y
  * @param MouseEvent
@@ -7655,7 +7742,7 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
 {
 	//this.ResetTextSelectionType();
 
-	// Работаем с колонтитулом
+	// Work with the header/footer
 	if (docpostype_HdrFtr === this.CurPos.Type)
     {
         this.HdrFtr.Selection_SetEnd(X, Y, this.CurPage, MouseEvent);
@@ -7711,12 +7798,12 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
 		return;
 	}
 
-    // Обрабатываем движение границы у таблиц
+    // Handle moving the border of tables
     if (true === this.IsMovingTableBorder())
     {
 		var nPos = this.Selection.Data.Pos;
 
-		// Убираем селект раньше, чтобы при создании точки в истории не сохранялось состояние передвижения границы таблицы
+		// Remove the select earlier, so that the state of moving the table border is not saved when creating a history point
 		if (AscCommon.g_mouse_event_type_up == MouseEvent.Type)
 		{
 			this.Selection.Start = false;
@@ -7739,7 +7826,7 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
     var OldEndPos          = this.Selection.EndPos;
     this.Selection.EndPos  = ContentPos;
 
-    // Удалим отметки о старом селекте
+    // Delete the marks of the old select
     if (OldEndPos < this.Selection.StartPos && OldEndPos < this.Selection.EndPos)
     {
         var TempLimit = Math.min(this.Selection.StartPos, this.Selection.EndPos);
@@ -7757,7 +7844,7 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
         }
     }
 
-    // Направление селекта: 1 - прямое, -1 - обратное, 0 - отмечен 1 элемент документа
+    // Select direction: 1 - forward, -1 - backward, 0 - 1 document element is marked
     var Direction = ( ContentPos > this.Selection.StartPos ? 1 : ( ContentPos < this.Selection.StartPos ? -1 : 0 )  );
 
     if (AscCommon.g_mouse_event_type_up == MouseEvent.Type)
@@ -7772,7 +7859,7 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
 
         if (this.IsNumberingSelection())
 		{
-			// Ничего не делаем
+			// Do nothing
 		}
         else if (false === Item.IsSelectionUse())
         {
@@ -7837,8 +7924,8 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
         Start = this.Selection.EndPos;
     }
 
-    // TODO: Разрулить пустой селект
-    // Чтобы не было эффекта, когда ничего не поселекчено, а при удалении соединяются параграфы
+    // TODO: Sort out the empty select
+    // So that there is no effect where nothing is selected, yet on deletion paragraphs get merged
 
 	for (var Index = Start; Index <= End; Index++)
 	{
@@ -7867,7 +7954,7 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
     var ElementPageIndex = this.private_GetElementPageIndexByXY(ContentPos, X, Y, this.CurPage);
     this.Content[ContentPos].Selection_SetEnd(X, Y, ElementPageIndex, MouseEvent);
 
-    // Проверяем, чтобы у нас в селект не попали элементы, в которых не выделено ничего
+    // Make sure that no elements with nothing selected in them get into the select
     if (true === this.Content[End].IsSelectionEmpty())
     {
         this.Content[End].RemoveSelection();
@@ -7892,8 +7979,8 @@ CDocument.prototype.Selection_SetEnd = function(X, Y, MouseEvent)
     }
 };
 /**
- * Получаем направление селекта
- * @returns {AscWord.Direction} Возвращается направление селекта. 1 - нормальное направление, -1 - обратное
+ * Get the select direction
+ * @returns {AscWord.Direction} The select direction is returned. 1 - normal direction, -1 - reverse
  */
 CDocument.prototype.GetSelectDirection = function()
 {
@@ -7918,7 +8005,7 @@ CDocument.prototype.IsMovingTableBorder = function()
 	return this.Controller.IsMovingTableBorder();
 };
 /**
- * Проверяем попали ли мы в селект.
+ * Check whether we hit the select.
  * @param X
  * @param Y
  * @param PageAbs
@@ -7930,7 +8017,7 @@ CDocument.prototype.CheckPosInSelection = function(X, Y, PageAbs, NearPos)
 	return this.Controller.CheckPosInSelection(X, Y, PageAbs, NearPos);
 };
 /**
- * Выделяем все содержимое, в зависимости от текущего положения курсора.
+ * Select all the content, depending on the current cursor position.
  */
 CDocument.prototype.SelectAll = function()
 {
@@ -7970,21 +8057,21 @@ CDocument.prototype.SelectAll = function()
 	this.ResetTextSelectionType();
 	this.Controller.SelectAll();
 
-	// TODO: Пока делаем Start = true, чтобы при Ctrl+A не происходил переход к концу селекта, надо будет
-	//       сделать по нормальному
+	// TODO: For now we set Start = true, so that Ctrl+A does not move to the end of the select; this will need to be
+	//       done properly
 	this.Selection.Start = true;
 	this.Document_UpdateSelectionState();
 	this.Document_UpdateInterfaceState();
 	this.Document_UpdateRulersState();
 	this.Selection.Start = false;
 
-	// Отдельно обрабатываем это событие, потому что внутри него идет проверка на this.Selection.Start !== true
+	// We handle this event separately, because inside it there is a check for this.Selection.Start !== true
 	this.Document_UpdateCopyCutState();
 
 	this.private_UpdateCursorXY(true, true);
 };
 /**
- * Выделяем текущее слово
+ * Select the current word
  * @return {boolean}
  */
 CDocument.prototype.SelectCurrentWord = function()
@@ -8010,7 +8097,7 @@ CDocument.prototype.SelectCurrentWord = function()
 	return true;
 };
 /**
- * Выделяем все элементы в заданном диапазоне
+ * Select all elements in the given range
  * @param {number} nStartPos
  * @param {number} nEndPos
  */
@@ -8035,15 +8122,15 @@ CDocument.prototype.SelectRange = function(nStartPos, nEndPos)
 		this.Content[nIndex].SelectAll();
 	}
 
-	// TODO: Пока делаем Start = true, чтобы при Ctrl+A не происходил переход к концу селекта, надо будет
-	//       сделать по нормальному
+	// TODO: For now we set Start = true, so that Ctrl+A does not move to the end of the select; this will need to be
+	//       done properly
 	this.Selection.Start = true;
 	this.Document_UpdateSelectionState();
 	this.Document_UpdateInterfaceState();
 	this.Document_UpdateRulersState();
 	this.Selection.Start = false;
 
-	// Отдельно обрабатываем это событие, потому что внутри него идет проверка на this.Selection.Start !== true
+	// We handle this event separately, because inside it there is a check for this.Selection.Start !== true
 	this.Document_UpdateCopyCutState();
 
 	this.private_UpdateCursorXY(true, true);
@@ -8052,14 +8139,14 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 {
 	this.HideCurrentComment();
 
-    // Сначала нам надо проверить попадаем ли мы обратно в выделенный текст, если да, тогда ничего не делаем,
-    // а если нет, тогда удаляем выделенный текст и вставляем его в заданное место.
+    // First we need to check whether we land back in the selected text; if so, then we do nothing,
+    // and if not, then we delete the selected text and insert it at the given place.
 
     if (true === this.CheckPosInSelection(0, 0, 0, NearPos))
     {
         this.RemoveSelection();
 
-        // Нам надо снять селект и поставить курсор в то место, где была ближайшая позиция
+        // We need to remove the select and put the cursor at the place where the nearest position was
         var Paragraph = NearPos.Paragraph;
         Paragraph.Cursor_MoveToNearPos(NearPos);
         Paragraph.Document_SetThisElementCurrent(false);
@@ -8089,9 +8176,9 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 			}
 		}
 
-        // Создаем сразу точку в истории, т.к. при выполнении функции GetSelectedContent нам надо, чтобы данная
-        // точка уже набивалась изменениями. Если из-за совместного редактирования действие сделать невозможно будет,
-        // тогда последнюю точку удаляем.
+        // We create a history point right away, because when executing the GetSelectedContent function we need this
+        // point to already be filled with changes. If because of co-editing it turns out the action cannot be done,
+        // then we delete the last point.
         this.StartAction(AscDFH.historydescription_Document_DragText);
 
         NearPos.Paragraph.Check_NearestPos(NearPos);
@@ -8110,8 +8197,8 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 		}
 
 
-		// Получим копию выделенной части документа, которую надо перенести в новое место, одновременно с этим
-		// удаляем эту выделенную часть (если надо).
+		// Get a copy of the selected part of the document that needs to be moved to the new place, and at the same time
+		// delete this selected part (if needed).
 	
 		var oSelectInfo = this.GetSelectedElementsInfo({CheckAllSelection : true});
 		var arrSdts     = oSelectInfo.GetAllSdts();
@@ -8141,9 +8228,9 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 
 		var Para = NearPos.Paragraph;
 
-		// Нам нужно отдельно проверить локи для контент контролов, поэтому мы отключаем стандартную проверку
-		// в функции IsSelectionLocked и отдельно проверяем вставляемую часть и место куда мы вставляем на наличие
-		// залоченных контент контролов
+		// We need to check the locks for content controls separately, therefore we turn off the standard check
+		// in the IsSelectionLocked function and separately check the inserted part and the place where we insert for
+		// the presence of locked content controls
 		this.SetCheckContentControlsLock(false);
 
 		if (arrSdts.length > 0 && !bCopy)
@@ -8177,7 +8264,7 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 				isLocked = true;
 		}
 
-        // Если мы копируем, тогда не надо проверять выделенные параграфы, а если переносим, тогда проверяем
+        // If we are copying, then the selected paragraphs do not need to be checked, and if we are moving, then we check
         var CheckChangesType = (true !== bCopy ? AscCommon.changestype_Document_Content : changestype_None);
         if (!isLocked && !this.IsSelectionLocked(CheckChangesType, {
                 Type      : changestype_2_ElementsArray_and_Type,
@@ -8197,7 +8284,7 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 
 			if (!bCopy)
 			{
-				// TODO: Проверить, зачем тут посылается isOnAddText=true. Когда выделены ячейки таблицы точно нужно посылать false
+				// TODO: Check why isOnAddText=true is sent here. When table cells are selected, false definitely needs to be sent
 				this.Remove(1, false, false, !this.IsTableCellSelection());
 
                 if (false === Para.IsUseInDocument())
@@ -8249,15 +8336,15 @@ CDocument.prototype.OnEndTextDrag = function(NearPos, bCopy)
 	}
 };
 /**
- * В данной функции мы получаем выделенную часть документа в формате класса CSelectedContent.
- * @param bUseHistory - нужна ли запись в историю созданных классов. (при drag-n-drop нужна, при копировании не нужна)
- * @param oPr {{SaveNumberingValues : boolean}} дополнительные настройки
+ * In this function we get the selected part of the document in the format of the CSelectedContent class.
+ * @param bUseHistory - whether recording the created classes into the history is needed. (needed for drag-n-drop, not needed for copying)
+ * @param oPr {{SaveNumberingValues : boolean}} additional settings
  * @returns {AscCommonWord.CSelectedContent}
  */
 CDocument.prototype.GetSelectedContent = function(bUseHistory, oPr)
 {
-	// При копировании нам не нужно, чтобы новые классы помечались как созданные в рецензировании, а при перетаскивании
-	// нужно.
+	// When copying we do not need the new classes to be marked as created in review, while when dragging
+	// they are needed.
 	var isTrack = this.IsTrackRevisions();
 	var isLocalTrack = false;
 	if (isTrack && !bUseHistory)
@@ -8337,24 +8424,24 @@ CDocument.prototype.UpdateCursorType = function(X, Y, PageAbs, MouseEvent)
 };
 CDocument.prototype.CloseAllWindowsPopups = function()
 {
-	// Закрываем всплывашки на MouseMove
+	// Close the popups on MouseMove
 	this.Api.sync_MouseMoveStartCallback();
 	this.Api.sync_MouseMoveCallback(new AscCommon.CMouseMoveData());
 	this.Api.sync_MouseMoveEndCallback();
 
-	// Закрываем балун с рецензированием
+	// Close the review balloon
 	this.TrackRevisionsManager.BeginCollectChanges(false);
 	this.TrackRevisionsManager.EndCollectChanges();
 
-	// Закрываем балун с комментариями
+	// Close the comments balloon
 	this.HideCurrentComment();
 };
 /**
- * Проверяем попадание в границу таблицы.
+ * Check hitting a table border.
  * @param X
  * @param Y
  * @param PageIndex
- * @returns {?CTable} null - не попали, а если попали возвращается указатель на таблицу
+ * @returns {?CTable} null - did not hit, and if hit, a pointer to the table is returned
  */
 CDocument.prototype.IsTableBorder = function(X, Y, PageIndex)
 {
@@ -8388,7 +8475,7 @@ CDocument.prototype.IsTableBorder = function(X, Y, PageIndex)
 	}
 };
 /**
- * Проверяем, происходит ли сейчас выделение ячеек какой-либо таблицы
+ * Check whether cells of any table are currently being selected
  * @returns {boolean}
  */
 CDocument.prototype.IsTableCellSelection = function()
@@ -8396,7 +8483,7 @@ CDocument.prototype.IsTableCellSelection = function()
 	return this.Controller.IsTableCellSelection();
 };
 /**
- * Проверяем, попали ли мы четко в текст (не лежащий в автофигуре)
+ * Check whether we hit text squarely (not lying in an autoshape)
  * @param X
  * @param Y
  * @param PageIndex
@@ -8435,7 +8522,7 @@ CDocument.prototype.Get_ParentTextTransform = function()
 	return null;
 };
 /**
- * Проверяем, попали ли мы в автофигуру данного DocumentContent
+ * Check whether we hit an autoshape of this DocumentContent
  * @param X
  * @param Y
  * @param PageIndex
@@ -8471,7 +8558,7 @@ CDocument.prototype.IsInDrawing = function(X, Y, PageIndex)
 	}
 };
 /**
- * Проверяем, попали ли мы в форму
+ * Check whether we hit a form
  * @param X
  * @param Y
  * @param nPageAbs
@@ -8495,7 +8582,7 @@ CDocument.prototype.IsInForm = function(X, Y, nPageAbs)
 	return oMainForm.CheckHitInContentControlByXY(X, Y, nPageAbs);
 };
 /**
- * Проверяем, попали ли мы в контейнер
+ * Check whether we hit a container
  * @param X
  * @param Y
  * @param nPageAbs
@@ -8521,7 +8608,7 @@ CDocument.prototype.IsInContentControl = function(X, Y, nPageAbs)
 	return false;
 };
 /**
- * Получаем элемент рана по заданной позиции
+ * Get the run element at the given position
  * @param x
  * @param y
  * @param pageAbs
@@ -8579,11 +8666,11 @@ CDocument.prototype.OnKeyDown = function(e)
 
     var OldRecalcId = this.RecalcId;
 
-    // Если мы только что расширяли документ двойным щелчком, то сохраняем это действие
+    // If we have just extended the document with a double click, then we save this action
     if (true === this.History.Is_ExtendDocumentToPos())
         this.History.ClearAdditional();
 
-    // Сбрасываем текущий элемент в поиске
+    // Reset the current element in the search
     if (this.SearchEngine.Count > 0)
         this.SearchEngine.ResetCurrent();
 
@@ -8715,7 +8802,7 @@ CDocument.prototype.OnKeyDown = function(e)
 					this.Api.sync_HyperlinkClickCallback(sBookmarkName ? sValue + "#" + sBookmarkName : sValue);
 					Hyperlink.SetVisited(true);
 
-					// TODO: Пока сделаем так, потом надо будет переделать
+					// TODO: For now let's do it this way, then it will need to be redone
 					this.DrawingDocument.ClearCachePages();
 					this.DrawingDocument.FirePaint();
 				}
@@ -8788,14 +8875,14 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 		else if (e.KeyCode === 27) // Esc
 		{
-			// TODO: Когда вернем вызов этой функции на любое нажатие клавиши, тут убрать
+			// TODO: When we return the call of this function to any key press, remove this here
 			this.CloseAllWindowsPopups();
 
-			// 1. Если начался drag-n-drop сбрасываем его.
-			// 2. Если у нас сейчас происходит выделение маркером, тогда его отменяем
-			// 3. Если у нас сейчас происходит форматирование по образцу, тогда его отменяем
-			// 4. Если у нас выделена автофигура (в колонтитуле или документе), тогда снимаем выделение с нее
-			// 5. Если мы просто находимся в колонтитуле (автофигура не выделена) выходим из колонтитула
+			// 1. If drag-n-drop has started, reset it.
+			// 2. If a highlighter selection is currently in progress, then cancel it
+			// 3. If format painting is currently in progress, then cancel it
+			// 4. If an autoshape is selected (in a header/footer or the document), then deselect it
+			// 5. If we are simply in a header/footer (no autoshape selected), exit the header/footer
 			if (this.Api.isDrawTablePen || this.Api.isDrawTableErase)
 			{
 				this.Api.isDrawTablePen && this.Api.sync_TableDrawModeCallback(false);
@@ -8804,7 +8891,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			}
 			else if (true === this.DrawingDocument.IsTrackText())
 			{
-				// Сбрасываем проверку Drag-n-Drop
+				// Reset the Drag-n-Drop check
 				this.Selection.DragDrop.Flag = 0;
 				this.Selection.DragDrop.Data = null;
 
@@ -8867,10 +8954,10 @@ CDocument.prototype.OnKeyDown = function(e)
 				{
 					this.StartAction(AscDFH.historydescription_Document_SpaceButton);
 					
-					// Если мы находимся в формуле, тогда пытаемся выполнить автозамену
+					// If we are in a formula, then we try to perform autocorrect
 					if (null !== oMath && true === oMath.Make_AutoCorrect())
 					{
-						// Ничего тут не делаем. Все делается в автозамене
+						// Nothing is done here. Everything is done in autocorrect
 					}
 					else
 					{
@@ -8943,7 +9030,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 				this.CurPage++;
 
-				// TODO: переделать данную проверку
+				// TODO: redo this check
 				if (this.CurPage >= this.DrawingDocument.m_lPagesCount)
 					this.CurPage = this.DrawingDocument.m_lPagesCount - 1;
 
@@ -8980,11 +9067,11 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 		else if (e.KeyCode === 35) // End
 		{
-			if (true === e.CtrlKey) // Ctrl + End - переход в конец документа
+			if (true === e.CtrlKey) // Ctrl + End - go to the end of the document
 			{
 				this.MoveCursorToEndPos(true === e.ShiftKey);
 			}
-			else // Переходим в конец строки
+			else // Go to the end of the line
 			{
 				this.MoveCursorToEndOfLine(true === e.ShiftKey);
 			}
@@ -8998,11 +9085,11 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 		else if (e.KeyCode === 36) // Home
 		{
-			if (true === e.CtrlKey) // Ctrl + Home - переход в начало документа
+			if (true === e.CtrlKey) // Ctrl + Home - go to the beginning of the document
 			{
 				this.MoveCursorToStartPos(true === e.ShiftKey);
 			}
-			else // Переходим в начало строки
+			else // Go to the beginning of the line
 			{
 				this.MoveCursorToStartOfLine(true === e.ShiftKey);
 			}
@@ -9016,7 +9103,7 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 		else if (nArrowKeyCode === 37) // Left Arrow
 		{
-			// Чтобы при зажатой клавише курсор не пропадал
+			// So that the cursor does not disappear while the key is held down
 			if (true !== e.ShiftKey)
 				this.DrawingDocument.TargetStart();
 			if (!AscFormat.getTargetTextObject(this.DrawingObjects) && this.DrawingObjects.selectedObjects.length)
@@ -9059,8 +9146,8 @@ CDocument.prototype.OnKeyDown = function(e)
 			
 			if (moveCursorUp)
 			{
-				// TODO: Реализовать Ctrl + Up/ Ctrl + Shift + Up
-				// Чтобы при зажатой клавише курсор не пропадал
+				// TODO: Implement Ctrl + Up/ Ctrl + Shift + Up
+				// So that the cursor does not disappear while the key is held down
 				if (true !== e.ShiftKey)
 					this.DrawingDocument.TargetStart();
 
@@ -9074,7 +9161,7 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 		else if (nArrowKeyCode === 39) // Right Arrow
 		{
-			// Чтобы при зажатой клавише курсор не пропадал
+			// So that the cursor does not disappear while the key is held down
 			if (true !== e.ShiftKey)
 				this.DrawingDocument.TargetStart();
 			if (!AscFormat.getTargetTextObject(this.DrawingObjects) && this.DrawingObjects.selectedObjects.length)
@@ -9117,8 +9204,8 @@ CDocument.prototype.OnKeyDown = function(e)
 			
 			if (moveCursorDown)
 			{
-				// TODO: Реализовать Ctrl + Down/ Ctrl + Shift + Down
-				// Чтобы при зажатой клавише курсор не пропадал
+				// TODO: Implement Ctrl + Down/ Ctrl + Shift + Down
+				// So that the cursor does not disappear while the key is held down
 				if (true !== e.ShiftKey)
 					this.DrawingDocument.TargetStart();
 
@@ -9399,7 +9486,7 @@ CDocument.prototype.OnKeyDown = function(e)
 			}
 		}
 		else if ((e.KeyCode === 93 && !e.MacCmdKey)
-			|| (e.KeyCode === 121 && true === e.ShiftKey)) // Shift + F10 - контекстное меню
+			|| (e.KeyCode === 121 && true === e.ShiftKey)) // Shift + F10 - context menu
 		{
 			var X_abs, Y_abs, oPosition, ConvertedPos;
 			if (this.DrawingObjects.selectedObjects.length > 0)
@@ -9421,13 +9508,13 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 		else if (e.KeyCode === 144) // Num Lock
 		{
-			// Ничего не делаем
+			// Do nothing
 			bUpdateSelection = false;
 			bRetValue        = keydownresult_PreventAll;
 		}
 		else if (e.KeyCode === 145) // Scroll Lock
 		{
-			// Ничего не делаем
+			// Do nothing
 			bUpdateSelection = false;
 			bRetValue        = keydownresult_PreventAll;
 		}
@@ -9459,7 +9546,7 @@ CDocument.prototype.OnKeyDown = function(e)
 		}
 	}
 
-    // Если был пересчет, значит были изменения, а вместе с ними пересылается и новая позиция курсора
+    // If there was a recalculation, then there were changes, and along with them the new cursor position is sent too
     if (bRetValue & keydownresult_PreventKeyPress && OldRecalcId === this.RecalcId)
         this.private_UpdateTargetForCollaboration();
 
@@ -9881,7 +9968,7 @@ CDocument.prototype.executeShortcut = function(type)
 				else
 				{
 					math.MoveCursorOutsideElement(math.IsCursorAtBegin());
-					// TODO: Когда курсор ни в начале, ни в конце надо сделать временное действие - разбивка формулу
+					// TODO: When the cursor is neither at the beginning nor at the end, a temporary action needs to be made - splitting the formula
 				}
 			}
 			
@@ -10002,12 +10089,15 @@ CDocument.prototype.OnKeyPress = function(e)
 CDocument.prototype.CheckEnterSpaceAction = function()
 {
 	let checkBox = this.GetSelectedElementsInfo().GetCheckBox();
-	if (!checkBox || !this.IsFormFieldEditing())
+	if (!checkBox)
+		return false;
+	
+	if (checkBox.IsForm() && !this.IsFormFieldEditing())
 		return false;
 	
 	let result = false;
 	checkBox.SkipSpecialContentControlLock(true);
-	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, true))
+	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, this.IsFormFieldEditing()))
 	{
 		this.StartAction(AscDFH.historydescription_Document_SpaceButton);
 		checkBox.ToggleCheckBox();
@@ -10193,17 +10283,17 @@ CDocument.prototype.OnMouseDown = function(e, X, Y, PageIndex)
 
 	this.private_UpdateTargetForCollaboration();
 
-	// Сбрасываем проверку Drag-n-Drop
+	// Reset the Drag-n-Drop check
 	this.Selection.DragDrop.Flag = 0;
 	this.Selection.DragDrop.Data = null;
 
-	// Сбрасываем текущий элемент в поиске
+	// Reset the current element in the search
 	if (this.SearchEngine.Count > 0)
 		this.SearchEngine.ResetCurrent();
 
 	this.CurPos.ResetCC();
 
-	// Обработка правой кнопки мыши происходит на событии MouseUp
+	// Right mouse button handling happens on the MouseUp event
 	if (AscCommon.g_mouse_button_right === e.Button)
 		return;
 
@@ -10273,12 +10363,12 @@ CDocument.prototype.OnMouseDown = function(e, X, Y, PageIndex)
 		return;
 	}
 
-	// Если мы только что расширяли документ двойным щелчком, то отменяем это действие
+	// If we have just extended the document with a double click, then we cancel this action
 	if (true === this.History.Is_ExtendDocumentToPos())
 	{
 		this.Document_Undo();
 
-		// Заглушка на случай "неудачного" пересчета, когда после него страниц меньше, чем ту, по которое мы кликаем
+		// Stub for the case of an "unsuccessful" recalculation, when after it there are fewer pages than the one we click on
 		if (PageIndex >= this.Pages.length)
 		{
 			this.RemoveSelection();
@@ -10490,7 +10580,7 @@ CDocument.prototype.OnMouseUp = function(e, X, Y, PageIndex)
 	{
 		if (true === this.Comments.Is_Use())
 		{
-			// Проверяем не попали ли мы в комментарий
+			// Check whether we hit a comment
 			var arrComments = this.Comments.GetByXY(PageIndex, X, Y);
 
 			var CommentsX     = null;
@@ -10632,13 +10722,13 @@ CDocument.prototype.OnMouseMove = function(e, X, Y, PageIndex)
 
 	if (1 === this.Selection.DragDrop.Flag)
 	{
-		// Если курсор не изменил позицию, тогда ничего не делаем, а если изменил, тогда стартуем Drag-n-Drop
+		// If the cursor did not change position, then we do nothing, and if it did, then we start Drag-n-Drop
 		if (Math.abs(this.Selection.DragDrop.Data.X - X) > 0.001 || Math.abs(this.Selection.DragDrop.Data.Y - Y) > 0.001)
 		{
 			this.Selection.DragDrop.Flag = 0;
 			this.Selection.DragDrop.Data = null;
 
-			// Вызываем стандартное событие mouseMove, чтобы сбросить различные подсказки, если они были
+			// Call the standard mouseMove event to reset various tooltips, if there were any
 			this.Api.sync_MouseMoveStartCallback();
 			this.Api.sync_MouseMoveCallback(new AscCommon.CMouseMoveData());
 			this.Api.sync_MouseMoveEndCallback();
@@ -10682,7 +10772,7 @@ CDocument.prototype.private_HandleMouseRightClick = function(X, Y, nPageIndex)
 		this.CurPage = nPageIndex;
 
 		var oMouseEvent = {
-			// TODO : Если в MouseEvent будет использоваться что-то кроме ClickCount, Type и CtrlKey, добавить здесь
+			// TODO : If anything other than ClickCount, Type and CtrlKey is used in MouseEvent, add it here
 			ClickCount : 1,
 			Type       : AscCommon.g_mouse_event_type_down,
 			CtrlKey    : false,
@@ -10781,7 +10871,7 @@ CDocument.prototype.private_UpdateSelectionOnMouseEvent = function(nX, nY, nCurP
 	if (isHitHdrFtr)
 		this.Api.asc_LockScrollToTarget(true);
 
-	// TODO: По логике это не нужно (убрать на develop)
+	// TODO: Logically this is not needed (remove on develop)
 	if (oMouseEvent && AscCommon.g_mouse_event_type_down === oMouseEvent.Type)
 		this.RecalculateCurPos();
 
@@ -10850,6 +10940,9 @@ CDocument.prototype.private_CheckForbiddenPlaceOnTextAdd = function(codePoints)
 		}
 		else
 		{
+			if (!oCheckBox.IsForm() && ((Array.isArray(codePoints) && 1 === codePoints.length && AscCommon.IsSpace(codePoints[0])) || AscCommon.IsSpace(codePoints)))
+				return true;
+			
 			this.RemoveSelection();
 			oCheckBox.MoveCursorOutsideForm(!oCheckBox.IsForm() && oCheckBox.IsCursorAtBegin());
 		}
@@ -10858,9 +10951,9 @@ CDocument.prototype.private_CheckForbiddenPlaceOnTextAdd = function(codePoints)
 	return true;
 };
 /**
- * Проверяем будет ли добавление текста на ивенте KeyDown
+ * Check whether text will be added on the KeyDown event
  * @param e
- * @returns {Number[]} Массив юникодных значений
+ * @returns {Number[]} Array of unicode values
  */
 CDocument.prototype.GetAddedTextOnKeyDown = function(e)
 {
@@ -10877,10 +10970,10 @@ CDocument.prototype.GetAddedTextOnKeyDown = function(e)
 	}
 	else if (e.KeyCode == 69 && true === e.CtrlKey) // Ctrl + E + ...
 	{
-		if (true === e.AltKey) // Ctrl + Alt + E - добавляем знак евро €
+		if (true === e.AltKey) // Ctrl + Alt + E - add the euro sign €
 			return [0x20AC];
 	}
-	else if (e.KeyCode == 189 || e.KeyCode == 173) // Клавиша Num-
+	else if (e.KeyCode == 189 || e.KeyCode == 173) // Num- key
 	{
 		if (true === e.CtrlKey && true === e.ShiftKey)
 			return [0x2013];
@@ -10911,7 +11004,7 @@ CDocument.prototype.GetNumberingCollection = function()
 	return this.NumberingCollection;
 };
 /**
- * Получаем стиль по выделенному фрагменту
+ * Get the style by the selected fragment
  */
 CDocument.prototype.GetStyleFromFormatting = function()
 {
@@ -10925,8 +11018,8 @@ CDocument.prototype.CreateStyles = function()
 };
 
 /**
- * Добавляем новый стиль (или заменяем старый с таким же названием).
- * И сразу применяем его к выделенному фрагменту.
+ * Add a new style (or replace the old one with the same name).
+ * And immediately apply it to the selected fragment.
  */
 CDocument.prototype.Add_NewStyle = function(oStyle)
 {
@@ -10941,12 +11034,12 @@ CDocument.prototype.Add_NewStyle = function(oStyle)
 	}
 };
 /**
- * Удаляем заданный стиль по имени.
+ * Delete the given style by name.
  */
 CDocument.prototype.Remove_Style = function(sStyleName)
 {
 	var StyleId = this.Styles.GetStyleIdByName(sStyleName);
-	// Сначала проверим есть ли стиль с таким именем
+	// First check whether there is a style with that name
 	if (null == StyleId)
 		return;
 
@@ -10960,7 +11053,7 @@ CDocument.prototype.Remove_Style = function(sStyleName)
 	}
 };
 /**
- * Удаляем все недефолтовые стили в документе.
+ * Delete all non-default styles in the document.
  */
 CDocument.prototype.Remove_AllCustomStyles = function()
 {
@@ -10974,14 +11067,14 @@ CDocument.prototype.Remove_AllCustomStyles = function()
 	}
 };
 /**
- * Проверяем является ли заданный стиль дефолтовым.
+ * Check whether the given style is a default one.
  */
 CDocument.prototype.IsStyleDefaultByName = function(sName)
 {
 	return this.Styles.IsStyleDefaultByName(sName);
 };
 /**
- * Проверяем изменен ли дефолтовый стиль.
+ * Check whether a default style has been changed.
  */
 CDocument.prototype.Is_DefaultStyleChanged = function(sName)
 {
@@ -10992,7 +11085,7 @@ CDocument.prototype.Get_Styles = function()
 	return this.Styles;
 };
 /**
- * Получаем ссылку на менеджер стилей
+ * Get a reference to the style manager
  * @returns {CStyles}
  */
 CDocument.prototype.GetStyles = function()
@@ -11000,7 +11093,7 @@ CDocument.prototype.GetStyles = function()
 	return this.Styles;
 };
 /**
- * Получаем ссылку на менеджер стилей
+ * Get a reference to the style manager
  * @returns {CStyles}
  */
 CDocument.prototype.GetStyleManager = function()
@@ -11108,7 +11201,7 @@ CDocument.prototype.Select_DrawingObject = function(Id, nPageIndex)
 
 	this.RemoveSelection();
 
-	// Прячем курсор
+	// Hide the cursor
 	this.DrawingDocument.TargetEnd();
 	this.DrawingDocument.SetCurrentPage(this.CurPage);
 
@@ -11175,7 +11268,7 @@ CDocument.prototype.SelectDrawingObjectById = function(sId, nPageIndex)
 	return true;
 };
 /**
- * Получем ближайшую возможную позицию курсора.
+ * Get the nearest possible cursor position.
  * @param PageNum
  * @param X
  * @param Y
@@ -11196,7 +11289,7 @@ CDocument.prototype.Get_NearestPos = function(PageNum, X, Y, bAnchor, Drawing)
 
 	if (true != bAnchor)
 	{
-		// Проверяем попадание в графические объекты
+		// Check hitting graphic objects
 		var NearestPos = this.DrawingObjects.getNearestPos(X, Y, PageNum, Drawing);
 		if ((nInDrawing === DRAWING_ARRAY_TYPE_BEFORE || nInDrawing === DRAWING_ARRAY_TYPE_INLINE || (false === bInText && nInDrawing >= 0)) && null != NearestPos)
 			return NearestPos;
@@ -11227,7 +11320,7 @@ CDocument.prototype.Get_NearestPos = function(PageNum, X, Y, bAnchor, Drawing)
 
 	var ContentPos = this.Internal_GetContentPosByXY(X, Y, PageNum);
 
-	// Делаем логику как в ворде
+	// Make the logic like in Word
 	if (true === bAnchor && ContentPos > 0 && PageNum > 0 && ContentPos === this.Pages[PageNum].Pos && ContentPos === this.Pages[PageNum - 1].EndPos && this.Pages[PageNum].EndPos > this.Pages[PageNum].Pos && type_Paragraph === this.Content[ContentPos].GetType() && true === this.Content[ContentPos].IsContentOnFirstPage())
 		ContentPos++;
 
@@ -11236,7 +11329,7 @@ CDocument.prototype.Get_NearestPos = function(PageNum, X, Y, bAnchor, Drawing)
 };
 CDocument.prototype.Internal_Content_Add = function(Position, NewObject, isCorrectContent)
 {
-	// Position = this.Content.length  допускается
+	// Position = this.Content.length  is allowed
 	if (Position < 0 || Position > this.Content.length)
 		return;
 
@@ -11259,12 +11352,12 @@ CDocument.prototype.Internal_Content_Add = function(Position, NewObject, isCorre
 	
 	if (false !== isCorrectContent)
 	{
-		// Проверим, что последний элемент - параграф
+		// Check that the last element is a paragraph
 		if (!this.Content[this.Content.length - 1].IsParagraph())
 			this.Internal_Content_Add(this.Content.length, new AscWord.Paragraph(), false);
 	}
 
-	// Запоминаем, что нам нужно произвести переиндексацию элементов
+	// Remember that we need to reindex the elements
 	this.private_ReindexContent(Position);
 
 	if (type_Paragraph === NewObject.GetType())
@@ -11303,15 +11396,15 @@ CDocument.prototype.Internal_Content_Remove = function(Position, Count, isCorrec
 
 	if (false !== isCorrectContent)
 	{
-		// Проверим, что последний элемент - параграф
+		// Check that the last element is a paragraph
 		if (this.Content.length <= 0 || !this.Content[this.Content.length - 1].IsParagraph())
 			this.Internal_Content_Add(this.Content.length, new AscWord.Paragraph());
 	}
 	
-	// Проверим не является ли рамкой последний параграф
+	// Check whether the last paragraph is not a frame
 	this.private_CheckFramePrLastParagraph();
 
-	// Запоминаем, что нам нужно произвести переиндексацию элементов
+	// Remember that we need to reindex the elements
 	this.private_ReindexContent(Position);
 
 	return ChangePos;
@@ -11329,8 +11422,8 @@ CDocument.prototype.Refresh_ContentChanges = function()
 	this.m_oContentChanges.Refresh();
 };
 /**
- * @param AlignV 0 - Верх, 1 - низ
- * @param AlignH стандартные значения align_Left, align_Center, align_Right
+ * @param AlignV 0 - Top, 1 - bottom
+ * @param AlignH standard values align_Left, align_Center, align_Right
  */
 CDocument.prototype.Document_AddPageNum = function(AlignV, AlignH)
 {
@@ -11366,7 +11459,7 @@ CDocument.prototype.Document_SetHdrFtrFirstPage = function(Value)
 
 	if (true === Value)
 	{
-		// Если мы добавляем разные колонтитулы для первой страницы, а этих колонтитулов нет, тогда создаем их
+		// If we add different headers/footers for the first page, and these headers/footers do not exist, then we create them
 		var FirstSectPr = this.SectionsInfo.GetSectPrByIndex(0);
 		var FirstHeader = FirstSectPr.Get_Header_First();
 		var FirstFooter = FirstSectPr.Get_Footer_First();
@@ -11424,8 +11517,8 @@ CDocument.prototype.Document_SetHdrFtrEvenAndOddHeaders = function(Value)
 	var FirstSectPr;
 	if (true === Value)
 	{
-		// Если мы добавляем разные колонтитулы для четных и нечетных страниц, а этих колонтитулов нет, тогда
-		// создаем их в самой первой секции
+		// If we add different headers/footers for even and odd pages, and these headers/footers do not exist, then
+		// we create them in the very first section
 		FirstSectPr = this.SectionsInfo.GetSectPrByIndex(0);
 		if (null === FirstSectPr.Get_Header_Even())
 		{
@@ -11545,11 +11638,11 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 	
 	var SectPr = this.Pages[PageIndex].GetFirstSectPr();
 
-	// У самой первой секции не может быть повторяющихся колонтитулов, поэтому не делаем ничего
+	// The very first section cannot have repeating headers/footers, so we do nothing
 	if (SectPr === this.SectionsInfo.GetSectPrByIndex(0))
 		return;
 
-	// Определим тип колонтитула, в котором мы находимся
+	// Determine the type of header/footer we are in
 	var SectionPageInfo = this.Get_SectionPageNumInfo(PageIndex);
 
 	var bFirst  = ( true === SectionPageInfo.bFirst && true === SectPr.Get_TitlePage() ? true : false );
@@ -11560,20 +11653,20 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 
 	if (true === bLinkToPrevious)
 	{
-		// Если нам надо повторять колонтитул, а он уже изначально повторяющийся, тогда не делаем ничего
+		// If we need to repeat a header/footer, and it is already repeating initially, then we do nothing
 		if (null === _CurHdrFtr)
 			return;
 
-		// Очистим селект
+		// Clear the selection
 		_CurHdrFtr.RemoveSelection();
 
-		// Просто удаляем запись о данном колонтитуле в секции
+		// Simply remove the record of this header/footer in the section
 		SectPr.Set_HdrFtr(bHeader, bFirst, bEven, null);
 
 		var HdrFtr = this.Get_SectionHdrFtr(PageIndex, bFirst, bEven);
 
-		// Заглушка. Вообще такого не должно быть, чтобы был колонтитул не в первой секции, и не было в первой,
-		// но, на всякий случай, обработаем такую ситуацию.
+		// Stub. In general there should be no case where a header/footer exists in a non-first section and not in the first one,
+		// but, just in case, we handle such a situation.
 		if (true === bHeader)
 		{
 			if (null === HdrFtr.Header)
@@ -11595,7 +11688,7 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 	}
 	else
 	{
-		// Если данный колонтитул уже не повторяющийся, тогда ничего не делаем
+		// If this header/footer is no longer repeated, then do nothing
 		if (null !== _CurHdrFtr)
 			return;
 
@@ -11683,7 +11776,7 @@ CDocument.prototype.EndHdrFtrEditing = function(bCanStayOnPage)
 			if (hdrftr_Header == CurHdrFtr.Type)
 				this.MoveCursorToXY(0, 0, false);
 			else
-				this.MoveCursorToXY(0, 100000, false); // TODO: Переделать здесь по-нормальному
+				this.MoveCursorToXY(0, 100000, false); // TODO: Redo this properly
 		}
 
 		this.DrawingDocument.ClearCachePages();
@@ -11702,8 +11795,8 @@ CDocument.prototype.EndFootnotesEditing = function()
 
 		this.MoveCursorToStartPos(false);
 
-		// TODO: Не всегда можно в данной функции использовать MoveCursorToXY, потому что
-		//       данная страница еще может быть не рассчитана.
+		// TODO: MoveCursorToXY cannot always be used in this function, because
+		//       this page may not have been calculated yet.
 		//this.MoveCursorToXY(0, 0, false);
 
 		this.DrawingDocument.ClearCachePages();
@@ -11722,8 +11815,8 @@ CDocument.prototype.EndEndnotesEditing = function()
 
 		this.MoveCursorToStartPos(false);
 
-		// TODO: Не всегда можно в данной функции использовать MoveCursorToXY, потому что
-		//       данная страница еще может быть не рассчитана.
+		// TODO: MoveCursorToXY cannot always be used in this function, because
+		//       this page may not have been calculated yet.
 		//this.MoveCursorToXY(0, 0, false);
 
 		this.DrawingDocument.ClearCachePages();
@@ -11827,7 +11920,7 @@ CDocument.prototype.GetCurPosXY = function()
 	return {X : TempXY.X, Y : TempXY.Y, PageNum : this.CurPage};
 };
 /**
- * Возвращаем выделенный текст, если в выделении не более 1 параграфа, и там нет картинок, нумерации страниц и т.д.
+ * Return the selected text if the selection contains no more than 1 paragraph and there are no images, page numbers, etc. in it
  * @param bClearText
  * @param oPr
  * @returns {?string}
@@ -11843,15 +11936,15 @@ CDocument.prototype.GetSelectedText = function(bClearText, oPr)
 	return this.Controller.GetSelectedText(bClearText, oPr);
 };
 /**
- * Получаем текущий параграф (или граничные параграфы селекта)
- * @param bIgnoreSelection Если true, тогда используется текущая позиция, даже если есть селект
- * @param bReturnSelectedArray (Используется, только если bIgnoreSelection==false) Если true, тогда возвращаем массив из
- * из параграфов, которые попали в выделение.
+ * Get the current paragraph (or the boundary paragraphs of the selection)
+ * @param bIgnoreSelection If true, the current position is used even if there is a selection
+ * @param bReturnSelectedArray (Used only if bIgnoreSelection==false) If true, then return an array of
+ * paragraphs that fall into the selection.
  * @param {object} oPr
- *  oPr.ReplacePlaceHolder {boolean} - Если текущий параграф в плейсхолдере, тогда заменяем его нормальным контентом
- *  oPr.ReturnSelectedTable {boolean} - Если идет выделение по ячейкам, тогда возвращаем таблицу
- *  oPr.FirstInSelection {boolean} - Если true, и bReturnSelectedArray = false, то мы возвращаем первый параграф в выделении (а не тот, с которого начали)
- *  oPr.LastInSelection {boolean} - Если true, и bReturnSelectedArray = false, то мы возвращаем последний параграф в выделении
+ *  oPr.ReplacePlaceHolder {boolean} - If the current paragraph is in a placeholder, replace it with normal content
+ *  oPr.ReturnSelectedTable {boolean} - If cells are being selected, return the table
+ *  oPr.FirstInSelection {boolean} - If true, and bReturnSelectedArray = false, then we return the first paragraph in the selection (not the one the selection started from)
+ *  oPr.LastInSelection {boolean} - If true, and bReturnSelectedArray = false, then we return the last paragraph in the selection
  * @returns {Paragraph | [Paragraph]}
  */
 CDocument.prototype.GetCurrentParagraph = function(bIgnoreSelection, bReturnSelectedArray, oPr)
@@ -11868,7 +11961,7 @@ CDocument.prototype.GetCurrentParagraph = function(bIgnoreSelection, bReturnSele
 	}
 };
 /**
- * Возвращаем массив параграфов, попавших в селект
+ * Return an array of paragraphs that fall into the selection
  * @returns {Paragraph[]}
  */
 CDocument.prototype.GetSelectedParagraphs = function()
@@ -11876,7 +11969,7 @@ CDocument.prototype.GetSelectedParagraphs = function()
 	return this.GetCurrentParagraph(false, true);
 };
 /**
- * возвращаем первый параграф в выделении (а не тот, с которого начали выделение)
+ * return the first paragraph in the selection (not the one the selection started from)
  * @returns {?AscWord.Paragraph}
  */
 CDocument.prototype.GetFirstParagraphInSelection = function()
@@ -11884,7 +11977,7 @@ CDocument.prototype.GetFirstParagraphInSelection = function()
 	return this.GetCurrentParagraph(false, false, {FirstInSelection : true});
 };
 /**
- * возвращаем последний параграф в выделении (а не тот, на котором закончили выделение)
+ * return the last paragraph in the selection (not the one the selection ended on)
  * @returns {?AscWord.Paragraph}
  */
 CDocument.prototype.GetLastParagraphInSelection = function()
@@ -11892,7 +11985,7 @@ CDocument.prototype.GetLastParagraphInSelection = function()
 	return this.GetCurrentParagraph(false, false, {LastInSelection : true});
 };
 /**
- * Получаем текущую таблицу
+ * Get the current table
  * @returns {?CTable}
  */
 CDocument.prototype.GetCurrentTable = function()
@@ -11901,7 +11994,7 @@ CDocument.prototype.GetCurrentTable = function()
 	return arrTables.length > 0 ? arrTables[arrTables.length - 1] : null;
 };
 /**
- * Получаем массив таблицц, в которых мы находимся
+ * Get an array of tables that we are in
  * @returns {CTable[]}
  */
 CDocument.prototype.GetCurrentTablesStack = function()
@@ -11911,7 +12004,7 @@ CDocument.prototype.GetCurrentTablesStack = function()
 	return arrTables;
 };
 /**
- * Получаем массив автофигур, попавших в текстовый селект
+ * Get an array of autoshapes that fall into the text selection
  * @returns {ParaDrawing[]}
  */
 CDocument.prototype.GetSelectedDrawingObjectsInText = function()
@@ -11929,7 +12022,7 @@ CDocument.prototype.GetSelectedDrawingObjectsInText = function()
 	return arrDrawings;
 };
 /**
- * Получаем информацию о текущем выделении
+ * Get information about the current selection
  * @returns {CSelectedElementsInfo}
  */
 CDocument.prototype.GetSelectedElementsInfo = function(oPr)
@@ -11939,8 +12032,8 @@ CDocument.prototype.GetSelectedElementsInfo = function(oPr)
 	return oInfo;
 };
 /**
- * Получаем текущее слово (или часть текущего слова)
- * @param nDirection -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Get the current word (or part of the current word)
+ * @param nDirection -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @returns {string}
  */
 CDocument.prototype.GetCurrentWord = function(nDirection)
@@ -11952,8 +12045,8 @@ CDocument.prototype.GetCurrentWord = function(nDirection)
 	return oParagraph.GetCurrentWord(nDirection);
 };
 /**
- * Заменяем текущее слово (или часть текущего слова) на заданную строку
- * @param nDirection {number} -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Replace the current word (or part of the current word) with the given string
+ * @param nDirection {number} -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @param sReplace {string}
  * @returns {boolean}
  */
@@ -11981,8 +12074,8 @@ CDocument.prototype.ReplaceCurrentWord = function(nDirection, sReplace)
 	return bResult;
 };
 /**
- * Получаем текущее слово (или часть текущего слова)
- * @param nDirection -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Get the current word (or part of the current word)
+ * @param nDirection -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @returns {string}
  */
 CDocument.prototype.GetCurrentSentence = function(nDirection)
@@ -11994,8 +12087,8 @@ CDocument.prototype.GetCurrentSentence = function(nDirection)
 	return paragraph.GetCurrentSentence(nDirection);
 };
 /**
- * Заменяем текущее предложения (или часть текущего предложения) на заданную строку
- * @param nDirection {number} -1 - часть до курсора, 1 - часть после курсора, 0 (или не задано) слово целиком
+ * Replace the current sentence (or part of the current sentence) with the given string
+ * @param nDirection {number} -1 - the part before the cursor, 1 - the part after the cursor, 0 (or not set) the whole word
  * @param sReplace {string}
  * @returns {boolean}
  */
@@ -12023,7 +12116,7 @@ CDocument.prototype.ReplaceCurrentSentence = function(nDirection, sReplace)
 	return result;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с таблицами
+// Functions for working with tables
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.AddTableRow = function(bBefore, nCount)
 {
@@ -12119,7 +12212,7 @@ CDocument.prototype.DistributeTableCells = function(isHorizontally)
 	return true;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Дополнительные функции
+// Additional functions
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.Document_CreateFontMap = function()
 {
@@ -12181,16 +12274,16 @@ CDocument.prototype.private_UpdateInterface = function(isSaveCurrentReviewChange
 		return;
 	}
 
-	// Удаляем весь список
+	// Remove the whole list
 	oApi.sync_BeginCatchSelectedElements();
 
-	// Уберем из интерфейса записи о том где мы находимся (параграф, таблица, картинка или колонтитул)
+	// Remove from the interface the records of where we are (paragraph, table, image or header/footer)
 	oApi.ClearPropObjCallback();
 
 	this.UpdateInterfaceRangePermPr();
 	this.Controller.UpdateInterfaceState();
 
-	// Сообщаем, что список составлен
+	// Report that the list has been built
 	oApi.sync_EndCatchSelectedElements(isExternalTrigger);
 
 	this.UpdateSelectedReviewChanges(isSaveCurrentReviewChange);
@@ -12269,8 +12362,8 @@ CDocument.prototype.private_UpdateSelection = function()
 
 	this.DrawingDocument.UpdateTargetTransform(null);
 
-	// TODO: Надо подумать как это вынести в верхнюю функцию внутренние реализации типа controller_UpdateSelectionState
-	//       потому что они все очень похожие.
+	// TODO: Think about how to move internal implementations such as controller_UpdateSelectionState up into the top-level function
+	//       because they are all very similar.
 
 	this.CheckFixedFormSelectionInEditMode();
 	
@@ -12281,7 +12374,7 @@ CDocument.prototype.private_UpdateSelection = function()
 
 	this.UpdateDocumentOutlinePosition();
 
-	// Обновим состояние кнопок Copy/Cut
+	// Update the state of the Copy/Cut buttons
 	this.Document_UpdateCopyCutState();
 };
 CDocument.prototype.UpdateDocumentOutlinePosition = function()
@@ -12546,10 +12639,10 @@ CDocument.prototype.private_UpdateUndoRedo = function()
 	if (true === AscCommon.CollaborativeEditing.Get_GlobalLockSelection())
 		return;
 
-	// TODO: Возможно стоит перенсти эту проверку в класс CHistory и присылать
-	//       данные события при изменении значения History.Index
+	// TODO: Perhaps this check should be moved to the CHistory class and these events should be sent
+	//       when the History.Index value changes.
 
-	// Проверяем состояние Undo/Redo
+	// Check the Undo/Redo state
 
 	if (this.IsViewModeInReview())
 	{
@@ -12575,7 +12668,7 @@ CDocument.prototype.Document_UpdateCopyCutState = function()
 	if (true === AscCommon.CollaborativeEditing.Get_GlobalLockSelection())
 		return;
 
-	// Во время работы селекта не обновляем состояние
+	// Do not update the state while the selection is in progress
 	if (true === this.Selection.Start)
 		return;
 
@@ -12594,7 +12687,7 @@ CDocument.prototype.Document_UpdateCanAddHyperlinkState = function()
 	if (true === AscCommon.CollaborativeEditing.Get_GlobalLockSelection())
 		return;
 
-	// Проверяем можно ли добавить гиперссылку
+	// Check whether a hyperlink can be added
 	this.Api.sync_CanAddHyperlinkCallback(this.CanAddHyperlink(false));
 };
 CDocument.prototype.Document_UpdateSectionPr = function()
@@ -12605,14 +12698,14 @@ CDocument.prototype.Document_UpdateSectionPr = function()
 	if (true === this.CollaborativeEditing.Get_GlobalLockSelection())
 		return;
 
-	// Обновляем ориентацию страницы
+	// Update the page orientation
 	this.Api.sync_PageOrientCallback(this.Get_DocumentOrientation());
 
-	// Обновляем размер страницы
+	// Update the page size
 	var PageSize = this.Get_DocumentPageSize();
 	this.Api.sync_DocSizeCallback(PageSize.W, PageSize.H);
 
-	// Обновляем настройки колонок
+	// Update the column settings
 	let sectPr = this.GetCurrentSectPr();
 	if (sectPr)
 	{
@@ -12782,7 +12875,7 @@ CDocument.prototype.SetWatermarkPropsAction = function(oProps)
 	return resultWatermark;
 };
 /**
- * Отключаем отсылку сообщений в интерфейс.
+ * Disable sending messages to the interface.
  */
 CDocument.prototype.TurnOff_InterfaceEvents = function()
 {
@@ -12793,9 +12886,9 @@ CDocument.prototype.TurnOff_InterfaceEvents = function()
 	return true;
 };
 /**
- * Включаем отсылку сообщений в интерфейс.
+ * Enable sending messages to the interface.
  *
- * @param {bool} bUpdate Обновлять ли интерфейс
+ * @param {bool} bUpdate Whether to update the interface
  */
 CDocument.prototype.TurnOn_InterfaceEvents = function(bUpdate)
 {
@@ -12915,7 +13008,7 @@ CDocument.prototype.Can_CopyCut = function()
 	return bCanCopyCut;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с номерами страниц
+// Functions for working with page numbers
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.GetAbsoluteStartPage = function()
 {
@@ -12935,14 +13028,14 @@ CDocument.prototype.Set_CurPage = function(PageNum)
 };
 CDocument.prototype.Get_CurPage = function()
 {
-	// Работаем с колонтитулом
+	// Work with the header/footer
 	if (docpostype_HdrFtr === this.GetDocPosType())
 		return this.HdrFtr.Get_CurPage();
 
 	return this.CurPage;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.Create_NewHistoryPoint = function(nDescription, oSelectionState)
 {
@@ -12950,11 +13043,11 @@ CDocument.prototype.Create_NewHistoryPoint = function(nDescription, oSelectionSt
 };
 CDocument.prototype.Document_Undo = function(Options)
 {
-	// Проверка !this.IsViewModeInReview() нужна, чтобы во вьювере было переключение режима просмотра рецензирования
+	// The !this.IsViewModeInReview() check is needed so that the viewer can switch the review view mode
 	if (true === AscCommon.CollaborativeEditing.Get_GlobalLock() && true !== this.IsFillingFormMode() && !this.IsViewModeInReview())
 		return;
 
-	// Нужно сбрасывать, т.к. после Undo/Redo данные списки у нас будут в глобальной таблице, но не такие, какие нужны
+	// It must be reset, since after Undo/Redo these lists will be in the global table, but not the ones we need
 	this.NumberingApplicator.ResetLast();
 
 	if (true !== this.History.Can_Undo() && this.Api && this.CollaborativeEditing && true === this.CollaborativeEditing.Is_Fast() && true !== this.CollaborativeEditing.Is_SingleUser())
@@ -12986,7 +13079,7 @@ CDocument.prototype.Document_Redo = function()
 	if (true === AscCommon.CollaborativeEditing.Get_GlobalLock() && true !== this.IsFillingFormMode())
 		return;
 
-	// Нужно сбрасывать, т.к. после Undo/Redo данные списки у нас будут в глобальной таблице, но не такие, какие нужны
+	// It must be reset, since after Undo/Redo these lists will be in the global table, but not the ones we need
 	this.NumberingApplicator.ResetLast();
 
 	if (this.History.Can_Redo())
@@ -13007,8 +13100,8 @@ CDocument.prototype.UpdateAfterUndoRedo = function(changes)
 	if (this.OFormDocument)
 		this.OFormDocument.onUndoRedo();
 	
-	this.DocumentOutline.UpdateAll(); // TODO: надо бы подумать как переделать на более легкий пересчет
-	this.Comments.UpdateAll();        // TODO: Надо переделать как на Start/Finalize
+	this.DocumentOutline.UpdateAll(); // TODO: We should think about how to rework this into a lighter recalculation
+	this.Comments.UpdateAll();        // TODO: This should be reworked in the Start/Finalize style
 	this.DrawingObjects.TurnOnCheckChartSelection();
 	this.RecalculateByChanges(changes);
 
@@ -13160,14 +13253,14 @@ CDocument.prototype.Refresh_RecalcData2 = function(nIndex, nPageRel)
 	});
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с гиперссылками
+// Functions for working with hyperlinks
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.AddHyperlink = function(HyperProps)
 {
-	// Проверку, возможно ли добавить гиперссылку, должны были вызвать до этой функции
+	// The check of whether a hyperlink can be added should have been called before this function
 	if (HyperProps.Text && "" !== HyperProps.Text && true === this.IsSelectionUse() && this.GetSelectedText() !== HyperProps.Text)
 	{
-		// Корректировка в данном случае пройдет при добавлении гиперссылки.
+		// The correction in this case will happen when the hyperlink is added.
 		var SelectionInfo = this.GetSelectedElementsInfo();
 		var Para          = SelectionInfo.GetParagraph();
 		if (null !== Para)
@@ -13356,7 +13449,7 @@ CDocument.prototype.CanAddHyperlink = function(bCheckInHyperlink)
 	return this.Controller.CanAddHyperlink(bCheckInHyperlink);
 };
 /**
- * Проверяем, находимся ли мы в гиперссылке сейчас.
+ * Check whether we are currently in a hyperlink.
  * @param bCheckEnd
  * @returns {*}
  */
@@ -13368,13 +13461,13 @@ CDocument.prototype.IsCursorInHyperlink = function(bCheckEnd)
 	return this.Controller.IsCursorInHyperlink(bCheckEnd);
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с совместным редактирования
+// Functions for working with co-editing
 //----------------------------------------------------------------------------------------------------------------------
 /**
- * Проверяем можно ли выполнять действия
+ * Check whether actions can be performed
  *
- * Данная функция вызывается в основной функции проверки лока совместного редактирования, но есть действия, которые
- * не требуют проверки лока совместки, в таких случая перед выполнением действия надо вызывать эту проверку
+ * This function is called in the main function that checks the co-editing lock, but there are actions that
+ * do not require a co-editing lock check; in such cases this check must be called before performing the action
  * @param [isIgnoreCanEditFlag=false]
  * @param [checkType=undefined]
  * @param [additionalData=undefined]
@@ -13400,7 +13493,7 @@ CDocument.prototype.CanPerformAction = function(isIgnoreCanEditFlag, checkType, 
 	return (isPermRange || this.CanEdit() || isIgnoreCanEditFlag);
 };
 /**
- * Проверяем по ограничениям, что мы можем редактировать зазрешенные области (и только их)
+ * Check against the restrictions that we can edit the permitted areas (and only them)
  * @returns {boolean}
  */
 CDocument.prototype.CheckRestrictionsForPermEditing = function()
@@ -13411,7 +13504,7 @@ CDocument.prototype.CheckRestrictionsForPermEditing = function()
 	);
 };
 /**
- * Проверяем, что действие с заданным типом произойдет в разрешенной области
+ * Check that an action of the given type will occur in a permitted area
  * @param changesType
  * @param additionalData
  * @param actionDescription
@@ -13426,7 +13519,7 @@ CDocument.prototype.IsPermRangeEditing = function(changesType, additionalData, a
 	if (!this.Api.isRestrictionComments() && !this.Api.isRestrictionView())
 		return false;
 	
-	// Для некоторых специфичных действий пока оставим такую обработку
+	// For some specific actions, keep this handling for now
 	let t = this;
 	function getChangesTypeByDescription(changesType, actionDescription)
 	{
@@ -13488,7 +13581,7 @@ CDocument.prototype.IsPermRangeEditing = function(changesType, additionalData, a
 		
 		if (AscCommon.changestype_2_InlineObjectMove === additionalData.Type)
 		{
-			// TODO: Надо проверить не целиком параграф, а только то место, куда происходит вставка
+			// TODO: We should check not the whole paragraph, but only the place where the insertion happens
 			let pageNum = additionalData.PageNum;
 			let x       = additionalData.X;
 			let y       = additionalData.Y;
@@ -13578,9 +13671,9 @@ CDocument.prototype._checkActionForPermRange = function(changesType, additionalD
 };
 CDocument.prototype._checkChangesTypeForPermRange = function(changesType)
 {
-	// TODO: Пока запрещаем любые действия с автофигурами
-	// Разрешаем только действия, связанные с текущим выделением, либо выбранным элементом, любые глобальные изменения,
-	// например, изменения секции или настроек документа - запрещаем
+	// TODO: For now, forbid any actions with autoshapes
+	// Allow only actions related to the current selection or the selected element; forbid any global changes,
+	// for example, changes to the section or document settings
 	return (AscCommon.changestype_Paragraph_Content === changesType
 		|| AscCommon.changestype_Paragraph_Properties === changesType
 		|| AscCommon.changestype_Paragraph_AddText === changesType
@@ -13642,10 +13735,10 @@ CDocument.prototype._checkPermRangeForCurrentSelection = function(changesType)
 			docContent = this;
 	}
 	
-	// TODO: Пока запрещаем любые действия, связанные с выделением автофигур
+	// TODO: For now, forbid any actions related to selecting autoshapes
 	if (this.IsTextSelectionUse() && this.Selection.Use)
 	{
-		// Надо проверить, что у нас начало и конец попали хотя бы в один общий промежуток
+		// We need to check that the start and the end fall into at least one common interval
 		let startPos = docContent.GetContentPosition(true, true);
 		let endPos   = docContent.GetContentPosition(true, false);
 		
@@ -13659,7 +13752,7 @@ CDocument.prototype._checkPermRangeForCurrentSelection = function(changesType)
 		if (this.GetPermRangesByContentPos(currentPos, docContent).length <= 0)
 			return false;
 		
-		// TODO: Надо проверить, если мы находимся в начале параграфа, то проверяем можно ли менять прилегание и отступ первой строки
+		// TODO: We need to check that if we are at the start of a paragraph, then check whether the alignment and the first-line indent can be changed
 		if (changesType === AscCommon.changestype_Remove)
 		{
 			let state = this.SaveDocumentState(false);
@@ -13792,9 +13885,9 @@ CDocument.prototype.IsSelectionLocked = function(nCheckType, oAdditionalData, is
 	return this.Document_Is_SelectionLocked(nCheckType, oAdditionalData, isDontLockInFastMode, isIgnoreCanEditFlag, fCallback);
 };
 /**
- * Начинаем составную проверку на залоченность объектов
- * @param [isIgnoreCanEditFlag=false] игнорируем ли запрет на редактирование
- * @returns {boolean} началась ли проверка залоченности
+ * Start a composite check for locked objects
+ * @param [isIgnoreCanEditFlag=false] whether to ignore the editing prohibition
+ * @returns {boolean} whether the lock check has started
  */
 CDocument.prototype.StartSelectionLockCheck = function(isIgnoreCanEditFlag)
 {
@@ -13809,10 +13902,10 @@ CDocument.prototype.StartSelectionLockCheck = function(isIgnoreCanEditFlag)
 	return true;
 };
 /**
- * Производим шаг проверки залоченности с заданными типом
- * @param nCheckType {number} тип проверки
- * @param isClearOnLock {boolean} очищать ли общий массив локов от последней проверки, в случае залоченности
- * @returns {boolean} залочен ли редактор на выполнение данного шага
+ * Perform a step of the lock check with the given type
+ * @param nCheckType {number} check type
+ * @param isClearOnLock {boolean} whether to clear the common lock array from the last check in case of a lock
+ * @returns {boolean} whether the editor is locked for performing this step
  */
 CDocument.prototype.ProcessSelectionLockCheck = function(nCheckType, isClearOnLock)
 {
@@ -13827,9 +13920,9 @@ CDocument.prototype.ProcessSelectionLockCheck = function(nCheckType, isClearOnLo
 	return false;
 };
 /**
- * Заканчиваем процесс составной проверки залоченности объектов
- * @param [isDontLockInFastMode=false] {boolean} нужно ли лочить в быстром режиме совместного редактирования
- * @returns {boolean} залочен ли редактор на выполнение данного составного действия
+ * Finish the process of the composite check for locked objects
+ * @param [isDontLockInFastMode=false] {boolean} whether locking is needed in the fast co-editing mode
+ * @returns {boolean} whether the editor is locked for performing this composite action
  */
 CDocument.prototype.EndSelectionLockCheck = function(isDontLockInFastMode)
 {
@@ -13937,7 +14030,7 @@ CDocument.prototype.Get_SelectionState2 = function()
 {
 	this.RemoveSelection();
 
-	// Сохраняем Id ближайшего элемента в текущем классе
+	// Save the Id of the nearest element in the current class
 	var State       = new CDocumentSelectionState();
 	var nDocPosType = this.GetDocPosType();
 	if (docpostype_HdrFtr === nDocPosType)
@@ -13951,7 +14044,7 @@ CDocument.prototype.Get_SelectionState2 = function()
 	}
 	else if (docpostype_DrawingObjects === nDocPosType)
 	{
-		// TODO: запрашиваем параграф текущего выделенного элемента
+		// TODO: request the paragraph of the currently selected element
 		var X       = 0;
 		var Y       = 0;
 		var PageNum = this.CurPage;
@@ -14039,7 +14132,7 @@ CDocument.prototype.Set_SelectionState2 = function(State)
 
 		var Pos = 0;
 
-		// Найдем элемент с Id = CurId
+		// Find the element with Id = CurId
 		var Count = this.Content.length;
 		for (Pos = 0; Pos < Count; Pos++)
 		{
@@ -14073,7 +14166,7 @@ CDocument.prototype.Set_SelectionState2 = function(State)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с комментариями
+// Functions for working with comments
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.AddComment = function(CommentData, isForceGlobal)
 {
@@ -14084,12 +14177,12 @@ CDocument.prototype.AddComment = function(CommentData, isForceGlobal)
 		Comment = new AscCommon.CComment(this.Comments, CommentData);
 		this.Comments.Add(Comment);
 
-		// Обновляем информацию для Undo/Redo
+		// Update the information for Undo/Redo
 		this.UpdateInterface();
 	}
 	else
 	{
-		// TODO: Как будет реализовано добавление комментариев к объекту, добавить проверку на выделение объекта
+		// TODO: When adding comments to an object is implemented, add a check for the object being selected
 
 		var QuotedText = this.GetSelectedText(false);
 		if (null === QuotedText || "" === QuotedText)
@@ -14148,7 +14241,7 @@ CDocument.prototype.RemoveComment = function(Id, bSendEvent, bRecalculate)
 	{
 		if (true === bRecalculate)
 		{
-			// TODO: Продумать как избавиться от пересчета при удалении комментария
+			// TODO: Think about how to get rid of the recalculation when deleting a comment
 			this.Recalculate();
 			this.Document_UpdateInterfaceState();
 		}
@@ -14172,7 +14265,7 @@ CDocument.prototype.CanAddComment = function()
 	return this.Controller.CanAddComment();
 };
 /**
- * Returns the comment after (or before) the cursor in document order, wrapping round at the end
+ * Returns the comment after (or before) the cursor in the comments panel order, wrapping round at the end
  * @param {boolean} isNext
  * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
  */
@@ -14191,20 +14284,19 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 		if (!oComment || !oComment.IsQuoted() || (!isUseSolved && oComment.IsSolved()))
 			continue;
 
-		let oDocPos = oComment.GetDocumentPosition();
+		let oDocPos = this.private_GetCommentStartPosition(oComment);
 		if (oDocPos)
-			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
+			arrComments.push({Id : sId, Start : oDocPos, End : oComment.GetDocumentPosition(), Order : oComment.GetPosition()});
 	}
 
 	let nCount = arrComments.length;
 	if (!nCount)
 		return null;
 
-	// same order as the comments panel sorted by position: CComments keeps that order with the same compare,
-	// its index only decides between comments that start at the same place
+	// same order as the comments panel: CComments sorts by where the comments end, its index decides ties
 	arrComments.sort(function(oItem1, oItem2)
 	{
-		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
+		return AscWord.CompareDocumentPositions(oItem1.End, oItem2.End) || (oItem1.Order - oItem2.Order);
 	});
 
 	let oCursorPos = this.private_GetCommentNavigationPosition();
@@ -14223,22 +14315,25 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 	if (!oCursorPos)
 		return arrComments[isNext ? 0 : nCount - 1].Id;
 
-	if (isNext)
-	{
-		for (let nIndex = 0; nIndex < nCount; ++nIndex)
-		{
-			if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) > 0)
-				return arrComments[nIndex].Id;
-		}
-		return arrComments[0].Id;
-	}
+	let oCursor = this.private_GetCommentPanelPlace(arrComments, oCursorPos);
+	let nIndex  = isNext ? oCursor.Index + (oCursor.IsInside ? 1 : 0) : oCursor.Index - (oCursor.IsInside ? 0 : 1);
+	return arrComments[(nIndex + nCount) % nCount].Id;
+};
+/**
+ * Where the cursor is in the panel order: before the first comment that does not end before the cursor, or inside
+ * it. Previous then goes to the comment around the cursor or the one before, next to the one after
+ * @param {Array} arrComments sorted in panel order
+ * @param {Array} oCursorPos
+ * @returns {{Index : number, IsInside : boolean}}
+ */
+CDocument.prototype.private_GetCommentPanelPlace = function(arrComments, oCursorPos)
+{
+	let nIndex = 0;
+	while (nIndex < arrComments.length && AscWord.CompareDocumentPositions(arrComments[nIndex].End, oCursorPos) <= 0)
+		++nIndex;
 
-	for (let nIndex = nCount - 1; nIndex >= 0; --nIndex)
-	{
-		if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) < 0)
-			return arrComments[nIndex].Id;
-	}
-	return arrComments[nCount - 1].Id;
+	let isInside = nIndex < arrComments.length && AscWord.CompareDocumentPositions(arrComments[nIndex].Start, oCursorPos) < 0;
+	return {Index : nIndex, IsInside : isInside};
 };
 /**
  * Moves the cursor to the next (or previous) comment and makes it the current one
@@ -14260,6 +14355,11 @@ CDocument.prototype.private_GetCommentNavigationPosition = function()
 	let oParagraph   = this.GetCurrentParagraph();
 	let oTopDocument = oParagraph ? oParagraph.GetTopDocumentContent() : null;
 	return (oTopDocument && oTopDocument.GetContentPosition) ? oTopDocument.GetContentPosition(false) : null;
+};
+CDocument.prototype.private_GetCommentStartPosition = function(oComment)
+{
+	let oStartMark = AscCommon.g_oTableId.Get_ById(oComment.GetRangeStart());
+	return oStartMark && oStartMark.IsUseInDocument() ? oStartMark.GetDocumentPositionFromObject() : null;
 };
 CDocument.prototype.SelectComment = function(sId, isScrollToComment)
 {
@@ -14386,9 +14486,9 @@ CDocument.prototype.GetSelectionAnchorPos = function()
 	return {X0 : Coords0.X, X1 : Coords1.X, Y : Coords0.Y};
 };
 /**
- * Получаем все комментарии по заданным параметрам
- * @param isMine {boolean} удаляем только все свои комментарии
- * @param isCurrent {boolean} удаляем только все комментарии, находящиеся в текущей позиции
+ * Get all comments by the given parameters
+ * @param isMine {boolean} delete only all of one's own comments
+ * @param isCurrent {boolean} delete only all comments located at the current position
  * @returns {Array.string}
  */
 CDocument.prototype.GetAllComments = function(isMine, isCurrent)
@@ -14429,7 +14529,7 @@ CDocument.prototype.GetAllComments = function(isMine, isCurrent)
 	return arrCommentsId;
 };
 /**
- * Сохраняем комментарий, у которого изменилась позиция
+ * Save the comment whose position has changed
  * @param {CComment} oComment
  */
 CDocument.prototype.UpdateCommentPosition = function(oComment)
@@ -14453,7 +14553,7 @@ CDocument.prototype.UpdateCommentPosition = function(oComment)
 	this.Action.Additional.CommentPosition[oComment.GetId()] = oComment;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с textbox
+// Functions for working with textbox
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.TextBox_Put = function(sText, rFonts)
 {
@@ -14461,8 +14561,8 @@ CDocument.prototype.TextBox_Put = function(sText, rFonts)
 	{
 		this.StartAction(AscDFH.historydescription_Document_AddTextFromTextBox);
 
-		// Отключаем пересчет, включим перед последним добавлением. Поскольку,
-		// у нас все добавляется в 1 параграф, так можно делать.
+		// Disable recalculation; we will enable it before the last addition. Since
+		// everything is added into 1 paragraph, this can be done.
 		this.Start_SilentMode();
 
 		if (undefined === rFonts)
@@ -14493,7 +14593,7 @@ CDocument.prototype.TextBox_Put = function(sText, rFonts)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// события вьюера
+// viewer events
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.Viewer_OnChangePosition = function()
 {
@@ -14508,7 +14608,7 @@ CDocument.prototype.Viewer_OnChangePosition = function()
 	this.MathTrackHandler.OnChangePosition();
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с секциями
+// Functions for working with sections
 //----------------------------------------------------------------------------------------------------------------------
 /**
  * @returns {AscWord.DocumentSections}
@@ -14518,7 +14618,7 @@ CDocument.prototype.GetSections = function()
 	return this.SectionsInfo;
 };
 /**
- * Обновляем информацию о всех секциях в данном документе
+ * Update the information about all sections in this document
  */
 CDocument.prototype.UpdateAllSectionsInfo = function()
 {
@@ -14539,7 +14639,7 @@ CDocument.prototype.AddSectionBreak = function(sectionBreakType)
 
 	if (true === this.Selection.Use)
 	{
-		// Если у нас есть селект, тогда ставим курсор в начало селекта
+		// If there is a selection, place the cursor at the start of the selection
 		this.MoveCursorLeft(false, false);
 	}
 	
@@ -14548,10 +14648,10 @@ CDocument.prototype.AddSectionBreak = function(sectionBreakType)
 	let tables = this.GetCurrentTablesStack();
 	if (tables.length)
 	{
-		// Если мы стоим в таблице, тогда делим данную таблицу на 2 по текущему ряду(текущий ряд попадает во
-		// вторую таблицу). Вставляем между таблицами параграф, и к этому параграфу приписываем окончание
-		// секции. Если мы стоим в первой строке таблицы, таблицу делить не надо, достаточно добавить новый
-		// параграф перед ней.
+		// If we are in a table, split this table into 2 at the current row (the current row goes into the
+		// second table). Insert a paragraph between the tables, and attach the section end to this
+		// paragraph. If we are in the first row of the table, the table does not need to be split, it is enough to add a new
+		// paragraph before it.
 
 		let table = tables[0];
 		if (table.GetTopDocumentContent() !== this || -1 === table.GetIndex())
@@ -14598,8 +14698,8 @@ CDocument.prototype.AddSectionBreak = function(sectionBreakType)
 		docContent.AddToContent(paraPos + 1, newParagraph);
 		docContent.CurPos.ContentPos = paraPos + 1;
 		
-		// Заметим, что после функции Split, у параграфа Element не может быть окончания секции, т.к. если она
-		// была в нем изначально, тогда после функции Split, окончание секции перенеслось в новый параграф.
+		// Note that after the Split function, the Element paragraph cannot have a section end, since if it
+		// was there originally, then after the Split function the section end moved to the new paragraph.
 	}
 	
 	if (!paragraph || !curSectPr)
@@ -14607,11 +14707,11 @@ CDocument.prototype.AddSectionBreak = function(sectionBreakType)
 	
 	let sectPr = new AscWord.SectPr(this);
 
-	// В данном месте мы ставим разрыв секции. Чтобы до текущего места ничего не изменилось, мы у новой
-	// для новой секции копируем все настройки из старой, а в старую секцию выставляем приходящий тип
-	// разрыва секций. Заметим, что поскольку мы делаем все так, чтобы до текущей страницы ничего не
-	// изменилось, надо сохранить эту информацию для пересчета, для этого мы помечаем все следующие изменения
-	// как не влияющие на пересчет.
+	// Here we place a section break. So that nothing changes up to the current place, for the new
+	// section we copy all settings from the old one, and into the old section we set the incoming type
+	// of section break. Note that since we do everything so that nothing changes before the current page,
+	// this information must be saved for the recalculation; for this we mark all the following changes
+	// as not affecting the recalculation.
 
 	this.History.MinorChanges = true;
 	
@@ -14632,7 +14732,7 @@ CDocument.prototype.Get_SectionFirstPage = function(sectionIndex, page)
 	if (sectionIndex <= 0)
 		return 0;
 	
-	// Ищем номер страницы, на которой закончилась предыдущая секция
+	// Look for the number of the page on which the previous section ended
 	let curPage = page;
 	for (; curPage > 0; --curPage)
 	{
@@ -14649,7 +14749,7 @@ CDocument.prototype.Get_SectionPageNumInfo = function(Page_abs)
 	var FP = PageNumInfo.FirstPage;
 	var CP = PageNumInfo.CurPage;
 
-	// Первая страница учитывается, только если параграф, идущий сразу за разрывом секции, начинается с новой страницы
+	// The first page is counted only if the paragraph immediately following the section break starts on a new page
 	var bCheckFP  = true;
 	var SectIndex = PageNumInfo.SectIndex;
 	if (SectIndex > 0)
@@ -14667,13 +14767,13 @@ CDocument.prototype.Get_SectionPageNumInfo = function(Page_abs)
 
 
 	var bFirst = ( FP === CP && true === bCheckFP ? true : false );
-	var bEven  = ( 0 === CP % 2 ? true : false ); // Четность/нечетность проверяется по текущему номеру страницы в секции, с учетом нумерации в секциях
+	var bEven  = ( 0 === CP % 2 ? true : false ); // Even/odd parity is checked by the current page number in the section, taking the numbering in sections into account
 
 	return new AscWord.SectionPageNumInfo(FP, CP, bFirst, bEven, Page_abs, PageNumInfo.Invalid);
 };
 CDocument.prototype.Get_SectionPageNumInfo2 = function(Page_abs)
 {
-	// Такое может случится при первом рассчете документа, и когда мы находимся в автофигуре
+	// This can happen during the first calculation of the document, and when we are in an autoshape
 	let sectPr    = this.Pages[Page_abs] ? this.Pages[Page_abs].GetSectPr() : null;
 	let sectIndex = this.SectionsInfo.Find(sectPr);
 	if (-1 === sectIndex)
@@ -14685,8 +14785,8 @@ CDocument.prototype.Get_SectionPageNumInfo2 = function(Page_abs)
 		var PageNumStart = sectPr.GetPageNumStart();
 		var BT           = sectPr.Get_Type();
 
-		// Нумерация начинается с 1, если начальное значение не задано. Заметим, что в Word нумерация может начинаться и
-		// со значения 0, а все отрицательные значения воспринимаются как продолжение нумерации с предыдущей секции.
+		// Numbering starts from 1 if no start value is set. Note that in Word numbering can also start
+		// from the value 0, and all negative values are treated as a continuation of numbering from the previous section.
 		if (PageNumStart < 0)
 			PageNumStart = 1;
 
@@ -14717,8 +14817,8 @@ CDocument.prototype.Get_SectionPageNumInfo2 = function(Page_abs)
 		StartInfo.push({FirstPage : FirstPage, BreakType : BreakType});
 	}
 
-	// Нумерация начинается с 1, если начальное значение не задано. Заметим, что в Word нумерация может начинаться и
-	// со значения 0, а все отрицательные значения воспринимаются как продолжение нумерации с предыдущей секции.
+	// Numbering starts from 1 if no start value is set. Note that in Word numbering can also start
+	// from the value 0, and all negative values are treated as a continuation of numbering from the previous section.
 	if (PageNumStart < 0)
 		PageNumStart = 1;
 
@@ -14747,9 +14847,9 @@ CDocument.prototype.Get_SectionPageNumInfo2 = function(Page_abs)
 		Page_abs = FP;
 
 	var _FP = PageNumStart;
-	var _CP = PageNumStart + Page_abs - FP;	// TODO: Здесь есть баг с рассчетом (чтобы его поправить добавил следующий комментарий,
-											// но такой рассчет оказался неверным)
-											// + 1 потому что FP начинает считать от 1, а Page_abs от 0
+	var _CP = PageNumStart + Page_abs - FP;	// TODO: There is a bug with the calculation here (to fix it the following comment was added,
+											// but such a calculation turned out to be incorrect)
+											// + 1 because FP starts counting from 1, and Page_abs from 0
 
 	return {FirstPage : _FP, CurPage : _CP, SectIndex : startSectIndex};
 };
@@ -14759,9 +14859,9 @@ CDocument.prototype.Get_SectionHdrFtr = function(nPageAbs, isFirst, isEven)
 };
 CDocument.prototype.Create_SectionHdrFtr = function(Type, PageIndex)
 {
-	// Данная функция используется, когда у нас нет колонтитула вообще. Это значит, что его нет ни в 1 секции. Следовательно,
-	// создаем колонтитул в первой секции, а в остальных он будет повторяться. По текущей секции нам надо будет
-	// определить какой конкретно колонтитул мы собираемся создать.
+	// This function is used when there is no header/footer at all. This means it is absent even in the 1st section. Therefore,
+	// we create a header/footer in the first section, and in the other sections it will be repeated. Based on the current section we will need to
+	// determine which exact header/footer we are going to create.
 
 	var SectionPageInfo = this.Get_SectionPageNumInfo(PageIndex);
 
@@ -14857,14 +14957,14 @@ CDocument.prototype.On_SectionChange = function(_SectPr)
 };
 CDocument.prototype.Create_HdrFtrWidthPageNum = function(PageIndex, AlignV, AlignH)
 {
-	// Определим четность страницы и является ли она первой в данной секции. Заметим, что четность страницы
-	// отсчитывается от начала текущей секции и не зависит от настроек нумерации страниц для данной секции.
+	// Determine the page parity and whether it is the first in this section. Note that the page parity
+	// is counted from the start of the current section and does not depend on the page numbering settings for this section.
 	var SectionPageInfo = this.Get_SectionPageNumInfo(PageIndex);
 
 	var bFirst = SectionPageInfo.bFirst;
 	var bEven  = SectionPageInfo.bEven;
 
-	// Запросим нужный нам колонтитул
+	// Request the header/footer we need
 	var HdrFtr = this.Get_SectionHdrFtr(PageIndex, bFirst, bEven);
 
 	switch (AlignV)
@@ -14898,7 +14998,7 @@ CDocument.prototype.Create_HdrFtrWidthPageNum = function(PageIndex, AlignV, Alig
 };
 CDocument.prototype.GetCurrentSectionPr = function()
 {
-	// TODO: Проверить этот метод, использовать вместо него GetCurrentSectPr
+	// TODO: Check this method, use GetCurrentSectPr instead of it
 	var oSectPr = this.Controller.GetCurrentSectionPr();
 	if (null === oSectPr)
 		return this.controller_GetCurrentSectionPr();
@@ -14918,7 +15018,7 @@ CDocument.prototype.GetFinalSectPr = function()
 	return this.SectPr;
 };
 /**
- * Определяем использовать ли заливку текста в особых случаях, когда вызывается заливка параграфа
+ * Determine whether to use the text fill in special cases when the paragraph fill is applied
  * @param isUse {boolean}
  */
 CDocument.prototype.SetUseTextShd = function(isUse)
@@ -15048,7 +15148,7 @@ CDocument.prototype.UpdateCursorOnRecalculate = function()
 
 	this.private_UpdateCursorXY(true, true);
 
-	// Если во время пересчета изменилась текущая позиция, и нам надо скроллится, то скроллимся каждый раз
+	// If the current position changed during the recalculation and we need to scroll, then scroll every time
 	if (isLockScroll)
 		this.Api.asc_LockScrollToTarget(false);
 	else
@@ -15078,7 +15178,7 @@ CDocument.prototype.private_UpdateCursorXY = function(bUpdateX, bUpdateY, isUpda
 	}
 	else
 	{
-		// Обновляем всегда по концу селекта
+		// Always update by the end of the selection
 		var SelectionBounds = this.GetSelectionBounds();
 		if (null !== SelectionBounds)
 		{
@@ -15123,7 +15223,7 @@ CDocument.prototype.private_MoveCursorDown = function(StartX, StartY, AddToSelec
 	var StartPage = this.CurPage;
 	var CurY      = StartY;
 
-	// Если данная страница еще не успела пересчитаться, тогда не даем смещаться
+	// If this page has not yet been recalculated, do not allow shifting
 	if (StartPage >= this.Pages.length)
 		return true;
 
@@ -15214,7 +15314,7 @@ CDocument.prototype.private_MoveCursorUp = function(StartX, StartY, AddToSelect)
 	var StartPage = this.CurPage;
 	var CurY      = StartY;
 
-	// Если данная страница еще не успела пересчитаться, тогда не даем смещаться
+	// If this page has not yet been recalculated, do not allow shifting
 	if (StartPage >= this.Pages.length)
 		return true;
 
@@ -15254,7 +15354,7 @@ CDocument.prototype.private_MoveCursorUp = function(StartX, StartY, AddToSelect)
 
 						if (StartY < 0)
 						{
-							// Защита от полностью пустой страницы
+							// Protection against a completely empty page
 							if (0 === this.CurPage)
 							{
 								Result = false;
@@ -15548,8 +15648,8 @@ CDocument.prototype.End_SilentMode = function(bUpdate)
 	this.TurnOn_InterfaceEvents(bUpdate);
 };
 /**
- * Стартуем режим, в котором новые классы не регистрируются в истории, а также отключается рецензирование
- * Возвращается текущее состояние редактора
+ * Start the mode in which new classes are not registered in the history, and review (track changes) is also disabled
+ * The current state of the editor is returned
  * @returns {object}
  */
 CDocument.prototype.StartNoHistoryMode = function()
@@ -15565,7 +15665,7 @@ CDocument.prototype.StartNoHistoryMode = function()
 	return oState;
 };
 /**
- * Останавливаем режим "без истории"
+ * Stop the "no history" mode
  * @param oState
  */
 CDocument.prototype.EndNoHistoryMode = function(oState)
@@ -15575,7 +15675,7 @@ CDocument.prototype.EndNoHistoryMode = function(oState)
 	this.SetLocalTrackRevisions(oState.LocalTrackRevisions);
 };
 /**
- * Начинаем селект с текущей точки. Если селект уже есть, тогда ничего не делаем.
+ * Start the selection from the current point. If there is already a selection, do nothing.
  */
 CDocument.prototype.StartSelectionFromCurPos = function()
 {
@@ -15847,7 +15947,7 @@ CDocument.prototype.Continue_FastCollaborativeEditing = function()
 	var HaveChanges = this.History.Have_Changes(true);
 	if (true !== HaveChanges && (true === this.CollaborativeEditing.Have_OtherChanges() || 0 !== this.CollaborativeEditing.getOwnLocksLength()))
 	{
-		// Принимаем чужие изменения. Своих нет, но функцию отсылки надо вызвать, чтобы снять локи.
+		// Accept other users' changes. We have none of our own, but the sending function must be called to release the locks.
 		this.CollaborativeEditing.Apply_Changes();
 		this.CollaborativeEditing.Send_Changes();
 	}
@@ -15914,7 +16014,7 @@ CDocument.prototype.Save_DocumentStateBeforeLoadChanges = function(isRemoveSelec
 	if (isStoreViewPosition)
 		this.private_StoreViewPositions(State);
 
-	// TODO: Разобраться зачем здесь делается RemoveSelection, по логике надо вынести за пределы данной функции
+	// TODO: Figure out why RemoveSelection is done here; logically it should be moved outside this function
 	if (false !== isRemoveSelection)
 		this.RemoveSelection();
 
@@ -15972,9 +16072,9 @@ CDocument.prototype.private_StoreViewPositions = function(state)
 {
 	if (this.ViewPosition)
 	{
-		// Сюда попадаем, когда мы еще не успели обработать предыдущую расчитанную позицию, но при этом
-		// прошло несколько пересчетов, которые могли поменять значения позиции, поэтому мы должны использовать
-		// начально расчитанные значения
+		// We get here when we have not yet managed to process the previously calculated position, but in the meantime
+		// several recalculations have passed that could have changed the position values, so we must use
+		// the initially calculated values
 		state.AnchorAlignTop = this.ViewPosition.AlignTop;
 		state.AnchorDistance = this.ViewPosition.Distance;
 		state.AnchorType     = this.ViewPosition.Type;
@@ -16018,9 +16118,9 @@ CDocument.prototype.private_StoreViewPositions = function(state)
 		}
 	}
 	
-	// TODO: Решить проблему, когда видно больше 2 страниц и курсор находится на средней странице
-	// Использовать положение курсора оказалось не всегда удачно, т.к. при многократном быстром расчете курсор может
-	// может попасть в поле экрана и тогда скролл потянется сразу за ним, что может быть неверным
+	// TODO: Solve the problem when more than 2 pages are visible and the cursor is on the middle page
+	// Using the cursor position turned out not to be always good, because with many fast recalculations the cursor can
+	// get into the screen field and then the scroll will follow it immediately, which may be wrong
 	if (false && -1 !== cursorPage
 		&& ((viewPort[0].Page === cursorPage && cursorY + cursorH > viewPort[0].Y)
 			|| (viewPort[1].Page === cursorPage && cursorY < viewPort[1].Y)))
@@ -16092,7 +16192,7 @@ CDocument.prototype.private_StoreViewPositions = function(state)
 				_xyInfo = this.private_GetXYByDocumentPosition(_anchorPos);
 			}
 			
-			// TODO: Если подбираем другую точку, то нужно у данной страницы запросить её позицию во view port (расстояние до верха экрана)
+			// TODO: If we pick another point, we need to request from this page its position in the view port (the distance to the top of the screen)
 			// if (y >= y1)
 			// 	_anchorPos = this.GetDocumentPositionByXY(pageIndex + 1, 0, 0);
 		}
@@ -16103,7 +16203,7 @@ CDocument.prototype.private_StoreViewPositions = function(state)
 			xyInfo = this.private_GetXYByDocumentPosition(anchorPos);
 		}
 		
-		// TODO: Надо проверить, что совпали страница viewPort[0].Page и xyInfo.Page
+		// TODO: We need to check that the page viewPort[0].Page and xyInfo.Page match
 		
 		state.AnchorType     = AscWord.ViewPositionType.Common;
 		state.AnchorPos      = anchorPos;
@@ -16169,9 +16269,9 @@ CDocument.prototype.Load_DocumentStateAfterLoadChanges = function(State, updateS
 		this.ViewPosition = null;
 	}
 
-	// TODO: По-хорошему, надо чтобы те места откуда вызывался данный метод сами обновляли состояние, если там оно нужно
-	//       тогда не пришлось бы делать такие заглушки для мест, где это обновление мешает (например при перетаскивании
-	//       линеек таблицы)
+	// TODO: Ideally, the places from which this method was called should update the state themselves if it is needed there,
+	//       then we would not have to make such stubs for the places where this update interferes (for example when dragging
+	//       the table rulers)
 	if (false !== updateSelection)
 		this.UpdateSelection();
 };
@@ -16231,7 +16331,7 @@ CDocument.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth
 		}
 		else
 		{
-			// Такого не должно быть
+			// This should not happen
 			return;
 		}
 	}
@@ -16252,7 +16352,7 @@ CDocument.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth
 		}
 		else
 		{
-			// Такого не должно быть
+			// This should not happen
 			return;
 		}
 	}
@@ -16336,7 +16436,7 @@ CDocument.prototype.SetContentPosition = function(DocPos, Depth, Flag)
 		}
 		else
 		{
-			// Такого не должно быть
+			// This should not happen
 			return;
 		}
 	}
@@ -16426,7 +16526,7 @@ CDocument.prototype.getDocumentContentPosition = function(isSelection, isStart)
 		}
 	}
 	
-	// docpostype_DrawingObjects обрабытывается внутри private_GetLogicDocumentPosition
+	// docpostype_DrawingObjects is handled inside private_GetLogicDocumentPosition
 	return this.private_GetLogicDocumentPosition(docContent, isSelection, isStart);
 };
 CDocument.prototype.private_GetLogicDocumentPosition = function(mainDC, isSelection, isStart)
@@ -16497,7 +16597,7 @@ CDocument.prototype.Update_ForeignCursor = function(CursorInfo, UserId, Show, Us
 
 	var sUserName = this.Api.CoAuthoringApi.getParticipantName(UserId);
 
-	// "" - это означает, что курсор нужно удалить
+	// "" - this means the cursor must be removed
 	if (!CursorInfo || "" === CursorInfo || !AscCommon.UserInfoParser.isUserVisible(sUserName))
 	{
 		this.Remove_ForeignCursor(UserId);
@@ -16739,7 +16839,7 @@ CDocument.prototype.private_GetElementPageIndexByXY = function(ElementPos, X, Y,
 	if (!PageSection.Columns[endColumn])
 		return 0;
 
-	// TODO: Разобраться с ситуацией, когда пустые колонки стоят не только в конце
+	// TODO: Sort out the situation when empty columns are located not only at the end
 	while (true === PageSection.Columns[endColumn].Empty && endColumn > startColumn)
 		--endColumn;
 
@@ -16833,8 +16933,8 @@ CDocument.prototype.SetColumnProps = function(columnProps)
 		if (docpostype_DrawingObjects === this.GetDocPosType())
 			return;
 
-		// К селекту мы применяем колонки не так как ворд.
-		// Элементы попавшие в селект полностью входят в  новую секцию, даже если они выделены частично.
+		// We apply columns to the selection not the way Word does.
+		// Elements that fall into the selection fall entirely into the new section, even if they are only partially selected.
 		
 		let startParagraph = this.GetFirstParagraphInSelection();
 		let endParagraph   = this.GetLastParagraphInSelection();
@@ -16960,7 +17060,7 @@ CDocument.prototype.Set_SectionProps = function(Props)
 
 		if (undefined !== Props.get_LeftMargin() || undefined !== Props.get_TopMargin() || undefined !== Props.get_RightMargin() || undefined !== Props.get_BottomMargin())
 		{
-			// Внутри функции идет разруливания, если какое то значение undefined
+			// Inside the function it is sorted out if some value is undefined
 			SectPr.SetPageMargins(Props.get_LeftMargin(), Props.get_TopMargin(), Props.get_RightMargin(), Props.get_BottomMargin());
 		}
 
@@ -17002,7 +17102,7 @@ CDocument.prototype.Get_SectionProps = function()
 	return new Asc.CDocumentSectionProps(sectPr, this);
 };
 /**
- * Получаем ширину текущей колонки
+ * Get the width of the current column
  * @returns {number}
  */
 CDocument.prototype.GetCurrentColumnWidth = function()
@@ -17029,7 +17129,7 @@ CDocument.prototype.Get_FirstParagraph = function()
 	return null;
 };
 /**
- * Обработчик нажатия кнопки IncreaseIndent в меню.
+ * Handler for pressing the IncreaseIndent button in the menu.
  */
 CDocument.prototype.IncreaseIndent = function()
 {
@@ -17044,7 +17144,7 @@ CDocument.prototype.IncreaseIndent = function()
 	}
 };
 /**
- * Обработчик нажатия кнопки DecreaseIndent в меню.
+ * Handler for pressing the DecreaseIndent button in the menu.
  */
 CDocument.prototype.DecreaseIndent = function()
 {
@@ -17059,7 +17159,7 @@ CDocument.prototype.DecreaseIndent = function()
 	}
 };
 /**
- * Получаем размеры текущей колонки (используется при вставке изображения).
+ * Get the sizes of the current column (used when inserting an image).
  */
 CDocument.prototype.GetColumnSize = function()
 {
@@ -17157,7 +17257,7 @@ CDocument.prototype.IsUnderlineTrailSpace = function()
 	return this.Settings.UlTrailSpace;
 };
 /**
- * Проверяем все ли параметры SdtSettings выставлены по умолчанию
+ * Check whether all SdtSettings parameters are set to default
  * @returns {boolean}
  */
 CDocument.prototype.IsSdtGlobalSettingsDefault = function()
@@ -17359,7 +17459,7 @@ CDocument.prototype.private_SetCurrentSpecialForm = function(oForm)
 	return true;
 };
 /**
- * Добавляем специальный контейнер в виде чекбокса
+ * Add a special container in the form of a checkbox
  * @param oPr {?AscWord.CSdtCheckBoxPr}
  * @returns {CInlineLevelSdt | CBlockLevelSdt}
  */
@@ -17384,7 +17484,7 @@ CDocument.prototype.AddContentControlCheckBox = function(oPr)
 	return oCC;
 };
 /**
- * Добавляем специальный контейнер для картинок
+ * Add a special container for pictures
  * @returns {CInlineLevelSdt | CBlockLevelSdt}
  */
 CDocument.prototype.AddContentControlPicture = function(nW, nH)
@@ -17400,7 +17500,7 @@ CDocument.prototype.AddContentControlPicture = function(nW, nH)
 	return oCC;
 };
 /**
- * Добавляем контйенер с полем для спискам
+ * Add a container with a list field
  * @param oPr {?AscWord.CSdtComboBoxPr}
  */
 CDocument.prototype.AddContentControlComboBox = function(oPr)
@@ -17422,7 +17522,7 @@ CDocument.prototype.AddContentControlComboBox = function(oPr)
 	return oCC;
 };
 /**
- * Добавляем контейнер с выпалающим списком
+ * Add a container with a drop-down list
  * @param oPr {?AscWord.CSdtComboBoxPr}
  */
 CDocument.prototype.AddContentControlDropDownList = function(oPr)
@@ -17444,7 +17544,7 @@ CDocument.prototype.AddContentControlDropDownList = function(oPr)
 	return oCC;
 };
 /**
- * Добавляем специальный контейнер с выбором даты
+ * Add a special container with a date selection
  * @param oPr {?AscWord.CSdtDatePickerPr}
  */
 CDocument.prototype.AddContentControlDatePicker = function(oPr)
@@ -17464,7 +17564,7 @@ CDocument.prototype.AddContentControlDatePicker = function(oPr)
 	return oCC;
 };
 /**
- * Добавляем специальную текстовую форму
+ * Add a special text form
  * @param oPr {?AscWord.CSdtTextFormPr}
  * @returns {CInlineLevelSdt | CBlockLevelSdt | null}
  */
@@ -17530,7 +17630,7 @@ CDocument.prototype.AddContentControlTextForm = function(oPr)
 	return oCC;
 };
 /**
- * Добавляем специальную текстовую форму
+ * Add a special text form
  * @param {?AscWord.CSdtComplexFormPr} oPr
  * @param {?AscWord.CSdtFormPr} formPr
  * @returns {?CInlineLevelSdt}
@@ -17584,7 +17684,7 @@ CDocument.prototype.AddComplexForm = function(oPr, formPr)
 	return oCC;
 };
 /**
- * Выставляем плейсхолдер для заданного контент контрола
+ * Set the placeholder for the given content control
  * @param {string} sText
  * @param {CBlockLevelSdt | CInlineLevelSdt} oCC
  */
@@ -17618,7 +17718,7 @@ CDocument.prototype.SetContentControlTextPlaceholder = function(sText, oCC)
 	}
 };
 /**
- * Выставляем текст у заданного заданного контент контрола
+ * Set the text of the given content control
  * @param {string} sText
  * @param {CBlockLevelSdt | CInlineLevelSdt} oCC
  */
@@ -17658,7 +17758,7 @@ CDocument.prototype.SetContentControlText = function(sText, oCC)
 	}
 };
 /**
- * Выставляем глобальный параметр, находится ли переплет наверху документа
+ * Set the global parameter of whether the gutter is at the top of the document
  * @param {boolean} isGutterAtTop
  */
 CDocument.prototype.SetGutterAtTop = function(isGutterAtTop)
@@ -17670,7 +17770,7 @@ CDocument.prototype.SetGutterAtTop = function(isGutterAtTop)
 	}
 };
 /**
- * Проверяем находится ли переплет наверху документа
+ * Check whether the gutter is at the top of the document
  * @returns {boolean}
  */
 CDocument.prototype.IsGutterAtTop = function()
@@ -17678,7 +17778,7 @@ CDocument.prototype.IsGutterAtTop = function()
 	return this.Settings.GutterAtTop;
 };
 /**
- * Выставляем зеркальные отступы
+ * Set mirror margins
  * @param {boolean} isMirror
  */
 CDocument.prototype.SetMirrorMargins = function(isMirror)
@@ -17690,7 +17790,7 @@ CDocument.prototype.SetMirrorMargins = function(isMirror)
 	}
 };
 /**
- * Проверяем зеркальные ли отступы
+ * Check whether the margins are mirrored
  * @returns {boolean}
  */
 CDocument.prototype.IsMirrorMargins = function()
@@ -17717,11 +17817,14 @@ CDocument.prototype.Set_MathProps = function(MathProps)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Statistics (Функции для работы со статистикой)
+// Statistics (Functions for working with statistics)
 //----------------------------------------------------------------------------------------------------------------------
-CDocument.prototype.Statistics_Start = function()
+/**
+ * @param {Object} [options] see CStatistics.SetOptions
+ */
+CDocument.prototype.Statistics_Start = function(options)
 {
-	this.Statistics.Start();
+	this.Statistics.Start(options);
 };
 CDocument.prototype.Statistics_GetParagraphsInfo = function()
 {
@@ -17760,6 +17863,13 @@ CDocument.prototype.Statistics_GetPagesInfo = function()
 			this.DrawingObjects.documentStatistics(CurPage, this.Statistics);
 		}
 
+		// Headers and footers are known only once all pages are recalculated
+		if (this.Statistics.IncludeHdrFtr)
+			this.CollectHdrFtrStatistics(this.Statistics);
+
+		if (this.Statistics.IncludeComments)
+			this.CollectCommentStatistics(this.Statistics);
+
 		this.Statistics.Stop_PagesInfo();
 	}
 };
@@ -17770,9 +17880,10 @@ CDocument.prototype.Statistics_Stop = function()
 /**
  * Counts pages, words, paragraphs and symbols in the current selection with the same rules as the document total.
  * Returns null when nothing is selected.
+ * @param {Object} [options] see CStatistics.SetOptions; only dashSeparatesWords applies to a selection
  * @returns {?{PageCount: number, WordsCount: number, ParagraphCount: number, SymbolsCount: number, SymbolsWSCount: number}}
  */
-CDocument.prototype.GetSelectionStatistics = function()
+CDocument.prototype.GetSelectionStatistics = function(options)
 {
 	if (!this.IsSelectionUse() || this.IsSelectionEmpty())
 		return null;
@@ -17784,6 +17895,8 @@ CDocument.prototype.GetSelectionStatistics = function()
 	// Count the selected runs in place. A GetSelectedContent copy is slow on large selections and queues each
 	// copied paragraph for the track changes check.
 	let stats     = new CStatistics(this);
+	stats.SetOptions(options);
+	stats.IsSelection = true;
 	let paragraph = null;
 	let paraStats = null;
 	function endParagraph()
@@ -17820,8 +17933,55 @@ CDocument.prototype.GetSelectionStatistics = function()
 	stats.Update_Pages(bounds && bounds.Start && bounds.End ? bounds.End.Page - bounds.Start.Page + 1 : -1);
 	return stats.GetInfo();
 };
+/**
+ * Adds the text of the headers and footers shown on the document pages to the statistics.
+ * A header or footer that repeats on several pages is counted once.
+ * @param stats {CStatistics}
+ */
+CDocument.prototype.CollectHdrFtrStatistics = function(stats)
+{
+	let hdrFtrs = new Set();
+	for (let pageIndex = 0, pageCount = this.Pages.length; pageIndex < pageCount; ++pageIndex)
+	{
+		let header = this.HdrFtr.GetHdrFtr(pageIndex, true);
+		let footer = this.HdrFtr.GetHdrFtr(pageIndex, false);
+		if (header)
+			hdrFtrs.add(header);
+		if (footer)
+			hdrFtrs.add(footer);
+	}
+
+	stats.CountDrawingsInRuns = true;
+	hdrFtrs.forEach(function(hdrFtr)
+	{
+		hdrFtr.GetContent().CollectDocumentStatistics(stats);
+	});
+	stats.CountDrawingsInRuns = false;
+};
+/**
+ * Adds the text of all comments and their replies to the statistics
+ * @param stats {CStatistics}
+ */
+CDocument.prototype.CollectCommentStatistics = function(stats)
+{
+	function collectData(data)
+	{
+		stats.AddText(data.m_sText || "");
+		for (let index = 0, count = data.m_aReplies.length; index < count; ++index)
+		{
+			collectData(data.m_aReplies[index]);
+		}
+	}
+
+	let comments = this.Comments.GetAllComments();
+	for (let id in comments)
+	{
+		if (comments[id] && comments[id].GetData())
+			collectData(comments[id].GetData());
+	}
+};
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с MailMerge
+// Functions for working with MailMerge
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.Start_MailMerge = function(MailMergeMap, arrFields)
 {
@@ -17846,7 +18006,7 @@ CDocument.prototype.Get_MailMergeFieldsNameList = function()
 	if (this.Get_MailMergeReceptionsCount() <= 0)
 		return this.MailMergeFields;
 
-	// Предполагаем, что в первом элементе перечислены все поля
+	// We assume that the first element lists all the fields
 	var Element = this.MailMergeMap[0];
 	var aList = [];
 	for (var sId in Element)
@@ -17967,10 +18127,10 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 	var LogicDocument = new CDocument(undefined, false);
 	AscCommon.History.Document = this;
 
-	// Копируем стили, они все одинаковые для всех документов
+	// Copy the styles, they are all the same for all documents
 	LogicDocument.Styles = this.Styles.Copy();
 
-	// Нумерацию придется повторить для каждого отдельного файла
+	// The numbering will have to be repeated for each separate file
 	LogicDocument.Numbering.Clear();
 
 	LogicDocument.DrawingDocument = this.DrawingDocument;
@@ -17988,7 +18148,7 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 
 	for (var Index = nStartIndex; Index <= nEndIndex; Index++)
 	{
-		// Подменяем ссылку на менеджер полей, чтобы скопированные поля регистрировались в новом классе
+		// Replace the reference to the field manager so that the copied fields are registered in the new class
 		this.FieldsManager = LogicDocument.FieldsManager;
 		var NewNumbering = this.Numbering.CopyAllNums(LogicDocument.Numbering);
 
@@ -18013,7 +18173,7 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 			}
 		}
 
-		// Добавляем дополнительный параграф с окончанием секции
+		// Add an additional paragraph with a section end
 		var SectionPara = new AscWord.Paragraph();
 		var SectPr = new AscWord.SectPr(LogicDocument);
 		SectPr.Copy(this.SectPr, true);
@@ -18027,7 +18187,7 @@ CDocument.prototype.Get_MailMergedDocument = function(_nStartIndex, _nEndIndex)
 	this.CopyNumberingMap = null;
 	this.ForceCopySectPr  = false;
 
-	// Добавляем дополнительный параграф в самом конце для последней секции документа
+	// Add an additional paragraph at the very end for the last section of the document
 	var SectPara = new AscWord.Paragraph();
 	LogicDocument.Content[OverallIndex++] = SectPara;
 	LogicDocument.SectPr.Copy(this.SectPr);
@@ -18063,7 +18223,7 @@ CDocument.prototype.SetTrackRevisions = function(bTrack)
 	return this.SetLocalTrackRevisions(bTrack);
 };
 /**
- * Проверяем включено ли рецезирование в файле
+ * Check whether review (track changes) is enabled in the file
  * @return {boolean}
  */
 CDocument.prototype.IsTrackRevisions = function()
@@ -18074,9 +18234,9 @@ CDocument.prototype.IsTrackRevisions = function()
 	return this.TrackRevisions;
 };
 /**
- * Устанавливаем локальное значение TrackChanges
+ * Set the local TrackChanges value
  * @param {boolean|null} isTrack
- * @param {boolean} [isUpdateInterface=false] посылаем сообщение в интерфейс об изменении данного флага
+ * @param {boolean} [isUpdateInterface=false] send a message to the interface about the change of this flag
  */
 CDocument.prototype.SetLocalTrackRevisions = function(isTrack, isUpdateInterface)
 {
@@ -18086,7 +18246,7 @@ CDocument.prototype.SetLocalTrackRevisions = function(isTrack, isUpdateInterface
 		this.private_OnTrackRevisionsChange();
 };
 /**
- * Получаем локальный флаг рецензирования
+ * Get the local review (track changes) flag
  * @return {null|boolean}
  */
 CDocument.prototype.GetLocalTrackRevisions = function()
@@ -18094,9 +18254,9 @@ CDocument.prototype.GetLocalTrackRevisions = function()
 	return this.TrackRevisions;
 };
 /**
- * Устанавливаем глобальный флаг рецензирования в файле
+ * Set the global review (track changes) flag in the file
  * @param {boolean} isTrack
- * @param {boolean} [isUpdateInterface=false] посылаем сообщение в интерфейс об изменении данного флага
+ * @param {boolean} [isUpdateInterface=false] send a message to the interface about the change of this flag
  */
 CDocument.prototype.SetGlobalTrackRevisions = function(isTrack, isUpdateInterface)
 {
@@ -18110,7 +18270,7 @@ CDocument.prototype.SetGlobalTrackRevisions = function(isTrack, isUpdateInterfac
 		this.private_OnTrackRevisionsChange();
 };
 /**
- * Получаем глобальный флаг рецензирования в файле
+ * Get the global review (track changes) flag in the file
  * @returns {boolean}
  */
 CDocument.prototype.GetGlobalTrackRevisions = function()
@@ -18382,7 +18542,7 @@ CDocument.prototype.private_SelectRevisionChange = function(oChange, isSkipCompl
 
 			if (oElement instanceof Paragraph)
 			{
-				// Текущую позицию нужно выставить до селекта
+				// The current position must be set before the selection
 				oElement.Set_ParaContentPos(oChange.get_StartPos(), false, -1, -1);
 				oElement.Selection.Use = true;
 				oElement.Set_SelectionContentPos(oChange.get_StartPos(), oChange.get_EndPos(), false);
@@ -18750,12 +18910,12 @@ CDocument.prototype.private_RejectAllRevisionChanges = function()
 };
 CDocument.prototype.AcceptRevisionChanges = function(nType, bAll)
 {
-	// Принимаем все изменения, которые попали в селект.
-	// Принимаем изменения в следующей последовательности:
-	// 1. Изменение настроек параграфа
-	// 2. Изменение настроек текста
-	// 3. Добавление/удаление текста
-	// 4. Добавление/удаление параграфа
+	// Accept all changes that fall into the selection.
+	// Accept changes in the following order:
+	// 1. Paragraph settings change
+	// 2. Text settings change
+	// 3. Text addition/deletion
+	// 4. Paragraph addition/deletion
 	if (docpostype_Content === this.CurPos.Type || true === bAll)
 	{
 		this.private_AcceptRevisionChanges(nType, bAll);
@@ -18787,12 +18947,12 @@ CDocument.prototype.AcceptRevisionChanges = function(nType, bAll)
 };
 CDocument.prototype.RejectRevisionChanges = function(nType, bAll)
 {
-	// Отменяем все изменения, которые попали в селект.
-	// Отменяем изменения в следующей последовательности:
-	// 1. Изменение настроек параграфа
-	// 2. Изменение настроек текста
-	// 3. Добавление/удаление текста
-	// 4. Добавление/удаление параграфа
+	// Reject all changes that fall into the selection.
+	// Reject changes in the following order:
+	// 1. Paragraph settings change
+	// 2. Text settings change
+	// 3. Text addition/deletion
+	// 4. Paragraph addition/deletion
 
 	if (docpostype_Content === this.CurPos.Type || true === bAll)
 	{
@@ -18832,7 +18992,7 @@ CDocument.prototype.HaveRevisionChanges = function(isCheckOwnChanges)
 		return this.TrackRevisionsManager.HaveOtherUsersChanges();
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с составным вводом
+// Functions for working with composite input
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.getCompositeInput = function()
 {
@@ -18857,10 +19017,10 @@ CDocument.prototype.CheckCurrentTextObjectExtends = function()
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы со сносками
+// Functions for working with footnotes
 //----------------------------------------------------------------------------------------------------------------------
 /**
- * Переходим к редактированию сносок на заданной странице. Если сносок на заданной странице нет, тогда ничего не делаем.
+ * Go to editing the footnotes on the given page. If there are no footnotes on the given page, do nothing.
  * @param {number} nPageIndex
  * @returns {boolean}
  */
@@ -19086,8 +19246,8 @@ CDocument.prototype.IsCursorInFootnote = function()
 };
 CDocument.prototype.GetFootnotesList = function(oFirstFootnote, oLastFootnote)
 {
-	// TODO: Возможно стоит пересмотреть схему составления списка на следующую
-	//       У сносок добавить Prev/Next и обновлять при добавлении/удалении сносок
+	// TODO: Perhaps we should reconsider the scheme of building the list to the following one:
+	//       add Prev/Next to footnotes and update them when footnotes are added/removed
 
 	if (null === oFirstFootnote && null === oLastFootnote && null !== this.AllFootnotesList)
 		return this.AllFootnotesList;
@@ -19101,8 +19261,8 @@ CDocument.prototype.GetFootnotesList = function(oFirstFootnote, oLastFootnote)
 };
 CDocument.prototype.GetEndnotesList = function(oFirstEndnote, oLastEndnote)
 {
-	// TODO: Возможно стоит пересмотреть схему составления списка на следующую
-	//       У сносок добавить Prev/Next и обновлять при добавлении/удалении сносок
+	// TODO: Perhaps we should reconsider the scheme of building the list to the following one:
+	//       add Prev/Next to footnotes and update them when footnotes are added/removed
 
 	if (null === oFirstEndnote && null === oLastEndnote && null !== this.AllEndnotesList)
 		return this.AllEndnotesList;
@@ -19391,7 +19551,7 @@ CDocument.prototype.TurnOnCheckChartSelection = function()
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции, которые вызываются из CLogicDocumentController
+// Functions that are called from CLogicDocumentController
 //----------------------------------------------------------------------------------------------------------------------
 CDocument.prototype.controller_CanUpdateTarget = function()
 {
@@ -19443,31 +19603,31 @@ CDocument.prototype.controller_AddNewParagraph = function(bRecalculate, bForceAd
 	if (this.CurPos.ContentPos < 0)
 		return false;
 
-	// Сначала удаляем заселекченую часть
+	// First delete the selected part
 	if (true === this.Selection.Use)
 	{
 		this.Remove(1, true, false, true);
 	}
 
-	// Добавляем новый параграф
+	// Add a new paragraph
 	var Item = this.Content[this.CurPos.ContentPos];
 
-	// Если мы внутри параграфа, тогда:
-	// 1. Если мы в середине параграфа, разделяем данный параграф на 2.
-	//    При этом полностью копируем все настройки из исходного параграфа.
-	// 2. Если мы в конце данного параграфа, тогда добавляем новый пустой параграф.
-	//    Стиль у него проставляем такой какой указан у текущего в Style.Next.
-	//    Если при этом у нового параграфа стиль будет такой же как и у старого,
-	//    в том числе если стиля нет у обоих, тогда копируем еще все прямые настройки.
-	//    (Т.е. если стили разные, а у исходный параграф был параграфом со списком, тогда
-	//    новый параграф будет без списка). Кроме этого у предыдущего параграфа пытаемся
-	//    выполнить автозамены
+	// If we are inside a paragraph, then:
+	// 1. If we are in the middle of the paragraph, split this paragraph into 2.
+	//    All settings are fully copied from the original paragraph.
+	// 2. If we are at the end of this paragraph, then add a new empty paragraph.
+	//    Set its style to the one specified in the current paragraph's Style.Next.
+	//    If in this case the new paragraph has the same style as the old one,
+	//    including when neither has a style, then also copy all direct settings.
+	//    (I.e. if the styles are different, and the original paragraph was a list paragraph, then
+	//    the new paragraph will have no list). In addition, for the previous paragraph we try to
+	//    perform autocorrections
 	if (Item.IsParagraph())
 	{
 		var isCheckAutoCorrect = false;
 		let numPr = Item.GetNumPr();
 
-		// Если текущий параграф пустой и с нумерацией, тогда удаляем нумерацию и отступы левый и первой строки
+		// If the current paragraph is empty and has numbering, then remove the numbering and the left and first-line indents
 		if (true !== bForceAdd && numPr && true === Item.IsEmpty({SkipNewLine : true}) && true === Item.IsCursorAtBegin())
 		{
 			if (numPr.Lvl <= 0)
@@ -19488,7 +19648,7 @@ CDocument.prototype.controller_AddNewParagraph = function(bRecalculate, bForceAd
 			let firstPara, secondPara;
 			if (Item.IsCursorAtBegin())
 			{
-				// Продолжаем (в плане настроек) новый параграф
+				// Continue (in terms of settings) the new paragraph
 				Item.SplitContent(NewParagraph, false);
 				Item.Continue(NewParagraph);
 				
@@ -19525,12 +19685,12 @@ CDocument.prototype.controller_AddNewParagraph = function(bRecalculate, bForceAd
 					Item.SplitContent(NewParagraph, true);
 					if (StyleId === NextId)
 					{
-						// Продолжаем (в плане настроек) новый параграф
+						// Continue (in terms of settings) the new paragraph
 						Item.Continue(NewParagraph);
 					}
 					else
 					{
-						// Простое добавление стиля, без дополнительных действий
+						// Simply add a style, without additional actions
 						if (NextId === this.Styles.Get_Default_Paragraph())
 							NewParagraph.Style_Remove();
 						else
@@ -19598,8 +19758,8 @@ CDocument.prototype.controller_AddNewParagraph = function(bRecalculate, bForceAd
 	}
 	else if (type_Table === Item.GetType() || type_BlockLevelSdt === Item.GetType())
 	{
-		// Если мы находимся в начале первого параграфа первой ячейки, и
-		// данная таблица - первый элемент, тогда добавляем параграф до таблицы.
+		// If we are at the start of the first paragraph of the first cell, and
+		// this table is the first element, then add a paragraph before the table.
 
 		let newPos = -1;
 		if (Item.IsCursorAtBegin(true) && (0 === this.CurPos.ContentPos || !this.Content[this.CurPos.ContentPos - 1].IsParagraph()))
@@ -19784,20 +19944,20 @@ CDocument.prototype.controller_AddInlineTable = function(nCols, nRows, nMode)
 	if (this.CurPos.ContentPos < 0)
 		return null;
 
-	// Сначала удаляем заселекченую часть
+	// First delete the selected part
 	if (true === this.Selection.Use)
 	{
 		this.Remove(1, true);
 	}
 
-	// Добавляем таблицу
+	// Add a table
 	var Item = this.Content[this.CurPos.ContentPos];
 
-	// Если мы внутри параграфа, тогда разрываем его и на месте разрыва добавляем таблицу.
-	// А если мы внутри таблицы, тогда добавляем таблицу внутрь текущей таблицы.
+	// If we are inside a paragraph, then split it and add the table at the place of the split.
+	// And if we are inside a table, then add the table inside the current table.
 	if (Item.IsParagraph())
 	{
-		// Ширину таблицы делаем по минимальной ширине колонки.
+		// Make the table width equal to the minimum column width.
 		var oPage  = this.Pages[this.CurPage];
 		var SectPr = this.SectionsInfo.GetSectPrByElement(Item);
 
@@ -19805,7 +19965,7 @@ CDocument.prototype.controller_AddInlineTable = function(nCols, nRows, nMode)
 
 		var nAdd = this.GetCompatibilityMode() <= AscCommon.document_compatibility_mode_Word14 ?  2 * 1.9 : 0;
 
-		// Создаем новую таблицу
+		// Create a new table
 		var W    = (PageFields.XLimit - PageFields.X + nAdd);
 		var Grid = [];
 
@@ -19954,8 +20114,8 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 					}
 				}
 
-				// Если у нас что-то заселекчено и мы вводим текст или пробел
-				// и т.д., тогда сначала удаляем весь селект.
+				// If something is selected and we enter text or a space
+				// etc., then first delete the whole selection.
 				this.Remove(1, true, false, true);
 
 				if (-1 !== nSpaceCharCode)
@@ -19972,8 +20132,8 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 				{
 					case selectionflag_Common:
 					{
-						// Текстовые настройки применяем ко всем параграфам, попавшим
-						// в селект.
+						// Apply the text settings to all paragraphs that fall
+						// into the selection.
 						var StartPos = this.Selection.StartPos;
 						var EndPos   = this.Selection.EndPos;
 						if (EndPos < StartPos)
@@ -19990,14 +20150,14 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 
 						if (false != bRecalculate)
 						{
-							// Если в TextPr только HighLight, тогда не надо ничего пересчитывать, только перерисовываем
+							// If TextPr contains only HighLight, then nothing needs to be recalculated, only redrawn
 							if (true === ParaItem.Value.Check_NeedRecalc())
 							{
 								this.Recalculate();
 							}
 							else
 							{
-								// Просто перерисовываем нужные страницы
+								// Simply redraw the needed pages
 								var StartPage = this.Content[StartPos].GetAbsoluteStartPage();
 								var EndPage   = this.Content[EndPos].GetAbsoluteStartPage() + this.Content[EndPos].GetPagesCount() - 1;
 								this.ReDraw(StartPage, EndPage);
@@ -20008,7 +20168,7 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 					}
 					case selectionflag_Numbering:
 					{
-						// Текстовые настройки применяем к конкретной нумерации
+						// Apply the text settings to the specific numbering
 						if (!this.Selection.Data || !this.Selection.Data.CurPara)
 							break;
 
@@ -20162,7 +20322,7 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 		{
 			if (para_TextPr === ParaItem.Type && false === ParaItem.Value.Check_NeedRecalc())
 			{
-				// Просто перерисовываем нужные страницы
+				// Simply redraw the needed pages
 				var StartPage = Item.GetAbsoluteStartPage();
 				var EndPage   = StartPage + Item.Pages.length - 1;
 				this.ReDraw(StartPage, EndPage);
@@ -20184,7 +20344,7 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 		this.UpdateInterface();
 	}
 
-	// Специальная заглушка для функции TextBox_Put
+	// A special stub for the TextBox_Put function
 	if (true === this.Is_OnRecalculate())
 		this.Document_UpdateUndoRedoState();
 };
@@ -20308,16 +20468,16 @@ CDocument.prototype.controller_MoveCursorLeft = function(AddToSelect, Word)
 					Item.MoveCursorLeftWithSelectionFromEnd(Word);
 			}
 
-			// Проверяем не обнулился ли селект в последнем элементе. Такое могло быть, если была
-			// заселекчена одна буква в последнем параграфе, а мы убрали селект последним действием.
+			// Check whether the selection in the last element has been reset. This could happen if
+			// one letter was selected in the last paragraph and we removed the selection with the last action.
 			if (this.Selection.EndPos != this.Selection.StartPos && false === this.Content[this.Selection.EndPos].IsSelectionUse())
 			{
-				// Такая ситуация возможна только при прямом селекте (сверху вниз), поэтому вычитаем
+				// Such a situation is possible only with a forward selection (top to bottom), so we subtract
 				this.Selection.EndPos--;
 				this.CurPos.ContentPos = this.Selection.EndPos;
 			}
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20326,7 +20486,7 @@ CDocument.prototype.controller_MoveCursorLeft = function(AddToSelect, Word)
 		}
 		else
 		{
-			// Нам нужно переместить курсор в левый край селекта, и отменить весь селект
+			// We need to move the cursor to the left edge of the selection and cancel the whole selection
 			var Start = this.Selection.StartPos;
 			if (Start > this.Selection.EndPos)
 				Start = this.Selection.EndPos;
@@ -20354,7 +20514,7 @@ CDocument.prototype.controller_MoveCursorLeft = function(AddToSelect, Word)
 
 			if (false === this.Content[this.CurPos.ContentPos].MoveCursorLeft(true, Word))
 			{
-				// Нужно перейти в конец предыдущего элемент
+				// We need to go to the end of the previous element
 				if (0 != this.CurPos.ContentPos)
 				{
 					this.CurPos.ContentPos--;
@@ -20365,7 +20525,7 @@ CDocument.prototype.controller_MoveCursorLeft = function(AddToSelect, Word)
 				}
 			}
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20376,7 +20536,7 @@ CDocument.prototype.controller_MoveCursorLeft = function(AddToSelect, Word)
 		{
 			if (false === this.Content[this.CurPos.ContentPos].MoveCursorLeft(false, Word))
 			{
-				// Нужно перейти в конец предыдущего элемент
+				// We need to go to the end of the previous element
 				if (0 != this.CurPos.ContentPos)
 				{
 					this.CurPos.ContentPos--;
@@ -20412,16 +20572,16 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 					Item.MoveCursorRightWithSelectionFromStart(Word);
 			}
 
-			// Проверяем не обнулился ли селект в последнем параграфе. Такое могло быть, если была
-			// заселекчена одна буква в последнем параграфе, а мы убрали селект последним действием.
+			// Check whether the selection in the last paragraph has been reset. This could happen if
+			// one letter was selected in the last paragraph and we removed the selection with the last action.
 			if (this.Selection.EndPos != this.Selection.StartPos && false === this.Content[this.Selection.EndPos].IsSelectionUse())
 			{
-				// Такая ситуация возможна только при обратном селекте (снизу вверх), поэтому вычитаем
+				// Such a situation is possible only with a backward selection (bottom to top), so we subtract
 				this.Selection.EndPos++;
 				this.CurPos.ContentPos = this.Selection.EndPos;
 			}
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20430,7 +20590,7 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 		}
 		else
 		{
-			// Нам нужно переместить курсор в правый край селекта, и отменить весь селект
+			// We need to move the cursor to the right edge of the selection and cancel the whole selection
 			var End = this.Selection.EndPos;
 			if (End < this.Selection.StartPos)
 				End = this.Selection.StartPos;
@@ -20460,7 +20620,7 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 
 			if (false === this.Content[this.CurPos.ContentPos].MoveCursorRight(true, Word))
 			{
-				// Нужно перейти в конец предыдущего элемента
+				// We need to go to the end of the previous element
 				if (this.Content.length - 1 != this.CurPos.ContentPos)
 				{
 					this.CurPos.ContentPos++;
@@ -20471,7 +20631,7 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 				}
 			}
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20482,7 +20642,7 @@ CDocument.prototype.controller_MoveCursorRight = function(AddToSelect, Word)
 		{
 			if (false === this.Content[this.CurPos.ContentPos].MoveCursorRight(false, Word))
 			{
-				// Нужно перейти в начало следующего элемента
+				// We need to go to the start of the next element
 				if (this.Content.length - 1 != this.CurPos.ContentPos)
 				{
 					this.CurPos.ContentPos++;
@@ -20612,7 +20772,7 @@ CDocument.prototype.controller_MoveCursorUp = function(AddToSelect)
 		Result = this.private_MoveCursorUp(this.CurPos.RealX, this.CurPos.RealY, AddToSelect);
 	}
 
-	// TODO: Вообще Word селектит до начала данной колонки в таком случае, а не до начала документа
+	// TODO: In this case Word actually selects up to the start of this column, and not up to the start of the document
 	if (true === AddToSelect && true !== Result)
 		this.MoveCursorToStartPos(true);
 
@@ -20670,7 +20830,7 @@ CDocument.prototype.controller_MoveCursorToEndOfLine = function(AddToSelect)
 			var Item = this.Content[this.Selection.EndPos];
 			Item.MoveCursorToEndOfLine(AddToSelect);
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20699,7 +20859,7 @@ CDocument.prototype.controller_MoveCursorToEndOfLine = function(AddToSelect)
 			var Item = this.Content[this.CurPos.ContentPos];
 			Item.MoveCursorToEndOfLine(AddToSelect);
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20729,7 +20889,7 @@ CDocument.prototype.controller_MoveCursorToStartOfLine = function(AddToSelect)
 			var Item = this.Content[this.Selection.EndPos];
 			Item.MoveCursorToStartOfLine(AddToSelect);
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -20758,7 +20918,7 @@ CDocument.prototype.controller_MoveCursorToStartOfLine = function(AddToSelect)
 			var Item = this.Content[this.CurPos.ContentPos];
 			Item.MoveCursorToStartOfLine(AddToSelect);
 
-			// Проверяем не обнулился ли селект (т.е. ничего не заселекчено)
+			// Check whether the selection has been reset (i.e. nothing is selected)
 			if (this.Selection.StartPos == this.Selection.EndPos && false === this.Content[this.Selection.StartPos].IsSelectionUse())
 			{
 				this.Selection.Use     = false;
@@ -21179,8 +21339,8 @@ CDocument.prototype.controller_SetParagraphBorders = function(Borders)
 		var Item = this.Content[this.CurPos.ContentPos];
 		if (type_Paragraph == Item.GetType())
 		{
-			// Мы должны выставить границу для всех параграфов, входящих в текущую группу параграфов
-			// с одинаковыми границами
+			// We must set the border for all paragraphs in the current group of paragraphs
+			// with the same borders
 
 			var StartPos = Item.Index;
 			var EndPos   = Item.Index;
@@ -21248,8 +21408,8 @@ CDocument.prototype.controller_SetParagraphFramePr = function(FramePr, bDelete)
 			return;
 		}
 
-		// Проверим, если у нас все выделенные элементы - параграфы, с одинаковыми настройками
-		// FramePr, тогда мы можем применить новую настройку FramePr
+		// Check whether all selected elements are paragraphs with the same
+		// FramePr settings, then we can apply the new FramePr setting
 
 		var StartPos = this.Selection.StartPos;
 		var EndPos   = this.Selection.EndPos;
@@ -21274,7 +21434,7 @@ CDocument.prototype.controller_SetParagraphFramePr = function(FramePr, bDelete)
 				return;
 		}
 
-		// Раз дошли до сюда, значит можно у всех выделенных параграфов менять настройку рамки
+		// Since we got here, the frame setting can be changed for all selected paragraphs
 		var FrameParas = this.Content[StartPos].Internal_Get_FrameParagraphs();
 		var FrameCount = FrameParas.length;
 		for (var Pos = 0; Pos < FrameCount; Pos++)
@@ -21292,7 +21452,7 @@ CDocument.prototype.controller_SetParagraphFramePr = function(FramePr, bDelete)
 			return;
 		}
 
-		// Возможно, предыдущий элемент является буквицей
+		// Perhaps the previous element is a drop cap
 		if (undefined === Element.Get_FramePr())
 		{
 			var PrevElement = Element.Get_DocumentPrev();
@@ -21436,7 +21596,7 @@ CDocument.prototype.controller_GetCalculatedParaPr = function()
 		Result_ParaPr             = Pr;
 		Result_ParaPr.CanAddTable = true !== Pr.Locked;
 
-		// Если мы находимся в рамке, тогда дополняем ее свойства настройками границы и настройкой текста (если это буквица)
+		// If we are in a frame, then supplement its properties with the border settings and the text settings (if it is a drop cap)
 		if (undefined != Result_ParaPr.FramePr && type_Paragraph === this.Content[StartPos].GetType())
 		{
 			this.Content[StartPos].Supplement_FramePr(Result_ParaPr.FramePr);
@@ -21460,7 +21620,7 @@ CDocument.prototype.controller_GetCalculatedParaPr = function()
 			Result_ParaPr             = Item.GetCalculatedParaPr().Copy();
 			Result_ParaPr.CanAddTable = true === Result_ParaPr.Locked ? Item.IsCursorAtEnd() : true;
 
-			// Если мы находимся в рамке, тогда дополняем ее свойства настройками границы и настройкой текста (если это буквица)
+			// If we are in a frame, then supplement its properties with the border settings and the text settings (if it is a drop cap)
 			if (undefined != Result_ParaPr.FramePr)
 			{
 				Item.Supplement_FramePr(Result_ParaPr.FramePr);
@@ -21666,8 +21826,8 @@ CDocument.prototype.controller_RemoveSelection = function(bNoCheckDrawing)
 					this.Selection.Data.CurPara.MoveCursorToStartPos();
 				}
 				
-				// TODO: Разобраться зачем делается эта очистка. У нумерации все параграфы должны быть только
-				//       в Selection.Data
+				// TODO: Figure out why this clearing is done. For numbering, all paragraphs should be only
+				//       in Selection.Data
 				var Start = this.Selection.StartPos;
 				var End   = this.Selection.EndPos;
 
@@ -21931,7 +22091,7 @@ CDocument.prototype.controller_UpdateCursorType = function(X, Y, PageAbs, MouseE
 	var bInText      = (null === this.IsInText(X, Y, PageAbs) ? false : true);
 	var bTableBorder = (null === this.IsTableBorder(X, Y, PageAbs) ? false : true);
 
-	// Ничего не делаем
+	// Do nothing
 	if (true === this.DrawingObjects.updateCursorType(PageAbs, X, Y, MouseEvent, ( true === bInText || true === bTableBorder ? true : false )))
 		return;
 
@@ -22338,7 +22498,7 @@ CDocument.prototype.controller_UpdateInterfaceState = function()
 		this.UpdateInterfaceParaPr();
 		this.UpdateInterfaceTextPr();
 
-		// Если у нас в выделении находится 1 параграф, или курсор находится в параграфе
+		// If there is 1 paragraph in the selection, or the cursor is in a paragraph
 		if (docpostype_Content == this.CurPos.Type && ( ( true === this.Selection.Use && this.Selection.StartPos == this.Selection.EndPos && type_Paragraph == this.Content[this.Selection.StartPos].GetType() ) || ( false == this.Selection.Use && type_Paragraph == this.Content[this.CurPos.ContentPos].GetType() ) ))
 		{
 			if (true == this.Selection.Use)
@@ -22495,17 +22655,17 @@ CDocument.prototype.controller_UpdateSelectionState = function()
 	
 	if (true === this.Selection.Use)
 	{
-		// Выделение нумерации
+		// Numbering selection
 		if (selectionflag_Numbering == this.Selection.Flag)
 		{
 			this.DrawingDocument.TargetEnd();
 			this.DrawingDocument.SelectEnabled(true);
 			this.DrawingDocument.SelectShow();
 		}
-		// Обрабатываем движение границы у таблиц
+		// Handle the movement of the table border
 		else if (true === this.IsMovingTableBorder())
 		{
-			// Убираем курсор, если он был
+			// Remove the cursor if there was one
 			this.DrawingDocument.TargetEnd();
 			this.DrawingDocument.SetCurrentPage(this.CurPage);
 		}
@@ -22987,9 +23147,9 @@ CDocument.prototype.IsInFormField = function(isAllowComplexForm, isCheckCurrentU
 		&& (!oInlineSdt.IsComplexForm() || isAllowComplexForm))
 		return this.CheckOFormUserMaster(oInlineSdt);
 
-	// оInlineSdt отдает нам нижний уровень, если на нем у нас ComplexField, значит мы находимся внутри текста,
-	// в такой ситуации мы отдаем, что ме не находимся в форме, чтобы запретить редактирование в этой части формы
-	// Когда мы будем находится внутри простой формы, находящейся в сложной, то oInlineSdt вернет именно проостую форму
+	// oInlineSdt gives us the lowest level; if there is a ComplexField on it, then we are inside the text,
+	// in such a situation we report that we are not in a form, in order to forbid editing in this part of the form
+	// When we are inside a simple form located in a complex one, oInlineSdt will return exactly the simple form
 	return !!(oBlockSdt
 		|| (oInlineSdt && (!oInlineSdt.IsComplexForm() || isAllowComplexForm))
 		|| (oField && AscWord.fieldtype_FORMTEXT === oField.Get_FieldType())
@@ -23022,7 +23182,7 @@ CDocument.prototype.MoveToFillingForm = function(isNext)
 			this.DrawingObjects.resetSelection();
 			oParaDrawing.GoToText(true !== isNext, false);
 
-			// В случаях, когда у нас автофигура внутри другой автофигуры
+			// In cases where we have an autoshape inside another autoshape
 			var arrPassedParagraphs = [];
 			var oParagraph = this.GetCurrentParagraph();
 			var oShape     = oParagraph.GetParent() ? oParagraph.GetParent().Is_DrawingShape(true) : null;
@@ -23340,7 +23500,7 @@ CDocument.prototype.RemoveContentControl = function(Id)
 	if (!oContentControl || !oContentControl.GetContentControlType)
 		return;
 	
-	// TODO: По хорошему надо сделать метод у CStdBase и перенести реализации в соответствующие классы
+	// TODO: Ideally a method should be made on CStdBase and the implementations moved to the corresponding classes
 	this.RemoveSelection();
 	if (oContentControl.IsBlockLevel() || oContentControl.IsInlineLevel())
 		oContentControl.RemoveThisFromParent(true);
@@ -23386,7 +23546,7 @@ CDocument.prototype.ClearContentControl = function(Id)
 	return oContentControl;
 };
 /**
- * Выделяем содержимое внутри заданного контейнера
+ * Select the content inside the given container
  * @param {string} sId
  */
 CDocument.prototype.SelectContentControl = function(sId)
@@ -23414,7 +23574,7 @@ CDocument.prototype.SelectContentControl = function(sId)
 	}
 };
 /**
- * Передвигаем курсор в заданный блочный элемент
+ * Move the cursor into the given block element
  * @param {string} sId
  * @param {boolean} [isBegin=true]
  */
@@ -23512,7 +23672,7 @@ CDocument.prototype.CanEdit = function()
 };
 CDocument.prototype.private_CheckCursorPosInFillingFormMode = function()
 {
-	// В oform не сдвигаемся автоматически
+	// In oform we do not move automatically
 	if (this.IsFillingFormMode() && !this.IsInFormField(true) && !this.IsFillingOFormMode())
 	{
 		this.MoveToFillingForm(true);
@@ -23589,7 +23749,7 @@ CDocument.prototype.IsSimpleMarkupInReview = function()
 };
 CDocument.prototype.SetDisplayModeInReview = function(nMode, isSendEvent)
 {
-	// У нас есть два режима редактирования Edit, Simple и два режима просмотра Final, Original
+	// We have two editing modes, Edit and Simple, and two viewing modes, Final and Original
 	if (this.ViewModeInReview.mode === nMode)
 		return;
 
@@ -23692,7 +23852,7 @@ CDocument.prototype.addFieldWithInstructionToParagraph = function(paragraph, ins
 	complexField.SetEndChar(endChar);
 	if (!complexField.Update(false) && forceUpdate)
 	{
-		// TODO: Добавил эту ветку, потому что у нас после InsertContent пока не обновляются поля
+		// TODO: Added this branch because fields are not yet updated after InsertContent
 		let value = complexField.CalculateValue();
 		let pos = run.GetElementPosition(endChar);
 		run.AddText(value, pos);
@@ -23768,8 +23928,8 @@ CDocument.prototype.private_FinalizeValidateComplexFields = function()
 };
 CDocument.prototype.AddRefToParagraph = function(oParagraph, nType, bHyperlink, bAboveBelow, sSeparator)
 {
-	// Мы не проверяем тут, что параграф, к которому добавляется ссылка залочен (в контроле или совместкой),
-	// т.к. это невидимое для пользователя действие, не меняющее вид параграфа
+	// We do not check here that the paragraph the link is added to is locked (by a control or by co-editing),
+	// since this is an action invisible to the user that does not change the look of the paragraph
 	if (!this.IsSelectionLocked(AscCommon.changestype_Document_Content))
 	{
 		this.StartAction(AscDFH.historydescription_Document_AddCrossRef);
@@ -24029,7 +24189,7 @@ CDocument.prototype.CheckComplexFieldsInSelection = function(direction)
 	if (true !== this.Selection.Use || this.Controller !== this.LogicDocumentController)
 		return;
 
-	// Смотрим сколько полей открытых в начальной и конечной позициях.
+	// Look at how many fields are open at the start and end positions.
 	var oStartPos = this.GetContentPosition(true, true);
 	var oEndPos   = this.GetContentPosition(true, false);
 
@@ -24095,7 +24255,7 @@ CDocument.prototype.CheckComplexFieldsInSelection = function(direction)
 	this.SetContentSelection(oStartPos, oEndPos, 0, 0, 0);
 };
 /**
- * Получаем текст, который лежит внутри заданного сложного поля. Если внутри текста есть объекты, то возвращается null.
+ * Get the text that lies inside the given complex field. If there are objects inside the text, null is returned.
  * @param {CComplexField} oComplexField
  * @returns {?string}
  */
@@ -24113,7 +24273,7 @@ CDocument.prototype.GetComplexFieldTextValue = function(oComplexField)
 	return sResult;
 };
 /**
- * Получаем прямые текстовые настройки заданного сложного поля.
+ * Get the direct text settings of the given complex field.
  * @param oComplexField
  * @returns {CTextPr}
  */
@@ -24152,7 +24312,7 @@ CDocument.prototype.GetComplexFieldsByContentPos = function(oDocPos)
 	return arrComplexFields;
 };
 /**
- * Получаем массив все полей в документе (простых и сложных)
+ * Get an array of all fields in the document (simple and complex)
  * @param {boolean} isUseSelection
  * @returns {Array}
  */
@@ -24171,7 +24331,7 @@ CDocument.prototype.GetAllFields = function(isUseSelection)
 	}
 	else
 	{
-		// По сноскам и автофигурам мы пробегаемся при поиске в основной части документа
+		// We run through footnotes and autoshapes when searching in the main part of the document
 
 		this.LogicDocumentController.GetAllFields(false, arrFields);
 
@@ -24185,7 +24345,7 @@ CDocument.prototype.GetAllFields = function(isUseSelection)
 	return arrFields;
 };
 /**
- * Получаем список всех полей заданного аддона
+ * Get a list of all fields of the given addon
  * @param {boolean} [bySelection=false]
  * @returns {Array.CComplexField}
  */
@@ -24428,8 +24588,8 @@ CDocument.prototype.UpdateFields = function(isBySelection)
 	{
 		this.StartAction(AscDFH.historydescription_Document_UpdateFields);
 
-		// TODO: Функция работает плохо. Обновляются вообще все поля, даже вложенные в другие
-		//       Вложенные сами по себе обновятся при обновлении внешних
+		// TODO: The function works poorly. Absolutely all fields are updated, even those nested in others
+		//       The nested ones will update by themselves when the outer ones are updated
 		for (var nIndex = 0, nCount = arrFields.length; nIndex < nCount; ++nIndex)
 		{
 			arrFields[nIndex].Update(false, false);
@@ -24506,7 +24666,7 @@ CDocument.prototype.CorrectCursorToPermRanges = function()
 	}
 };
 /**
- * Получаем ссылку на класс, управляющий закладками
+ * Get a reference to the class that manages bookmarks
  * @returns {CBookmarksManager}
  */
 CDocument.prototype.GetBookmarksManager = function()
@@ -24656,7 +24816,7 @@ CDocument.prototype.RemoveBookmark = function(sName)
 
 		this.private_RemoveBookmark(sName);
 
-		// TODO: Здесь добавляются просто метки закладок, нужно сделать упрощенный пересчет
+		// TODO: Here just the bookmark marks are added; a simplified recalculation should be made
 		this.Recalculate();
 		this.FinalizeAction();
 	}
@@ -24822,6 +24982,9 @@ CDocument.prototype.AddTableOfFigures = function(oPr)
         {
             if (oPr)
             {
+				if (undefined !== oPr.TabLeader && oComplexField.GetInstruction())
+					oComplexField.GetInstruction().ForceTabLeader = oPr.TabLeader;
+				
                 if (isNeedChangeStyles)
                     oStyles.SetTOFStyleType(nStylesType);
                 oComplexField.Update();
@@ -24872,8 +25035,8 @@ CDocument.prototype.GetCurPage = function()
 	return this.CurPage;
 };
 /**
- * Данная функция получает первую таблицу TOC по схеме Word
- * @param {boolean} [isCurrent=false] Ищем только в текущем месте или с начала документа
+ * This function gets the first TOC table according to the Word scheme
+ * @param {boolean} [isCurrent=false] Search only at the current place or from the start of the document
  * @returns {CBlockLevelSdt | CComplexField | null}
  */
 CDocument.prototype.GetTableOfContents = function(isCurrent)
@@ -24885,9 +25048,9 @@ CDocument.prototype.GetTableOfContents = function(isCurrent)
 	}
 	else
 	{
-		// 1. Ищем среди CBlockLevelSdt с параметром Unique = true
-		// 2. Ищем среди CBlockLevelSdt
-		// 3. Ищем потом просто в сложных полях
+		// 1. Search among CBlockLevelSdt with the parameter Unique = true
+		// 2. Search among CBlockLevelSdt
+		// 3. Then search just in complex fields
 
 		for (var nIndex = 0, nCount = this.Content.length; nIndex < nCount; ++nIndex)
 		{
@@ -24907,14 +25070,14 @@ CDocument.prototype.GetTableOfContents = function(isCurrent)
 	return null;
 };
 /**
- * Данная функция получает все таблицы TOC в документе по схеме Word
+ * This function gets all TOC tables in the document according to the Word scheme
  * @returns {Array}
  */
 CDocument.prototype.GetAllTablesOfContentsInDoc = function()
 {
-	// 1. Ищем среди CBlockLevelSdt с параметром Unique = true
-	// 2. Ищем среди CBlockLevelSdt
-	// 3. Ищем потом просто в сложных полях
+	// 1. Search among CBlockLevelSdt with the parameter Unique = true
+	// 2. Search among CBlockLevelSdt
+	// 3. Then search just in complex fields
 
 	var aTOC = [];
 	for (var nIndex = 0, nCount = this.Content.length; nIndex < nCount; ++nIndex)
@@ -24934,7 +25097,7 @@ CDocument.prototype.GetAllTablesOfContentsInDoc = function()
 	return aTOC;
 };
 /**
- * Данная функция получает все таблицы TOF в документе по схеме Word
+ * This function gets all TOF tables in the document according to the Word scheme
  * @returns {Array}
  */
 CDocument.prototype.GetAllTablesOfFiguresInDoc = function()
@@ -24965,7 +25128,7 @@ CDocument.prototype.GetAllTablesOfFigures = function(isCurrent)
     }
 }
 /**
- * Получаем текущее сложное поле
+ * Get the current complex field
  * @returns {CComplexField | AscWord.CRunPageNum | AscWord.CRunPagesCount | null}
  */
 CDocument.prototype.GetCurrentComplexField = function()
@@ -24996,7 +25159,7 @@ CDocument.prototype.GetCurrentComplexField = function()
 	return null;
 };
 /**
- * Меняем инструкицю у заданного поля
+ * Change the instruction of the given field
  * @param complexField {AscWord.CComplexField}
  * @param newInstruction {string}
  * @returns {boolean}
@@ -25024,7 +25187,7 @@ CDocument.prototype.EditComplexFieldInstruction = function(complexField, newInst
 	return true;
 };
 /**
- * Добавляем сложное поле с заданной инструкцией в документ
+ * Add a complex field with the given instruction to the document
  * @param instruction {string}
  * @returns {?AscWord.CComplexField}
  */
@@ -25042,7 +25205,7 @@ CDocument.prototype.AddComplexField = function(instruction)
 	return complexField;
 };
 /**
- * Очищаем закэшированные списки, которые чаще всего используются
+ * Clear the cached lists that are most often used
  */
 CDocument.prototype.ClearListsCache = function()
 {
@@ -25051,7 +25214,7 @@ CDocument.prototype.ClearListsCache = function()
 	this.AllEndnotesList   = null;
 };
 /**
- * Получаем массив положений, к которым можно привязать гиперссылку
+ * Get an array of positions to which a hyperlink can be anchored
  * @returns {CHyperlinkAnchor[]}
  */
 CDocument.prototype.GetHyperlinkAnchors = function()
@@ -25078,9 +25241,9 @@ CDocument.prototype.GetHyperlinkAnchors = function()
 	return arrAnchors;
 };
 /**
- * Получаем текущую выделенную нумерацию
- * @param [isCheckSelection=false] {boolean} - проверять ли по селекту
- * @returns {?AscWord.NumPr} Если выделено несколько параграфов с одним NumId, но с разными уровнями, то Lvl = null
+ * Get the currently selected numbering
+ * @param [isCheckSelection=false] {boolean} - whether to check by the selection
+ * @returns {?AscWord.NumPr} If several paragraphs with the same NumId but different levels are selected, Lvl = null
  */
 CDocument.prototype.GetSelectedNum = function(isCheckSelection)
 {
@@ -25129,7 +25292,7 @@ CDocument.prototype.GetSelectedNum = function(isCheckSelection)
 	}
 };
 /**
- * Продолжаем нумерацию в текущем параграфе
+ * Continue the numbering in the current paragraph
  * @returns {boolean}
  */
 CDocument.prototype.ContinueNumbering = function()
@@ -25205,7 +25368,7 @@ CDocument.prototype.ContinueNumbering = function()
 	return true;
 };
 /**
- * Начинаем нумерацию занового с текущего параграфа с заданного значения
+ * Restart the numbering from the current paragraph with the given value
  * @param [nRestartValue=1] {number}
  * @returns {boolean}
  */
@@ -25333,7 +25496,7 @@ CDocument.prototype.GetAutoCorrectSettings = function()
 	return this.AutoCorrectSettings;
 };
 /**
- * Устанавливаем настройку автосоздания маркированных списков
+ * Set the setting for automatic creation of bulleted lists
  * @param isAuto {boolean}
  */
 CDocument.prototype.SetAutomaticBulletedLists = function(isAuto)
@@ -25341,7 +25504,7 @@ CDocument.prototype.SetAutomaticBulletedLists = function(isAuto)
 	this.AutoCorrectSettings.SetAutomaticBulletedLists(isAuto);
 };
 /**
- * Запрашиваем настройку автосоздания маркированных списков
+ * Request the setting for automatic creation of bulleted lists
  * @returns {boolean}
  */
 CDocument.prototype.IsAutomaticBulletedLists = function()
@@ -25349,7 +25512,7 @@ CDocument.prototype.IsAutomaticBulletedLists = function()
 	return this.AutoCorrectSettings.IsAutomaticBulletedLists();
 };
 /**
- * Устанавливаем настройку автосоздания нумерованных списков
+ * Set the setting for automatic creation of numbered lists
  * @param isAuto {boolean}
  */
 CDocument.prototype.SetAutomaticNumberedLists = function(isAuto)
@@ -25357,7 +25520,7 @@ CDocument.prototype.SetAutomaticNumberedLists = function(isAuto)
 	this.AutoCorrectSettings.SetAutomaticNumberedLists(isAuto);
 };
 /**
- * Запрашиваем настройку автосоздания нумерованных списков
+ * Request the setting for automatic creation of numbered lists
  * @returns {boolean}
  */
 CDocument.prototype.IsAutomaticNumberedLists = function()
@@ -25365,7 +25528,7 @@ CDocument.prototype.IsAutomaticNumberedLists = function()
 	return this.AutoCorrectSettings.IsAutomaticNumberedLists();
 };
 /**
- * Устанавливаем параметр автозамены: заменять ли прямые кавычки "умными"
+ * Set the autocorrect parameter: whether to replace straight quotes with "smart" ones
  * @param isSmartQuotes {boolean}
  */
 CDocument.prototype.SetAutoCorrectSmartQuotes = function(isSmartQuotes)
@@ -25373,7 +25536,7 @@ CDocument.prototype.SetAutoCorrectSmartQuotes = function(isSmartQuotes)
 	this.AutoCorrectSettings.SetSmartQuotes(isSmartQuotes);
 };
 /**
- * Запрашиваем настройку автозамены: заменять ли прямые кавычки "умными"
+ * Request the autocorrect setting: whether to replace straight quotes with "smart" ones
  * @returns {boolean}
  */
 CDocument.prototype.IsAutoCorrectSmartQuotes = function()
@@ -25381,7 +25544,7 @@ CDocument.prototype.IsAutoCorrectSmartQuotes = function()
 	return this.AutoCorrectSettings.IsSmartQuotes();
 };
 /**
- * Устанавливаем параметр автозамены двух дефисов на тире
+ * Set the autocorrect parameter for replacing two hyphens with a dash
  * @param isReplace {boolean}
  */
 CDocument.prototype.SetAutoCorrectHyphensWithDash = function(isReplace)
@@ -25389,7 +25552,7 @@ CDocument.prototype.SetAutoCorrectHyphensWithDash = function(isReplace)
 	this.AutoCorrectSettings.SetHyphensWithDash(isReplace);
 };
 /**
- * Запрашиваем настройку автозамены двух дефисов на тире
+ * Request the autocorrect setting for replacing two hyphens with a dash
  * @returns {boolean}
  */
 CDocument.prototype.IsAutoCorrectHyphensWithDash = function()
@@ -25397,7 +25560,7 @@ CDocument.prototype.IsAutoCorrectHyphensWithDash = function()
 	return this.AutoCorrectSettings.IsHyphensWithDash();
 };
 /**
- * Запрашиваем настройку автозамены для французской пунктуации
+ * Request the autocorrect setting for French punctuation
  * @returns {boolean}
  */
 CDocument.prototype.IsAutoCorrectFrenchPunctuation = function()
@@ -25405,7 +25568,7 @@ CDocument.prototype.IsAutoCorrectFrenchPunctuation = function()
 	return this.AutoCorrectSettings.IsFrenchPunctuation();
 };
 /**
- * Запрашиваем настройку автозамены двойного пробела на точку
+ * Request the autocorrect setting for replacing a double space with a period
  * @returns {boolean}
  */
 CDocument.prototype.IsAutoCorrectDoubleSpaceWithPeriod = function()
@@ -25413,7 +25576,7 @@ CDocument.prototype.IsAutoCorrectDoubleSpaceWithPeriod = function()
 	return this.AutoCorrectSettings.IsDoubleSpaceWithPeriod();
 };
 /**
- * Выставляем настройку атозамены двойного пробела на точку
+ * Set the autocorrect setting for replacing a double space with a period
  * @param {boolean} isCorrect
  */
 CDocument.prototype.SetAutoCorrectDoubleSpaceWithPeriod = function(isCorrect)
@@ -25421,7 +25584,7 @@ CDocument.prototype.SetAutoCorrectDoubleSpaceWithPeriod = function(isCorrect)
 	this.AutoCorrectSettings.SetDoubleSpaceWithPeriod(isCorrect);
 };
 /**
- * Выставляем настройку атозамены для первого символа предложения
+ * Set the autocorrect setting for the first character of a sentence
  * @param {boolean} isCorrect
  */
 CDocument.prototype.SetAutoCorrectFirstLetterOfSentences = function(isCorrect)
@@ -25429,7 +25592,7 @@ CDocument.prototype.SetAutoCorrectFirstLetterOfSentences = function(isCorrect)
 	this.AutoCorrectSettings.SetFirstLetterOfSentences(isCorrect);
 };
 /**
- * Запрашиваем настройку атозамены для первого символа предложения
+ * Request the autocorrect setting for the first character of a sentence
  * @return {boolean}
  */
 CDocument.prototype.IsAutoCorrectFirstLetterOfSentences = function()
@@ -25437,7 +25600,7 @@ CDocument.prototype.IsAutoCorrectFirstLetterOfSentences = function()
 	return this.AutoCorrectSettings.IsFirstLetterOfSentences();
 };
 /**
- * Выставляем настройку атозамены для первого символа в ячейке таблицы
+ * Set the autocorrect setting for the first character in a table cell
  * @param {boolean} isCorrect
  */
 CDocument.prototype.SetAutoCorrectFirstLetterOfCells = function(isCorrect)
@@ -25445,7 +25608,7 @@ CDocument.prototype.SetAutoCorrectFirstLetterOfCells = function(isCorrect)
 	this.AutoCorrectSettings.SetFirstLetterOfCells(isCorrect);
 }
 /**
- * Запрашиваем настройку атозамены для первого символа ячейки таблицы
+ * Request the autocorrect setting for the first character of a table cell
  * @return {boolean}
  */
 CDocument.prototype.IsAutoCorrectFirstLetterOfCells = function()
@@ -25453,7 +25616,7 @@ CDocument.prototype.IsAutoCorrectFirstLetterOfCells = function()
 	return this.AutoCorrectSettings.IsFirstLetterOfCells();
 };
 /**
- * Выставляем настройку атозамены для гиперссылок
+ * Set the autocorrect setting for hyperlinks
  * @param {boolean} isCorrect
  */
 CDocument.prototype.SetAutoCorrectHyperlinks = function(isCorrect)
@@ -25461,7 +25624,7 @@ CDocument.prototype.SetAutoCorrectHyperlinks = function(isCorrect)
 	this.AutoCorrectSettings.SetHyperlinks(isCorrect);
 };
 /**
- * Запрашиваем настройку атозамены для гиперссылок
+ * Request the autocorrect setting for hyperlinks
  * @return {boolean}
  */
 CDocument.prototype.IsAutoCorrectHyperlinks = function()
@@ -25469,8 +25632,8 @@ CDocument.prototype.IsAutoCorrectHyperlinks = function()
 	return this.AutoCorrectSettings.IsHyperlinks();
 };
 /**
- * Получаем идентификатор текущего пользователя
- * @param [isConnectionId=false] {boolean} true - Id соединения пользователя или false - Id пользователя
+ * Get the identifier of the current user
+ * @param [isConnectionId=false] {boolean} true - the user's connection Id, or false - the user's Id
  * @returns {string}
  */
 CDocument.prototype.GetUserId = function(isConnectionId)
@@ -25483,8 +25646,8 @@ CDocument.prototype.GetUserId = function(isConnectionId)
 	return oApi.DocInfo ? oApi.DocInfo.get_UserId() : "";
 };
 /**
- * Получаем метки селекта, в зависимости от типа селекта
- * @param [isSaveDirection=true] {boolean} Сохраняем направление селекта, либо разворачиваем от меньшего к большему
+ * Get the selection marks, depending on the selection type
+ * @param [isSaveDirection=true] {boolean} Keep the selection direction, or flip it from smaller to larger
  * @returns {{Start: number, End: number}}
  */
 CDocument.prototype.private_GetSelectionPos = function(isSaveDirection)
@@ -25529,7 +25692,7 @@ CDocument.prototype.private_GetSelectionPos = function(isSaveDirection)
 	return {Start : nStartPos, End : nEndPos};
 };
 /**
- * Получаем объект, внутри которого в данный момент используется PlaceHolder (т.е. мы там стоим курсором или он выделен целиком)
+ * Get the object inside which a PlaceHolder is currently used (i.e. the cursor is in it or it is selected entirely)
  * @returns {?object}
  */
 CDocument.prototype.GetPlaceHolderObject = function()
@@ -25537,7 +25700,7 @@ CDocument.prototype.GetPlaceHolderObject = function()
 	return this.Controller.GetPlaceHolderObject();
 };
 /**
- * Добавляем пустую страницу в текущее положение курсор
+ * Add an empty page at the current cursor position
  */
 CDocument.prototype.AddBlankPage = function()
 {
@@ -25635,8 +25798,8 @@ CDocument.prototype.AddBlankPage = function()
 	}
 };
 /**
- * Получаем формулу в текущей ячейке таблицы
- * {boolean} [isReturnField=false] - возвращаем само поле
+ * Get the formula in the current table cell
+ * {boolean} [isReturnField=false] - return the field itself
  * @returns {string | CComplexField}
  */
 CDocument.prototype.GetTableCellFormula = function(isReturnField)
@@ -25729,7 +25892,7 @@ CDocument.prototype.GetTableCellFormula = function(isReturnField)
 	return sDefault;
 };
 /**
- * Добавляем формулу к текущей ячейке таблицы
+ * Add a formula to the current table cell
  * @param {string} sFormula
  */
 CDocument.prototype.AddTableCellFormula = function(sFormula)
@@ -25776,7 +25939,7 @@ CDocument.prototype.AddTableCellFormula = function(sFormula)
 
 };
 /**
- * Разбираем sInstrLine на формулу и формат числа
+ * Parse sInstrLine into the formula and the number format
  * @param {string} sInstrLine
  * @returns {Array}
  */
@@ -26017,11 +26180,11 @@ CDocument.prototype.AddCaption = function(oPr)
     this.FinalizeAction();
 };
 /**
- * Выделяем перемещенный или удаленный после перемещения текст
- * @param sMoveId {string} идентификатор переноса
- * @param isFrom {boolean} true - выделяем удаленный текст, false - выделяем перемещенный текст
- * @param [isSetCurrentChange=false] {boolean} Выставлять или нет данное изменение текущим
- * @param [isUpdateInterface=true] {boolean} Обновлять ли интерфейс
+ * Select the moved text or the text deleted after the move
+ * @param sMoveId {string} move identifier
+ * @param isFrom {boolean} true - select the deleted text, false - select the moved text
+ * @param [isSetCurrentChange=false] {boolean} Whether to make this change the current one
+ * @param [isUpdateInterface=true] {boolean} Whether to update the interface
  */
 CDocument.prototype.SelectTrackMove = function(sMoveId, isFrom, isSetCurrentChange, isUpdateInterface)
 {
@@ -26053,7 +26216,7 @@ CDocument.prototype.SelectTrackMove = function(sMoveId, isFrom, isSetCurrentChan
 		return null;
 	}
 
-	// TODO: Можно отказаться вообще от MoveMarks в пользу сбора изменений через функцию GetAllMoveChanges
+	// TODO: We could abandon MoveMarks altogether in favor of collecting changes via the GetAllMoveChanges function
 
 	var oMarks = oManager.GetMoveMarks(sMoveId);
 	if (oMarks)
@@ -26091,7 +26254,7 @@ CDocument.prototype.SelectTrackMove = function(sMoveId, isFrom, isSetCurrentChan
 	}
 };
 /**
- * Удаляем метки переноса
+ * Delete the move marks
  * @param sMoveId
  */
 CDocument.prototype.RemoveTrackMoveMarks = function(sMoveId)
@@ -26132,7 +26295,7 @@ CDocument.prototype.RemoveTrackMoveMarks = function(sMoveId)
 	this.Action.Additional.TrackMove[sMoveId] = oMarks;
 };
 /**
- * Выставляем параметр для насильного запрета отрисовки рамок для ContentControl
+ * Set the parameter for forcibly forbidding the drawing of frames for ContentControl
  * @param {boolean} isHide
  */
 CDocument.prototype.SetForceHideContentControlTrack = function(isHide)
@@ -26141,7 +26304,7 @@ CDocument.prototype.SetForceHideContentControlTrack = function(isHide)
 	this.UpdateTracks();
 };
 /**
- * Выставлен ли насильный запрет отрисовки рамок ContentControl
+ * Whether the forced prohibition of drawing ContentControl frames is set
  * @returns {boolean}
  */
 CDocument.prototype.IsForceHideContentControlTrack = function()
@@ -26149,9 +26312,9 @@ CDocument.prototype.IsForceHideContentControlTrack = function()
 	return this.ForceHideCCTrack;
 };
 /**
- * Проверяем, выделен ли перенесенный текст
+ * Check whether the moved text is selected
  * @param {?CSelectedElementsInfo} oSelectedInfo
- * @returns {string | null} id переноса
+ * @returns {string | null} move id
  */
 CDocument.prototype.private_CheckTrackMoveSelection = function(oSelectedInfo)
 {
@@ -26175,8 +26338,8 @@ CDocument.prototype.private_CheckTrackMoveSelection = function(oSelectedInfo)
 	return null;
 };
 /**
- * Проверяем попадает ли в выделение какой-нибудь перенос
- * @returns {string | null} id переноса
+ * Check whether any move falls into the selection
+ * @returns {string | null} move id
  */
 CDocument.prototype.CheckTrackMoveInSelection = function()
 {
@@ -26209,7 +26372,7 @@ CDocument.prototype.CheckTrackMoveInSelection = function()
 	return null;
 };
 /**
- * Сообщаем, что в конце действия нужно будет проверить размер содержимого формы
+ * Report that at the end of the action the size of the form content will need to be checked
  * @param {CSdtBase} oForm
  */
 CDocument.prototype.CheckFormAutoFit = function(oForm)
@@ -26220,7 +26383,7 @@ CDocument.prototype.CheckFormAutoFit = function(oForm)
 	this.Action.Additional.FormAutoFit.push(oForm);
 };
 /**
- * Сообщаем, что в конце действия нужно будет проверить размер текущей автофигуры
+ * Report that at the end of the action the size of the current autoshape will need to be checked
  */
 CDocument.prototype.CheckShapeAutoFit = function(shape)
 {
@@ -26231,7 +26394,7 @@ CDocument.prototype.CheckShapeAutoFit = function(shape)
 		this.Action.Additional.ShapeAutoFit = true;
 };
 /**
- * Выставляем настройку выделять знак параграфа, когда выделено все его содержимое
+ * Set the setting to select the paragraph mark when all of its content is selected
  * @param {boolean} isUse
  */
 CDocument.prototype.SetSmartParagraphSelection = function(isUse)
@@ -26239,7 +26402,7 @@ CDocument.prototype.SetSmartParagraphSelection = function(isUse)
 	this.SmartParagraphSelection = isUse;
 };
 /**
- * Выделять ли знак параграфа, когда выделено все его содержимое
+ * Whether to select the paragraph mark when all of its content is selected
  * @returns {boolean}
  */
 CDocument.prototype.IsSmartParagraphSelection = function()
@@ -26247,7 +26410,7 @@ CDocument.prototype.IsSmartParagraphSelection = function()
 	return this.SmartParagraphSelection;
 };
 /**
- * Функция для рисования таблицы с помощью мыши
+ * Function for drawing a table with the mouse
  */
 CDocument.prototype.DrawTable = function()
 {
@@ -26355,7 +26518,7 @@ CDocument.prototype.DrawTable = function()
 	}
 };
 /**
- * Добавляем текст в текущую позицию с заданными текстовыми настройками
+ * Add text at the current position with the given text settings
  * @param {string} sText
  * @param {?AscCommon.CAddTextSettings} oSettings
  */
@@ -26432,7 +26595,7 @@ CDocument.prototype.AddTextWithPr = function(sText, oSettings)
 	}
 };
 /**
- * Добавляем спец символ
+ * Add a special character
  * @param oPr
  */
 CDocument.prototype.AddSpecialSymbol = function(oPr)
@@ -26462,7 +26625,7 @@ CDocument.prototype.AddSpecialSymbol = function(oPr)
 	}
 };
 /**
- * Список позиций, которые мы собираемся отслеживать
+ * The list of positions that we are going to track
  * @param arrPositions
  */
 CDocument.prototype.TrackDocumentPositions = function(arrPositions)
@@ -26475,7 +26638,7 @@ CDocument.prototype.TrackDocumentPositions = function(arrPositions)
 	}
 };
 /**
- * Обновляем отслеживаемые позиции
+ * Update the tracked positions
  * @param arrPositions
  */
 CDocument.prototype.RefreshDocumentPositions = function(arrPositions)
@@ -26486,8 +26649,8 @@ CDocument.prototype.RefreshDocumentPositions = function(arrPositions)
 	}
 };
 /**
- * В данном методе мы не только обновляем позиции по изменениям, но и прогоняем их через содержимое, чтобы посмотреть,
- * где реально находится новая позиция (по логике всегда нужно использовать именно этот метод)
+ * In this method we not only update the positions by the changes, but also run them through the content to see
+ * where the new position really is (logically this method should always be used)
  * @param docPositions
  */
 CDocument.prototype.RefreshDocumentPositions2 = function(docPositions)
@@ -26523,7 +26686,7 @@ CDocument.prototype.UntrackDocumentPositions = function(docPositions)
 	}
 };
 /**
- * Конвертируем позицию в документе в специальную позицию NearestPos
+ * Convert a position in the document into the special NearestPos position
  * @param oDocPos
  * @returns {NearestPos}
  */
@@ -26552,7 +26715,7 @@ CDocument.prototype.DocumentPositionToAnchorPosition = function(oDocPos)
 	return oParaContentPos.ToAnchorPos(oParagraph);
 };
 /**
- * Конвертируем NearestPos в позицию документа
+ * Convert NearestPos into a document position
  * @param oAnchorPos {NearestPos}
  * @returns {*}
  */
@@ -26572,7 +26735,7 @@ CDocument.prototype.AnchorPositionToDocumentPosition = function(oAnchorPos)
 	return oDocPos;
 };
 /**
- * Выделена ли сейчас автофигура (проверяем с учетом колонтитулов)
+ * Whether an autoshape is currently selected (we check taking headers/footers into account)
  * @returns {boolean}
  */
 CDocument.prototype.IsDrawingSelected = function()
@@ -26580,7 +26743,7 @@ CDocument.prototype.IsDrawingSelected = function()
 	return (docpostype_DrawingObjects === this.GetDocPosType() || (docpostype_HdrFtr === this.CurPos.Type && null != this.HdrFtr.CurHdrFtr && docpostype_DrawingObjects === this.HdrFtr.CurHdrFtr.Content.CurPos.Type));
 };
 /**
- * Получаем список таблицы на заданной абсолютной странице
+ * Get the list of tables on the given absolute page
  * @param {number} nPageAbs
  * @returns {Array}
  */
@@ -26612,7 +26775,7 @@ CDocument.prototype.GetAllTablesOnPage = function(nPageAbs)
 	return arrTables;
 };
 /**
- * Конвертируем формулу из старого формата в новый
+ * Convert a formula from the old format to the new one
  * @param {ParaDrawing} oEquation
  * @param {boolean} isAll
  */
@@ -26733,7 +26896,7 @@ CDocument.prototype.GetGlossaryDocument = function()
 	return this.GlossaryDocument;
 };
 /**
- * Добавляем формулу
+ * Add a formula
  */
 CDocument.prototype.AddParaMath = function(nType)
 {
@@ -26816,7 +26979,7 @@ CDocument.prototype.GetFormsManager = function()
 	return this.FormsManager;
 };
 /**
- * Сохраняем информацию о том, что форма с заданным ключом была изменена
+ * Save the information that the form with the given key has been changed
  * @param {CInlineLevelSdt | CBlockLevelSdt} oForm
  */
 CDocument.prototype.OnChangeForm = function(oForm)
@@ -26856,7 +27019,7 @@ CDocument.prototype.OnChangeForm = function(oForm)
 	this.Action.Additional.FormChange[sKey].push(oForm);
 };
 /**
- * Удаляем все дополнительные обработки по изменению значения формы в конце действия
+ * Remove all additional handling of the form value change at the end of the action
  */
 CDocument.prototype.ClearActionOnChangeForm = function()
 {
@@ -26906,7 +27069,7 @@ CDocument.prototype.ClearActionOnChangeFormPr = function()
 		delete this.Action.Additional.FormPrChange;
 };
 /**
- * Сохраняем изменение, что радиогруппа должна иметь заданный статус Required
+ * Save the change that the radio group must have the given Required status
  * @param {string} sGroupKey
  * @param {boolean} isRequired
  */
@@ -26921,8 +27084,8 @@ CDocument.prototype.OnChangeRadioRequired = function(sGroupKey, isRequired)
 	this.Action.Additional.RadioRequired[sGroupKey] = isRequired;
 };
 /**
- * Очищаем заданные специальные формы до плейсхолдеров
- * @param {[]} contentControls список контролов для очищения
+ * Clear the given special forms to placeholders
+ * @param {[]} contentControls list of controls to clear
  */
 CDocument.prototype.ClearAllSpecialForms = function(contentControls)
 {
@@ -26991,7 +27154,7 @@ CDocument.prototype.ClearAllSpecialForms = function(contentControls)
 	}
 };
 /**
- * Конвертируем
+ * Convert
  * @param sId
  * @param isToFixed
  * @returns {boolean}
@@ -27051,7 +27214,7 @@ CDocument.prototype.ConvertFormFixedType = function(sId, isToFixed)
 	return false;
 };
 /**
- * Конвертируем
+ * Convert
  * @param formId
  * @returns {boolean}
  */
@@ -27089,7 +27252,7 @@ CDocument.prototype.StretchFormToCell = function(formId)
 	return true;
 };
 /**
- * Подсвечиваем ли обязательные поля
+ * Whether to highlight required fields
  * @returns {boolean}
  */
 CDocument.prototype.IsHighlightRequiredFields = function()
@@ -27100,7 +27263,7 @@ CDocument.prototype.IsHighlightRequiredFields = function()
 	return this.HighlightRequiredFields;
 };
 /**
- * Выставляем нужно ли подсвечивать обязательные поля
+ * Set whether required fields need to be highlighted
  * @param {boolean} isHighlight
  */
 CDocument.prototype.SetHighlightRequiredFields = function(isHighlight)
@@ -27108,7 +27271,7 @@ CDocument.prototype.SetHighlightRequiredFields = function(isHighlight)
 	this.HighlightRequiredFields = isHighlight;
 };
 /**
- * Получаем границу подсветки для обязательных полей
+ * Get the highlight border for required fields
  * @returns {CDocumentBorder}
  */
 CDocument.prototype.GetRequiredFieldsBorder = function()
@@ -27118,8 +27281,8 @@ CDocument.prototype.GetRequiredFieldsBorder = function()
 	return this.RequiredFieldsBorder;
 };
 /**
- *  Функция, которая используется для отрисовки символа конца секции
- * @param nType {number} тип разрыва секции
+ *  Function used for drawing the section end mark
+ * @param nType {number} section break type
  * @returns {object}
  */
 CDocument.prototype.GetSectionEndMarkPr = function(nType)
@@ -27181,7 +27344,7 @@ CDocument.prototype.GetSectionEndMarkPr = function(nType)
 	}
 };
 /**
- * Получаем закэшированную информацию для отрисовки нумерации строк
+ * Get the cached information for drawing line numbering
  * @returns {CDocumentLineNumbersInfo}
  */
 CDocument.prototype.GetLineNumbersInfo = function()
@@ -27189,9 +27352,9 @@ CDocument.prototype.GetLineNumbersInfo = function()
 	return this.LineNumbersInfo;
 };
 /**
- * Устанавливаем настройки для нумерации строк
+ * Set the settings for line numbering
  * @param {Asc.c_oAscSectionApplyType} nApplyType
- * @param {?AscWord.SectionLnNumType} oProps  (если null или undefined, то из заданных разделов удаляем нумерацию строк)
+ * @param {?AscWord.SectionLnNumType} oProps  (if null or undefined, then line numbering is removed from the given sections)
  */
 CDocument.prototype.SetLineNumbersProps = function(nApplyType, oProps)
 {
@@ -27238,7 +27401,7 @@ CDocument.prototype.SetLineNumbersProps = function(nApplyType, oProps)
 	}
 };
 /**
- * Получаем настройки нумерации строк текущего раздела
+ * Get the line numbering settings of the current section
  * @returns {?AscWord.SectionLnNumType | null}
  */
 CDocument.prototype.GetLineNumbersProps = function()
@@ -27247,7 +27410,7 @@ CDocument.prototype.GetLineNumbersProps = function()
 	return sectPr.HaveLineNumbers() ? sectPr.GetLineNumbers().Copy() : null;
 };
 /**
- * Получаем список секции на основе по заданному типу
+ * Get the list of sections based on the given type
  * @param {Asc.c_oAscSectionApplyType} nType
  * @returns {Array.AscWord.SectPr}
  */
@@ -27335,7 +27498,7 @@ CDocument.prototype.GetSectionsByApplyType = function(nType)
 	return [];
 };
 /**
- * Получаем разделитель для списков
+ * Get the list separator
  * @returns {?string}
  */
 CDocument.prototype.GetListSeparator = function()
@@ -27343,7 +27506,7 @@ CDocument.prototype.GetListSeparator = function()
 	return this.Settings.ListSeparator ? this.Settings.ListSeparator : ",";
 };
 /**
- * Получаем разделитель десятичного числа
+ * Get the decimal separator
  * @returns {?string}
  */
 CDocument.prototype.GetDecimalSymbol = function()
@@ -27351,7 +27514,7 @@ CDocument.prototype.GetDecimalSymbol = function()
 	return this.Settings.DecimalSymbol ? this.Settings.DecimalSymbol : ".";
 };
 /**
- * Меняем регистр выделенного текста
+ * Change the case of the selected text
  * @param {Asc.c_oAscChangeTextCaseType} nCaseType
  */
 CDocument.prototype.ChangeTextCase = function(nCaseType)
@@ -27399,7 +27562,7 @@ CDocument.prototype.IsShowShapeAdjustments = function()
 	return (!!this.CanEdit());
 };
 /**
- * Рисовать ли трек у таблицы и давать ли возможность таскать границы
+ * Whether to draw the track for the table and whether to allow dragging the borders
  * @returns {boolean}
  */
 CDocument.prototype.IsShowTableAdjustments = function()
@@ -27407,7 +27570,7 @@ CDocument.prototype.IsShowTableAdjustments = function()
 	return (!!this.CanEdit());
 };
 /**
- * Рисовать ли трек у таблицы и давать ли возможность таскать границы
+ * Whether to draw the track for the table and whether to allow dragging the borders
  * @returns {boolean}
  */
 CDocument.prototype.IsShowEquationTrack = function()
@@ -27415,7 +27578,7 @@ CDocument.prototype.IsShowEquationTrack = function()
 	return (!!this.CanEdit());
 };
 /**
- * Можем ли перетаскивать текст
+ * Whether we can drag text
  * @returns {boolean}
  */
 CDocument.prototype.CanDragAndDrop = function()
@@ -27424,7 +27587,7 @@ CDocument.prototype.CanDragAndDrop = function()
     !this.IsTextSelectionInSmartArt();
 };
 /**
- * Конвертируем выделенный текст в таблицу
+ * Convert the selected text to a table
  * @param oProps
  */
 CDocument.prototype.ConvertTextToTable = function(oProps)
@@ -27604,7 +27767,7 @@ CDocument.prototype.private_ConvertTextToTable = function(oProps, oSelectedConte
 	return true;
 };
 /**
-* Подготовка к преобразованию текста в таблицу
+* Preparation for converting text to a table
  * @param oProps
  */
 CDocument.prototype.GetConvertTextToTableProps = function(oProps)
@@ -27635,7 +27798,7 @@ CDocument.prototype.GetConvertTextToTableProps = function(oProps)
 	return oProps;
 };
 /**
- * Конвертируем текущую таблицу в текст
+ * Convert the current table to text
  * @param oProps
  */
 CDocument.prototype.ConvertTableToText = function(oProps)
@@ -27724,8 +27887,8 @@ CDocument.prototype.private_ConvertTableToText = function(oTable, oProps)
 {
 	if (oTable)
 	{
-		// если хоть одна строка выделена не до конца, то преобразуем всю таблицу (можно проверять только последнюю в выделении строку, а не все)
-		// если выделено несколько строк, но до конца или от самого начала, то только эти строки
+		// if at least one row is selected not to the end, then convert the whole table (it is enough to check only the last row in the selection, rather than all of them)
+		// if several rows are selected, but through to the end or from the very beginning, then only these rows
 		var oSelectedRows = oTable.GetSelectedRowsRange();
 		oSelectedRows.IsSelectionToEnd = oTable.IsSelectionToEnd();
 		var oSelectionArr = oTable.GetSelectionArray();
@@ -27749,7 +27912,7 @@ CDocument.prototype.private_ConvertTableToText = function(oTable, oProps)
 			}
 			else
 			{
-				// надо посомотреть первую или последнюю строку, выделены ли они целиком или нет
+				// we need to look at the first or last row to see whether they are selected entirely or not
 				for (var i = 0; i < oSelectionArr.length; i++)
 				{
 					if (oSelectionArr[i].Row == oSelectedRows.End)
@@ -27879,7 +28042,7 @@ CDocument.prototype.private_ConvertTableToText = function(oTable, oProps)
 	return NewContent;
 };
 /**
- * Получаем класс, управляющий комментариями
+ * Get the class that manages comments
  * @returns {?AscCommonWord.CComments}
  */
 CDocument.prototype.GetCommentsManager = function()
@@ -27887,8 +28050,8 @@ CDocument.prototype.GetCommentsManager = function()
 	return this.Comments;
 };
 /**
- * Убираем все, что связано с формами
- * @param {boolean} [isUseHistory=false] использовать ли историю и создать точку для этого действия
+ * Remove everything related to forms
+ * @param {boolean} [isUseHistory=false] whether to use the history and create a point for this action
  */
 CDocument.prototype.DocxfToDocx = function(isUseHistory)
 {
@@ -27967,8 +28130,8 @@ CDocument.prototype.RestartSpellCheck = function()
 {
 	this.Spelling.Reset();
 
-	// TODO: добавить обработку в автофигурах
-	// TODO: Надо добавить обработку во всех контроллерах
+	// TODO: add handling in autoshapes
+	// TODO: Need to add handling in all controllers
 
 	this.SectionsInfo.RestartSpellCheck();
 
@@ -27985,7 +28148,7 @@ CDocument.prototype.ContinueSpellCheck = function()
 {
 	this.Spelling.ContinueSpellCheck();
 	
-	// TODO: Пока таймер для проверки внешний аннотаций запускаем тут
+	// TODO: For now we start the timer for checking external annotations here
 	this.CustomTextAnnotator.continueProcessing();
 };
 CDocument.prototype.TurnOffSpellCheck = function()
@@ -28112,7 +28275,7 @@ CDocument.prototype.ReplaceSearchElement = function(NewStr, bAll, Id, bInterface
 			this.SearchEngine.Replace(NewStr, arrReplaceId[nIndex], false);
 		}
 
-		// Если остались элементы поиска, тогда не очищаем текущий поиск
+		// If search elements remain, then do not clear the current search
 		if (this.SearchEngine.Count)
 			this.SearchEngine.ClearOnRecalc = false;
 
@@ -28460,8 +28623,8 @@ CDocument.prototype.GetImageFormSelection = function()
     return this.DrawingObjects.getImageDataFromSelection();
 };
 /**
- * Проходим по всем ранам документа (в отличие от функции CheckRunContent, проходящей только по основной части
- * документа)
+ * Go through all runs of the document (unlike the CheckRunContent function, which goes only through the main part of the
+ * document)
  */
 CDocument.prototype.CheckAllRunContent = function(fCheck)
 {
@@ -28502,7 +28665,7 @@ CDocument.prototype.GetMathInputType = function()
 };
 
 /**
- * Функция конвертации вида формулы из линейного в профессиональный и наоборот
+ * Function for converting the formula view from linear to professional and vice versa
  * @param {boolean} isToLinear
  */
 CDocument.prototype.ConvertMathView = function(isToLinear)
@@ -28535,7 +28698,7 @@ CDocument.prototype.ConvertMathView = function(isToLinear)
 	}
 };
 /**
- * Функция конвертации вида всех формул из линейного в профессиональный и наоборот
+ * Function for converting the view of all formulas from linear to professional and vice versa
  * @param {boolean} isToLinear
  */
 CDocument.prototype.ConvertAllMathView = function(isToLinear)
@@ -28680,7 +28843,7 @@ function CDocumentSelectionState()
 {
     this.Id        = null;
     this.Type      = docpostype_Content;
-    this.Data      = {}; // Объект с текущей позицией
+    this.Data      = {}; // Object with the current position
 }
 
 function CDocumentCompareDrawingsLogicPositions(Drawing1, Drawing2)
@@ -28692,20 +28855,20 @@ function CDocumentCompareDrawingsLogicPositions(Drawing1, Drawing2)
 
 
 /**
- * Класс для обработки (принятия/отклонения) изменения связанного с переносом
+ * Class for processing (accepting/rejecting) a change related to a move
  * @param sMoveId
  * @param sUserId
  * @constructor
  */
 function CTrackRevisionsMoveProcessEngine(sMoveId, sUserId)
 {
-	this.MoveId        = sMoveId; // Идентификатор обрабаываемого переноса
-	this.UserId        = sUserId; // Идентификатор пользователя, сделавшего перенос
-	this.From          = false;   // Фаза обработки (обрабатываем удаленную или вставленную часть)
-	this.MovesToDelete = {};      // Если в процессе обработки встретились отметки других переносов, тогда мы превратим такие переносы в обычный добавлненый/удаленный текст
+	this.MoveId        = sMoveId; // Identifier of the move being processed
+	this.UserId        = sUserId; // Identifier of the user who made the move
+	this.From          = false;   // Processing phase (whether we are processing the deleted or the inserted part)
+	this.MovesToDelete = {};      // If marks of other moves are encountered during processing, then we turn such moves into ordinary added/deleted text
 }
 /**
- * Меняем фазу проверки
+ * Change the check phase
  * @param {boolean} isFrom
  */
 CTrackRevisionsMoveProcessEngine.prototype.SetFrom = function(isFrom)
@@ -28713,7 +28876,7 @@ CTrackRevisionsMoveProcessEngine.prototype.SetFrom = function(isFrom)
 	this.From = isFrom;
 };
 /**
- * Получаем индентификатор переноса
+ * Get the move identifier
  * @returns {string}
  */
 CTrackRevisionsMoveProcessEngine.prototype.GetMoveId = function()
@@ -28721,7 +28884,7 @@ CTrackRevisionsMoveProcessEngine.prototype.GetMoveId = function()
 	return this.MoveId;
 };
 /**
- * Проверяем, происходит ли сейчас обработка удаленного текста во время переноса
+ * Check whether deleted text is currently being processed during a move
  * @returns {boolean}
  */
 CTrackRevisionsMoveProcessEngine.prototype.IsFrom = function()
@@ -28729,7 +28892,7 @@ CTrackRevisionsMoveProcessEngine.prototype.IsFrom = function()
 	return this.From;
 };
 /**
- * Регистрируем наличие меток другого переноса во время обработки заданного переноса
+ * Register the presence of marks of another move while processing the given move
  * @param sMoveId {string}
  */
 CTrackRevisionsMoveProcessEngine.prototype.RegisterOtherMove = function(sMoveId)
@@ -28737,7 +28900,7 @@ CTrackRevisionsMoveProcessEngine.prototype.RegisterOtherMove = function(sMoveId)
 	this.MovesToDelete[sMoveId] = sMoveId;
 };
 /**
- * Получаем идентификатор пользователя, сделавшего перенос, который сейчас обрабатывается
+ * Get the identifier of the user who made the move that is currently being processed
  * @returns {string}
  */
 CTrackRevisionsMoveProcessEngine.prototype.GetUserId = function()
@@ -28763,7 +28926,7 @@ CRevisionsChangeParagraphSearchEngine.prototype.SetCurrentElement = function(oEl
     this.CurrentElement = oElement;
 };
 /**
- * Нашли ли мы текущий элемент
+ * Whether we have found the current element
  * @returns {boolean}
  */
 CRevisionsChangeParagraphSearchEngine.prototype.IsCurrentFound = function()
@@ -28780,7 +28943,7 @@ CRevisionsChangeParagraphSearchEngine.prototype.SetFoundedElement = function(oEl
         this.Element = oElement;
 };
 /**
- * Нашли ли мы элемент с рецензированием
+ * Whether we have found an element with review (track changes)
  * @returns {boolean}
  */
 CRevisionsChangeParagraphSearchEngine.prototype.IsFound = function()
@@ -28798,7 +28961,7 @@ CRevisionsChangeParagraphSearchEngine.prototype.GetDirection = function()
 
 function CDocumentNumberingInfoCounter()
 {
-	this.Nums    = {}; // Список Num, которые использовались. Нужно для обработки startOverride
+	this.Nums    = {}; // List of Nums that were used. Needed for processing startOverride
 	this.NumInfo = new Array(9);
 	this.PrevLvl = -1;
 
@@ -28816,7 +28979,7 @@ CDocumentNumberingInfoCounter.prototype.CheckNum = function(oNum)
 };
 
 /**
- * Класс для рассчета значение номера для нумерации заданного параграфа
+ * Class for calculating the number value for the numbering of the given paragraph
  * @param oPara {Paragraph}
  * @param oNumPr {AscWord.NumPr}
  * @param oNumbering {AscWord.CNumbering}
@@ -28829,7 +28992,7 @@ function CDocumentNumberingInfoEngine(oPara, oNumPr, oNumbering)
 	this.Lvl         = oNumPr.Lvl !== undefined ? oNumPr.Lvl : 0;
 	this.Numbering   = oNumbering;
 	this.NumInfo     = new Array(this.Lvl + 1);
-	this.Restart     = [-1, -1, -1, -1, -1, -1, -1, -1, -1]; // Этот параметр контролирует уровень, начиная с которого делаем рестарт для текущего уровня
+	this.Restart     = [-1, -1, -1, -1, -1, -1, -1, -1, -1]; // This parameter controls the level starting from which we restart for the current level
 	this.PrevLvl     = -1;
 	this.Found       = false;
 	this.AbstractNum = null;
@@ -28862,7 +29025,7 @@ function CDocumentNumberingInfoEngine(oPara, oNumPr, oNumbering)
 }
 
 /**
- * Проверяем закончилось ли вычисление номера
+ * Check whether the calculation of the number has finished
  * @returns {boolean}
  */
 CDocumentNumberingInfoEngine.prototype.IsStop = function()
@@ -28870,7 +29033,7 @@ CDocumentNumberingInfoEngine.prototype.IsStop = function()
     return this.Found;
 };
 /**
- * Проверяем параграф
+ * Check the paragraph
  * @param oPara {Paragraph}
  */
 CDocumentNumberingInfoEngine.prototype.CheckParagraph = function(oPara)
@@ -29039,8 +29202,8 @@ CDocumentNumberingInfoEngine.prototype.private_UpdateCounter = function(oCounter
 
 function CDocumentFootnotesRangeEngine(bExtendedInfo)
 {
-	this.m_oFirstFootnote = null; // Если не задана ищем с начала
-	this.m_oLastFootnote  = null; // Если не задана ищем до конца
+	this.m_oFirstFootnote = null; // If not set, search from the beginning
+	this.m_oLastFootnote  = null; // If not set, search to the end
 	this.m_bFootnotes     = true;
 	this.m_bEndnotes      = true;
 
@@ -29113,7 +29276,7 @@ CDocumentFootnotesRangeEngine.prototype.private_AddFootnote = function(oFootnote
 		this.m_arrRuns.push(oRun);
 		this.m_arrRefs.push(oFootnoteRef);
 
-		// Добавляем в общий список используемых параграфов
+		// Add to the common list of used paragraphs
 		var nCount = this.m_arrParagraphs.length;
 		if (nCount <= 0 || this.m_arrParagraphs[nCount - 1] !== this.m_oCurParagraph)
 			this.m_arrParagraphs[nCount] = this.m_oCurParagraph;
@@ -29137,7 +29300,7 @@ CDocumentFootnotesRangeEngine.prototype.IsCheckEndnotes = function()
 };
 
 /**
- * Класс для поиска подходящей нумерации в документе
+ * Class for finding a suitable numbering in the document
  * @param oParagraph {Paragraph}
  * @param oNumPr {AscWord.NumPr}
  * @param oNumbering {AscWord.CNumbering}
@@ -29150,10 +29313,10 @@ function CDocumentNumberingContinueEngine(oParagraph, oNumPr, oNumbering)
 
 	this.Found        = false;
 	this.SimilarNumPr = null;
-	this.LastNumPr    = null; // Для случая нулевого уровня, когда не получилось подобрать подходящий
+	this.LastNumPr    = null; // For the case of level zero, when it was not possible to pick a suitable one
 }
 /**
- * Проверем, дошли ли мы до заданного параграфа
+ * Check whether we have reached the given paragraph
  * @returns {boolean}
  */
 CDocumentNumberingContinueEngine.prototype.IsFound = function()
@@ -29161,7 +29324,7 @@ CDocumentNumberingContinueEngine.prototype.IsFound = function()
 	return this.Found;
 };
 /**
- * Проверяем параграф на совпадение нумераций
+ * Check the paragraph for numbering match
  * @param oParagraph {Paragraph}
  */
 CDocumentNumberingContinueEngine.prototype.CheckParagraph = function(oParagraph)
@@ -29196,7 +29359,7 @@ CDocumentNumberingContinueEngine.prototype.CheckParagraph = function(oParagraph)
 	}
 };
 /**
- * Получаем подходящую нумерацию
+ * Get the suitable numbering
  * @returns {?AscWord.NumPr}
  */
 CDocumentNumberingContinueEngine.prototype.GetNumPr = function()
@@ -29253,6 +29416,7 @@ window['AscWord'] = window['AscWord'] || {};
 
 window['AscWord'].CDocument = CDocument;
 window['AscWord'].Document = CDocument;
+window['AscWord'].CStatistics = CStatistics;
 window['AscCommonWord'].CDocument = CDocument;
 window['AscCommonWord'].docpostype_Content        = docpostype_Content;
 window['AscCommonWord'].docpostype_HdrFtr         = docpostype_HdrFtr;

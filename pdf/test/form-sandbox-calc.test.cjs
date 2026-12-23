@@ -39,7 +39,6 @@ function loadDoCalculateFields() {
 	const end = src.indexOf('CPDFDoc.prototype.IsCalcFieldsLocked', start);
 	assert.ok(start !== -1 && end !== -1, 'DoCalculateFields not found in document.js');
 	const body = src.slice(start, end).replace('CPDFDoc.prototype.DoCalculateFields = ', '').trim().replace(/;$/, '');
-	// eslint-disable-next-line no-new-func
 	return new Function('AscPDF', 'return (' + body + ');')(globalThis.AscPDF);
 }
 const DoCalculateFields = loadDoCalculateFields();
@@ -62,12 +61,15 @@ function makeCalcDoc(fields) {
 
 	let bInProgress = false;
 	let oSource = null;
+	let oCurrent = null;
 	doc.calculateInfo = {
 		ids: names.filter((n) => fields[n].calc),
 		SetIsInProgress(b) { bInProgress = b; },
 		IsInProgress() { return bInProgress; },
 		SetSourceField(f) { oSource = f; },
 		GetSourceField() { return oSource; },
+		SetCurrentField(f) { oCurrent = f; },
+		GetCurrentField() { return oCurrent; },
 	};
 
 	// CreateEvent: Calculate's event.value writes the field, Format's sets the
@@ -100,7 +102,8 @@ function makeCalcDoc(fields) {
 			get value() { return values[name]; },
 			set value(v) {
 				v = String(v);
-				if (bInProgress && oSource && oSource.GetFullName() === name)
+				// a field may change itself from its own Calculate script (09806db6f4)
+				if (bInProgress && oSource && oSource.GetFullName() === name && oCurrent !== oSource)
 					throw new Error('InvalidSetError');
 				if (doc.isOnValidate)
 					throw new Error('InvalidSetError');
@@ -208,6 +211,23 @@ test('a Format script that writes a field read by a Calculate script does not lo
 	const nSettled = workers;
 	await new Promise((r) => setTimeout(r, 20));
 	assert.strictEqual(workers, nSettled, 'still starting Workers after the queue drained');
+});
+
+test('a field changes itself through its own Calculate script', async () => {
+	const doc = makeCalcDoc({
+		A: { value: '1' },
+		self: { value: '0', calc: 'event.value = 42;' },
+		other: { value: '0', calc: 'this.getField("self").value = 5;' },
+	});
+	doc.userCommit('self', '7');
+	await Bridge._whenIdle();
+	// other's script still cannot write the field that triggered the calculation
+	assert.strictEqual(doc.values.self, '42');
+	assert.strictEqual(doc.calculateInfo.GetCurrentField(), null);
+
+	doc.userCommit('A', '2');
+	await Bridge._whenIdle();
+	assert.strictEqual(doc.values.self, '5', 'writes from another field\'s script apply when self is not the source');
 });
 
 test('a calculation chain runs each Calculate script once per edit', async () => {

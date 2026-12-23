@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function ()
@@ -47,7 +52,7 @@ $(function ()
 
 	QUnit.test("Flow table inside another table", function (assert)
 	{
-		// Здесь мы проверяем горизонтальную позицию вложенной таблицы
+		// Here we check the horizontal position of the nested table
 
 		logicDocument.Settings.CompatibilityMode = AscCommon.document_compatibility_mode_Word15;
 		AscTest.ClearDocument();
@@ -275,5 +280,179 @@ $(function ()
 		assert.close(t.GetPageBounds(0).Top, 20 + AscTest.FontHeight, epsilon, "Check top position of the table");
 		
 		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	QUnit.module("Inline table after a flow table");
+
+	function createTableForOverlap(rows, cols, inline)
+	{
+		let t = AscTest.CreateTable(rows, cols, [10, 10]);
+		for (let iRow = 0; iRow < t.GetRowsCount(); ++iRow)
+		{
+			t.GetRow(iRow).SetHeight(10, Asc.linerule_AtLeast);
+		}
+
+		AscTest.RemoveTableBorders(t);
+		if (!inline)
+		{
+			// As Word writes a table that is placed right after a floating table: tblpY="19"
+			t.SetInline(false);
+			t.SetPositionH(Asc.c_oAscHAnchor.Margin, false, 0);
+			t.SetPositionV(Asc.c_oAscVAnchor.Text, false, AscCommon.TwipsToMM(19));
+		}
+		return t;
+	}
+
+	function prepareDocument()
+	{
+		AscTest.ClearDocument();
+		logicDocument.GetFinalSectPr().SetPageMargins(20, 20, 20, 20);
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Word15);
+	}
+
+	QUnit.test("Inline table directly after a flow table", function (assert)
+	{
+		prepareDocument();
+
+		let flowTable   = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		logicDocument.AddToContent(0, flowTable);
+		logicDocument.AddToContent(1, inlineTable);
+		AscTest.Recalculate();
+
+		let flowBounds = flowTable.GetPageBounds(0);
+		assert.close(flowBounds.Top, 20 + AscCommon.TwipsToMM(19), epsilon, "The flow table stays at its position");
+		assert.close(inlineTable.GetPageBounds(0).Top, flowBounds.Bottom, epsilon,
+			"The inline table starts below the flow table");
+
+		flowTable.SetPositionH(Asc.c_oAscHAnchor.Margin, false, 30);
+		AscTest.Recalculate();
+		assert.close(inlineTable.GetPageBounds(0).Top, 20, epsilon, "A flow table beside the table does not move it");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	QUnit.test("Inline table after two flow tables that must not overlap", function (assert)
+	{
+		prepareDocument();
+
+		let flowTable1  = createTableForOverlap(2, 2, false);
+		let flowTable2  = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		flowTable1.setAllowOverlap(false);
+		flowTable2.setAllowOverlap(false);
+		logicDocument.AddToContent(0, flowTable1);
+		logicDocument.AddToContent(1, flowTable2);
+		logicDocument.AddToContent(2, inlineTable);
+		AscTest.Recalculate();
+
+		let bottom1 = flowTable1.GetPageBounds(0).Bottom;
+		let bottom2 = flowTable2.GetPageBounds(0).Bottom;
+		assert.ok(flowTable2.GetPageBounds(0).Top >= bottom1 - epsilon, "The second flow table is below the first one");
+		assert.close(inlineTable.GetPageBounds(0).Top, bottom2, epsilon,
+			"The inline table starts below both flow tables");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	QUnit.test("Inline table after a flow table in a block-level content control", function (assert)
+	{
+		prepareDocument();
+
+		let cc = AscTest.CreateBlockLvlSdt();
+		logicDocument.AddToContent(0, cc);
+
+		let flowTable   = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		cc.GetContent().AddToContent(0, flowTable);
+		cc.GetContent().AddToContent(1, inlineTable);
+		AscTest.Recalculate();
+
+		let flowBottom = flowTable.GetPageBounds(0).Bottom;
+		assert.close(inlineTable.GetPageBounds(0).Top, flowBottom, epsilon,
+			"The inline table starts below the flow table");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	QUnit.test("Flow table nested in the first cell of an inline table", function (assert)
+	{
+		prepareDocument();
+
+		let inlineTable = createTableForOverlap(2, 2, true);
+		logicDocument.AddToContent(0, inlineTable);
+
+		let flowTable = createTableForOverlap(1, 1, false);
+		inlineTable.GetRow(0).GetCell(0).GetContent().AddToContent(0, flowTable);
+		AscTest.Recalculate();
+
+		assert.close(inlineTable.GetPageBounds(0).Top, 20, epsilon,
+			"The table does not move below a flow table it contains");
+
+		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+
+	// A footnote finds its document only in the document editor
+	let isDocumentEditor;
+
+	QUnit.module("Inline table after a flow table: footnotes", {
+		beforeEach : function()
+		{
+			isDocumentEditor = editor.isDocumentEditor;
+			editor.isDocumentEditor = true;
+		},
+		afterEach : function()
+		{
+			AscTest.ClearDocument();
+			AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+			editor.isDocumentEditor = isDocumentEditor;
+		}
+	});
+
+	function addFootnoteToCell(table, rowIndex, cellIndex)
+	{
+		logicDocument.SetDocPosType(docpostype_Content);
+		AscTest.MoveCursorToParagraph(table.GetRow(rowIndex).GetCell(cellIndex).GetContent().GetElement(0), false);
+		let footnote = logicDocument.AddFootnote();
+		AscTest.AddTextToParagraph(footnote.GetElement(0), "Footnote");
+		logicDocument.SetDocPosType(docpostype_Content);
+	}
+
+	QUnit.test("Footnote in the first row of an inline table moved below a flow table", function (assert)
+	{
+		prepareDocument();
+
+		let flowTable   = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		logicDocument.AddToContent(0, flowTable);
+		logicDocument.AddToContent(1, inlineTable);
+		addFootnoteToCell(inlineTable, 0, 0);
+		AscTest.Recalculate();
+
+		assert.close(inlineTable.GetPageBounds(0).Top, flowTable.GetPageBounds(0).Bottom, epsilon,
+			"The inline table starts below the flow table");
+		assert.strictEqual(logicDocument.Footnotes.Pages[0].Columns[0].Elements.length, 1,
+			"The footnote is on the page once");
+	});
+
+	QUnit.test("Footnote in a nested inline table moved below a nested flow table", function (assert)
+	{
+		prepareDocument();
+
+		let outerTable = AscTest.CreateTable(1, 1, [50]);
+		logicDocument.AddToContent(0, outerTable);
+
+		let cellContent = outerTable.GetRow(0).GetCell(0).GetContent();
+		let flowTable   = createTableForOverlap(2, 2, false);
+		let inlineTable = createTableForOverlap(2, 2, true);
+		cellContent.AddToContent(0, flowTable);
+		cellContent.AddToContent(1, inlineTable);
+		addFootnoteToCell(inlineTable, 0, 0);
+		AscTest.Recalculate();
+
+		assert.close(inlineTable.GetPageBounds(0).Top, flowTable.GetPageBounds(0).Bottom, epsilon,
+			"The nested inline table starts below the nested flow table");
+		assert.strictEqual(logicDocument.Footnotes.Pages[0].Columns[0].Elements.length, 1,
+			"The footnote is on the page once");
 	});
 });
