@@ -3658,9 +3658,13 @@
 		memory.Seek(nEndPos);
 	}
 	
-	function AddHeading(headings, posXY, lvl, text)
+	function AddHeading(headings, posXY, lvl, text, pageMap)
 	{
 		if (!posXY)
+			return;
+		
+		let page = pageMap ? pageMap[posXY.PageNum] : posXY.PageNum;
+		if (undefined === page)
 			return;
 		
 		let x = posXY.X;
@@ -3673,14 +3677,14 @@
 		
 		headings.push({
 			lvl  : lvl,
-			page : posXY.PageNum,
+			page : page,
 			x    : x,
 			y    : y,
-			desc : text
+			desc : text.trim()
 		});
 	}
 	
-	function GetHeadingsByHeadings(logicDocument)
+	function GetHeadingsByHeadings(logicDocument, pageMap)
 	{
 		let docOutline = logicDocument.GetDocumentOutline();
 		let isUse = docOutline.IsUse();
@@ -3692,7 +3696,7 @@
 		for (let i = 0; i < count; ++i)
 		{
 			let posXY = docOutline.GetDestinationXY(i);
-			AddHeading(headings, posXY, docOutline.GetLevel(i), docOutline.GetText(i));
+			AddHeading(headings, posXY, docOutline.GetLevel(i), docOutline.GetText(i), pageMap);
 		}
 		
 		if (!isUse)
@@ -3701,7 +3705,7 @@
 		return headings;
 	}
 	
-	function GetHeadingsByBookmarks(logicDocument)
+	function GetHeadingsByBookmarks(logicDocument, pageMap)
 	{
 		let bookmarkManager = logicDocument.GetBookmarksManager();
 		
@@ -3718,21 +3722,26 @@
 				continue;
 			
 			let posXY = bookmarkStart.GetDestinationXY();
-			AddHeading(headings, posXY, 0, name);
+			AddHeading(headings, posXY, 0, name, pageMap);
 		}
 		
 		return headings;
 	}
-	CDocumentRenderer.prototype.AddHeadings = function(logicDocument, byHeadings)
+	/**
+	 * @param logicDocument
+	 * @param {boolean} byHeadings
+	 * @param {Array<number>} [pageMap] output page for each printed document page, headings on other pages are left out
+	 */
+	CDocumentRenderer.prototype.AddHeadings = function(logicDocument, byHeadings, pageMap)
 	{
 		if (!logicDocument)
 			return;
 		
 		let headings;
 		if (byHeadings)
-			headings = GetHeadingsByHeadings(logicDocument);
+			headings = GetHeadingsByHeadings(logicDocument, pageMap);
 		else
-			headings = GetHeadingsByBookmarks(logicDocument);
+			headings = GetHeadingsByBookmarks(logicDocument, pageMap);
 		
 		WriteHeadings(this.Memory, headings);
 	};

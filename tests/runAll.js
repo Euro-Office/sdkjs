@@ -68,6 +68,7 @@ const allTests = [
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
 	'cell/spreadsheet-calculation/OpenRecalcTests.html',
+	'cell/spreadsheet-calculation/BackgroundOpenTests.html',
 	'cell/js-api/js-api.html',
 	'cell/spreadsheet-calculation/CellSettingsTest.html',
 	'cell/spreadsheet-calculation/ProtectTests.html',
@@ -116,6 +117,8 @@ const allTests = [
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
+	'word/table-gridlines/table-gridlines.html',
+	'word/indent-shift/indent-shift.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -142,6 +145,7 @@ const allTests = [
 	'word/api/cross-ref.html',
 	'word/api/textInput.html',
 	'word/pageless/pageless.html',
+	'word/header-footer-page/header-footer-page.html',
 	'word/styles/displayStyle.html',
 	'word/styles/paraPr.html',
 	'word/styles/styleApplicator.html',
@@ -166,6 +170,8 @@ const allTests = [
 	'word/split-cell/split-cell.html',
 
 	'pdf/viewer/autoScroll.html',
+
+	'pdf/place-image/placeImage.html',
 
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
