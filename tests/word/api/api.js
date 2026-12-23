@@ -1,32 +1,47 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 $(function () {
 	
 	let logicDocument = AscTest.CreateLogicDocument();
-	// Выставим стандартные настройки для параграфа
+	// Set the standard settings for the paragraph
 	logicDocument.GetStyles().Set_DefaultParaPr(AscWord.CParaPr.fromObject({
 		Spacing : {
 			After : 10 * g_dKoef_pt_to_mm,
@@ -168,7 +183,7 @@ $(function () {
 		assert.deepEqual(numPr1, numPr2, "Check paragraphs have the same paragraph 2 numbering");
 		assert.strictEqual(numPr2.Lvl, 0, "Check numbering lvl of paragraph 2");
 		
-		// При двойном Enter на нулевом уровне в пустом параграфе нумерация должна убираться
+		// On double Enter at level zero in an empty paragraph, the numbering must be removed
 		assert.strictEqual(p2.IsEmpty(), true, "Check if paragraph 2 is empty");
 		
 		AscTest.MoveCursorToParagraph(p2, true);
@@ -185,7 +200,7 @@ $(function () {
 		AscTest.SetParagraphNumberingLvl(p2, 1);
 		assert.deepEqual(p2.GetNumPr().Lvl, 1, "Check level of second paragraph");
 		
-		// При двойном Enter на ненулевом уровне в пустом параграфе уровень нумераации должен уменьшаться
+		// On double Enter at a non-zero level in an empty paragraph, the numbering level must decrease
 		AscTest.MoveCursorToParagraph(p2, true);
 		AscTest.PressKey(AscTest.Key.enter);
 		
@@ -327,6 +342,31 @@ $(function () {
 		
 	});
 	
+	QUnit.test("Backspace after apply bold to selection (bug 66602)", function(assert)
+	{
+		AscTest.ClearDocument();
+
+		let p = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, p);
+
+		let run = AscTest.CreateRun();
+		p.AddToContentToEnd(run);
+		run.AddText("Bold test");
+
+		AscTest.MoveCursorToParagraph(p, true);
+		AscTest.MoveCursorRight(true, false, 4);
+		logicDocument.AddToParagraph(new AscCommonWord.ParaTextPr({Bold: true}));
+		AscTest.MoveCursorRight(false, false, 6);
+
+		AscTest.PressKey(AscTest.Key.backspace);
+
+		logicDocument.SelectAll();
+		let text = logicDocument.GetSelectedText(false, {ParaSeparator : ""});
+		logicDocument.RemoveSelection();
+
+		assert.strictEqual(text, "Bold tes", "Backspace should delete the last 't' in 'test'");
+	});
+
 	QUnit.test("Get text/selected text", function(assert)
 	{
 		AscTest.ClearDocument();
@@ -343,7 +383,7 @@ $(function () {
 		AscTest.MoveCursorRight(true, false, 5);
 		assert.strictEqual(logicDocument.GetSelectedText(), "quick", "Select word 'quick'");
 		
-		// TODO: Переделать заполнение формулы по-нормальному
+		// TODO: Redo the formula filling properly
 		let math = AscTest.CreateMath();
 		p.AddToContentToEnd(math);
 		math.SetThisElementCurrent();
@@ -354,7 +394,7 @@ $(function () {
 		}
 		
 		AscTest.MoveCursorToParagraph(p, false);
-		AscTest.MoveCursorLeft(false, false, 4); // 1 сдвиг для захода в формулу
+		AscTest.MoveCursorLeft(false, false, 4); // 1 shift to enter the formula
 		AscTest.MoveCursorRight(true, false, 2);
 		assert.strictEqual(logicDocument.GetSelectedText(), "bc", "Add math with text 'abcd' and partially select the text");
 		
@@ -587,6 +627,52 @@ $(function () {
 		assert.strictEqual(logicDocument.GetSelectionStatistics().PageCount, 3, "Select all");
 	});
 
+	QUnit.test("PDF outline of a page selection", function (assert)
+	{
+		// the outline reports its changes to the interface, the test editor has none
+		["Update", "UpdateAdd", "UpdateChange", "UpdateRemove", "CurrentPosition"].forEach(function(name)
+		{
+			if (!editor["sync_OnDocumentOutline" + name])
+				editor["sync_OnDocumentOutline" + name] = function() {};
+		});
+
+		AscTest.ClearDocument();
+		let headingStyle = logicDocument.GetStyles().GetDefaultHeading(0);
+		["First", "Second", "Third"].forEach(function(text, index)
+		{
+			let p = CreateParagraphWithText(text);
+			p.SetParagraphStyleById(headingStyle);
+			p.Set_PageBreakBefore(index > 0);
+			logicDocument.AddToContent(index, p);
+		});
+		// text before the first heading gets an outline entry without a paragraph and without a position
+		logicDocument.AddToContent(0, CreateParagraphWithText("Intro"));
+		AscTest.Recalculate();
+		assert.strictEqual(logicDocument.GetPagesCount(), 3, "Document has three pages");
+
+		function getOutline(pageMap)
+		{
+			let headings = [];
+			let renderer = new AscCommon.CDocumentRenderer();
+			renderer.Memory = {
+				WriteByte : function() {},
+				GetCurPosition : function() {return 0;},
+				Skip : function() {},
+				Seek : function() {},
+				WriteDouble : function() {},
+				WriteLong : function(value) {headings.push(value);},
+				WriteString : function(text) {headings.push(text);}
+			};
+			renderer.AddHeadings(logicDocument, true, pageMap);
+			return headings;
+		}
+
+		// count, then level, page and title for each heading (the frame length is written last)
+		assert.deepEqual(getOutline(undefined).slice(0, 10), [3, 0, 0, "First", 0, 1, "Second", 0, 2, "Third"], "Whole document");
+		assert.deepEqual(getOutline([undefined, 0, 1]).slice(0, 7), [2, 0, 0, "Second", 0, 1, "Third"], "Pages 2-3 only");
+		assert.deepEqual(getOutline([0]).slice(0, 4), [1, 0, 0, "First"], "First page only");
+	});
+
 	QUnit.test("Selection in a header has no page count", function (assert)
 	{
 		AscTest.ClearDocument();
@@ -617,4 +703,55 @@ $(function () {
 		let stats = logicDocument.GetSelectionStatistics();
 		assert.deepEqual(Object.assign({}, info), stats, "Returns the selection statistics");
 	});
+	QUnit.test("Macro recorder records Tab in a table only for text", function (assert)
+	{
+		AscTest.ClearDocument();
+		let table = AscTest.CreateTable(1, 2);
+		logicDocument.AddToContent(0, table);
+		let cellParagraph = table.GetRow(0).GetCell(0).GetContent().GetElement(0);
+		let drawing = AscTest.CreateImage(10, 10);
+		let run = AscTest.CreateRun();
+		run.Add_ToContent(0, drawing);
+		cellParagraph.AddToContent(0, run);
+		AscTest.Recalculate();
+
+		let steps = [];
+		let recorder = new AscCommon.MacroRecorder({
+			editorId : AscCommon.c_oEditorId.Word,
+			getLogicDocument : function() {return logicDocument;}
+		});
+		recorder.addStepData = function(name) {steps.push(name);};
+		recorder.initEvents();
+		let pressTab = function()
+		{
+			steps.length = 0;
+			recorder.onKeyDown({KeyCode : 9, IsShift : function() {return false;}, IsCtrl : function() {return false;}});
+			return steps.slice();
+		};
+
+		AscTest.MoveCursorToParagraph(cellParagraph, false);
+		assert.deepEqual(pressTab(), ["moveCursorRight"], "Tab in cell text moves to the next cell");
+
+		logicDocument.SelectDrawings([drawing], logicDocument);
+		assert.ok(logicDocument.GetCurrentTable(), "The selected picture is inside the table");
+		assert.deepEqual(pressTab(), [], "Tab with a picture in the cell selected is not recorded as a move");
+
+		let textBox = new ParaDrawing(20, 10, null, logicDocument.GetDrawingDocument(), logicDocument, null);
+		let shapeTrack = new AscFormat.NewShapeTrack("rect", 0, 0, logicDocument.theme, null, null, null, 0);
+		shapeTrack.track({}, 20, 10);
+		let shape = shapeTrack.getShape(true, logicDocument.GetDrawingDocument(), null);
+		shape.setBDeleted(false);
+		shape.setParent(textBox);
+		textBox.Set_GraphicObject(shape);
+		shape.createTextBody();
+		run.Add_ToContent(1, textBox);
+		AscTest.Recalculate();
+		let textBoxContent = shape.getDocContent();
+		textBoxContent.MoveCursorToStartPos(false);
+		textBoxContent.Set_CurrentElement(0, true);
+		assert.ok(logicDocument.IsDrawingSelected() && logicDocument.GetCurrentTable(), "The cursor is in a text box inside the table");
+		assert.deepEqual(pressTab(), [], "Tab in a text box in the cell is not recorded as a move");
+		logicDocument.RemoveSelection();
+	});
+
 });

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -197,11 +212,6 @@
 			this.TextureFillTransformScaleX *= (width_px / (width_mm * g_dKoef_mm_to_pix));
 			this.TextureFillTransformScaleY *= (height_px / (height_mm * g_dKoef_mm_to_pix))
 		}
-		*/
-
-		/*
-		if (true == this.m_oContext.mozImageSmoothingEnabled)
-			this.m_oContext.mozImageSmoothingEnabled = false;
 		*/
 
 		this.m_oLastFont.Clear();
@@ -534,7 +544,7 @@
 
 	CGraphics.prototype.FreeFont = function()
 	{
-		// это чтобы не сбросился кэш при отрисовке следующего шейпа
+		// this is so that the cache is not reset when drawing the next shape
 		this.m_oFontManager.m_pFont = null;
 	};
 
@@ -580,7 +590,7 @@
 		{
 			if (!srcRect)
 			{
-				// тут нужно проверить, можно ли нарисовать точно. т.е. может картинка ровно такая, какая нужна.
+				// here need to check whether it can be drawn exactly, i.e. maybe the picture is exactly what is needed.
 				if (!global_MatrixTransformer.IsIdentity2(this.m_oTransform) ||
 					this.isVectorImage(img))
 				{
@@ -597,7 +607,7 @@
 
 					if (Math.abs(img.width - ww) < 2 && Math.abs(img.height - hh) < 2)
 					{
-						// рисуем точно
+						// draw exactly
 						this.m_oContext.setTransform(1, 0, 0, 1, 0, 0);
 						this.m_oContext.drawImage(img, xx >> 0, yy >> 0);
 
@@ -692,7 +702,7 @@
 
 			if (!srcRect)
 			{
-				// тут нужно проверить, можно ли нарисовать точно. т.е. может картинка ровно такая, какая нужна.
+				// here need to check whether it can be drawn exactly, i.e. maybe the picture is exactly what is needed.
 				if (!global_MatrixTransformer.IsIdentity2(this.m_oTransform) ||
 					this.isVectorImage(img))
 				{
@@ -702,7 +712,7 @@
 				{
 					if (Math.abs(img.width - w) < 2 && Math.abs(img.height - h) < 2)
 					{
-						// рисуем точно
+						// draw exactly
 						this.m_oContext.drawImage(img, x, y);
 					}
 					else
@@ -1154,7 +1164,7 @@
 
 	CGraphics.prototype.FillText = function(x,y,text)
 	{
-		// убыстеренный вариант. здесь везде заточка на то, что приходит одна буква
+		// sped-up variant. Everything here is tailored to a single letter coming in
 		if (this.m_bIsBreak)
 			return;
 
@@ -1245,7 +1255,7 @@
 	};
 	CGraphics.prototype.FillText2 = function(x,y,text,cropX,cropW)
 	{
-		// убыстеренный вариант. здесь везде заточка на то, что приходит одна буква
+		// sped-up variant. Everything here is tailored to a single letter coming in
 		if (this.m_bIsBreak)
 			return;
 
@@ -1321,7 +1331,7 @@
 	};
 	CGraphics.prototype.FillTextCode = function(x,y,lUnicode)
 	{
-		// убыстеренный вариант. здесь везде заточка на то, что приходит одна буква
+		// sped-up variant. Everything here is tailored to a single letter coming in
 		if (this.m_bIsBreak)
 			return;
 
@@ -1618,8 +1628,8 @@
 		if (fromRight)
 			x -= __w * _koef_px_to_mm;
 
-		// Мы обрезаем высоту и ширину по пиксельной сетке, из-за этого текст кажется прижатым к низу
-		// Корректируем горизонтальную позицию, чтобы он был ближе к верху
+		// We crop the height and width to the pixel grid, because of this the text looks pressed to the bottom
+		// Adjust the horizontal position so that it is closer to the top
 		y = ((y / _koef_px_to_mm) >> 0) * _koef_px_to_mm;
 		textLine.draw(this, x, y);
 	};
@@ -1855,7 +1865,7 @@
 		var ctx = this.m_oContext;
 		if (_x != _xT)
 		{
-			// значит какой-то трансформ
+			// so there is some transform
 			var dKoefMMToPx = 1 / Math.max(this.m_oCoordTransform.sx, 0.001);
 			this.p_width(1000 * dKoefMMToPx);
 
@@ -1954,7 +1964,7 @@
 		var _m = this.m_oTransform;
 		if (_m.sx != 1.0 || _m.shx != 0.0 || _m.shy != 0.0 || _m.sy != 1.0)
 		{
-			// значит какой-то трансформ
+			// so there is some transform
 			var dKoefMMToPx = 1 / Math.max(this.m_oCoordTransform.sx, 0.001);
 			this.p_width(1000 * dKoefMMToPx);
 
@@ -2062,7 +2072,7 @@
 
 		if (_x1 != _x2 && _y1 != _y2)
 		{
-			// значит какой-то трансформ
+			// so there is some transform
 			var dKoefMMToPx = 1 / Math.max(this.m_oCoordTransform.sx, 0.001);
 
 			this.p_width(1000 * dKoefMMToPx);
@@ -2129,7 +2139,7 @@
 		}
 		else
 		{
-			// значит какой-то трансформ
+			// so there is some transform
 			this._s();
 			this.GetAutoShapesTrack().AddLineDash(ctx, _x1, _y1, _x2, _y2, 2, 2);
 			this.ds();
@@ -2416,7 +2426,7 @@
 		ctx.beginPath();
 	};
 
-	// мега крутые функции для таблиц
+	// mega cool functions for tables
 	CGraphics.prototype.drawHorLineExt = function(align, y, x, r, penW, leftMW, rightMW)
 	{
 		var _check_transform = global_MatrixTransformer.IsIdentity2(this.m_oTransform);
@@ -2616,7 +2626,7 @@
 		}
 	};
 
-	// функции клиппирования
+	// clipping functions
 	CGraphics.prototype.SetClip = function(r)
 	{
 		var ctx = this.m_oContext;
@@ -2845,7 +2855,7 @@
 	{
 		if (!global_MatrixTransformer.IsIdentity2(this.m_oTransform))
 		{
-			// проверим - может все-таки можно нарисовать как надо?
+			// let's check - maybe it can still be drawn as needed?
 			var r = x + w;
 			var b = y + h;
 			var dx1 = this.m_oFullTransform.TransformPointX(x, y);

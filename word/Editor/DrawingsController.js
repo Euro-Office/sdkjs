@@ -1,34 +1,49 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 /**
- * Специальный класс-обработчик команд в автофигурах
- * @param {CDocument} LogicDocument - Ссылка на главный документ.
- * @param {CDrawingsObjects} DrawingsObjects - ССылка на объект, работающий с автофигурами
+ * Special handler class for commands in shapes
+ * @param {CDocument} LogicDocument - Reference to the main document.
+ * @param {CDrawingsObjects} DrawingsObjects - Reference to the object that works with shapes
  * @constructor
  * @extends {CDocumentControllerBase}
  */
@@ -42,7 +57,7 @@ CDrawingsController.prototype = Object.create(CDocumentControllerBase.prototype)
 CDrawingsController.prototype.constructor = CDrawingsController;
 
 /**
- * Получаем контент контрол, внутри которого лежит текущая автофигура
+ * Get the content control that contains the current shape
  * @returns {CInlineLevelSdt|CBlockLevelSdt}
  */
 CDrawingsController.prototype.private_GetParentContentControl = function()
@@ -186,9 +201,9 @@ CDrawingsController.prototype.MoveCursorToStartPos = function(AddToSelect)
 {
 	if (true === AddToSelect)
 	{
-		// TODO: Пока ничего не делаем, в дальнейшем надо будет делать в зависимости от селекта внутри
-		//       автофигуры: если селект текста внутри, то делать для текста внутри, а если выделена
-		//       сама автофигура, тогда мы перемещаем курсор влево от нее в контенте параграфа и выделяем все до конца
+		// TODO: Do nothing for now; later this should depend on the selection inside
+		//       the shape: if text is selected inside, act on the text inside, and if
+		//       the shape itself is selected, then move the cursor to the left of it in the paragraph content and select everything to the end
 	}
 	else
 	{
@@ -199,9 +214,9 @@ CDrawingsController.prototype.MoveCursorToEndPos = function(AddToSelect)
 {
 	if (true === AddToSelect)
 	{
-		// TODO: Пока ничего не делаем, в дальнейшем надо будет делать в зависимости от селекта внутри
-		//       автофигуры: если селект текста внутри, то делать для текста внутри, а если выделена
-		//       сама автофигура, тогда мы перемещаем курсор влево от нее в контенте параграфа и выделяем все до конца
+		// TODO: Do nothing for now; later this should depend on the selection inside
+		//       the shape: if text is selected inside, act on the text inside, and if
+		//       the shape itself is selected, then move the cursor to the left of it in the paragraph content and select everything to the end
 	}
 	else
 	{
@@ -210,7 +225,7 @@ CDrawingsController.prototype.MoveCursorToEndPos = function(AddToSelect)
 };
 CDrawingsController.prototype.MoveCursorLeft = function(AddToSelect, Word)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -218,7 +233,7 @@ CDrawingsController.prototype.MoveCursorLeft = function(AddToSelect, Word)
 };
 CDrawingsController.prototype.MoveCursorRight = function(AddToSelect, Word, FromPaste)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -226,7 +241,7 @@ CDrawingsController.prototype.MoveCursorRight = function(AddToSelect, Word, From
 };
 CDrawingsController.prototype.MoveCursorUp = function(AddToSelect, CtrlKey)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -237,7 +252,7 @@ CDrawingsController.prototype.MoveCursorUp = function(AddToSelect, CtrlKey)
 };
 CDrawingsController.prototype.MoveCursorDown = function(AddToSelect, CtrlKey)
 {
-	// Заглушка от передвижения автофигур внутри больщих таблиц
+	// Stub to prevent moving shapes inside large tables
 	if (!this.LogicDocument.Pages[this.LogicDocument.CurPage])
 		return true;
 
@@ -337,7 +352,7 @@ CDrawingsController.prototype.SetParagraphBorders = function(Borders)
 };
 CDrawingsController.prototype.SetParagraphFramePr = function(FramePr, bDelete)
 {
-	// Не добавляем и не работаем с рамками в автофигурах
+	// Do not add or work with frames in shapes
 };
 CDrawingsController.prototype.IncreaseDecreaseFontSize = function(bIncrease)
 {
@@ -441,7 +456,7 @@ CDrawingsController.prototype.GetSelectedContent = function(SelectedContent)
 };
 CDrawingsController.prototype.UpdateCursorType = function(X, Y, PageAbs, MouseEvent)
 {
-	// TODO: Надо вызывать не у LogicDocument, а у DocumentContent заданного
+	// TODO: This should be called not on LogicDocument, but on the given DocumentContent
 	this.LogicDocument.controller_UpdateCursorType(X, Y, PageAbs, MouseEvent);
 };
 CDrawingsController.prototype.PasteFormatting = function(oData)
@@ -476,9 +491,19 @@ CDrawingsController.prototype.GetCurrentParagraph = function(bIgnoreSelection, a
 {
 	return this.DrawingObjects.getCurrentParagraph(bIgnoreSelection, arrSelectedParagraphs, oPr);
 };
-CDrawingsController.prototype.GetCurrentTablesStack = function(arrTables)
+CDrawingsController.prototype.GetCurrentTablesStack = function(tables)
 {
-	return this.DrawingObjects.getCurrentTablesStack(arrTables);
+	if (!tables)
+		tables = [];
+	
+	let paraDrawing = this.DrawingObjects.getMajorParaDrawing();
+	let run = paraDrawing ? paraDrawing.GetRun() : null;
+	if (run)
+		tables = run.GetParentTables(tables);
+	
+	this.DrawingObjects.getCurrentTablesStack(tables);
+	
+	return tables;
 };
 CDrawingsController.prototype.GetSelectedElementsInfo = function(oInfo)
 {
@@ -580,7 +605,7 @@ CDrawingsController.prototype.UpdateInterfaceState = function()
 };
 CDrawingsController.prototype.UpdateRulersState = function()
 {
-	// Вызываем данную функцию, чтобы убрать рамку буквицы
+	// Call this function to remove the drop cap frame
 	this.DrawingDocument.Set_RulerState_Paragraph(null);
 	this.LogicDocument.Document_UpdateRulersStateBySection();
 	this.DrawingObjects.documentUpdateRulersState();
@@ -647,7 +672,7 @@ CDrawingsController.prototype.AddComment = function(Comment)
 };
 CDrawingsController.prototype.CanAddComment = function()
 {
-	// TODO: Как будет реализовано добавление комментариев к объекту, возвращать тут true
+	// TODO: Once adding comments to an object is implemented, return true here
 	if (true != this.DrawingObjects.isSelectedText())
 		return false;
 	else

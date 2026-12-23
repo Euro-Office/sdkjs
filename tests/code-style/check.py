@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 import os
 
 exclude_dirs = set(['vendor', 'externs', 'node_modules', '.webpack-cache'])

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -2411,7 +2426,7 @@
 		return null;
 	}
 
-    var SCALE_INSET_COEFF = 1.016;//Возможно придется уточнять
+    var SCALE_INSET_COEFF = 1.016;// May need to be clarified
     function CDLbl() {
         CBaseChartObject.call(this);
         this.bDelete = null;
@@ -2809,12 +2824,12 @@
                         break;
                     }
                     case 2: //dist
-                    {// (Text Anchor Enum ( Distributed )) TODO: пока выравнивание  по центру. Переделать!
+                    {// (Text Anchor Enum ( Distributed )) TODO: for now alignment is at the center. Rework!
                         _vertical_shift = (_text_rect_height - _content_height) * 0.5;
                         break;
                     }
                     case 3: //just
-                    {// (Text Anchor Enum ( Justified )) TODO: пока выравнивание  по центру. Переделать!
+                    {// (Text Anchor Enum ( Justified )) TODO: for now alignment is at the center. Rework!
                         _vertical_shift = (_text_rect_height - _content_height) * 0.5;
                         break;
                     }
@@ -3306,7 +3321,7 @@
             return oChartSpace.extX / 5;
         }
         else {
-            return 20000;//надписи для осей значений не переносятся поэтому выставляем большую ширину.
+            return 20000;// value axis labels do not wrap, so we set a large width.
         }
     };
     CDLbl.prototype.getBodyPr = function() {
@@ -3327,7 +3342,7 @@
         }
         ret.merge(oBaseBodyPr);
         var nVert = ret.vert;
-        //Пока не поддерживаем bodyPr.rot. Костыль под эффект_штурмовика.docx.
+        // bodyPr.rot is not supported yet. A hack for эффект_штурмовика.docx.
         if(AscFormat.isRealNumber(ret.rot) && 0 !== ret.rot) {
             if(Math.abs(ret.rot - 5400000) < 1000) {
                 if(ret.vert === AscFormat.nVertTTvert270) {
@@ -3378,7 +3393,7 @@
         if(this.txBody) {
             var bodyPr = this.getBodyPr();
             var max_box_width = this.getMaxWidth(bodyPr);
-            /*получено экспериментальным путем нужно уточнить*/
+            /*obtained experimentally, needs to be clarified*/
             var max_content_width = max_box_width - 2 * SCALE_INSET_COEFF;
 
             var content = this.txBody.content;
@@ -5246,7 +5261,7 @@
         this.spPr = null;
         this.axId = [];
 
-        //ТоDo
+        // ToDo
         this.valAx = null;
         this.catAx = null;
         this.serAx = null;
@@ -5389,7 +5404,7 @@
             }
         }
 
-        //выставим пересечения осей в копии
+        // set the axis crossings in the copy
 
         for(i = 0; i < this.axId.length; ++i) {
             cur_axis = this.axId[i];
@@ -5502,7 +5517,7 @@
         return null;
     };
     CPlotArea.prototype.addAxis = function(axis) {
-        //сначала проверим не лежит ли ось уже в plotArea
+        // first check whether the axis already lies in the plotArea
         if(!axis)
             return;
         var i;
@@ -5510,7 +5525,7 @@
             if(this.axId[i] === axis)
                 return;
         }
-        //если такой оси нет, можно добавлять.
+        // if there is no such axis, it can be added.
         AscCommon.History.CanAddChanges() && AscCommon.History.Add(new CChangesDrawingsContent(this, AscDFH.historyitem_PlotArea_AddAxis, this.axId.length, [axis], true));
         this.axId.push(axis);
         this.setParentToChild(axis);
@@ -5532,7 +5547,7 @@
             var chart = this.charts.splice(pos, 1)[0];
             AscCommon.History.CanAddChanges() && AscCommon.History.Add(new CChangesDrawingsContent(this, AscDFH.historyitem_PlotArea_RemoveChart, pos, [chart], false));
             this.onChangeDataRefs();
-            //удалим все оси этой диаграммы, проверив прежде нет ли ссылок на данные оси в других диаграммах
+            // delete all axes of this chart, after first checking that there are no references to these axes in other charts
             if(Array.isArray(chart.axId)) {
                 var chart_axis = chart.axId;
                 for(var i = 0; i < chart_axis.length; ++i) {
@@ -6783,9 +6798,9 @@
 		}
 	}
     CPlotArea.prototype.initPostOpen = function(aChartWithAxis) {
-        // выставляем axis в chart
-        // TODO: 1. Диаграмм может быть больше, но мы пока работаем только с одной
-        // TODO: 2. Избавиться от oIdToAxisMap, aChartWithAxis, т.к. они здесь больше не нужны
+        // set the axis in the chart
+        // TODO: 1. There can be more charts, but for now we work with only one
+        // TODO: 2. Get rid of oIdToAxisMap, aChartWithAxis, since they are no longer needed here
         ///  var oZeroChart = this.charts[0];
         ///  if ( oZeroChart )
         ///  {
@@ -8759,7 +8774,7 @@
 
         ret.putInvertCatOrder(this.isReversed());
 
-        //настройки пересечения с другой осью
+        // settings of the crossing with another axis
 
         var crossAx = this.crossAx;
 
@@ -8804,7 +8819,7 @@
         else
             ret.putTickLabelsPos(c_oAscTickLabelsPos.TICK_LABEL_POSITION_NEXT_TO);
 
-        //настройки засечек на оси
+        // settings of the tick marks on the axis
         if(AscFormat.isRealNumber(this.majorTickMark))
             ret.putMajorTickMark(this.majorTickMark);
         else
@@ -9213,7 +9228,7 @@
         var ret = new AscCommon.asc_ValAxisSettings();
         var scaling = this.scaling;
 
-        //настройки логарифмической шкалы
+        // settings of the logarithmic scale
         if(scaling && AscFormat.isRealNumber(scaling.logBase)) {
             ret.putLogScale(true);
             ret.putLogBase(scaling.logBase);
@@ -9224,7 +9239,7 @@
 
 				const aPoints = this.isVertical() ? this.yPoints : this.xPoints;
         const oMinMaxOnAxis = getMinMaxFromArrPoints(aPoints);
-        //настроки максимального значения по оси
+        // settings of the maximum value on the axis
         if(scaling && AscFormat.isRealNumber(scaling.max)) {
             ret.putMaxValRule(c_oAscValAxisRule.fixed);
             ret.putMaxVal(scaling.max);
@@ -9234,7 +9249,7 @@
             ret.putMaxVal(oMinMaxOnAxis.max);
         }
 
-        //настройки минимального значения по оси
+        // settings of the minimum value on the axis
         if(scaling && AscFormat.isRealNumber(scaling.min)) {
             ret.putMinValRule(c_oAscValAxisRule.fixed);
             ret.putMinVal(scaling.min);
@@ -9244,10 +9259,10 @@
             ret.putMinVal(oMinMaxOnAxis.min);
         }
 
-        //настройка ориентации оси
+        // setting of the axis orientation
         ret.putInvertValOrder(this.isReversed());
 
-        //настройка множителя единиц на оси
+        // setting of the axis unit multiplier
         if(isRealObject(this.dispUnits)) {
             var disp_units = this.dispUnits;
             if(AscFormat.isRealNumber(disp_units.builtInUnit)) {
@@ -9269,7 +9284,7 @@
             ret.putShowUnitsOnChart(false);
         }
 
-        //настройки засечек на оси
+        // settings of the tick marks on the axis
         if(AscFormat.isRealNumber(this.majorTickMark))
             ret.putMajorTickMark(this.majorTickMark);
         else
@@ -9287,7 +9302,7 @@
 
         var crossAx = this.crossAx;
         if(crossAx) {
-            //настройки пересечения с другой осью
+            // settings of the crossing with another axis
             if(AscFormat.isRealNumber(crossAx.crossesAt)) {
                 ret.putCrossesRule(c_oAscCrossesRule.value);
                 ret.putCrosses(crossAx.crossesAt);
@@ -17324,14 +17339,7 @@
     }
 
     function fGetParsedArray(sVal) {
-        var aParsed;
-        if(sVal[0] === "=") {
-            aParsed = sVal.slice(1).split(",");
-        }
-        else {
-            aParsed = sVal.split(",");
-        }
-        return aParsed;
+        return AscCommon.parserHelp.splitRefs(sVal[0] === "=" ? sVal.slice(1) : sVal);
     }
     function fCheckParseRefsError(aParsed, oResult) {
         var bR1C1;
@@ -17504,7 +17512,7 @@
 		}
 
 		const f1 = sFormula;
-		const arrF = f1.split(",");
+		const arrF = AscCommon.parserHelp.splitRefs(f1);
 		const arrResult = [];
 		for (let i = 0; i < arrF.length; i += 1)
 		{

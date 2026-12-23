@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -151,7 +166,7 @@ PresentationSelectedContent.prototype.copy = function () {
 	}
 	AscFormat.fResetConnectorsIds(aDrawingsCopy, oIdMap);
 	if (this.DocContent) {
-		//TODO: перенести копирование в CSelectedContent;
+		// TODO: move copying to CSelectedContent;
 		ret.DocContent = new AscCommonWord.CSelectedContent();
 		aElements = this.DocContent.Elements;
 		for (i = 0; i < aElements.length; ++i) {
@@ -553,7 +568,7 @@ function CPresentation(DrawingDocument) {
 	this.CustomProperties = new AscCommon.CCustomProperties();
 	this.customXmlManager = new AscWord.CustomXmlManager(this);
 
-	this.StartPage = 0; // Для совместимости с CDocumentContent
+	this.StartPage = 0; // For compatibility with CDocumentContent
 	this.CurPage = 0;
 
 	this.TurnOffRecalc = false;
@@ -567,7 +582,7 @@ function CPresentation(DrawingDocument) {
 	this.noShowContextMenu = false;
 
 	this.viewMode = false;
-	// Класс для работы с поиском
+	// Class for working with search
 	this.SearchInfo =
 		{
 			Id: null,
@@ -576,7 +591,7 @@ function CPresentation(DrawingDocument) {
 			String: null
 		};
 
-	// Позция каретки
+	// Caret position
 	this.TargetPos =
 		{
 			X: 0,
@@ -587,7 +602,7 @@ function CPresentation(DrawingDocument) {
 
 	this.Lock = new AscCommon.CLock();
 
-	this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+	this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
 
 	this.Slides = [];
@@ -639,7 +654,7 @@ function CPresentation(DrawingDocument) {
 
 	this.CheckLanguageOnTextAdd = false;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	g_oTableId.Add(this, this.Id);
 	//
 	this.hdrFtrLock = new PropLocker(this.Id);
@@ -650,7 +665,7 @@ function CPresentation(DrawingDocument) {
 	this.commentsLock = new PropLocker(this.Id);
 	this.viewPrLock = new PropLocker(this.Id);
 
-	this.RecalcId = 0; // Номер пересчета
+	this.RecalcId = 0; // Recalculation number
 	this.CommentAuthors = {};
 	this.createDefaultTableStyles();
 	this.bGoToPage = false;
@@ -932,11 +947,11 @@ CPresentation.prototype.checkEmptyGuides = function () {
 
 
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с составным вводом
+// Functions for working with composite input
 //----------------------------------------------------------------------------------------------------------------------
 /**
- * Сообщаем о начале составного ввода текста.
- * @returns {boolean} Начался или нет составной ввод.
+ * Report the start of composite text input.
+ * @returns {boolean} Whether composite input has started or not.
  */
 
 CPresentation.prototype.IsThisElementCurrent = function () {
@@ -2278,7 +2293,7 @@ CPresentation.prototype.checkCurrentTextObjectExtends = function () {
 };
 
 CPresentation.prototype.addCompositeText = function (nCharCode) {
-	// TODO: При таком вводе не меняется язык в зависимости от раскладки, не учитывается режим рецензирования.
+	// TODO: With this kind of input the language does not change depending on the keyboard layout, and review mode is not taken into account.
 
 	if (null === this.CompositeInput)
 		return;
@@ -2463,7 +2478,7 @@ CPresentation.prototype.GetAllTableStyles = function () {
 	}
 	return aStyles;
 };
-// Проводим начальные действия, исходя из Документа
+// Perform the initial actions based on the Document
 CPresentation.prototype.Init = function () {
 
 };
@@ -2588,7 +2603,7 @@ CPresentation.prototype.Continue_FastCollaborativeEditing = function () {
 
 	var bHaveChanges = History.Have_Changes(true);
 	if (true !== bHaveChanges && (true === AscCommon.CollaborativeEditing.Have_OtherChanges() || 0 !== AscCommon.CollaborativeEditing.getOwnLocksLength())) {
-		// Принимаем чужие изменение. Своих нет, но функцию отсылки надо вызвать, чтобы снялить локи.
+		// Accept other users' changes. We have none of our own, but the send function must be called to release the locks.
 		AscCommon.CollaborativeEditing.Apply_Changes();
 		AscCommon.CollaborativeEditing.Send_Changes();
 	} else if (true === bHaveChanges || true === AscCommon.CollaborativeEditing.Have_OtherChanges()) {
@@ -2695,6 +2710,7 @@ CPresentation.prototype.RecalculateByChanges = function(arrChanges, nStartIndex,
 	this.Recalculate(History.Get_RecalcData(null, arrChanges, nStartIndex, nEndIndex));
 };
 CPresentation.prototype.Recalculate = function (RecalcData) {
+	this.renumberSlideLinksAfterReorder();
 	this.DrawingDocument.OnStartRecalculate(this.GetSlidesCount());
 	this.StopAnimationPreview();
 	++this.RecalcId;
@@ -3142,7 +3158,7 @@ CPresentation.prototype.GenerateThumbnails = function (_drawerThemes, _drawerLay
 
 
 /**
- * Получаем идентификатор текущего пересчета
+ * Get the identifier of the current recalculation
  * @returns {number}
  */
 CPresentation.prototype.GetRecalcId = function () {
@@ -3246,7 +3262,7 @@ CPresentation.prototype.Set_TargetPos = function (X, Y, PageNum) {
 	this.TargetPos.PageNum = PageNum;
 };
 
-// Вызываем перерисовку нужных страниц
+// Call a redraw of the needed pages
 CPresentation.prototype.ReDraw = function (StartPage, EndPage) {
 	this.DrawingDocument.OnRecalculateSlide(StartPage);
 };
@@ -3347,7 +3363,7 @@ CPresentation.prototype.Remove_ForeignCursor = function (UserId) {
 };
 
 /**
- * Список позиций, которые мы собираемся отслеживать
+ * List of positions that we are going to track
  * @param arrPositions
  */
 CPresentation.prototype.TrackDocumentPositions = function (arrPositions) {
@@ -3358,7 +3374,7 @@ CPresentation.prototype.TrackDocumentPositions = function (arrPositions) {
 	}
 };
 /**
- * Обновляем отслеживаемые позиции
+ * Update the tracked positions
  * @param arrPositions
  */
 CPresentation.prototype.RefreshDocumentPositions = function (arrPositions) {
@@ -3394,7 +3410,7 @@ CPresentation.prototype.GetTargetPosition = function () {
 	return oPosition;
 };
 
-// Отрисовка содержимого Документа
+// Drawing of the Document content
 CPresentation.prototype.Draw = function (nPageIndex, pGraphics) {
 	if (!pGraphics.isBoundsChecker()) {
 		AscCommon.CollaborativeEditing.Update_ForeignCursorsPositions();
@@ -3688,8 +3704,8 @@ CPresentation.prototype.ReplaceSearchElement = function (NewStr, bAll, Id, bInte
 	} else {
 		this.SearchEngine.Replace(NewStr, Id, false);
 
-		// TODO: В будушем надо будет переделать, чтобы искалось заново только в том параграфе, в котором произошла замена
-		//       Тут появляется проблема с вложенным поиском, если то что мы заменяем содержится в том, на что мы заменяем.
+		// TODO: In the future this needs to be reworked so that the search is redone only in the paragraph where the replacement happened
+		//       A problem appears here with nested search, if what we replace is contained in what we replace with.
 		if (true === this.IsTrackRevisions())
 			this.SearchEngine.Reset();
 	}
@@ -4501,16 +4517,38 @@ CPresentation.prototype.MoveCursorToEndPos = function (AddToSelect) {
 };
 
 CPresentation.prototype.MoveCursorLeft = function (AddToSelect, Word) {
-	var oController = this.GetCurrentController();
-	oController && oController.cursorMoveLeft(AddToSelect, Word);
+	let oController = this.GetCurrentController();
+	if (oController) {
+		let isRtl = false;
+		let oContent = oController.getTargetDocContent();
+		if (oContent) {
+			let curPara = oContent.GetCurrentParagraph();
+			isRtl = !!(curPara && curPara.isRtlDirection());
+		}
+		if (isRtl)
+			oController.cursorMoveRight(AddToSelect, Word);
+		else
+			oController.cursorMoveLeft(AddToSelect, Word);
+	}
 	this.private_UpdateCursorXY(true, true);
 	this.Document_UpdateInterfaceState();
 	return true;
 };
 
 CPresentation.prototype.MoveCursorRight = function (AddToSelect, Word) {
-	var oController = this.GetCurrentController();
-	oController && oController.cursorMoveRight(AddToSelect, Word);
+	let oController = this.GetCurrentController();
+	if (oController) {
+		let isRtl = false;
+		let oContent = oController.getTargetDocContent();
+		if (oContent) {
+			let curPara = oContent.GetCurrentParagraph();
+			isRtl = !!(curPara && curPara.isRtlDirection());
+		}
+		if (isRtl)
+			oController.cursorMoveLeft(AddToSelect, Word);
+		else
+			oController.cursorMoveRight(AddToSelect, Word);
+	}
 	this.private_UpdateCursorXY(true, true);
 	this.Document_UpdateInterfaceState();
 	return true;
@@ -4561,9 +4599,9 @@ CPresentation.prototype.MoveCursorToCell = function (bNext) {
 };
 
 /**
- * Проверяем будет ли добавление текста на ивенте KeyDown
+ * Check whether text will be added on the KeyDown event
  * @param e
- * @returns {Number[]} Массив юникодных значений
+ * @returns {Number[]} Array of Unicode values
  */
 CPresentation.prototype.GetAddedTextOnKeyDown = function (e) {
 	if (e.KeyCode === 32) // Space
@@ -4585,9 +4623,9 @@ CPresentation.prototype.GetAddedTextOnKeyDown = function (e) {
 		}
 	} else if (e.KeyCode === 69 && e.CtrlKey) // Ctrl + E + ...
 	{
-		if (e.AltKey) // Ctrl + Alt + E - добавляем знак евро €
+		if (e.AltKey) // Ctrl + Alt + E - add the euro sign €
 			return [0x20AC];
-	} else if ((e.KeyCode === 189 || e.KeyCode === 173)) // Клавиша Num-
+	} else if ((e.KeyCode === 189 || e.KeyCode === 173)) // Num- key
 	{
 		if (e.CtrlKey && e.ShiftKey)
 			return [0x2013];
@@ -4942,7 +4980,7 @@ CPresentation.prototype.CollectStyleId = function (oMap, aSpTree) {
 	}
 };
 
-// Обновляем данные в интерфейсе о свойствах параграфа
+// Update the data in the interface about the paragraph properties
 CPresentation.prototype.Interface_Update_ParaPr = function () {
 	var oController = this.GetCurrentController();
 	if (oController) {
@@ -4959,7 +4997,7 @@ CPresentation.prototype.Interface_Update_ParaPr = function () {
 	}
 };
 
-// Обновляем данные в интерфейсе о свойствах текста
+// Update the data in the interface about the text properties
 CPresentation.prototype.Interface_Update_TextPr = function () {
 	var oController = this.GetCurrentController();
 	if (oController) {
@@ -5068,7 +5106,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 	if (this.StopAnimationPreview()) {
 		return keydownresult_PreventAll;
 	}
-	// Сбрасываем текущий элемент в поиске
+	// Reset the current search element
 	if (this.SearchEngine.Count > 0)
 		this.SearchEngine.ResetCurrent();
 
@@ -5432,7 +5470,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				this.Api.sync_HyperlinkClickCallback(Hyperlink.GetValue());
 				Hyperlink.SetVisited(true);
 
-				// TODO: Пока сделаем так, потом надо будет переделать
+				// TODO: Let us do it this way for now, later it will need to be reworked
 				this.DrawingDocument.ClearCachePages();
 				this.DrawingDocument.FirePaint();
 			} else {
@@ -5699,13 +5737,13 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				}
 			}
 			bRetValue = keydownresult_PreventAll;
-		} else if (e.KeyCode === 35) // клавиша End
+		} else if (e.KeyCode === 35) // End key
 		{
 			if (oController.getTargetDocContent()) {
-				if (e.CtrlKey) // Ctrl + End - переход в конец документа
+				if (e.CtrlKey) // Ctrl + End - go to the end of the document
 				{
 					this.MoveCursorToEndPos(e.ShiftKey);
-				} else // Переходим в конец строки
+				} else // Go to the end of the line
 				{
 					this.MoveCursorToEndOfLine(e.ShiftKey);
 				}
@@ -5722,13 +5760,13 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			}
 
 			bRetValue = keydownresult_PreventAll;
-		} else if (e.KeyCode === 36) // клавиша Home
+		} else if (e.KeyCode === 36) // Home key
 		{
 			if (oController.getTargetDocContent()) {
-				if (e.CtrlKey) // Ctrl + Home - переход в начало документа
+				if (e.CtrlKey) // Ctrl + Home - go to the start of the document
 				{
 					this.MoveCursorToStartPos(e.ShiftKey);
-				} else // Переходим в начало строки
+				} else // Go to the start of the line
 				{
 					this.MoveCursorToStartOfLine(e.ShiftKey);
 				}
@@ -5780,7 +5818,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			bRetValue = keydownresult_PreventAll;
 		} else if (e.KeyCode === 39) // Right Arrow
 		{
-			// Чтобы при зажатой клавише курсор не пропадал
+			// So that the cursor does not disappear when the key is held down
 			// if ( true != e.ShiftKey )
 			//     this.DrawingDocument.TargetStart();
 
@@ -5810,7 +5848,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			bRetValue = keydownresult_PreventAll;
 		} else if (e.KeyCode === 40) // Bottom Arrow
 		{
-			// Чтобы при зажатой клавише курсор не пропадал
+			// So that the cursor does not disappear when the key is held down
 			//if ( true != e.ShiftKey )
 			//    this.DrawingDocument.TargetStart();
 
@@ -5835,14 +5873,14 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			if (this.CanEdit()) {
 				if (oController && oController.getTargetDocContent()) {
 					if (e.ShiftKey)
-					{// Ctrl + Shift + M - уменьшаем левый отступ
+					{// Ctrl + Shift + M - decrease the left indent
 						if (this.Can_IncreaseParagraphLevel(false))
 						{
 							this.Api.DecreaseIndent();
 						}
 					}
 					else
-					{ // Ctrl + M - увеличиваем левый отступ
+					{ // Ctrl + M - increase the left indent
 						if (this.Can_IncreaseParagraphLevel(true))
 						{
 							this.Api.IncreaseIndent();
@@ -5865,16 +5903,16 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			bRetValue = keydownresult_PreventAll;
 		} else if (e.KeyCode === 144) // Num Lock
 		{
-			// Ничего не делаем
+			// Do nothing
 			bRetValue = keydownresult_PreventAll;
 		} else if (e.KeyCode === 145) // Scroll Lock
 		{
-			// Ничего не делаем
+			// Do nothing
 			bRetValue = keydownresult_PreventAll;
 		} else if (e.KeyCode === 187) // +
 		{
 			if (e.IsCtrl() && e.IsShift()) {
-				// Ничего не делаем
+				// Do nothing
 				bRetValue = keydownresult_PreventAll;
 			}
 		}
@@ -6055,7 +6093,7 @@ CPresentation.prototype.CorrectEnterText = function (oldValue, newValue) {
 	let maxShifts = oldCodePoints.length;
 	let selectedText;
 	while (maxShifts >= 0) {
-		this.MoveCursorLeft(true, false);
+		oController.cursorMoveLeft(true, false);
 		selectedText = this.GetSelectedText(true);
 
 		if (!selectedText || selectedText === oldText)
@@ -6133,7 +6171,7 @@ CPresentation.prototype.OnMouseDown = function (e, X, Y, PageIndex) {
 	}
 
 
-	// Сбрасываем текущий элемент в поиске
+	// Reset the current search element
 	if (this.SearchEngine.Count > 0)
 		this.SearchEngine.ResetCurrent();
 
@@ -6390,21 +6428,21 @@ CPresentation.prototype.IsShowShapeAdjustments = function () {
 	return (!!this.CanEdit());
 };
 /**
- * Рисовать ли трек у таблицы и давать ли возможность таскать границы
+ * Whether to draw the track for a table and whether to allow dragging the borders
  * @returns {boolean}
  */
 CPresentation.prototype.IsShowTableAdjustments = function () {
 	return (!!this.CanEdit());
 };
 /**
- * Рисовать ли трек у таблицы и давать ли возможность таскать границы
+ * Whether to draw the track for a table and whether to allow dragging the borders
  * @returns {boolean}
  */
 CPresentation.prototype.IsShowEquationTrack = function () {
 	return (!!this.CanEdit());
 };
 /**
- * Можем ли перетаскивать текст
+ * Whether we can drag text
  * @returns {boolean}
  */
 CPresentation.prototype.CanDragAndDrop = function () {
@@ -6425,7 +6463,7 @@ CPresentation.prototype.IsFocusOnThumbnails = function () {
 };
 
 CPresentation.prototype.Notes_OnMouseDown = function (e, X, Y) {
-	// Сбрасываем текущий элемент в поиске
+	// Reset the current search element
 	this.CancelEyedropper();
 	this.CancelInkDrawer();
 	if (this.SearchEngine.Count > 0)
@@ -6583,7 +6621,7 @@ CPresentation.prototype.Document_Format_Paste = function () {
 	oController.pasteFormattingWithPoint(oData);
 };
 
-// Возвращаем выделенный текст, если в выделении не более 1 параграфа, и там нет картинок, нумерации страниц и т.д.
+// Return the selected text if the selection has no more than 1 paragraph, and there are no images, page numbers, etc.
 CPresentation.prototype.GetSelectedText = function (bClearText, oPr) {
 	if (undefined === oPr)
 		oPr = {};
@@ -6612,7 +6650,7 @@ CPresentation.prototype.GetSelectedParagraphs = function () {
 	return aParagraphs;
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с таблицами
+// Functions for working with tables
 //-----------------------------------------------------------------------------------
 
 CPresentation.prototype.ApplyTableFunction = function (Function, bBefore, bAll, Cols, Rows) {
@@ -6758,7 +6796,7 @@ CPresentation.prototype.ChangeTextCase = function (nCaseType) {
 };
 
 //-----------------------------------------------------------------------------------
-// Дополнительные функции
+// Additional functions
 //-----------------------------------------------------------------------------------
 CPresentation.prototype.Document_CreateFontMap = function () {
 	var nSlide;
@@ -7174,7 +7212,7 @@ CPresentation.prototype.CheckNeedUpdateTableStyles = function (oTableLook) {
 	return false;
 };
 
-// Обновляем линейки
+// Update the rulers
 CPresentation.prototype.Document_UpdateRulersState = function () {
 	if (this.TurnOffInterfaceEvents) {
 		return;
@@ -7191,7 +7229,7 @@ CPresentation.prototype.Document_UpdateRulersState = function () {
 	this.DrawingDocument.Set_RulerState_Paragraph(null);
 };
 
-// Обновляем линейки
+// Update the rulers
 CPresentation.prototype.Document_UpdateSelectionState = function () {
 	if (this.TurnOffInterfaceEvents) {
 		return;
@@ -7208,10 +7246,10 @@ CPresentation.prototype.Document_UpdateUndoRedoState = function () {
 	if (true === AscCommon.CollaborativeEditing.Get_GlobalLockSelection())
 		return;
 
-	// TODO: Возможно стоит перенсти эту проверку в класс CHistory и присылать
-	//       данные события при изменении значения History.Index
+	// TODO: Maybe this check should be moved to the CHistory class and these events should be sent
+	//       when the History.Index value changes
 
-	// Проверяем состояние Undo/Redo
+	// Check the Undo/Redo state
 
 	var bCanUndo = this.History.Can_Undo();
 	if (true !== bCanUndo && this.Api && this.CollaborativeEditing && true === this.CollaborativeEditing.Is_Fast() && true !== this.CollaborativeEditing.Is_SingleUser())
@@ -7354,7 +7392,7 @@ CPresentation.prototype.Notes_Draw = function (SlideIndex, graphics) {
 };
 
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------
 CPresentation.prototype.Create_NewHistoryPoint = function (Description) {
 	this.History.Create_NewPoint(Description);
@@ -8906,7 +8944,7 @@ CPresentation.prototype.Refresh_RecalcData2 = function (Data) {
 };
 
 //-----------------------------------------------------------------------------------
-// Функции для работы с гиперссылками
+// Functions for working with hyperlinks
 //-----------------------------------------------------------------------------------
 CPresentation.prototype.AddHyperlink = function (HyperProps) {
 	var oController = this.GetCurrentController();
@@ -9061,7 +9099,7 @@ CPresentation.prototype.bringBackward = function () {
 	}
 };
 
-// Проверяем, находимся ли мы в гиперссылке сейчас
+// Check whether we are currently in a hyperlink
 CPresentation.prototype.IsCursorInHyperlink = function (bCheckEnd) {
 	var oController = this.GetCurrentController();
 	return oController && oController.hyperlinkCheck(bCheckEnd);
@@ -9141,6 +9179,10 @@ CPresentation.prototype.addNextSlideAction = function (layoutIndex) {
 				sp.setParent(new_slide);
 				if (sp.txBody) {
 					sp.txBody.setBodyPr(new AscFormat.CBodyPr());
+					sp.txBody.setLstStyle(new AscFormat.TextListStyle());
+				}
+				if (sp.spPr) {
+					sp.spPr.setXfrm(null);
 				}
 				!bIsSpecialPh && sp.clearContent && sp.clearContent();
 				new_slide.addToSpTreeToPos(new_slide.cSld.spTree.length, sp);
@@ -9780,6 +9822,7 @@ CPresentation.prototype.removeSlideByObject = function (oSlide, bNoCheck, pos) {
 					oSlide.removeComment(sId, true);
 				}
 			}
+			this.noteSlideOrderBeforeChange();
 			this.Slides.splice(pos, 1);
 			break;
 		}
@@ -9823,8 +9866,142 @@ CPresentation.prototype.CanRemoveMaster = function(oMaster) {
 	return this.slideMasters.length > 1;
 };
 
+// Links to a slide in the same presentation are stored as "ppaction://hlinksldjumpslide<N>",
+// where N is the target's zero-based position; PPTX gets "slide<N+1>.xml". Positions change
+// when slides are inserted, moved or deleted, so after such a change every link is rewritten
+// to the new position of the slide it pointed at.
+//
+// insertSlide and removeSlideByObject note the order before the first change; Recalculate
+// rewrites the links once the edit is done. A move is a remove followed by an insert, so the
+// old order must be kept until then. The rewrite only goes into the history point the slide
+// change was recorded in, so undo restores both and co-editors receive both. Opening a file,
+// undo, redo and remote changes either run with the history off or never call these two
+// functions, so they never note an order.
+CPresentation.prototype.noteSlideOrderBeforeChange = function () {
+	if (!History.CanAddChanges())
+		return;
+	// A move notes the order at its remove and keeps it through its insert. An order noted in an
+	// earlier point that never got its Recalculate is stale and is replaced.
+	const point = History.Points[History.Index];
+	if (this.slideOrderBeforeChange && this.slideOrderBeforeChange.point === point)
+		return;
+	this.slideOrderBeforeChange = {
+		order : this.Slides.slice(),
+		point : point
+	};
+};
+CPresentation.prototype.renumberSlideLinksAfterReorder = function () {
+	const noted = this.slideOrderBeforeChange;
+	if (!noted || !History.CanAddChanges())
+		return;
+	this.slideOrderBeforeChange = null;
+
+	// A slide change that never got its Recalculate (a builder call outside an action) must not
+	// be rewritten into some later, unrelated history point.
+	if (History.Points[History.Index] !== noted.point)
+		return;
+
+	const oldOrder = noted.order;
+	const slides = this.Slides;
+	if (oldOrder.length === slides.length && oldOrder.every(function (slide, i) {return slide === slides[i];}))
+		return;
+
+	const newPosition = new Map();
+	slides.forEach(function (slide, i) {newPosition.set(slide, i);});
+
+	this.forEachSlideJumpLink(function (value, setValue, owner) {
+		// The drawing is being edited by someone else. Writing to it would race with their
+		// change, so this link keeps its number.
+		if (owner.Lock && owner.Lock.Is_Locked())
+			return;
+
+		const oldPosition = AscCommonSlide.GetSlideJumpPosition(value);
+		const target = (oldPosition !== null) ? oldOrder[oldPosition] : undefined;
+		// A link to a deleted slide keeps its number, as before.
+		if (!target || !newPosition.has(target))
+			return;
+
+		const position = newPosition.get(target);
+		if (position !== oldPosition)
+			setValue(AscCommonSlide.SLIDE_JUMP_PREFIX + position);
+	});
+};
+// Calls callback(value, setValue, owner) for every link to a slide on the slides and their
+// notes, on masters and layouts, and on notes masters. setValue writes the new value through
+// the history. owner is the top-level drawing that holds the link, which carries the lock.
+CPresentation.prototype.forEachSlideJumpLink = function (callback) {
+	let owner = null;
+	function visitParagraphContent(items) {
+		for (let i = 0; i < items.length; ++i) {
+			const item = items[i];
+			if (!item || item instanceof AscCommonWord.ParaRun)
+				continue;
+			if (item instanceof AscCommonWord.ParaHyperlink && null !== AscCommonSlide.GetSlideJumpPosition(item.GetValue()))
+				callback(item.GetValue(), function (value) {item.SetValue(value);}, owner);
+			if (Array.isArray(item.Content))
+				visitParagraphContent(item.Content);
+		}
+	}
+	function visitShapeLink(getLink, setLink) {
+		const link = getLink();
+		if (link && null !== AscCommonSlide.GetSlideJumpPosition(link.id)) {
+			callback(link.id, function (value) {
+				const changed = link.createDuplicate();
+				changed.id = value;
+				setLink(changed);
+			}, owner);
+		}
+	}
+	function visitDrawing(drawing) {
+		if (!drawing)
+			return;
+
+		const nvPr = drawing.getCNvProps && drawing.getCNvProps();
+		if (nvPr) {
+			visitShapeLink(function () {return nvPr.hlinkClick;}, function (link) {nvPr.setHlinkClick(link);});
+			visitShapeLink(function () {return nvPr.hlinkHover;}, function (link) {nvPr.setHlinkHover(link);});
+		}
+
+		// A table frame's getDocContent() returns only the cell with the cursor.
+		let paragraphs = null;
+		if (drawing.graphicObject && drawing.graphicObject.GetAllParagraphs)
+			paragraphs = drawing.graphicObject.GetAllParagraphs(undefined, []);
+		else if (drawing.getDocContent && drawing.getDocContent())
+			paragraphs = drawing.getDocContent().GetAllParagraphs(undefined, []);
+		if (paragraphs) {
+			for (let i = 0; i < paragraphs.length; ++i)
+				visitParagraphContent(paragraphs[i].Content);
+		}
+
+		if (Array.isArray(drawing.spTree))
+			drawing.spTree.forEach(visitDrawing);
+	}
+	function visitSpTree(slideLike) {
+		if (!slideLike || !slideLike.cSld)
+			return;
+		const spTree = slideLike.cSld.spTree;
+		for (let i = 0; i < spTree.length; ++i) {
+			owner = spTree[i];
+			visitDrawing(spTree[i]);
+		}
+	}
+
+	for (let i = 0; i < this.Slides.length; ++i) {
+		visitSpTree(this.Slides[i]);
+		visitSpTree(this.Slides[i].notes);
+	}
+	for (let i = 0; i < this.slideMasters.length; ++i) {
+		const master = this.slideMasters[i];
+		visitSpTree(master);
+		for (let j = 0; j < master.sldLayoutLst.length; ++j)
+			visitSpTree(master.sldLayoutLst[j]);
+	}
+	for (let i = 0; i < this.notesMasters.length; ++i)
+		visitSpTree(this.notesMasters[i]);
+};
 CPresentation.prototype.insertSlide = function (pos, slide) {
 	History.Add(new AscDFH.CChangesDrawingsContentPresentation(this, AscDFH.historyitem_Presentation_AddSlide, pos, [slide], true));
+	this.noteSlideOrderBeforeChange();
 	this.Slides.splice(pos, 0, slide);
 	var aSlideComments = slide.slideComments.comments;
 	for (var i = 0; i < aSlideComments.length; ++i) {
@@ -10038,7 +10215,7 @@ CPresentation.prototype.moveSlidesPrevPos = function () {
 	}
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с совместным редактирования
+// Functions for working with co-editing
 //-----------------------------------------------------------------------------------
 
 CPresentation.prototype.IsSelectionLocked = function (nCheckType, oAdditionalData, isDontLockInFastMode, isIgnoreCanEditFlag) {
@@ -10289,8 +10466,9 @@ CPresentation.prototype.Document_Is_SelectionLocked = function (CheckType, Addit
 		fCheckSlides(function (slide) {return slide.layoutLock;}, selected_slides);
 	}
 	if (CheckType === AscCommon.changestype_Timing) {
-		const oSlide = this.GetCurrentSlide();
-		fCheckSlides(function (slide) {return slide.timingLock;}, [oSlide]);
+		// AdditionalData: the slides (layouts, masters) whose timing changes, the current slide by default
+		const aSlides = Array.isArray(AdditionalData) ? AdditionalData : [this.GetCurrentSlide()];
+		fCheckSlides(function (slide) {return slide.timingLock;}, aSlides);
 	}
 	if (CheckType === AscCommon.changestype_ColorScheme) {
 		var check_obj =
@@ -10379,7 +10557,7 @@ CPresentation.prototype.Load_Comments = function (authors) {
 };
 
 //-----------------------------------------------------------------------------------
-// Функции для работы с комментариями
+// Functions for working with comments
 //-----------------------------------------------------------------------------------
 
 CPresentation.prototype.addComment = function (comment) {
@@ -10582,15 +10760,15 @@ CPresentation.prototype.HideComments = function () {
 	//this.GetCurrentSlide().graphicObjects.hideComment();
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с textbox
+// Functions for working with textbox
 //-----------------------------------------------------------------------------------
 CPresentation.prototype.TextBox_Put = function (sText, rFonts) {
 	if (true === this.CollaborativeEditing.Is_Fast() || this.Document_Is_SelectionLocked(changestype_Drawing_Props) === false) {
 		History.Create_NewPoint(AscDFH.historydescription_Presentation_ParagraphAdd);
 		if (!rFonts) {
 
-			// Отключаем пересчет, включим перед последним добавлением. Поскольку,
-			// у нас все добавляется в 1 параграф, так можно делать.
+			// Turn off recalculation, we will turn it on before the last addition. Since
+			// everything is added into 1 paragraph, this can be done.
 			this.TurnOffRecalc = true;
 
 			for (var oIterator = sText.getUnicodeIterator(); oIterator.check(); oIterator.next()) {
@@ -11020,7 +11198,7 @@ CPresentation.prototype.FitImagesToSlide = function () {
 
 
 /**
- * Добавляем текст в текущую позицию с заданными текстовыми настройками
+ * Add text at the current position with the given text settings
  * @param sText {string}
  * @param {?AscCommon.CAddTextSettings} oSettings
  */
@@ -11169,7 +11347,7 @@ CPresentation.prototype.internalCalculateData = function (aSlideComments, aWrite
 			_new_data2.WriteParentAuthorId = _author.Id;
 			_new_data2.WriteParentCommentId = _commId;
 			_new_data2.x = _new_data.x;
-			_new_data2.y = _new_data.y + 136 * (j + 1); // так уж делает микрософт
+			_new_data2.y = _new_data.y + 136 * (j + 1); // that is just how Microsoft does it
 			_new_data2.Calculate();
 			aWriteComments.push(_new_data2);
 		}
@@ -11210,6 +11388,14 @@ CPresentation.prototype.StartAction = function (nDescription, additional) {
 	this.Api.getMacroRecorder().addStepData(nDescription, additional, true);
 };
 CPresentation.prototype.FinalizeAction = function (isCheckEmptyAction, isCheckLockedAction, additional) {
+	// text edits (typing, Enter, Backspace) end here: keep "by paragraph" animations in sync in the same history point.
+	// That changes the timing: skip it while someone else edits the animations of the slide (the timing lock of the
+	// slide, not the global lock, which is also set while the lock request of this very edit is pending)
+	const oCurSlide = this.GetCurrentSlide();
+	if (oCurSlide && oCurSlide.hasOutdatedParagraphBuilds && oCurSlide.hasOutdatedParagraphBuilds()
+		&& !(oCurSlide.timingLock && oCurSlide.timingLock.Lock.Is_Locked())) {
+		oCurSlide.syncParagraphBuilds();
+	}
 	this.Recalculate();
 	this.Api.checkChangesSize();
 	if (false !== isCheckEmptyAction && AscCommon.History.Is_LastPointEmpty()) {
@@ -11236,31 +11422,31 @@ CPresentation.prototype.IsDoNotExpandShiftReturn = function () {
 CPresentation.prototype.IsActionStarted = function () {
 };
 /**
- * Сообщаем документу, что потребуется пересчет
+ * Tell the document that a recalculation will be needed
  */
 CPresentation.prototype.Recalculate2 = function () {
 	this.Recalculate();
 };
 /**
- * Сообщаем документу, что потребуется обновить состояние селекта
+ * Tell the document that the selection state will need to be updated
  */
 CPresentation.prototype.UpdateSelection = function () {
 	this.Document_UpdateSelectionState();
 };
 /**
- * Сообщаем документу, что потребуется обновить состояние интерфейса
+ * Tell the document that the interface state will need to be updated
  */
 CPresentation.prototype.UpdateInterface = function () {
 	this.Document_UpdateInterfaceState();
 };
 /**
- * Сообщаем документу, что потребуется обновить линейки
+ * Tell the document that the rulers will need to be updated
  */
 CPresentation.prototype.UpdateRulers = function () {
 	this.Document_UpdateRulersState();
 };
 /**
- * Сообщаем документу, что потребуется обновить состояние кнопки Unddo/Redo
+ * Tell the document that the Undo/Redo button state will need to be updated
  */
 CPresentation.prototype.UpdateUndoRedo = function () {
 	this.Document_UpdateUndoRedoState();
@@ -11275,119 +11461,119 @@ CPresentation.prototype.GetAutoCorrectSettings = function () {
 	return this.AutoCorrectSettings;
 };
 /**
- * Устанавливаем настройку автосоздания маркированных списков
+ * Set the setting for auto-creation of bulleted lists
  * @param isAuto {boolean}
  */
 CPresentation.prototype.SetAutomaticBulletedLists = function (isAuto) {
 	this.AutoCorrectSettings.SetAutomaticBulletedLists(isAuto);
 };
 /**
- * Запрашиваем настройку автосоздания маркированных списков
+ * Request the setting for auto-creation of bulleted lists
  * @returns {boolean}
  */
 CPresentation.prototype.IsAutomaticBulletedLists = function () {
 	return this.AutoCorrectSettings.IsAutomaticBulletedLists();
 };
 /**
- * Устанавливаем настройку автосоздания нумерованных списков
+ * Set the setting for auto-creation of numbered lists
  * @param isAuto {boolean}
  */
 CPresentation.prototype.SetAutomaticNumberedLists = function (isAuto) {
 	this.AutoCorrectSettings.SetAutomaticNumberedLists(isAuto);
 };
 /**
- * Запрашиваем настройку автосоздания нумерованных списков
+ * Request the setting for auto-creation of numbered lists
  * @returns {boolean}
  */
 CPresentation.prototype.IsAutomaticNumberedLists = function () {
 	return this.AutoCorrectSettings.IsAutomaticNumberedLists();
 };
 /**
- * Устанавливаем параметр автозамены: заменять ли прямые кавычки "умными"
+ * Set the autocorrect parameter: whether to replace straight quotes with "smart" ones
  * @param isSmartQuotes {boolean}
  */
 CPresentation.prototype.SetAutoCorrectSmartQuotes = function (isSmartQuotes) {
 	this.AutoCorrectSettings.SetSmartQuotes(isSmartQuotes);
 };
 /**
- * Запрашиваем настройку автозамены: заменять ли прямые кавычки "умными"
+ * Request the autocorrect setting: whether to replace straight quotes with "smart" ones
  * @returns {boolean}
  */
 CPresentation.prototype.IsAutoCorrectSmartQuotes = function () {
 	return this.AutoCorrectSettings.IsSmartQuotes();
 };
 /**
- * Устанавливаем параметр автозамены двух дефисов на тире
+ * Set the autocorrect parameter for two hyphens to a dash
  * @param isReplace {boolean}
  */
 CPresentation.prototype.SetAutoCorrectHyphensWithDash = function (isReplace) {
 	this.AutoCorrectSettings.SetHyphensWithDash(isReplace);
 };
 /**
- * Запрашиваем настройку автозамены двух дефисов на тире
+ * Request the setting for autocorrecting two hyphens to a dash
  * @returns {boolean}
  */
 CPresentation.prototype.IsAutoCorrectHyphensWithDash = function () {
 	return this.AutoCorrectSettings.IsHyphensWithDash();
 };
 /**
- * Запрашиваем настройку автозамены для французской пунктуации
+ * Request the autocorrect setting for French punctuation
  * @returns {boolean}
  */
 CPresentation.prototype.IsAutoCorrectFrenchPunctuation = function () {
 	return this.AutoCorrectSettings.IsFrenchPunctuation();
 };
 /**
- * Запрашиваем настройку автозамены двойного пробела на точку
+ * Request the autocorrect setting for a double space to a period
  * @returns {boolean}
  */
 CPresentation.prototype.IsAutoCorrectDoubleSpaceWithPeriod = function () {
 	return this.AutoCorrectSettings.IsDoubleSpaceWithPeriod();
 };
 /**
- * Выставляем настройку атозамены двойного пробела на точку
+ * Set the autocorrect setting for a double space to a period
  * @param {boolean} isCorrect
  */
 CPresentation.prototype.SetAutoCorrectDoubleSpaceWithPeriod = function (isCorrect) {
 	this.AutoCorrectSettings.SetDoubleSpaceWithPeriod(isCorrect);
 };
 /**
- * Выставляем настройку атозамены для первого символа предложения
+ * Set the autocorrect setting for the first letter of a sentence
  * @param {boolean} isCorrect
  */
 CPresentation.prototype.SetAutoCorrectFirstLetterOfSentences = function (isCorrect) {
 	this.AutoCorrectSettings.SetFirstLetterOfSentences(isCorrect);
 };
 /**
- * Запрашиваем настройку атозамены для первого символа предложения
+ * Request the autocorrect setting for the first letter of a sentence
  * @return {boolean}
  */
 CPresentation.prototype.IsAutoCorrectFirstLetterOfSentences = function () {
 	return this.AutoCorrectSettings.IsFirstLetterOfSentences();
 };
 /**
- * Выставляем настройку атозамены для первого символа в ячейке таблицы
+ * Set the autocorrect setting for the first letter in a table cell
  * @param {boolean} isCorrect
  */
 CPresentation.prototype.SetAutoCorrectFirstLetterOfCells = function (isCorrect) {
 	this.AutoCorrectSettings.SetFirstLetterOfCells(isCorrect);
 }
 /**
- * Запрашиваем настройку атозамены для первого символа ячейки таблицы
+ * Request the autocorrect setting for the first letter of a table cell
  * @return {boolean}
  */
 CPresentation.prototype.IsAutoCorrectFirstLetterOfCells = function () {
 	return this.AutoCorrectSettings.IsFirstLetterOfCells();
 };
 /**
- * Выставляем настройку атозамены для гиперссылок
+ * Set the autocorrect setting for hyperlinks
  * @param {boolean} isCorrect
  */
 CPresentation.prototype.SetAutoCorrectHyperlinks = function (isCorrect) {
 	this.AutoCorrectSettings.SetHyperlinks(isCorrect);
 };
 /**
- * Запрашиваем настройку атозамены для гиперссылок
+ * Request the autocorrect setting for hyperlinks
  * @return {boolean}
  */
 CPresentation.prototype.IsAutoCorrectHyperlinks = function () {
@@ -11801,6 +11987,16 @@ function isSlideLikeObject(oObjectToCheck) {
 //------------------------------------------------------------export----------------------------------------------------
 window['AscCommonSlide'] = window['AscCommonSlide'] || {};
 window['AscCommonSlide'].CPresentation = CPresentation;
+
+window['AscCommonSlide'].SLIDE_JUMP_PREFIX = "ppaction://hlinksldjumpslide";
+// Returns the zero-based slide position of a "jump to slide" link value, or null.
+window['AscCommonSlide'].GetSlideJumpPosition = function (value) {
+	const prefix = window['AscCommonSlide'].SLIDE_JUMP_PREFIX;
+	if (typeof value !== "string" || 0 !== value.indexOf(prefix))
+		return null;
+	const digits = value.substring(prefix.length);
+	return /^\d+$/.test(digits) ? parseInt(digits, 10) : null;
+};
 window['AscCommonSlide'].CPrSection = CPrSection;
 window['AscCommonSlide'].CSlideSize = CSlideSize;
 window['AscCommonSlide'].IdList = IdList;

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -80,7 +95,7 @@ $(function ()
 	
 	QUnit.test("Test page break of a float table in a special case (bug 57159)", function (assert)
 	{
-		// Таблица имеет прилегание по вертикали к параграфу с некоторым смещением и не убирается целиком на странице
+		// The table is vertically anchored to a paragraph with some offset and does not fit entirely on the page
 		let table = AscTest.CreateTable(8, 3);
 		logicDocument.AddToContent(0, table);
 		AscTest.RemoveTableBorders(table);
@@ -220,6 +235,122 @@ $(function ()
 		assert.strictEqual(table.GetPagesCount(), 2, "Check page count");
 		
 		AscTest.GetFinalSection().SetType(Asc.c_oAscSectionBreakType.NextPage);
+	});
+	
+	// Footnotes are laid out at the top of the page and then shifted to their place, so everything the table draws
+	// on a page has to be shifted with it
+	QUnit.module("Shift a table split across pages in a footnote", {
+		beforeEach : function()
+		{
+			setupDocument();
+			this.isDocumentEditor = editor.isDocumentEditor;
+			// A footnote finds its document only in the document editor
+			editor.isDocumentEditor = true;
+		},
+		afterEach : function()
+		{
+			editor.isDocumentEditor = this.isDocumentEditor;
+			logicDocument.SetDocPosType(docpostype_Content);
+		}
+	});
+	
+	function addFootnoteTable(rows, cols)
+	{
+		let paragraph = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, paragraph);
+		AscTest.AddTextToParagraph(paragraph, "Text");
+		
+		logicDocument.SetDocPosType(docpostype_Content);
+		AscTest.MoveCursorToParagraph(paragraph, false);
+		let footnote = logicDocument.AddFootnote();
+		logicDocument.SetDocPosType(docpostype_Content);
+		
+		let table = AscTest.CreateTable(rows, cols);
+		AscTest.RemoveTableBorders(table);
+		footnote.AddToContent(1, table);
+		footnote.AddToContent(2, AscTest.CreateParagraph());
+		return table;
+	}
+	
+	function fillCell(cell, linesCount)
+	{
+		let content = cell.GetContent();
+		AscTest.AddTextToParagraph(content.GetElement(0), "Line");
+		for (let i = 1; i < linesCount; ++i)
+		{
+			let p = AscTest.CreateParagraph();
+			content.AddToContent(content.GetElementsCount(), p);
+			AscTest.AddTextToParagraph(p, "Line " + i);
+		}
+		return content;
+	}
+	
+	// The content of the cell starts on each page where the given row of the table starts
+	function checkCellOnPages(assert, table, content, row, name)
+	{
+		let startPage = content.GetRelativeStartPage();
+		for (let page = startPage; page < startPage + content.GetPagesCount(); ++page)
+		{
+			assert.close(content.Pages[page - startPage].Y, table.RowsInfo[row].Y[page], 0.001, name + " on page " + page + " is at its row");
+		}
+	}
+	
+	QUnit.test("A row split across pages with a cell that ends on the first page", function (assert)
+	{
+		// The second cell has no content on the next pages
+		// (persian-footnotes.docx failed to open with "Cannot read properties of undefined (reading 'Shift')")
+		let table = addFootnoteTable(1, 2);
+		let longCell  = fillCell(table.GetRow(0).GetCell(0), 100);
+		let shortCell = fillCell(table.GetRow(0).GetCell(1), 1);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.GetPagesCount(), 3, "The row is split across 3 pages");
+		assert.strictEqual(table.IsEmptyPage(0), false, "The row starts on the first page");
+		assert.strictEqual(shortCell.GetPagesCount(), 1, "The second cell ends on the first page");
+		assert.strictEqual(longCell.GetPagesCount(), 3, "The first cell goes on to the next pages");
+		assert.ok(table.RowsInfo[0].Y[2] > 100, "The footnote on the last page is shifted down to the bottom");
+		checkCellOnPages(assert, table, longCell, 0, "The first cell");
+		checkCellOnPages(assert, table, shortCell, 0, "The second cell");
+	});
+	
+	QUnit.test("A vertical merge that goes on to the next pages", function (assert)
+	{
+		// The merged cell is drawn from its first cell, which is in a row on the first page
+		let table = addFootnoteTable(2, 2);
+		let mergedCell = fillCell(table.GetRow(0).GetCell(0), 100);
+		table.GetRow(1).GetCell(0).SetVMerge(vmerge_Continue);
+		fillCell(table.GetRow(0).GetCell(1), 1);
+		fillCell(table.GetRow(1).GetCell(1), 1);
+		
+		AscTest.Recalculate();
+		assert.ok(table.GetPagesCount() >= 3, "The table goes on to the next pages");
+		assert.ok(mergedCell.GetPagesCount() >= 3, "The merged cell goes on to the next pages");
+		for (let page = 1; page < table.GetPagesCount(); ++page)
+		{
+			let firstRow = table.GetPage(page).GetFirstRow();
+			assert.close(mergedCell.Pages[page].Y, table.RowsInfo[firstRow].Y[page], 0.001, "The merged cell on page " + page + " is at the first row of the page");
+		}
+	});
+	
+	QUnit.test("A repeated header row", function (assert)
+	{
+		let table = addFootnoteTable(2, 1);
+		table.GetRow(0).SetHeader(true);
+		let headerCell = fillCell(table.GetRow(0).GetCell(0), 1);
+		fillCell(table.GetRow(1).GetCell(0), 100);
+		
+		AscTest.Recalculate();
+		assert.strictEqual(table.GetPagesCount(), 3, "The table goes on to the next pages");
+		checkCellOnPages(assert, table, headerCell, 0, "The header row");
+		for (let page = 1; page < table.GetPagesCount(); ++page)
+		{
+			let headerPage = table.HeaderInfo.Pages[page];
+			assert.strictEqual(headerPage.Draw, true, "The header is repeated on page " + page);
+			assert.close(headerPage.RowsInfo[0].Y, table.Pages[page].Y, 0.001, "The repeated header on page " + page + " is at the top of the table");
+			assert.close(headerPage.RowsInfo[0].TableRowsBottom, table.RowsInfo[1].Y[page], 0.001, "The repeated header on page " + page + " ends where the body row starts");
+			let copy = headerPage.Rows[0].GetCell(0).GetContent();
+			assert.close(copy.Pages[0].Y, headerPage.RowsInfo[0].Y, 0.001, "The text of the repeated header on page " + page + " is in its row");
+		}
 	});
 	
 });

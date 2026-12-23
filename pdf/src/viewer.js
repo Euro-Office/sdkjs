@@ -1,27 +1,44 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+"use strict";
 
 (function(){
 
@@ -88,12 +105,12 @@
 		Page : 2
 	};
 
-	// класс страницы.
-	// isPainted - значит она когда-либо рисовалась и дорисовалась до конца (шрифты загружены)
-	// links - гиперссылки. они запрашиваются ТОЛЬКО у страниц на экране и у отрисованных страниц.
-	// так как нет смысла запрашивать ссылки у невидимых страниц и у страниц, которые мы в данный момент не можем отрисовать
-	// text - текстовые команды. они запрашиваются всегда, если есть какая-то страница без текстовых команд
-	// страницы на экране в приоритете.
+	// page class.
+	// isPainted - means it was drawn at some time and drawing was completed (fonts are loaded)
+	// links - hyperlinks. they are requested ONLY for pages on screen and for drawn pages.
+	// since there is no point in requesting links for invisible pages and for pages that we cannot draw at the moment
+	// text - text commands. they are always requested if there is any page without text commands
+	// pages on screen have priority.
 	function CPageInfo()
 	{
 		this.Id = null;
@@ -102,9 +119,9 @@
 			AscCommon.g_oTableId.Add(this, this.Id);
 		}
 		
-		this.annotsContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
-        this.fieldsContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
-        this.drawingsContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+		this.annotsContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
+        this.fieldsContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
+        this.drawingsContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
 		this.isPainted				= false;
 		this.links					= null;
@@ -290,7 +307,7 @@
         
         AscCommon.History.Add(new CChangesPDFDocumentFieldsContent(this, nPos, [oField], false));
 
-		// удаляем из родителя
+		// remove from the parent
         let oParent = oField.GetParent();
         if (!isOnMove && oParent) {
             oParent.RemoveKid(oField);
@@ -448,7 +465,7 @@
 	{
 		this.pages = [];
 
-		// все страницы ДО this.countCurrentPage должны иметь текстовые команды
+		// all pages BEFORE this.countCurrentPage must have text commands
 		this.countTextPages = 0;
 	}
 	CDocumentPagesInfo.prototype.setCount = function(count)
@@ -463,6 +480,238 @@
 	CDocumentPagesInfo.prototype.setPainted = function(index)
 	{
 		this.pages[index].isPainted = true;
+	};
+
+	/**
+	 * State of the auto-scroll with the middle mouse button, as in browsers: hold the button and move the mouse,
+	 * or click it once and move the mouse. The further the mouse is from the start point, the faster the page
+	 * moves. No DOM here, so it can be tested on its own.
+	 * @param {number} x
+	 * @param {number} y
+	 * @constructor
+	 */
+	function CAutoScroll(x, y)
+	{
+		this.startX = x;
+		this.startY = y;
+		this.curX   = x;
+		this.curY   = y;
+		this.moved  = false; // the mouse has left the start point
+		this.held   = true;  // the middle button that started the auto-scroll is still down
+	}
+	CAutoScroll.MOVE_THRESHOLD = 10; // px the mouse must move before a release stops the auto-scroll
+	CAutoScroll.DEAD_ZONE      = 12; // px around the start point without scrolling
+	CAutoScroll.SPEED_DIVISOR  = 6;  // px of distance per px of scroll in one step
+	CAutoScroll.MAX_SPEED      = 80; // px in one step
+	CAutoScroll.STEP_INTERVAL  = 16; // ms between two steps
+	/**
+	 * @param {number} delta distance from the start point in px
+	 * @returns {number} px to scroll in one step
+	 */
+	CAutoScroll.getSpeed = function(delta)
+	{
+		let dist = Math.abs(delta) - CAutoScroll.DEAD_ZONE;
+		if (dist <= 0)
+			return 0;
+		return (delta < 0 ? -1 : 1) * Math.min(CAutoScroll.MAX_SPEED, dist / CAutoScroll.SPEED_DIVISOR);
+	};
+	CAutoScroll.prototype.onMove = function(x, y)
+	{
+		this.curX = x;
+		this.curY = y;
+		if (Math.abs(x - this.startX) > CAutoScroll.MOVE_THRESHOLD || Math.abs(y - this.startY) > CAutoScroll.MOVE_THRESHOLD)
+			this.moved = true;
+	};
+	/**
+	 * The middle button that started the auto-scroll is released.
+	 * @returns {boolean} true if the auto-scroll stops: the button was held and the mouse moved.
+	 * Only a click keeps it going until the next click.
+	 */
+	CAutoScroll.prototype.onButtonUp = function()
+	{
+		if (!this.held)
+			return false;
+		this.held = false;
+		return this.moved;
+	};
+	/**
+	 * A mouse button is pressed.
+	 * @returns {boolean} true if the auto-scroll stops (any click after the starting one)
+	 */
+	CAutoScroll.prototype.onButtonDown = function()
+	{
+		return !this.held;
+	};
+	/**
+	 * @returns {{x: number, y: number}} px to scroll in this step
+	 */
+	CAutoScroll.prototype.getStep = function()
+	{
+		return {
+			x : CAutoScroll.getSpeed(this.curX - this.startX),
+			y : CAutoScroll.getSpeed(this.curY - this.startY)
+		};
+	};
+
+	CAutoScroll.CURSOR = "all-scroll";
+	/**
+	 * Starts the auto-scroll in the viewer: the marker at the start point, the scroll cursor, the listeners that
+	 * follow the mouse and stop it, and the timer that scrolls.
+	 * @param {CHtmlPage} viewer - uses autoScroll, m_oScrollVerApi, m_oScrollHorApi and isVisibleHorScroll
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	CAutoScroll.start = function(viewer, x, y)
+	{
+		CAutoScroll.stop(viewer);
+
+		let marker = document.createElement("div");
+		marker.style.cssText = "position:fixed;left:" + (x - 14) + "px;top:" + (y - 14) + "px;width:28px;height:28px;" +
+			"pointer-events:none;z-index:10000;";
+		marker.innerHTML = '<svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">' +
+			'<circle cx="14" cy="14" r="13" fill="#ffffff" fill-opacity="0.9" stroke="#444444"/>' +
+			'<circle cx="14" cy="14" r="2" fill="#444444"/>' +
+			'<path d="M14 4l-4 5h8zM14 24l-4-5h8zM4 14l5-4v8zM24 14l-5-4v8z" fill="#444444"/></svg>';
+		document.body.appendChild(marker);
+
+		// the viewer sets its own cursor on every mouse move, so the scroll cursor is forced with a style rule
+		let cursorStyle = document.createElement("style");
+		cursorStyle.textContent = "*{cursor:" + CAutoScroll.CURSOR + " !important;}";
+		(document.head || document.body).appendChild(cursorStyle);
+
+		let state = new CAutoScroll(x, y);
+		let listeners = [];
+		viewer.autoScroll = {state: state, marker: marker, cursorStyle: cursorStyle, timer: null, listeners: listeners};
+
+		function listen(target, type, handler)
+		{
+			target.addEventListener(type, handler, true);
+			listeners.push([target, type, handler]);
+		}
+		function onMove(ev)
+		{
+			state.onMove(ev.clientX, ev.clientY);
+		}
+		function onUp(ev)
+		{
+			if (1 !== ev.button || !state.held)
+				return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			if (state.onButtonUp())
+				CAutoScroll.stop(viewer);
+			// the rest of this middle click (mouseup after pointerup, auxclick) has no other job either
+			CAutoScroll.swallowRestOfClick(true);
+		}
+		function onDown(ev)
+		{
+			if (!state.onButtonDown())
+				return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			CAutoScroll.stop(viewer);
+			// the click only stops the auto-scroll: its release must not reach the viewer either
+			CAutoScroll.swallowRestOfClick(false);
+		}
+		function onKey(ev)
+		{
+			if (27 !== ev.keyCode)
+				return;
+			// the Esc only stops the auto-scroll, it must not also e.g. deselect an annotation
+			ev.preventDefault();
+			ev.stopPropagation();
+			CAutoScroll.stop(viewer);
+		}
+		function onOut(ev)
+		{
+			// no related target: the mouse has left the window (or the editor frame), and no more moves come
+			// to update the speed, so the auto-scroll stops instead of going on at the last speed
+			if (!ev.relatedTarget)
+				CAutoScroll.stop(viewer);
+		}
+		function onVisibility()
+		{
+			if (document.hidden)
+				CAutoScroll.stop(viewer);
+		}
+		function stop()
+		{
+			CAutoScroll.stop(viewer);
+		}
+		listen(document, "pointermove", onMove);
+		listen(document, "mousemove", onMove);
+		listen(document, "pointerup", onUp);
+		listen(document, "mouseup", onUp);
+		listen(document, "pointerdown", onDown);
+		listen(document, "mousedown", onDown);
+		listen(document, "keydown", onKey);
+		listen(document, "wheel", stop);
+		listen(document, "mouseout", onOut);
+		listen(document, "visibilitychange", onVisibility);
+		listen(window, "blur", stop);
+
+		viewer.autoScroll.timer = setInterval(function()
+		{
+			let step = state.getStep();
+			if (step.y && viewer.m_oScrollVerApi)
+				viewer.m_oScrollVerApi.scrollBy(0, step.y, false);
+			if (step.x && viewer.isVisibleHorScroll && viewer.m_oScrollHorApi)
+				viewer.m_oScrollHorApi.scrollBy(step.x, 0, false);
+		}, CAutoScroll.STEP_INTERVAL);
+	};
+	/**
+	 * Swallows the rest of a click that stopped (or started) the auto-scroll: pointerup, mouseup, click, auxclick
+	 * and contextmenu do not reach the viewer, and their default action (e.g. a context menu, or the paste of the
+	 * PRIMARY selection with the middle button on Linux) is prevented.
+	 * @param {boolean} isReleased - true if the button is already released (called from the pointerup handler):
+	 * then only the events of this release are swallowed; false (called on the press): until the release.
+	 * A new press ends it, in case the release happened outside the window and never came.
+	 */
+	CAutoScroll.swallowRestOfClick = function(isReleased)
+	{
+		const types = ["pointerup", "mouseup", "click", "auxclick", "contextmenu"];
+		let timer = null;
+		function swallow(ev)
+		{
+			ev.preventDefault();
+			ev.stopPropagation();
+			if ("pointerup" === ev.type || "mouseup" === ev.type)
+				endAfterRelease();
+		}
+		function remove()
+		{
+			if (null !== timer)
+				clearTimeout(timer);
+			timer = null;
+			types.forEach(function(type) {document.removeEventListener(type, swallow, true);});
+			document.removeEventListener("pointerdown", remove, true);
+		}
+		function endAfterRelease()
+		{
+			// the browser sends mouseup, click and auxclick right after pointerup, in the same task
+			if (null === timer)
+				timer = setTimeout(remove, 0);
+		}
+		types.forEach(function(type) {document.addEventListener(type, swallow, true);});
+		// added while the stopping press is being sent, so it is not called for that press itself
+		document.addEventListener("pointerdown", remove, true);
+		if (isReleased)
+			endAfterRelease();
+	};
+	/**
+	 * Stops the auto-scroll in the viewer and removes everything that start added.
+	 * @param {CHtmlPage} viewer
+	 */
+	CAutoScroll.stop = function(viewer)
+	{
+		let autoScroll = viewer.autoScroll;
+		if (!autoScroll)
+			return;
+		viewer.autoScroll = null;
+		clearInterval(autoScroll.timer);
+		autoScroll.listeners.forEach(function(item) {item[0].removeEventListener(item[1], item[2], true);});
+		autoScroll.marker.parentNode && autoScroll.marker.parentNode.removeChild(autoScroll.marker);
+		autoScroll.cursorStyle.parentNode && autoScroll.cursorStyle.parentNode.removeChild(autoScroll.cursorStyle);
 	};
 
 	function CHtmlPage(id, api)
@@ -567,8 +816,6 @@
 		this.touchManager = null;
 
 		this.isXP = ((AscCommon.AscBrowser.userAgent.indexOf("windowsxp") > -1) || (AscCommon.AscBrowser.userAgent.indexOf("chrome/49") > -1)) ? true : false;
-		if (!this.isXP && AscCommon.AscBrowser.isIE && !AscCommon.AscBrowser.isIeEdge)
-			this.isXP = true;
 
 		if (this.isXP)
 		{
@@ -648,20 +895,11 @@
 		this.UseRequestAnimationFrame = AscCommon.AscBrowser.isChrome;
 		this.RequestAnimationFrame    = (function()
 		{
-			return window.requestAnimationFrame ||
-				window.webkitRequestAnimationFrame ||
-				window.mozRequestAnimationFrame ||
-				window.oRequestAnimationFrame ||
-				window.msRequestAnimationFrame || null;
+			return window.requestAnimationFrame || null;
 		})();
 		this.CancelAnimationFrame     = (function()
 		{
-			return window.cancelRequestAnimationFrame ||
-				window.webkitCancelAnimationFrame ||
-				window.webkitCancelRequestAnimationFrame ||
-				window.mozCancelRequestAnimationFrame ||
-				window.oCancelRequestAnimationFrame ||
-				window.msCancelRequestAnimationFrame || null;
+			return window.cancelAnimationFrame || null;
 		})();
 		if (this.UseRequestAnimationFrame)
 		{
@@ -700,12 +938,12 @@
 
 		this.timer = function()
 		{
-			// в порядке важности
+			// in order of importance
 
-			// 1) отрисовка
-			// 2) гиперссылки для видимых (и уже отрисованных!) страниц
-			// 3) табнейлы (если надо)
-			// 4) текстовые команды
+			// 1) drawing
+			// 2) hyperlinks for visible (and already drawn!) pages
+			// 3) thumbnails (if needed)
+			// 4) text commands
 
 			var isViewerTask = oThis.isRepaint;
 			if (oThis.isRepaint)
@@ -866,13 +1104,13 @@
 		{
 			if (this.moduleState == ModuleState.Loaded)
 			{
-				// все загружено - ок
+				// all loaded - ok
 				return true;
 			}
 			
 			if (this.moduleState == ModuleState.Loading)
 			{
-				// загружается
+				// loading
 				return false;
 			}
 
@@ -881,7 +1119,7 @@
 			var scriptElem = document.createElement('script');
 			scriptElem.onerror = function()
 			{
-				// TODO: пробуем грузить несколько раз
+				// TODO: try loading several times
 			};
 
 			var _t = this;
@@ -891,22 +1129,7 @@
 			
 			var basePath = window["AscViewer"]["baseEngineUrl"];
 			
-			var useWasm = false;
-			var webAsmObj = window["WebAssembly"];
-			if (typeof webAsmObj === "object")
-			{
-				if (typeof webAsmObj["Memory"] === "function")
-				{
-					if ((typeof webAsmObj["instantiateStreaming"] === "function") || (typeof webAsmObj["instantiate"] === "function"))
-						useWasm = true;
-				}
-			}
-
-			var src = basePath;
-			if (useWasm)
-				src += "drawingfile.js";
-			else
-				src += "drawingfile_ie.js";
+			var src = basePath + "drawingfile.js";
 
 			scriptElem.setAttribute('src', src);
 			scriptElem.setAttribute('type','text/javascript');
@@ -1084,7 +1307,7 @@
 			let _t = this;
 			let oDoc = this.getPDFDoc();
 
-			// в интерфейсе есть проблема - нужно посылать onDocumentContentReady после setAdvancedOptions
+			// there is a problem in the interface - onDocumentContentReady needs to be sent after setAdvancedOptions
 			setTimeout(function(){
 
 				if (!_t.isStarted)
@@ -1197,7 +1420,7 @@
 			var _t = this;
 			if (this.file.isNeedPassword())
 			{
-				// при повторном вводе пароля - проблемы в интерфейсе, если синхронно
+				// when the password is entered again - problems in the interface, if synchronous
 				setTimeout(function(){
 					_t.sendEvent("onNeedPassword");
 				}, 100);
@@ -1250,7 +1473,7 @@
 
 			this.Api.WordControl.m_oOverlayApi = this.overlay;
 
-			// TODO: Надо перенести в нормальное место
+			// TODO: This needs to be moved to a proper place
 			let isLoad = AscCommon.g_oIdCounter.IsLoad();
 			AscCommon.g_oIdCounter.Set_Load(true);
 
@@ -1401,7 +1624,7 @@
 
 		this.clearZoomCoord = function()
 		{
-			// нужно очищать, чтобы при любом ресайзе мы не скролились к последней сохранённой точке
+			// must be cleared so that on any resize we do not scroll to the last saved point
 			this.zoomCoordinate = null;
 		};
 
@@ -1505,7 +1728,7 @@
 			let nPage		= oActiveObj ? oActiveObj.GetPage() : undefined;
 
 			this.checkVisiblePages();
-			// выход из активного объекта если сместились на другую страницу
+			// exit the active object if we moved to another page
 			if (oActiveObj && !(nPage >= this.startVisiblePage && nPage <= this.endVisiblePage)) {
 				oDoc.BlurActiveObject();
 			}
@@ -1521,15 +1744,22 @@
 			if (posY < 0) {
 				posY = 0;
 			}
+			else if (posY > this.scrollMaxY) {
+				posY = this.scrollMaxY;
+			}
+			
 			if (posX < 0) {
 				posX = 0;
+			}
+			else if (posX > this.scrollMaxX) {
+				posX = this.scrollMaxX;
 			}
 			
 			this.m_oScrollVerApi.scrollToY(posY);
 			this.m_oScrollHorApi.scrollToX(posX);
 
 			this.checkVisiblePages();
-			// выход из активного объекта если сместились на другую страницу
+			// exit the active object if we moved to another page
 			if (oActiveObj && !(nPage >= this.startVisiblePage && nPage <= this.endVisiblePage)) {
 				oDoc.BlurActiveObject();
 			}
@@ -1582,7 +1812,7 @@
 			if (!this.file || !this.file.isValid())
 				return;
 
-			// здесь картинки не обнуляем
+			// we do not reset the images here
 			for (let i = 0, len = this.file.pages.length; i < len; i++)
 			{
 				if (!this.drawingPages[i])
@@ -1612,7 +1842,7 @@
 			}
 
 			function isLandscape(angle) {
-				// Углы поворота, указывающие на ландшафтную ориентацию
+				// Rotation angles indicating landscape orientation
 				const landscapeAngles = [90, 270];
 				return landscapeAngles.includes(angle);
 			}
@@ -1626,7 +1856,7 @@
 				if (pageW > this.documentWidth)
 					this.documentWidth = pageW;
 			}
-			// прибавим немного
+			// add a little
 			this.documentWidth += (4 * AscCommon.AscBrowser.retinaPixelRatio) >> 0;
 
 			var curTop = this.betweenPages + this.offsetTop;
@@ -1675,7 +1905,7 @@
 			if (!pageObject)
 				return null;
 
-			// после конвертации не даем кликать линки на странице
+			// after conversion we do not allow clicking links on the page
 			if (this.file.pages[pageObject.index].isRecognized) {
 				return null;
 			}
@@ -1740,12 +1970,12 @@
 
 			const nPage	= pageObject.index;
 
-			// координаты клика на странице в MM
+			// coordinates of the click on the page in MM
 			let pageObjectMM = this.getPageByCoords2(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
 
 			let page = this.pagesInfo.pages[nPage];
 			
-			// если есть заселекченная shape base аннотация под мышкой, залезающая на другую страницу
+			// if there is a selected shape base annotation under the mouse, extending onto another page
 			if (oDoc.mouseDownAnnot) {
 				let oController = oDoc.GetController();
 				let oActiveAnnot = oDoc.mouseDownAnnot;
@@ -1768,7 +1998,7 @@
 
 			if (page.annots)
 			{
-				// сначала ищем text annot (sticky note)
+				// first look for text annot (sticky note)
 				for (let i = page.annots.length -1; i >= 0; i--)
 				{
 					let oAnnot = page.annots[i];
@@ -1798,7 +2028,7 @@
 					if (true !== bGetHidden && oAnnot.IsHidden() == true || oAnnot.IsComment())
 						continue;
 
-					// у draw аннотаций ищем по path
+					// for draw annotations look by path
 					if (oAnnot.IsShapeBased())
 					{
 						let isHitted = false;
@@ -1816,7 +2046,7 @@
 					if (pageObject.x >= oAnnot._rect[0] && pageObject.x <= oAnnot._rect[0] + nAnnotWidth &&
 						pageObject.y >= oAnnot._rect[1] && pageObject.y <= oAnnot._rect[1] + nAnnotHeight)
 					{
-						// у маркап аннотаций ищем по quads (т.к. rect too wide)
+						// for markup annotations look by quads (since rect too wide)
 						if (oAnnot.IsTextMarkup())
 						{
 							if (oAnnot.IsInQuads(pageObject.x, pageObject.y))
@@ -1832,7 +2062,7 @@
 				return false;
 			}
 
-			// не даем взаимодействовать с документом пока не произошла отрисовка
+			// do not allow interaction with the document until drawing has happened
 			return this.scheduledRepaintTimer == null && this.isRepaint != true && this.initPaintDone == true && !this.isCMapLoading &&
 				(!Asc.editor.getPDFDoc().CollaborativeEditing.Get_GlobalLock() || Asc.editor.isViewMode);
 		};
@@ -1876,8 +2106,57 @@
 			return oDrawingUnderMouse;
 		};
 
+		this.autoScroll = null;
+		/**
+		 * The middle button starts the auto-scroll, but not on a link or a form field and not while text is edited,
+		 * so these keep their own behaviour.
+		 */
+		this.canStartAutoScroll = function(e)
+		{
+			if (!e || 1 !== e.button || oThis.autoScroll)
+				return false;
+			if (oThis.touchManager && oThis.touchManager.checkTouchEvent(e))
+				return false;
+			if (!oThis.file || !oThis.file.isValid())
+				return false;
+
+			let oDoc = oThis.getPDFDoc();
+			if (!oDoc)
+				return false;
+
+			if (oDoc.activeForm && oDoc.activeForm.IsInForm && oDoc.activeForm.IsInForm())
+				return false;
+			let oController = oDoc.GetController && oDoc.GetController();
+			if (oController && oController.getTargetDocContent && oController.getTargetDocContent())
+				return false;
+
+			AscCommon.check_MouseMoveEvent(e);
+			if (oThis.getPageLinkByMouse() || oThis.getPageFieldByMouse())
+				return false;
+			let oAnnot = oThis.getPageAnnotByMouse();
+			if (oAnnot && oAnnot.IsLink && oAnnot.IsLink())
+				return false;
+
+			return true;
+		};
+		this.startAutoScroll = function(x, y)
+		{
+			CAutoScroll.start(oThis, x, y);
+		};
+		this.stopAutoScroll = function()
+		{
+			CAutoScroll.stop(oThis);
+		};
+
 		this.onMouseDown = function(e)
 		{
+			if (oThis.canStartAutoScroll(e))
+			{
+				AscCommon.stopEvent(e);
+				oThis.startAutoScroll(e.clientX, e.clientY);
+				return false;
+			}
+
 			let oDoc = oThis.getPDFDoc();
 			let oDrDoc = oDoc.GetDrawingDocument();
 
@@ -1992,11 +2271,11 @@
 			{
 				if (oThis.getPDFDoc().mouseDownLinkObject)
 				{
-					// если нажали на ссылке - то не зажимаем лапу
+					// if a link was clicked - then do not engage the hand tool
 					oThis.setCursorType("pointer");
 					return;
 				}
-				// режим лапы. просто начинаем режим Active - зажимаем лапу
+				// hand tool mode. just start Active mode - engage the hand tool
 				oThis.MouseHandObject.X = oThis.mouseDownCoords.X;
 				oThis.MouseHandObject.Y = oThis.mouseDownCoords.Y;
 				oThis.MouseHandObject.Active = true;
@@ -2027,6 +2306,10 @@
 
 		this.onMouseUp = function(e)
 		{
+			// the release of the middle button that started the auto-scroll
+			if (e && 1 === e.button && oThis.autoScroll)
+				return false;
+
 			Asc.editor.checkLastWork();
 
 			if (oThis.touchManager && oThis.touchManager.checkTouchEvent(e))
@@ -2049,7 +2332,7 @@
 
 			if (!e)
 			{
-				// здесь - имитируем моус мув ---------------------------
+				// here - we simulate mouse move ---------------------------
 				e   = {};
 				e.pageX = AscCommon.global_mouseEvent.X;
 				e.pageY = AscCommon.global_mouseEvent.Y;
@@ -2106,7 +2389,7 @@
 				}
 			}
 
-			// если было нажатие - то отжимаем
+			// if there was a press - then release
 			if (wasMouseDown && (!oDoc.GetActiveObject() || Asc.editor.IsLinkTool() || Asc.editor.IsRedactTool())) {
 				let pageObjectLogic = oThis.getPageByCoords2(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
 				oThis.file.onMouseUp(pageObjectLogic.index, pageObjectLogic.x, pageObjectLogic.y);
@@ -2168,7 +2451,7 @@
 			{
 				if (oThis.canMovePageByHand())
 				{
-					// двигаем рукой
+					// move with the hand tool
 					oThis.setCursorType(AscCommon.Cursors.Grabbing);
 
 					var scrollX = AscCommon.global_mouseEvent.X - oThis.MouseHandObject.X;
@@ -2202,10 +2485,10 @@
 			{
 				if (oThis.getPDFDoc().mouseDownLinkObject)
 				{
-					// селект начат на ссылке. смотрим, нужно ли начать реально селект
+					// selection started on a link. see whether we need to actually start the selection
 					if (oThis.isMouseDown)
 					{
-						// вышли за eps
+						// went beyond eps
 						oThis.getPDFDoc().mouseDownLinkObject = null;
 						oThis.setCursorType("default");
 					}
@@ -2219,7 +2502,7 @@
 				{
 					if (oThis.canSelectPageText())
 					{
-						// нажатая мышка - курсор всегда default (так как за eps вышли)
+						// mouse pressed - the cursor is always default (since we went beyond eps)
 						oThis.setCursorType("default");
 
 						let pageObjectLogic = oThis.getPageByCoords2(AscCommon.global_mouseEvent.X, AscCommon.global_mouseEvent.Y);
@@ -2298,7 +2581,7 @@
 				if (values.y) oThis.m_oScrollVerApi.scrollBy(0, values.y, false);
 			}
 
-			// здесь - имитируем моус мув ---------------------------
+			// here - we simulate mouse move ---------------------------
 			var _e   = {};
 			_e.pageX = AscCommon.global_mouseEvent.X;
 			_e.pageY = AscCommon.global_mouseEvent.Y;
@@ -2379,7 +2662,7 @@
 
 			if (scrollXVal != 0 || scrollYVal != 0)
 			{
-				// здесь - имитируем моус мув ---------------------------
+				// here - we simulate mouse move ---------------------------
 				var _e   = {};
 				_e.pageX = AscCommon.global_mouseEvent.X;
 				_e.pageY = AscCommon.global_mouseEvent.Y;
@@ -2679,7 +2962,7 @@
 				
 				if (yPos < pageB && yMax > pageT)
 				{
-					// страница на экране
+					// page on screen
 
 					if (-1 == lStartPage)
 						lStartPage = i;
@@ -2687,7 +2970,7 @@
 				}
 				else
 				{
-					// страница не видна - выкидываем из кэша
+					// page is not visible - remove it from the cache
 					if (page.Image)
 					{
 						if (this.file.cacheManager)
@@ -2756,7 +3039,7 @@
 
 			for (let i = this.startVisiblePage; i <= this.endVisiblePage; i++)
 			{
-				// отрисовываем страницу
+				// draw the page
 				let page = this.drawingPages[i];
 				if (!page)
 					break;
@@ -2805,7 +3088,7 @@
 							bRedrawAnnotsOnMainLayer = true;
 						}
 
-						// нельзя кэшировать с вотермарком - так как есть поворот
+						// cannot cache with a watermark - since there is rotation
 						//if (this.Api.watermarkDraw)
 						//	this.Api.watermarkDraw.Draw(page.Image.getContext("2d"), w, h);
 					}
@@ -2895,7 +3178,7 @@
 			this.updateCurrentPage(this.pageDetector.getCurrentPage(this.currentPage));
 			let oActiveObj	= oDoc.GetActiveObject();
 
-			// выход из активного объекта если сместились на другую страницу
+			// exit the active object if we moved to another page
 			if (oActiveObj && this.pageDetector.pages.map(function(item) {
 				return item.num;
 			}).includes(oActiveObj.GetPage()) == false) {
@@ -2908,7 +3191,7 @@
 			oDoc.UpdateInterface(true);
 			oDoc.UpdateInterfaceTracks();
 
-			// Обязательно делаем в конце, т.к. во время отрисовки происходит пересчет
+			// Must be done at the end, since recalculation happens during drawing
 			this._checkTargetUpdate();
 
 			this.initPaintDone = true;
@@ -3011,7 +3294,7 @@
 					ctx.rotate(angleRad);
 					ctx.drawImage(imagePage, 0, 0, imgWidth, imgHeight, 0, -h >> 1, w, h);
 					break;
-				default: // 0 градусов, по умолчанию
+				default: // 0 degrees, by default
 					ctx.drawImage(imagePage,  0, 0, imgWidth, imgHeight, cx - (w >> 1), yInd, w, h);
 					break;
 			}
@@ -3085,7 +3368,7 @@
 			{
 				while (this.pagesInfo.countTextPages < pagesCount)
 				{
-					// мы могли уже получить команды, так как видимые страницы в приоритете
+					// we may have already received the commands, since visible pages have priority
 					if (null != this.file.pages[this.pagesInfo.countTextPages].text)
 					{
 						this.pagesInfo.countTextPages++;
@@ -3243,7 +3526,7 @@
 
 		this.isCanCopy = function()
 		{
-			// TODO: нужно прерываться после первого же символа
+			// TODO: need to stop after the very first character
 			var text_format = { Text : "" };
 			this.Copy(text_format);
 			text_format.Text = text_format.Text.replace(new RegExp("\n", 'g'), "");
@@ -3512,7 +3795,7 @@
 					bRetValue = true;
 				}
 			}
-			else if ( e.KeyCode == 36 ) // клавиша Home
+			else if ( e.KeyCode == 36 ) // Home key
 			{
 				if (oController.getTargetDocContent()) {
 					if (e.CtrlKey) {
@@ -3734,7 +4017,7 @@
 					}
 				}
 				else {
-					// рисуем на отдельном канвасе, кешируем
+					// draw on a separate canvas, cache
 					let tmpCanvas		= page.ImageForms ? page.ImageForms : document.createElement('canvas');
 					let tmpCanvasCtx	= tmpCanvas.getContext('2d');
 					
@@ -3839,7 +4122,7 @@
 					}
 				}
 				else {
-					// рисуем на отдельном канвасе, кешируем
+					// draw on a separate canvas, cache
 					let tmpCanvas		= page.ImageAnnots ? page.ImageAnnots : document.createElement('canvas');
 					let tmpCanvasCtx	= tmpCanvas.getContext('2d');
 					
@@ -3923,7 +4206,7 @@
 					}
 				}
 				else {
-					// рисуем на отдельном канвасе, кешируем
+					// draw on a separate canvas, cache
 					let tmpCanvas		= page.ImageDrawings ? page.ImageDrawings : document.createElement('canvas');
 					let tmpCanvasCtx	= tmpCanvas.getContext('2d');
 					
@@ -3977,7 +4260,7 @@
 					if (field.IsNeedDrawHighlight())
 						field.DrawHighlight(oCtx);
 
-					// маркеры
+					// markers
 					if (field.GetType() == AscPDF.FIELD_TYPES.combobox)
 						field.DrawMarker(oCtx);
 					else if (field.GetType() == AscPDF.FIELD_TYPES.text && field.IsDateFormat()) {
@@ -3989,7 +4272,7 @@
 
 		oCtx.restore();
 	};
-	// возвращает видимый рект страницы (процентах от полной), не учитывая поворот
+	// returns the visible rect of the page (in percent of the full one), not taking rotation into account
 	CHtmlPage.prototype.getViewingRect = function(nPage) {
 		let oPageDetector = this.pageDetector;
 
@@ -4032,7 +4315,7 @@
 			b : b
 		};
 	};
-	// возвращает видимый рект страницы (процентах от полной) учитывая поворот
+	// returns the visible rect of the page (in percent of the full one) taking rotation into account
 	CHtmlPage.prototype.getViewingRect2 = function(nPage) {
 		let oViewRect = this.getViewingRect(nPage);
 		let nRotAngle = this.getPageRotate(nPage);
@@ -4296,8 +4579,8 @@
 		else if (this.zoomMode === ZoomMode.Page)
 			this.zoom = this.calculateZoomToHeight();
 		
-		// в мобильной версии мы будем получать координаты от MobileTouchManager (до этого момента они уже должны быть) и не нужно их запоминать, так как мы перетрём нужные нам значения
-		// ну а если их нет и зум произошёл не от тача, то запоминаем их как при обычном зуме
+		// in the mobile version we will receive the coordinates from MobileTouchManager (they should already exist by then) and there is no need to remember them, since we would overwrite the values we need
+		// and if they are absent and the zoom did not come from a touch, then remember them as with a regular zoom
 		if (!this.zoomCoordinate)
 			this.fixZoomCoord( (this.width >> 1), (this.height >> 1) );
 		
@@ -4391,7 +4674,7 @@
 		if (this.zoomCoordinate && this.isDocumentContentReady && Asc.editor.isDocumentLoadComplete)
 		{
 			var newPoint = this.ConvertCoordsToCursor(this.zoomCoordinate.x, this.zoomCoordinate.y, this.zoomCoordinate.index);
-			// oldsize используется чтобы при смене ориентации экрана был небольшой скролл
+			// oldsize is used so that there is a small scroll when the screen orientation changes
 			var shiftX = this.Api.isMobileVersion ? ( (oldsize.w - this.width) >> 1) : 0;
 			var shiftY = this.Api.isMobileVersion ? ( (oldsize.h - this.height) >> 1) : 0;
 			var newScrollX = this.scrollX + newPoint.x - this.zoomCoordinate.xShift + shiftX;
@@ -4477,7 +4760,7 @@
 		let aPagesInfo	= this.pagesInfo.pages;
 		let oFile		= this.file;
 
-		// по информации аннотаций определим какие были удалены
+		// from the annotation information determine which ones were deleted
 		let oDoc = this.getPDFDoc();
 		oDoc.BlurActiveObject();
 		oDoc.RecalculateAll();
@@ -4696,20 +4979,20 @@
 
 					oMemory.WriteByte(167); // shape start
 
-					// тут будет длина комманд
+					// the length of the commands will be here
 					let nStartPos = oMemory.GetCurPosition();
 					oMemory.Skip(4);
 
-					// тут будет длина xml строки
+					// the length of the xml string will be here
 					let nStrLengthPos = oMemory.GetCurPosition();
 					oMemory.Skip(4);
 
 					oTextShape.WriteToBinary(oMemory);
 
-					// запись длины xml строки
+					// writing the length of the xml string
 					let nEndPos = oMemory.GetCurPosition();
 					oMemory.Seek(nStrLengthPos);
-					oMemory.WriteLong(nEndPos - nStrLengthPos - 4); // вычитаем 4 так как должна быть длина строки, без учета команды длины
+					oMemory.WriteLong(nEndPos - nStrLengthPos - 4); // subtract 4 since it must be the string length, not counting the length command
 					oMemory.Seek(nEndPos);
 
 					let aRedactIds = oTextShape.GetRedactIds();
@@ -4718,17 +5001,17 @@
 						oMemory.WriteString(id);
 					});
 
-					// запись длины комманд
+					// writing the length of the commands
 					nEndPos = oMemory.GetCurPosition();
 					oMemory.Seek(nStartPos);
 					oMemory.WriteLong(nEndPos - nStartPos);
 					oMemory.Seek(nEndPos);
 
-					// запись графики
+					// writing the graphics
 					oTextShape.draw(oRenderer); 
 
 					oMemory.WriteByte(168); // shape end
-					oMemory.WriteLong(4); // для обратной совместимости
+					oMemory.WriteLong(4); // for backward compatibility
 				}
 			}
 
@@ -4896,17 +5179,17 @@
 			return bNeedEdit;
 		}
 
-		// сначала edit исходных страниц
+		// first edit the source pages
 		for (let i = 0; i < aPagesInfo.length; i++) {
 			if (checkNeedEditOrigPage(i)) {
 				writePageInfo.call(this, [AscPDF.CommandType.editPage, i], oFile.pages[i].originIndex);
 			}
 		}
 
-		// составляем порядок операций удаления/добавления страниц
+		// compose the order of page delete/add operations
 		let aOrder = generateOperations(oFile.originalPagesCount, oFile.pages);
 
-		// пишем по порядку
+		// write in order
 		for (let i = 0; i < aOrder.length; i++) {
 			writePageInfo.call(this, aOrder[i], undefined);
 		}
@@ -4970,12 +5253,12 @@
 
 			let nEndPos = oMemory.GetCurPosition();
 			
-			// количество изменённых родителей
+			// number of changed parents
 			oMemory.Seek(nPosForParentLenght);
 			oMemory.WriteLong(nParents);
 			oMemory.Seek(nEndPos);
 
-			// пишем изображения
+			// write the images
 			oMemory.WriteLong(oMemory.images.length);
 			for (let i = 0; i < oMemory.images.length; i++) {
 				oMemory.WriteStringA(oMemory.images[i]);
@@ -4983,12 +5266,12 @@
 
 			nEndPos = oMemory.GetCurPosition();
 
-			// длина комманд с информацией о родителях, CO и картинках
+			// length of the commands with information about parents, CO and images
 			oMemory.Seek(nPosForLenght);
 			oMemory.WriteLong(nEndPos - nPosForLenght);
 			oMemory.Seek(nEndPos);
 
-			// Общая длина комманд
+			// Total length of the commands
 			oMemory.Seek(nStartPos);
 			oMemory.WriteLong(nEndPos - nStartPos);
 			oMemory.Seek(nEndPos);
@@ -5006,7 +5289,7 @@
 		let aPagesInfo	= this.pagesInfo.pages;
 		let oFile		= this.file;
 
-		// по информации аннотаций определим какие были удалены
+		// from the annotation information determine which ones were deleted
 		let oDoc = this.getPDFDoc();
 		oDoc.BlurActiveObject();
 		
@@ -5320,17 +5603,17 @@
 			return bNeedEdit;
 		}
 
-		// сначала edit исходных страниц
+		// first edit the source pages
 		for (let i = 0; i < aPagesInfo.length; i++) {
 			if (checkNeedEditOrigPage(i)) {
 				writePageInfo.call(this, [AscPDF.CommandType.editPage, i], oFile.pages[i].originIndex);
 			}
 		}
 
-		// составляем порядок операций удаления/добавления страниц
+		// compose the order of page delete/add operations
 		let aOrder = generateOperations(oFile.originalPagesCount, oFile.pages);
 
-		// пишем по порядку
+		// write in order
 		for (let i = 0; i < aOrder.length; i++) {
 			writePageInfo.call(this, aOrder[i], undefined);
 		}
@@ -5394,12 +5677,12 @@
 
 			let nEndPos = oMemory.GetCurPosition();
 			
-			// количество изменённых родителей
+			// number of changed parents
 			oMemory.Seek(nPosForParentLenght);
 			oMemory.WriteLong(nParents);
 			oMemory.Seek(nEndPos);
 
-			// пишем изображения
+			// write the images
 			oMemory.WriteLong(oMemory.images.length);
 			for (let i = 0; i < oMemory.images.length; i++) {
 				oMemory.WriteStringA(oMemory.images[i]);
@@ -5407,12 +5690,12 @@
 
 			nEndPos = oMemory.GetCurPosition();
 
-			// длина комманд с информацией о родителях, CO и картинках
+			// length of the commands with information about parents, CO and images
 			oMemory.Seek(nPosForLenght);
 			oMemory.WriteLong(nEndPos - nPosForLenght);
 			oMemory.Seek(nEndPos);
 
-			// Общая длина комманд
+			// Total length of the commands
 			oMemory.Seek(nStartPos);
 			oMemory.WriteLong(nEndPos - nStartPos);
 			oMemory.Seek(nEndPos);
@@ -5425,7 +5708,7 @@
 
 	function CCurrentPageDetector(w, h)
 	{
-		// размеры окна
+		// window sizes
 		this.width = w;
 		this.height = h;
 
@@ -5447,7 +5730,7 @@
 			currentVisibleH = Math.min(this.height, page.y + page.h) - Math.max(0, page.y);
 			if (currentVisibleH == page.h)
 			{
-				// первая полностью видимая страница
+				// first fully visible page
 				pageNum = i;
 				break;
 			}
@@ -5505,5 +5788,6 @@
 
 	window["AscPDF"].CPageInfo = CPageInfo;
 	window["AscPDF"].PropLocker = PropLocker;
+	window["AscPDF"].CAutoScroll = CAutoScroll;
 
 })();
