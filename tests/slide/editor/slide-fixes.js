@@ -100,6 +100,19 @@ $(function ()
 		assert.ok(!paragraph.IsCursorAtEnd(), "Right moves back in right-to-left text");
 	});
 
+	QUnit.test("Switching a shape paragraph to right-to-left mirrors its alignment", function (assert)
+	{
+		const slide = AddSlide();
+		const paragraph = PutCursorAtStart(slide, AddTextShape(slide, "abc"));
+		assert.strictEqual(paragraph.GetParagraphAlign(), AscCommon.align_Left, "A new paragraph is left-aligned");
+
+		paragraph.SetParagraphBidi(true);
+		assert.strictEqual(paragraph.GetParagraphAlign(), AscCommon.align_Right, "Right-to-left aligns it right");
+
+		paragraph.SetParagraphBidi(false);
+		assert.strictEqual(paragraph.GetParagraphAlign(), AscCommon.align_Left, "Back to left-to-right aligns it left");
+	});
+
 	QUnit.test("Table borders set to none get no fill", function (assert)
 	{
 		AddSlide();
@@ -111,6 +124,14 @@ $(function ()
 		Asc.asc_docs_api.prototype.tblApply.call(editor, {CellBorders : borders});
 		assert.ok(borders.Left.Unifill.isNoFill(), "Border set to none has no fill");
 		assert.notOk(borders.Top.Unifill.isNoFill(), "Single border keeps its color");
+	});
+
+	QUnit.test("GetSlide returns the same slide as GetSlideByIndex", function (assert)
+	{
+		const slide = AddSlide();
+		const presentation = builderApi.GetPresentation();
+		assert.ok(presentation.GetSlide(slide.num), "GetSlide returns a slide");
+		assert.strictEqual(presentation.GetSlide(slide.num).Slide, presentation.GetSlideByIndex(slide.num).Slide, "Both return the same slide");
 	});
 
 	// Keep last:the layout added here can't be recalculated by the test editor
