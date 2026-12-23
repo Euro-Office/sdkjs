@@ -178,6 +178,7 @@ function CDocumentRecalculateState()
 	this.MainStartPos      = -1;
 
     this.Continue     = false; // parameter signaling that the recalculation needs to continue (for the non-recursive method)
+	this.StopAtPage   = -1;    // set by RecalculateAllAtOnce to leave the recalculation loop at this page
 
 	this.ScrollToTarget = true;
 }
@@ -2904,8 +2905,41 @@ CDocument.prototype.Is_OnRecalculate = function()
  * Recalculate the whole document without turning on timers
  * @param {boolean} isFromStart
  * @param {number} [nPagesCount=-1]
+ * @param {boolean} [isStopAtPagesCount=false] stop at nPagesCount also when the recalculation is synchronous
  */
-CDocument.prototype.RecalculateAllAtOnce = function(isFromStart, nPagesCount)
+CDocument.prototype.RecalculateAllAtOnce = function(isFromStart, nPagesCount, isStopAtPagesCount)
+{
+	// With synchronous recalculation (x2t) the first recalculation call below lays out the whole document
+	// before the nPagesCount check in the loop runs, so ContinueRecalculationLoop checks it as well.
+	this.FullRecalc.StopAtPage = isStopAtPagesCount && nPagesCount > 0 ? nPagesCount + 1 : -1;
+	try
+	{
+		this.private_RecalculateAllAtOnce(isFromStart, nPagesCount);
+	}
+	finally
+	{
+		this.FullRecalc.StopAtPage = -1;
+	}
+
+	// A header or footer of those pages that shows the total page count (NUMPAGES) needs the whole document
+	if (isStopAtPagesCount && this.FullRecalc.Continue)
+	{
+		for (let page = 0; page < nPagesCount; ++page)
+		{
+			let header = this.HdrFtr.GetHdrFtr(page, true), footer = this.HdrFtr.GetHdrFtr(page, false);
+			if ((header && header.Have_PageCountElement()) || (footer && footer.Have_PageCountElement()))
+			{
+				while (this.FullRecalc.Continue)
+				{
+					this.FullRecalc.Continue = false;
+					this.Recalculate_Page();
+				}
+				break;
+			}
+		}
+	}
+};
+CDocument.prototype.private_RecalculateAllAtOnce = function(isFromStart, nPagesCount)
 {
 	//var nStartTime = new Date().getTime();
 	
@@ -3317,6 +3351,10 @@ CDocument.prototype.ContinueRecalculationLoop = function(timerId)
 		if (!this.FullRecalc.Continue)
 			break;
 		
+		// RecalculateAllAtOnce(..., nPagesCount, true) needs only the first pages
+		if (this.FullRecalc.StopAtPage > 0 && this.FullRecalc.PageIndex >= this.FullRecalc.StopAtPage)
+			break;
+
 		if (this.IsContinueRecalculateOnTimer())
 		{
 			this.FullRecalc.Id = this.ContinueRecalculationLoopTimer();
