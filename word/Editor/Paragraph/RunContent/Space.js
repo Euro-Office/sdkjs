@@ -70,8 +70,6 @@
 		this.WidthOrigin  = 0x00000000 | 0;
 		this.Grapheme     = AscFonts.NO_GRAPHEME;
 		
-		this.WidthEn = 0x00000000 | 0;
-
 		if (AscFonts.IsCheckSymbols)
 			AscFonts.FontPickerByCharacter.getFontBySymbol(this.Value);
 	}
@@ -82,10 +80,6 @@
 	CRunSpace.prototype.IsSpace = function()
 	{
 		return true;
-	};
-	CRunSpace.prototype.SetWidth = function(width)
-	{
-		this.Width = ((width * (((this.Flags >> 16) & 0xFFFF) / 64)) * AscWord.TEXTWIDTH_DIVIDER) | 0;
 	};
 	CRunSpace.prototype.GetWidth = function()
 	{
@@ -151,7 +145,7 @@
 				Context.FillText(X, Y, String.fromCharCode(0x00B7));
 		}
 	};
-	CRunSpace.prototype.SetWidth = function(width, textPr, enWidth)
+	CRunSpace.prototype.SetWidth = function(width, textPr)
 	{
 		let fontSize = (((this.Flags >> 16) & 0xFFFF) / 64);
 		let Temp = width * fontSize;
@@ -159,8 +153,6 @@
 		var ResultWidth  = (Math.max((Temp + textPr.Spacing), 0) * AscWord.TEXTWIDTH_DIVIDER) | 0;
 		this.Width       = ResultWidth;
 		this.WidthOrigin = ResultWidth;
-		
-		this.WidthEn = (Math.max((enWidth * fontSize + textPr.Spacing * 2), 0) * AscWord.TEXTWIDTH_DIVIDER) | 0;
 		
 		if (0x2003 === this.Value || 0x2002 === this.Value || 0x2005 === this.Value)
 		{
@@ -242,13 +234,17 @@
 	{
 		this.Width = this.WidthOrigin;
 	};
-	CRunSpace.prototype.BalanceSingleByteDoubleByteWidth = function()
+	CRunSpace.prototype.BalanceSingleByteDoubleByteWidth = function(textPr)
 	{
 		// ea-space doesn't need to be balanced (bug 58483)
 		if (this.Value === 0x3000 || this.Value === 0x2002)
 			return;
 		
-		this.Width = this.WidthEn;
+		let fontInfo = textPr.GetFontInfo(AscWord.fontslot_ASCII);
+		let enWidth  = AscWord.getEastAsiaEnWidth(fontInfo.Name, fontInfo.Style);
+		let fontSize = (((this.Flags >> 16) & 0xFFFF) / 64);
+
+		this.Width = (Math.max((enWidth * fontSize + textPr.Spacing * 2), 0) * AscWord.TEXTWIDTH_DIVIDER) | 0;
 	};
 	CRunSpace.prototype.SetGaps = function(nLeftGap, nRightGap, nCellWidth)
 	{
@@ -302,6 +298,12 @@
 	CPdfRunSpace.prototype.GetWidth        = AscWord.CPdfRunText.prototype.GetWidth;
 	CPdfRunSpace.prototype.GetWidthVisible = AscWord.CPdfRunText.prototype.GetWidthVisible;
 	CPdfRunSpace.prototype.SetMetrics      = AscWord.CPdfRunText.prototype.SetMetrics;
+
+	CPdfRunSpace.prototype.Copy = function()
+	{
+		return new CPdfRunSpace(this.charGid, this.Value, this.originWidth, this.originSize);
+	};
+
 	CPdfRunSpace.prototype.GetWidth = function()
 	{
 		return (this.originSize && this.originWidth ? this.originWidth * this.originCoeff + this.spacing : this.Width / AscWord.TEXTWIDTH_DIVIDER);

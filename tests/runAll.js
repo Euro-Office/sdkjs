@@ -68,6 +68,7 @@ const allTests = [
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
 	'cell/spreadsheet-calculation/OpenRecalcTests.html',
+	'cell/spreadsheet-calculation/BackgroundOpenTests.html',
 	'cell/js-api/js-api.html',
 	'cell/spreadsheet-calculation/CellSettingsTest.html',
 	'cell/spreadsheet-calculation/ProtectTests.html',
@@ -118,6 +119,8 @@ const allTests = [
 	'word/comments/navigation.html',
 	'word/table-border-move/table-border-move.html',
 	'word/multi-cell-resize/multi-cell-resize.html',
+	'word/table-gridlines/table-gridlines.html',
+	'word/indent-shift/indent-shift.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -167,6 +170,8 @@ const allTests = [
 	'word/split-cell/split-cell.html',
 
 	'pdf/viewer/autoScroll.html',
+
+	'pdf/place-image/placeImage.html',
 
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
