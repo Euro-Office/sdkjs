@@ -22175,8 +22175,32 @@ function isAllowPasteLink(pastedWb) {
 		if (tooltipPreview) {
 			return autoFilterObject;
 		} else {
+			if (autoFilterObject) {
+				this.model.autoFilters.rememberOptionsState(autoFilterObject, filterProp.colId);
+				autoFilterObject.openState.updateCount = this.workbook.coEditingUpdateCount;
+			}
 			this.handlers.trigger("setAutoFiltersDialog", autoFilterObject);
 		}
+	};
+
+	WorksheetView.prototype.af_isDialogPropActual = function (autoFilterObject) {
+		const openState = autoFilterObject && autoFilterObject.openState;
+		if (!openState) {
+			// pivot filters
+			return false;
+		}
+		const updateCount = this.workbook.coEditingUpdateCount;
+		// The check reads the whole column. Locks and saves don't change it, and while other users' changes are
+		// being applied the update that follows them decides.
+		if (this.model.workbook.bCollaborativeChanges || openState.updateCount === updateCount) {
+			return true;
+		}
+		const isActual = !this.model.getSheetProtection(Asc.c_oAscSheetProtectType.autoFilter) &&
+			this.model.autoFilters.isOptionsActual(autoFilterObject);
+		if (isActual) {
+			openState.updateCount = updateCount;
+		}
+		return isActual;
 	};
 
     WorksheetView.prototype.af_changeSelectionTablePart = function (activeRange) {
