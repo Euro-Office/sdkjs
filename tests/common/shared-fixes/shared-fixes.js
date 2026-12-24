@@ -216,6 +216,15 @@ $(function ()
 			assert.strictEqual(GetGraphemeFontName(measurer.GetGraphemeByUnicode(65, "Other", 0)), "Other", "Character");
 			assert.strictEqual(GetGraphemeFontName(measurer.GetGraphemeByUnicode(65, "Requested", 0)), "Picked", "Character of a replaced font");
 			assert.strictEqual(measurer.GetGraphemeByGid(7, "Missing", 0, 65), AscFonts.NO_GRAPHEME, "Font that can't be loaded");
+
+			measurer.SetFontInternal("Requested", AscFonts.MEASURE_FONTSIZE, 0);
+			const textPr = new AscWord.CTextPr();
+			textPr.RFonts.SetAll("Other", -1);
+			textPr.FontSize = AscFonts.MEASURE_FONTSIZE;
+			textPr.Bold = textPr.Italic = false;
+			measurer.SetTextPr(textPr);
+			measurer.SetFontSlot(AscWord.fontslot_ASCII, 1);
+			assert.strictEqual(GetGraphemeFontName(measurer.GetGraphemeByUnicode(65, "Other", 0)), "Other", "Character after text in the measuring size");
 		}
 		finally
 		{

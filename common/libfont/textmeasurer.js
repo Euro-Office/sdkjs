@@ -300,7 +300,7 @@
 				_lastFont.SetUpSize = _lastFont.Size;
 				_lastFont.SetUpStyle = _style;
 
-				g_fontApplication.LoadFont(_lastFont.SetUpName, AscCommon.g_font_loader, this.m_oManager, _lastFont.SetUpSize, _lastFont.SetUpStyle, 72, 72, undefined, this.LastFontOriginInfo);
+				this.LastFontFile = g_fontApplication.LoadFont(_lastFont.SetUpName, AscCommon.g_font_loader, this.m_oManager, _lastFont.SetUpSize, _lastFont.SetUpStyle, 72, 72, undefined, this.LastFontOriginInfo);
 			}
 		},
 
