@@ -20948,62 +20948,14 @@
 	 */
 	ApiChart.prototype.SetLegendPos = function(sLegendPos)
 	{
-		if(this.Chart && this.Chart.chart)
+		const isKnownPos = ["none", "left", "top", "right", "bottom"].includes(sLegendPos);
+		if (!this.Chart || !this.Chart.chart || !isKnownPos)
 		{
-			if(sLegendPos === "none")
-			{
-				if(this.Chart.chart.legend)
-				{
-					this.Chart.chart.setLegend(null);
-				}
-			}
-			else
-			{
-				var nLegendPos = null;
-				switch(sLegendPos)
-				{
-					case "left":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.left;
-						break;
-					}
-					case "top":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.top;
-						break;
-					}
-					case "right":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.right;
-						break;
-					}
-					case "bottom":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.bottom;
-						break;
-					}
-					default:
-						return false;
-				}
-				if(null !== nLegendPos)
-				{
-					if(!this.Chart.chart.legend)
-					{
-						this.Chart.chart.setLegend(new AscFormat.CLegend());
-					}
-					if(this.Chart.chart.legend.legendPos !== nLegendPos)
-						this.Chart.chart.legend.setLegendPos(nLegendPos);
-					if(this.Chart.chart.legend.overlay !== false)
-					{
-						this.Chart.chart.legend.setOverlay(false);
-					}
-				}
-			}
-
-			return true;
+			return false;
 		}
 
-		return false;
+		AscFormat.builder_SetChartLegendPos(this.Chart, sLegendPos);
+		return true;
 	};
 
 	/**

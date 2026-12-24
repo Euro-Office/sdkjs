@@ -299,4 +299,44 @@ $(function ()
 		apiChart.SetShowDataLabels(false, false, true, false);
 		assert.ok(chart.dLbls.txPr, "Labels of the chart have a text style");
 	});
+
+	QUnit.test("Legend position", function (assert)
+	{
+		const apiChart = AddApiChart("bar", 2);
+		const chart = apiChart.Chart.chart;
+		const positions = Asc.c_oAscChartLegendShowSettings;
+
+		["left", "top", "right", "bottom"].forEach(function (position)
+		{
+			assert.strictEqual(apiChart.SetLegendPos(position), true, "Move the legend to " + position);
+			assert.strictEqual(chart.legend.legendPos, positions[position], "The legend is at " + position);
+		});
+		const oldLegend = chart.legend;
+		["center", "", null, undefined].forEach(function (position)
+		{
+			assert.strictEqual(apiChart.SetLegendPos(position), false, "Unknown position " + position);
+		});
+		assert.strictEqual(chart.legend, oldLegend, "Unknown positions keep the legend");
+		assert.strictEqual(chart.legend.legendPos, positions.bottom, "Unknown positions don't move the legend");
+
+		assert.strictEqual(apiChart.SetLegendPos("none"), true, "Remove the legend");
+		assert.strictEqual(chart.legend, null, "The legend is removed");
+		assert.strictEqual(apiChart.SetLegendPos("center"), false, "Unknown position without a legend");
+		assert.strictEqual(chart.legend, null, "No legend is added");
+
+		AscCommon.History.Create_NewPoint(AscDFH.historydescription_Unknown);
+		assert.strictEqual(apiChart.SetLegendPos("left"), true, "Add a legend");
+		const newLegend = chart.legend;
+		function checkNewLegend(message)
+		{
+			assert.strictEqual(chart.legend, newLegend, message);
+			assert.deepEqual([newLegend.legendPos, newLegend.overlay], [positions.left, false], message + ": position");
+			assert.ok(newLegend.txPr && newLegend.spPr, message + ": chart style");
+		}
+		checkNewLegend("New legend");
+		Undo(apiChart.Chart);
+		assert.strictEqual(chart.legend, null, "Undo removes the legend");
+		Redo(apiChart.Chart);
+		checkNewLegend("Redo");
+	});
 });
