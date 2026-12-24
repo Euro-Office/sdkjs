@@ -368,6 +368,57 @@ $(function () {
 		assert.strictEqual(link.clone()["asc_getIsFromShape"](), true, "kept on clone");
 	});
 
+	QUnit.test("Hyperlink info of shapes is marked", function (assert) {
+		const link = new AscCommonWord.ParaHyperlink();
+		link.SetValue("https://example.com/");
+		const controller = {
+			getTargetDocContent: function () {
+				return {GetSelectedElementsInfo: function () {
+					return {GetMath: noop};
+				}};
+			},
+			getParagraphTextPr: function () {
+				return new AscCommonWord.CTextPr();
+			},
+			getParagraphParaPr: noop,
+			getTheme: noop,
+			GetSelectedText: noop,
+			getDrawingProps: function () {
+				return {};
+			},
+			getHyperlinkInfo: function () {
+				return link;
+			}
+		};
+		let selectedShapes = [];
+		const view = Object.create(wsView);
+		view._isFrozenAnchor = function () {
+			return {result: false};
+		};
+		view.objectRender = {
+			controller: controller,
+			checkCursorPlaceholder: noop,
+			checkCursorDrawingObject: function () {
+				return {id: "shape", hyperlink: link};
+			},
+			getSelectedGraphicObjects: function () {
+				return selectedShapes;
+			},
+			getGraphicSelectionType: noop
+		};
+		const isMarked = function (info) {
+			return info.hyperlink["asc_getHyperlinkUrl"]() === "https://example.com/" && info.hyperlink["asc_getIsFromShape"]();
+		};
+		assert.ok(isMarked(view.getCursorTypeFromXY(0, 0)), "under the mouse");
+		assert.ok(isMarked(view._getSelectionInfoObject()), "in the selected text");
+
+		selectedShapes = [{getCNvProps: function () {
+			return {hlinkClick: {id: "https://example.com/"}};
+		}}];
+		controller.getTargetDocContent = controller.getParagraphTextPr = controller.getHyperlinkInfo = noop;
+		assert.ok(isMarked(view._getSelectionInfoObject()), "on the selected shape");
+	});
+
 	QUnit.test("Download as while changes are being saved", function (assert) {
 		const downloadAs = api.downloadAs;
 		let calls = 0;
