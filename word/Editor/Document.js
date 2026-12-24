@@ -17326,20 +17326,25 @@ CDocument.prototype.Set_SectionProps = function(Props)
 	}
 };
 /**
- * What a page setup (Asc.CDocumentSectionProps) changes compared with the current section
- * @param sectPr {AscWord.SectPr} the current section, before the change
- * @param props {Asc.CDocumentSectionProps}
- * @returns {{Size : ?{W : number, H : number}, Orientation : ?number, Gutter : ?number, GutterRTL : ?boolean, Header : ?number, Footer : ?number, Margins : ?{L : (number|undefined), T : (number|undefined), R : (number|undefined), B : (number|undefined)}}}
+ * @param newValue {?number|undefined} undefined or null: not given
+ * @param oldValue {number}
+ * @returns {boolean}
  * @private
  */
-CDocument.prototype.private_GetPageSetupChanges = function(sectPr, props)
+CDocument.prototype.private_IsPageSetupValueChanged = function(newValue, oldValue)
 {
-	function isDifferent(newValue, oldValue)
-	{
-		return (undefined !== newValue && null !== newValue && Math.abs(newValue - oldValue) > 0.01);
-	}
-
-	let changes = {Size : null, Orientation : null, Gutter : null, GutterRTL : null, Header : null, Footer : null, Margins : null};
+	return (undefined !== newValue && null !== newValue && Math.abs(newValue - oldValue) > 0.01);
+};
+/**
+ * The margins a page setup changes compared with the current section (see private_GetPageSetupChanges)
+ * @param sectPr {AscWord.SectPr}
+ * @param props {Asc.CDocumentSectionProps}
+ * @returns {?{L : (number|undefined), T : (number|undefined), R : (number|undefined), B : (number|undefined)}}
+ * @private
+ */
+CDocument.prototype.private_GetPageSetupMargins = function(sectPr, props)
+{
+	let isDifferent = this.private_IsPageSetupValueChanged;
 
 	// A preset (no orientation, no size) sets all four margins, the dialog only the margins the user changed
 	let isPreset = (undefined === props.get_Orientation() && undefined === props.get_W() && undefined === props.get_H());
@@ -17360,8 +17365,22 @@ CDocument.prototype.private_GetPageSetupChanges = function(sectPr, props)
 		if (!isDifferent(margins.B, sectPr.GetPageMarginBottom()))
 			margins.B = undefined;
 	}
-	if (undefined !== margins.L || undefined !== margins.T || undefined !== margins.R || undefined !== margins.B)
-		changes.Margins = margins;
+
+	let isChanged = (undefined !== margins.L || undefined !== margins.T || undefined !== margins.R || undefined !== margins.B);
+	return isChanged ? margins : null;
+};
+/**
+ * What a page setup (Asc.CDocumentSectionProps) changes compared with the current section
+ * @param sectPr {AscWord.SectPr} the current section, before the change
+ * @param props {Asc.CDocumentSectionProps}
+ * @returns {{Size : ?{W : number, H : number}, Orientation : ?number, Gutter : ?number, GutterRTL : ?boolean, Header : ?number, Footer : ?number, Margins : ?{L : (number|undefined), T : (number|undefined), R : (number|undefined), B : (number|undefined)}}}
+ * @private
+ */
+CDocument.prototype.private_GetPageSetupChanges = function(sectPr, props)
+{
+	let isDifferent = this.private_IsPageSetupValueChanged;
+
+	let changes = {Size : null, Orientation : null, Gutter : null, GutterRTL : null, Header : null, Footer : null, Margins : this.private_GetPageSetupMargins(sectPr, props)};
 
 	let oldW = sectPr.GetPageWidth();
 	let oldH = sectPr.GetPageHeight();
