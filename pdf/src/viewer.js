@@ -1837,6 +1837,28 @@
 			this.timerSync();
 			return true;
 		};
+		this.scrollByWheel = function(values)
+		{
+			if (values.x)
+				this.m_oScrollHorApi.scrollBy(values.x, 0, false);
+
+			if (values.y && this.isPageByPage)
+				this.scrollPageByPage(values.y, false);
+			else if (values.y)
+				this.m_oScrollVerApi.scrollBy(0, values.y, false);
+		};
+		// Page Up and Page Down
+		this.scrollByWindow = function(delta)
+		{
+			if (this.isPageByPage)
+			{
+				this.scrollPageByPage(delta, true);
+				return;
+			}
+
+			this.m_oScrollVerApi.scrollByY(delta, false);
+			this.timerSync();
+		};
 		this.scrollToXY = function(posY, posX) {
 			let oDoc		= this.getPDFDoc();
 			let oActiveObj	= oDoc.GetActiveObject();
@@ -2678,9 +2700,7 @@
 			}
 
 			if (!scrollField) {
-				if (values.x) oThis.m_oScrollHorApi.scrollBy(values.x, 0, false);
-				if (values.y && oThis.isPageByPage) oThis.scrollPageByPage(values.y, false);
-				else if (values.y) oThis.m_oScrollVerApi.scrollBy(0, values.y, false);
+				oThis.scrollByWheel(values);
 			}
 
 			// here - we simulate mouse move ---------------------------
@@ -3844,12 +3864,8 @@
 					if (nextPage >= 0)
 						this.navigateToPage(nextPage);
 				}
-				else if (this.isPageByPage) {
-					this.scrollPageByPage(-this.height, true);
-				}
 				else {
-					this.m_oScrollVerApi.scrollByY(-this.height, false);
-					this.timerSync();
+					this.scrollByWindow(-this.height);
 				}
 
 				bRetValue = true;
@@ -3872,12 +3888,8 @@
 					if (nextPage < pagesCount)
 						this.navigateToPage(nextPage);
 				}
-				else if (this.isPageByPage) {
-					this.scrollPageByPage(this.height, true);
-				}
 				else {
-					this.m_oScrollVerApi.scrollByY(this.height, false);
-					this.timerSync();
+					this.scrollByWindow(this.height);
 				}
 
 				bRetValue = true;
