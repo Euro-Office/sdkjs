@@ -15742,33 +15742,6 @@ CTable.prototype.private_UpdateTableMarkup = function(nRowIndex, nCellIndex, nCu
  * @param nCurPage
  * @returns {{Pos: {Row, Cell}, Border: number, Row: number, RowSelection: boolean, ColumnSelection: boolean, CellSelection: boolean}}
  */
-/**
- * Euro-Office: the zone above the first row where the mouse selects a column is only a thin strip on the top border
- * (as in Word), not everything above the table. For a table of the main text it also ends at the top of the text
- * area, so the header above the table can still be clicked (a click there selected a column and the mini toolbar
- * that popped up under the mouse took the second click of the double-click that opens the header).
- * @param {number} Y
- * @param {number} nTopY top of the first row on this page
- * @param {number} nCurPage
- * @returns {boolean}
- */
-CTable.prototype.private_IsInColumnSelectionZone = function(Y, nTopY, nCurPage)
-{
-	var nZone = this.DrawingDocument && this.DrawingDocument.GetMMPerDot ? this.DrawingDocument.GetMMPerDot(6) : 1.6;
-	if (Y < nTopY - nZone)
-		return false;
-
-	var oLogicDocument = this.LogicDocument;
-	if (oLogicDocument && this.Parent === oLogicDocument && oLogicDocument.GetPageContentFrame)
-	{
-		var oFrame = oLogicDocument.GetPageContentFrame(this.GetAbsolutePage(nCurPage));
-		var nRadius = this.DrawingDocument && this.DrawingDocument.GetMMPerDot ? this.DrawingDocument.GetMMPerDot(3) : 0.8;
-		if (oFrame && Y < oFrame.Y - nRadius)
-			return false;
-	}
-
-	return true;
-};
 CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 {
 	// First determine the cell whose borders we will check
@@ -15830,9 +15803,7 @@ CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 		oResult.Border = 1;
 	}
 
-	// Euro-Office: above the first row and outside the thin column selection strip (e.g. in the header above the
-	// table) nothing of the table is hit: no row, column or cell selection
-	if (0 === nCurRow && Y < Y_cell_start - nRadius && !this.private_IsInColumnSelectionZone(Y, Y_cell_start, nCurPage))
+	if (this.private_IsAboveColumnSelectionZone(nCurRow, Y, Y_cell_start, nCurPage))
 		return oResult;
 
 	if (0 === nCurCell && X <= X_cell_start)
@@ -15840,7 +15811,7 @@ CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 		oResult.RowSelection = true;
 		oResult.Border       = -1;
 	}
-	else if (0 === nCurRow && Y <= Y_cell_start + nRadius && this.private_IsInColumnSelectionZone(Y, Y_cell_start, nCurPage))
+	else if (this.private_IsColumnSelectionHit(nCurRow, Y, Y_cell_start, nCurPage))
 	{
 		oResult.ColumnSelection = true;
 		oResult.Border          = -1;
@@ -15859,6 +15830,61 @@ CTable.prototype.private_CheckHitInBorder = function(X, Y, nCurPage)
 	}
 
 	return oResult;
+};
+/**
+ * Euro-Office: the zone above the first row where the mouse selects a column is only a thin strip on the top border
+ * (as in Word), not everything above the table. For a table of the main text it also ends at the top of the text
+ * area, so the header above the table can still be clicked (a click there selected a column and the mini toolbar
+ * that popped up under the mouse took the second click of the double-click that opens the header).
+ * @param {number} Y
+ * @param {number} nTopY top of the first row on this page
+ * @param {number} nCurPage
+ * @returns {boolean}
+ */
+CTable.prototype.private_IsInColumnSelectionZone = function(Y, nTopY, nCurPage)
+{
+	var nZone = this.DrawingDocument && this.DrawingDocument.GetMMPerDot ? this.DrawingDocument.GetMMPerDot(6) : 1.6;
+	if (Y < nTopY - nZone)
+		return false;
+
+	var oLogicDocument = this.LogicDocument;
+	if (oLogicDocument && this.Parent === oLogicDocument && oLogicDocument.GetPageContentFrame)
+	{
+		var oFrame = oLogicDocument.GetPageContentFrame(this.GetAbsolutePage(nCurPage));
+		var nRadius = this.DrawingDocument && this.DrawingDocument.GetMMPerDot ? this.DrawingDocument.GetMMPerDot(3) : 0.8;
+		if (oFrame && Y < oFrame.Y - nRadius)
+			return false;
+	}
+
+	return true;
+};
+/**
+ * Euro-Office: above the first row and outside the thin column selection strip (e.g. in the header above the table)
+ * nothing of the table is hit: no row, column or cell selection
+ * @param {number} nRow
+ * @param {number} Y
+ * @param {number} nTopY top of the row on this page
+ * @param {number} nCurPage
+ * @returns {boolean}
+ */
+CTable.prototype.private_IsAboveColumnSelectionZone = function(nRow, Y, nTopY, nCurPage)
+{
+	return (0 === nRow
+		&& Y < nTopY - this.DrawingDocument.GetMMPerDot(3)
+		&& !this.private_IsInColumnSelectionZone(Y, nTopY, nCurPage));
+};
+/**
+ * @param {number} nRow
+ * @param {number} Y
+ * @param {number} nTopY top of the row on this page
+ * @param {number} nCurPage
+ * @returns {boolean} whether a click at Y selects the column
+ */
+CTable.prototype.private_IsColumnSelectionHit = function(nRow, Y, nTopY, nCurPage)
+{
+	return (0 === nRow
+		&& Y <= nTopY + this.DrawingDocument.GetMMPerDot(3)
+		&& this.private_IsInColumnSelectionZone(Y, nTopY, nCurPage));
 };
 /**
  * Update the array of selected cells
