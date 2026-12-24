@@ -3487,9 +3487,35 @@
 					return false;
 				},
 
+				// The cursor can be in a text box's text while the link is on the text box itself.
+				// The UI then offers to edit or remove that link, so the change has to go to the
+				// text box, unless the cursor or selection is in a link of the text.
+				hyperlinkIsOnDrawingOnly: function (content) {
+					const selectedObjects = this.getSelectedArray();
+					if (selectedObjects.length !== 1) {
+						return false;
+					}
+					const drawing = selectedObjects[0];
+					const isGroup = drawing.isGroup && drawing.isGroup();
+					const isShape = drawing.isShape && drawing.isShape();
+					const isImage = drawing.isImage && drawing.isImage();
+					if (!isGroup && !isShape && !isImage) {
+						return false;
+					}
+					const nvPr = this.hyperlinkCollectNonVisualProperties(drawing)[0];
+					if (!nvPr || !nvPr.hlinkClick || !nvPr.hlinkClick.id) {
+						return false;
+					}
+					// Check every selected element, as the UI does when it shows a link of the
+					// text: a selection may start in a link and run past its end.
+					const info = new CSelectedElementsInfo({CheckAllSelection : true});
+					content.GetSelectedElementsInfo(info);
+					return !info.GetHyperlink();
+				},
+
 				hyperlinkRemove: function () {
 					var content = this.getTargetDocContent(true);
-					if (content) {
+					if (content && !this.hyperlinkIsOnDrawingOnly(content)) {
 						var Ret = content.RemoveHyperlink();
 						var target_text_object = getTargetTextObject(this);
 						if (target_text_object) {
@@ -3526,7 +3552,7 @@
 
 				hyperlinkModify: function (HyperProps) {
 					var content = this.getTargetDocContent(true);
-					if (content) {
+					if (content && !this.hyperlinkIsOnDrawingOnly(content)) {
 						var Ret = content.ModifyHyperlink(HyperProps);
 						var target_text_object = getTargetTextObject(this);
 						if (target_text_object) {

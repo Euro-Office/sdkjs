@@ -362,4 +362,106 @@ $(function ()
 		assert.strictEqual(read("https://example.com"), null, "An external link");
 		assert.strictEqual(read(null), null, "No value");
 	});
+
+	// A link can sit on a text box itself or on a part of its text. With the cursor in the
+	// text, "Edit link" and "Remove link" act on the text's link when the cursor or selection
+	// is in one, and on the text box's link otherwise.
+	let savedEditorId;
+	QUnit.module("Edit and remove a link with the cursor in a text box", {
+		beforeEach : function ()
+		{
+			AscCommon.History.Clear();
+			// The test editor has no id; the text box's link is only handled in the editors
+			// that support it.
+			savedEditorId = editor.editorId;
+			editor.editorId = AscCommon.c_oEditorId.Presentation;
+		},
+		afterEach : function ()
+		{
+			editor.editorId = savedEditorId;
+		}
+	});
+
+	const BOX_LINK = "https://example.com/box";
+
+	function TextBoxWithLink(slide, text)
+	{
+		const shape = AddRectangle(slide);
+		if (!shape.getDocContent())
+			shape.createTextBody();
+		const run = new AscCommonWord.ParaRun(shape.getDocContent().Content[0], false);
+		run.AddText(text);
+		shape.getDocContent().Content[0].AddToContent(0, run);
+		const link = new AscFormat.CT_Hyperlink();
+		link.id = BOX_LINK;
+		shape.getCNvProps().setHlinkClick(link);
+		return shape;
+	}
+
+	function PutCursorAtStart(slide, shape)
+	{
+		slide.graphicObjects.resetSelection();
+		slide.graphicObjects.selectObject(shape, 0);
+		const content = shape.getDocContent();
+		content.SetThisElementCurrent();
+		content.RemoveSelection();
+		content.CurPos.ContentPos = 0;
+		content.Content[0].MoveCursorToStartPos(false);
+		return content;
+	}
+
+	function LinkProps(value)
+	{
+		const props = new Asc.CHyperlinkProperty();
+		props.put_Value(value);
+		return props;
+	}
+
+	QUnit.test("The text box's link, with the cursor in text without a link", function (assert)
+	{
+		const slide = MakeSlides(1)[0];
+		const shape = TextBoxWithLink(slide, "text");
+
+		PutCursorAtStart(slide, shape);
+		logicDocument.ModifyHyperlink(LinkProps("https://example.com/new"));
+		assert.strictEqual(shape.getCNvProps().hlinkClick.id, "https://example.com/new", "Edit changes the text box's link");
+
+		PutCursorAtStart(slide, shape);
+		logicDocument.RemoveHyperlink();
+		assert.notOk(shape.getCNvProps().hlinkClick, "Remove takes the text box's link away");
+	});
+
+	QUnit.test("A link in the text, with the cursor in it", function (assert)
+	{
+		const slide = MakeSlides(1)[0];
+		const shape = TextBoxWithLink(slide, " tail");
+		const hyperlink = AddLinkToParagraph(shape.getDocContent().Content[0], 0);
+
+		PutCursorAtStart(slide, shape);
+		logicDocument.ModifyHyperlink(LinkProps("https://example.com/text"));
+		assert.strictEqual(hyperlink.GetValue(), "https://example.com/text", "Edit changes the text's link");
+		assert.strictEqual(shape.getCNvProps().hlinkClick.id, BOX_LINK, "The text box's link is unchanged");
+
+		PutCursorAtStart(slide, shape);
+		logicDocument.RemoveHyperlink();
+		assert.strictEqual(FindTextLinks(slide).length, 0, "Remove takes the text's link away");
+		assert.strictEqual(shape.getCNvProps().hlinkClick.id, BOX_LINK, "The text box's link stays");
+	});
+
+	QUnit.test("A link in the text, with a selection that runs past its end", function (assert)
+	{
+		const slide = MakeSlides(1)[0];
+		const shape = TextBoxWithLink(slide, " tail");
+		const hyperlink = AddLinkToParagraph(shape.getDocContent().Content[0], 0);
+
+		PutCursorAtStart(slide, shape).SelectAll();
+		logicDocument.ModifyHyperlink(LinkProps("https://example.com/text"));
+		assert.strictEqual(hyperlink.GetValue(), "https://example.com/text", "Edit changes the text's link");
+		assert.strictEqual(shape.getCNvProps().hlinkClick.id, BOX_LINK, "The text box's link is unchanged");
+
+		PutCursorAtStart(slide, shape).SelectAll();
+		logicDocument.RemoveHyperlink();
+		assert.strictEqual(FindTextLinks(slide).length, 0, "Remove takes the text's link away");
+		assert.strictEqual(shape.getCNvProps().hlinkClick.id, BOX_LINK, "The text box's link stays");
+	});
 });
