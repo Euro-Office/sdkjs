@@ -17428,7 +17428,7 @@
 		}
 
 		function applyChartStyle(oChartSpace, nStyleIndex) {
-			if (AscFormat.isRealNumber(nStyleIndex) && nStyleIndex >= 1 && nStyleIndex <= 48) {
+			if (Number.isInteger(nStyleIndex) && nStyleIndex >= 1 && nStyleIndex <= 48) {
 				oChartSpace.setStyle(nStyleIndex);
 			} else {
 				oChartSpace.setStyle(2);

@@ -254,9 +254,12 @@ $(function ()
 
 	QUnit.test("Chart style index", function (assert)
 	{
-		[[1, 1], [48, 48], [0, 2], [49, 2], [201, 2], [-1, 2], [NaN, 2], [Infinity, 2], [null, 2], [undefined, 2], ["5", 2]].forEach(function (pair)
+		[[1, 1], [48, 48], [0, 2], [49, 2], [201, 2], [-1, 2], [2.5, 2], [NaN, 2], [Infinity, 2], [null, 2], [undefined, 2], ["5", 2]].forEach(function (pair)
 		{
-			assert.strictEqual(AddApiChart("bar", 1, pair[0]).Chart.style, pair[1], "Style " + pair[0]);
+			const chartSpace = AddApiChart("bar", 1, pair[0]).Chart;
+			assert.strictEqual(chartSpace.style, pair[1], "Style " + pair[0]);
+			chartSpace.recalculate();
+			assert.ok(chartSpace.chartObj, "Chart with style " + pair[0] + " is calculated");
 		});
 	});
 
