@@ -7160,7 +7160,7 @@
 		return new ApiStyle(styles.Get(styleId));
 	};
 	/**
-	 * Creates a new style with the specified type and name. If a style with the specified name already exists, it will be returned without creating a new one.
+	 * Creates a new style with the specified type and name. If a style with the specified name and type already exists, it will be returned without creating a new one. A style with the same name and another type will be replaced.
 	 * @memberof ApiDocument
 	 * @typeofeditors ["CDE"]
 	 * @param {string} styleName - The name of the style which will be created.
@@ -7185,13 +7185,20 @@
 		let styles  = this.Document.Get_Styles();
 		let styleId = styles.GetStyleIdByName(styleName);
 		let style   = styleId ? styles.Get(styleId) : null;
-		if (style)
+		if (style && styleType === style.GetType())
 			return new ApiStyle(style);
 
 		style = new AscWord.CStyle(styleName, null, null, styleType, false);
 		style.SetQFormat(true);
 		style.SetUiPriority(1);
 		
+		// A style of another type can't be used as the requested one: replace it and keep the references to it
+		if (styleId)
+		{
+			styles.Remove(styleId);
+			styles.RemapIdReferences(styleId, style.GetId());
+		}
+
 		styles.Add(style);
 		styles.UpdateDefaultStyleLinks();
 		return new ApiStyle(style);
