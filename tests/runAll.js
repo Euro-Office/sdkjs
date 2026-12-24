@@ -170,6 +170,7 @@ const allTests = [
 	'word/split-cell/split-cell.html',
 
 	'pdf/viewer/autoScroll.html',
+	'word/diagonal-borders/diagonal-borders.html',
 
 	'pdf/place-image/placeImage.html',
 

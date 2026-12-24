@@ -566,6 +566,8 @@ CTable.prototype.Get_Props = function()
 			InsideH : null === Border_insideH ? null : Border_insideH.Copy(),
 			InsideV : null === Border_insideV ? null : Border_insideV.Copy()
 		};
+		Pr.CellBorders.TL2BR = this.private_GetCellsDiagonalForProps(false);
+		Pr.CellBorders.TR2BL = this.private_GetCellsDiagonalForProps(true);
 
 		if (null === CellShd)
 			Pr.CellsBackground = null;
@@ -753,6 +755,8 @@ CTable.prototype.Get_Props = function()
 			InsideH : null === Border_insideH ? null : Border_insideH.Copy(),
 			InsideV : null === Border_insideV ? null : Border_insideV.Copy()
 		};
+		Pr.CellBorders.TL2BR = this.private_GetCellsDiagonalForProps(false);
+		Pr.CellBorders.TR2BL = this.private_GetCellsDiagonalForProps(true);
 
 		var oRowH = this.CurCell.Row.GetHeight();
 		if (oRowH.IsAuto())
@@ -1552,7 +1556,8 @@ CTable.prototype.Set_Props = function(Props)
 	}
 
 	// CellBorders (cell borders)
-	if ("undefined" != typeof(Props.CellBorders) && null != Props.CellBorders)
+	// (the diagonals are handled below; with only diagonals given there is nothing to do here)
+	if (this.private_HasSideBorders(Props.CellBorders))
 	{
 		var Cells_array = null;
 
@@ -1957,6 +1962,10 @@ CTable.prototype.Set_Props = function(Props)
 			}
 		}
 	}
+
+	// Diagonal borders of the cells (w:tl2br, w:tr2bl)
+	if (this.private_SetCellsDiagonals(Props.CellBorders))
+		bRedraw = true;
 
 	// TableBackground (table shading)
 	if (undefined !== Props.TableBackground)
@@ -16160,6 +16169,96 @@ CTable.prototype.Internal_CompareBorders3 = function(Border1, Border2)
 		return false;
 
 	return true;
+};
+/**
+ * @param {?CBorders} oBorders - from the table properties
+ * @returns {boolean} false if no borders or only diagonals are given
+ */
+CTable.prototype.private_HasSideBorders = function(oBorders)
+{
+	return !!(oBorders && (oBorders.Left || oBorders.Top || oBorders.Right || oBorders.Bottom || oBorders.InsideH || oBorders.InsideV));
+};
+/**
+ * Sets the diagonal borders of the selected cells
+ * @param {?CBorders} oBorders - from the table properties
+ * @returns {boolean} false if no diagonals are given
+ */
+CTable.prototype.private_SetCellsDiagonals = function(oBorders)
+{
+	if (!oBorders || (!oBorders.TL2BR && !oBorders.TR2BL))
+		return false;
+
+	var arrCells = this.private_GetCellsForDiagonals();
+	for (var nIndex = 0, nCount = arrCells.length; nIndex < nCount; ++nIndex)
+	{
+		if (oBorders.TL2BR)
+			arrCells[nIndex].SetDiagonalBorder(oBorders.TL2BR, false);
+		if (oBorders.TR2BL)
+			arrCells[nIndex].SetDiagonalBorder(oBorders.TR2BL, true);
+	}
+	return true;
+};
+/**
+ * The cells that diagonal borders apply to: the selected cells, or the current cell.
+ * A vertically merged cell is returned once, as its first cell.
+ * @returns {CTableCell[]}
+ */
+CTable.prototype.private_GetCellsForDiagonals = function()
+{
+	var arrPos = [];
+	if (true === this.Selection.Use && table_Selection_Cell === this.Selection.Type && this.Selection.Data)
+		arrPos = this.Selection.Data;
+
+	// e.g. only the hidden part of a vertically merged cell is selected: then it is the current cell
+	if (!arrPos.length && this.CurCell)
+		arrPos = [{Row : this.CurCell.Row.Index, Cell : this.CurCell.Index}];
+
+	var arrCells = [];
+	for (var nIndex = 0, nCount = arrPos.length; nIndex < nCount; ++nIndex)
+	{
+		var oRow  = this.GetRow(arrPos[nIndex].Row);
+		var oCell = oRow ? oRow.GetCell(arrPos[nIndex].Cell) : null;
+		if (!oCell)
+			continue;
+
+		if (vmerge_Continue === oCell.GetVMerge())
+			oCell = this.Internal_Get_StartMergedCell(arrPos[nIndex].Row, oRow.GetCellInfo(arrPos[nIndex].Cell).StartGridCol, oCell.GetGridSpan());
+
+		if (oCell && -1 === arrCells.indexOf(oCell))
+			arrCells.push(oCell);
+	}
+	return arrCells;
+};
+/**
+ * The diagonal border of the selected cells for the table properties
+ * @param {boolean} isUp
+ * @returns {?CDocumentBorder} a border with Value none if no cell has it, null if the cells differ
+ */
+CTable.prototype.private_GetCellsDiagonalForProps = function(isUp)
+{
+	var arrCells = this.private_GetCellsForDiagonals();
+	var oResult  = undefined;
+	for (var nIndex = 0, nCount = arrCells.length; nIndex < nCount; ++nIndex)
+	{
+		var oBorder = arrCells[nIndex].GetDiagonalBorder(isUp);
+		if (!oBorder)
+		{
+			oBorder = new CDocumentBorder();
+			oBorder.Value = border_None;
+		}
+
+		if (undefined === oResult)
+			oResult = oBorder;
+		else if (!oResult.IsEqual(oBorder))
+			return null;
+	}
+
+	if (undefined === oResult)
+	{
+		oResult = new CDocumentBorder();
+		oResult.Value = border_None;
+	}
+	return oResult.Copy();
 };
 CTable.prototype.Internal_CheckNullBorder = function(Border)
 {

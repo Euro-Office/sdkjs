@@ -6056,6 +6056,14 @@ background-repeat: no-repeat;\
 
 		}
 	};
+	function SetDiagonalBordersUnifill(oBorders)
+	{
+		[oBorders.TL2BR, oBorders.TR2BL].forEach(function(oBorder)
+		{
+			if (oBorder && oBorder.Color)
+				oBorder.Unifill = AscFormat.CreateUnifillFromAscColor(oBorder.Color, 1);
+		});
+	}
 	asc_docs_api.prototype.tblApply = function(obj)
 	{
 		if (false === this.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(changestype_Table_Properties))
@@ -6086,6 +6094,7 @@ background-repeat: no-repeat;\
 				{
 					obj.CellBorders.InsideV.Unifill = AscFormat.CreateUnifillFromAscColor(obj.CellBorders.InsideV.Color, 1);
 				}
+				SetDiagonalBordersUnifill(obj.CellBorders);
 			}
 			if (obj.CellsBackground && obj.CellsBackground.Color)
 			{
