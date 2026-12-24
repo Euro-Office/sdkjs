@@ -1557,9 +1557,7 @@ CTable.prototype.Set_Props = function(Props)
 
 	// CellBorders (cell borders)
 	// (the diagonals are handled below; with only diagonals given there is nothing to do here)
-	if ("undefined" != typeof(Props.CellBorders) && null != Props.CellBorders
-		&& (Props.CellBorders.Left || Props.CellBorders.Top || Props.CellBorders.Right || Props.CellBorders.Bottom
-			|| Props.CellBorders.InsideH || Props.CellBorders.InsideV))
+	if (this.private_HasSideBorders(Props.CellBorders))
 	{
 		var Cells_array = null;
 
@@ -1966,18 +1964,8 @@ CTable.prototype.Set_Props = function(Props)
 	}
 
 	// Diagonal borders of the cells (w:tl2br, w:tr2bl)
-	if (Props.CellBorders && (Props.CellBorders.TL2BR || Props.CellBorders.TR2BL))
-	{
-		var arrDiagCells = this.private_GetCellsForDiagonals();
-		for (var nDiagIndex = 0, nDiagCount = arrDiagCells.length; nDiagIndex < nDiagCount; ++nDiagIndex)
-		{
-			if (Props.CellBorders.TL2BR)
-				arrDiagCells[nDiagIndex].SetDiagonalBorder(Props.CellBorders.TL2BR, false);
-			if (Props.CellBorders.TR2BL)
-				arrDiagCells[nDiagIndex].SetDiagonalBorder(Props.CellBorders.TR2BL, true);
-		}
+	if (this.private_SetCellsDiagonals(Props.CellBorders))
 		bRedraw = true;
-	}
 
 	// TableBackground (table shading)
 	if (undefined !== Props.TableBackground)
@@ -16180,6 +16168,34 @@ CTable.prototype.Internal_CompareBorders3 = function(Border1, Border2)
 	if (Border1.Color.r != Border2.Color.r || Border1.Color.g != Border2.Color.g || Border1.Color.b != Border2.Color.b)
 		return false;
 
+	return true;
+};
+/**
+ * @param {?CBorders} oBorders - from the table properties
+ * @returns {boolean} false if no borders or only diagonals are given
+ */
+CTable.prototype.private_HasSideBorders = function(oBorders)
+{
+	return !!(oBorders && (oBorders.Left || oBorders.Top || oBorders.Right || oBorders.Bottom || oBorders.InsideH || oBorders.InsideV));
+};
+/**
+ * Sets the diagonal borders of the selected cells
+ * @param {?CBorders} oBorders - from the table properties
+ * @returns {boolean} false if no diagonals are given
+ */
+CTable.prototype.private_SetCellsDiagonals = function(oBorders)
+{
+	if (!oBorders || (!oBorders.TL2BR && !oBorders.TR2BL))
+		return false;
+
+	var arrCells = this.private_GetCellsForDiagonals();
+	for (var nIndex = 0, nCount = arrCells.length; nIndex < nCount; ++nIndex)
+	{
+		if (oBorders.TL2BR)
+			arrCells[nIndex].SetDiagonalBorder(oBorders.TL2BR, false);
+		if (oBorders.TR2BL)
+			arrCells[nIndex].SetDiagonalBorder(oBorders.TR2BL, true);
+	}
 	return true;
 };
 /**

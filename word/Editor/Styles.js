@@ -11981,11 +11981,7 @@ CTableCellPr.prototype.Merge = function(CellPr)
 	if (undefined != CellPr.TableCellBorders.Top)
 		this.TableCellBorders.Top = CellPr.TableCellBorders.Top.Copy();
 
-	if (undefined != CellPr.TableCellBorders.TL2BR)
-		this.TableCellBorders.TL2BR = CellPr.TableCellBorders.TL2BR.Copy();
-
-	if (undefined != CellPr.TableCellBorders.TR2BL)
-		this.TableCellBorders.TR2BL = CellPr.TableCellBorders.TR2BL.Copy();
+	this.private_MergeDiagonalBorders(CellPr);
 
 	if (undefined != CellPr.TableCellW)
 		this.TableCellW = CellPr.TableCellW.Copy();
@@ -12023,12 +12019,7 @@ CTableCellPr.prototype.Is_Equal = function(CellPr)
 		|| true !== IsEqualStyleObjects(this.TableCellMar.Left, CellPr.TableCellMar.Left)
 		|| true !== IsEqualStyleObjects(this.TableCellMar.Right, CellPr.TableCellMar.Right)
 		|| true !== IsEqualStyleObjects(this.TableCellMar.Bottom, CellPr.TableCellMar.Bottom)))
-		|| true !== IsEqualStyleObjects(this.TableCellBorders.Bottom, CellPr.TableCellBorders.Bottom)
-		|| true !== IsEqualStyleObjects(this.TableCellBorders.Left, CellPr.TableCellBorders.Left)
-		|| true !== IsEqualStyleObjects(this.TableCellBorders.Right, CellPr.TableCellBorders.Right)
-		|| true !== IsEqualStyleObjects(this.TableCellBorders.Top, CellPr.TableCellBorders.Top)
-		|| true !== IsEqualStyleObjects(this.TableCellBorders.TL2BR, CellPr.TableCellBorders.TL2BR)
-		|| true !== IsEqualStyleObjects(this.TableCellBorders.TR2BL, CellPr.TableCellBorders.TR2BL)
+		|| true !== this.private_IsEqualBorders(CellPr)
 		|| true !== IsEqualStyleObjects(this.TableCellW, CellPr.TableCellW)
 		|| this.VAlign !== CellPr.VAlign
 		|| this.VMerge !== CellPr.VMerge
@@ -12321,17 +12312,7 @@ CTableCellPr.prototype.Write_ToBinary = function(Writer)
 		Flags |= 262144;
 	}
 
-	if (undefined !== this.TableCellBorders.TL2BR)
-	{
-		this.TableCellBorders.TL2BR.Write_ToBinary(Writer);
-		Flags |= 524288;
-	}
-
-	if (undefined !== this.TableCellBorders.TR2BL)
-	{
-		this.TableCellBorders.TR2BL.Write_ToBinary(Writer);
-		Flags |= 1048576;
-	}
+	Flags |= this.private_WriteDiagonalBorders(Writer);
 
 	var EndPos = Writer.GetCurPosition();
 	Writer.Seek(StartPos);
@@ -12435,6 +12416,46 @@ CTableCellPr.prototype.Read_FromBinary = function(Reader)
 		this.ReviewInfo.ReadFromBinary(Reader);
 	}
 
+	this.private_ReadDiagonalBorders(Reader, Flags);
+};
+CTableCellPr.prototype.private_MergeDiagonalBorders = function(CellPr)
+{
+	if (undefined != CellPr.TableCellBorders.TL2BR)
+		this.TableCellBorders.TL2BR = CellPr.TableCellBorders.TL2BR.Copy();
+
+	if (undefined != CellPr.TableCellBorders.TR2BL)
+		this.TableCellBorders.TR2BL = CellPr.TableCellBorders.TR2BL.Copy();
+};
+CTableCellPr.prototype.private_IsEqualBorders = function(CellPr)
+{
+	return (true === IsEqualStyleObjects(this.TableCellBorders.Bottom, CellPr.TableCellBorders.Bottom)
+		&& true === IsEqualStyleObjects(this.TableCellBorders.Left, CellPr.TableCellBorders.Left)
+		&& true === IsEqualStyleObjects(this.TableCellBorders.Right, CellPr.TableCellBorders.Right)
+		&& true === IsEqualStyleObjects(this.TableCellBorders.Top, CellPr.TableCellBorders.Top)
+		&& true === IsEqualStyleObjects(this.TableCellBorders.TL2BR, CellPr.TableCellBorders.TL2BR)
+		&& true === IsEqualStyleObjects(this.TableCellBorders.TR2BL, CellPr.TableCellBorders.TR2BL));
+};
+/**
+ * @returns {number} the flags of the written borders (see Write_ToBinary)
+ */
+CTableCellPr.prototype.private_WriteDiagonalBorders = function(Writer)
+{
+	var Flags = 0;
+	if (undefined !== this.TableCellBorders.TL2BR)
+	{
+		this.TableCellBorders.TL2BR.Write_ToBinary(Writer);
+		Flags |= 524288;
+	}
+
+	if (undefined !== this.TableCellBorders.TR2BL)
+	{
+		this.TableCellBorders.TR2BL.Write_ToBinary(Writer);
+		Flags |= 1048576;
+	}
+	return Flags;
+};
+CTableCellPr.prototype.private_ReadDiagonalBorders = function(Reader, Flags)
+{
 	if (524288 & Flags)
 	{
 		this.TableCellBorders.TL2BR = new CDocumentBorder();

@@ -1711,7 +1711,7 @@
 		"word/Editor/Styles.js | CParaPr.prototype.Write_ToBinary = function(Writer)": 27,
 		"word/Editor/Styles.js | CStyle.prototype.CreateTOC = function(nLvl, nType)": 46,
 		"word/Editor/Styles.js | CStyles.prototype.UpdateDefaultStyleLinks = function()": 41,
-		"word/Editor/Styles.js | CTableCellPr.prototype.Is_Equal = function(CellPr)": 27,
+		"word/Editor/Styles.js | CTableCellPr.prototype.Is_Equal = function(CellPr)": 24,
 		"word/Editor/Styles.js | CTableCellPr.prototype.Write_ToBinary = function(Writer)": 21,
 		"word/Editor/Styles.js | CTablePr.prototype.Merge = function(TablePr)": 21,
 		"word/Editor/Styles.js | CTablePr.prototype.Read_FromBinary = function(Reader)": 23,
