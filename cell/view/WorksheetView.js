@@ -15406,6 +15406,18 @@ function isAllowPasteLink(pastedWb) {
     };
 
 	/**
+	 * Checks whether the fill handle is dragged down or up over rows hidden by a filter.
+	 * Fill > Down and Up already copy a single row, a merged source can't be reduced to one.
+	 * @memberof WorksheetView
+	 * @param {Range} range - filled range
+	 * @returns {boolean}
+	 */
+	WorksheetView.prototype._isDragOverFilteredRows = function (range) {
+		return this.fillHandleArea !== 2 && this.fillHandleDirection === 1 && !this.model.getActiveFillType() && !range.hasMerged() &&
+			this.model.autoFilters.bIsExcludeHiddenRows(range.bbox.union(this.activeFillHandle), this.model.selectionRange.activeCell, true);
+	};
+
+	/**
 	 * Method applies autofill.
 	 * Initializes data and runs autofill logic.
 	 * @memberof WorksheetView
@@ -15442,8 +15454,8 @@ function isAllowPasteLink(pastedWb) {
 		let activeSelection = arn;
 		let range = t.model.getRange3(arn.r1, arn.c1, arn.r2, arn.c2);
 
-		// Check whether the filter is applied to the sheet
-		if (t.model && t.model.isApplyFilterBySheet() && this.fillHandleArea !== 2 && this.fillHandleDirection === 1) {
+		// Copy the first cell when dragging over rows hidden by a filter
+		if (this._isDragOverFilteredRows(range)) {
 			// Change selection to first cell
 			arn = arn.clone();
 			if (this.fillHandleArea === 3) { // From top to bottom

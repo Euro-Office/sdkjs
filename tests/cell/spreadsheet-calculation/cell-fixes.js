@@ -52,6 +52,9 @@ $(function () {
 	wsView.handlers = api.handlers;
 	wsView.objectRender = new AscFormat.DrawingObjects();
 	const ws = api.wbModel.aWorksheets[0];
+	wsView.setSelection = function (range) {
+		ws.selectionRange.ranges = [range.clone(true)];
+	};
 
 	const FILL_DOWN = 3;
 	const FILL_UP = 1;
@@ -98,6 +101,30 @@ $(function () {
 			? new Asc.Range(bbox.c1, bbox.r1, bbox.c2, toRow)
 			: new Asc.Range(bbox.c2, bbox.r2, bbox.c1, toRow);
 		wsView.applyFillHandle(0, 0, false);
+	}
+
+	// Fills H1:H5 by dragging a source of 1 and 2 at one end of it
+	function fillOneTwo(area) {
+		ws.getRange2("H1:H5").cleanAll();
+		if (FILL_DOWN === area) {
+			ws.getRange4(0, 7).fillData([["1"], ["2"]]);
+			fillVertically("H1:H2", area, 4);
+		} else {
+			ws.getRange4(3, 7).fillData([["1"], ["2"]]);
+			fillVertically("H4:H5", area, 0);
+		}
+		return values("H1:H5").join();
+	}
+
+	// Fill > Down or Up in a range with one number at the start or end
+	function fillMenu(ref, type) {
+		const range = ws.getRange2(ref);
+		const bbox = range.getBBox0();
+		range.cleanAll();
+		ws.getCell3("fillDown" === type ? bbox.r1 : bbox.r2, bbox.c1).setValue("5");
+		select(ref);
+		wsView.applySeriesSettings(Asc.c_oAscFillType[type]);
+		return values(ref).join();
 	}
 
 	function removeDuplicates(ref) {
@@ -168,6 +195,43 @@ $(function () {
 		fillVertically("B6:D6", FILL_UP, 1);
 		assert.deepEqual(values("B2:D6"), ["e|5|", "e|5|", "c|3|", "e|5|", "e|5|"], "up, hidden row untouched");
 		assert.strictEqual(selected(), "B2:D6", "the filled range is selected");
+	});
+
+	QUnit.test("Fill continues a series unless it crosses filtered rows", function (assert) {
+		ws.getRange4(0, 0).fillData([["Key"], ["show"], ["show"], ["hide"], ["show"], ["show"]]);
+		applyFilter();
+		ws.getRange4(19, 7).fillData([["1"], ["2"]]);
+		fillVertically("H20:H21", FILL_DOWN, 23);
+		assert.strictEqual(values("H20:H24").join(), "1,2,3,4,5", "down, outside the filter");
+		fillVertically("H23:H24", FILL_UP, 19);
+		assert.strictEqual(values("H20:H24").join(), "1,2,3,4,5", "up, outside the filter");
+
+		assert.strictEqual(fillOneTwo(FILL_DOWN), "1,1,1,,1", "down, across the hidden row");
+		assert.strictEqual(fillOneTwo(FILL_UP), "2,2,2,1,2", "up, across the hidden row");
+
+		ws.setRowHidden(false, 0, 5);
+		assert.ok(ws.isApplyFilterBySheet(), "the filter is still applied");
+		assert.strictEqual(fillOneTwo(FILL_DOWN), "1,2,3,4,5", "down, no hidden rows");
+		assert.strictEqual(fillOneTwo(FILL_UP), "-2,-1,0,1,2", "up, no hidden rows");
+		ws.setRowHidden(true, 3, 3);
+
+		assert.strictEqual(fillMenu("H20:H23", "fillDown"), "5,5,5,5", "Fill > Down copies a number");
+		assert.strictEqual(fillMenu("H20:H23", "fillUp"), "5,5,5,5", "Fill > Up copies a number");
+		assert.strictEqual(fillMenu("H1:H5", "fillDown"), "5,5,5,,5", "Fill > Down across the hidden row");
+		assert.strictEqual(fillMenu("H1:H5", "fillUp"), "5,5,5,,5", "Fill > Up across the hidden row");
+	});
+
+	QUnit.test("Fill from merged cells with an applied filter", function (assert) {
+		ws.getRange4(0, 0).fillData([["Key"], ["show"], ["show"], ["hide"], ["show"], ["show"]]);
+		applyFilter();
+		[["H20:H21", 23, "H20:H24", "m,,m,,m"], ["H1:H2", 5, "H1:H6", "m,,m,,,m"]].forEach(function (data) {
+			const source = ws.getRange2(data[0]);
+			source.setValue("m");
+			source.merge();
+			fillVertically(data[0], FILL_DOWN, data[1]);
+			assert.strictEqual(values(data[2]).join(), data[3], data[0]);
+			ws.getRange2(data[2]).unmerge();
+		});
 	});
 
 	QUnit.test("Remove duplicates with values named like object members", function (assert) {
