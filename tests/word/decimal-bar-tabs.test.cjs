@@ -137,6 +137,22 @@ test('decimal tab looks ahead into the next run', () => {
 	assert.equal(lastTab.DecimalSeparatorWidth, 2);
 });
 
+test('decimal tab keeps the first number separator', () => {
+	const ctx = loadDecimalTab();
+	const paraRun = Object.create(ctx.ParaRun.prototype);
+	const lastTab = {Value: ctx.tab_Decimal, X: 0, DecimalSeparatorWidth: -1};
+	const text = '12.50 and 3.40';
+	paraRun.Content = Array.from(text, char => ({Type: ctx.para_Text, GetCharCode: () => char.charCodeAt(0)}));
+	paraRun.GetParent = () => null;
+	paraRun.GetPosInParent = () => -1;
+
+	paraRun.private_UpdateDecimalTab({LastTab: lastTab}, ctx.para_Text, paraRun.Content[2], 2, 0, 0, 2);
+	assert.equal(lastTab.DecimalSeparatorWidth, 2);
+
+	paraRun.private_UpdateDecimalTab({LastTab: lastTab}, ctx.para_Text, paraRun.Content[11], 11, 10, 0, 1);
+	assert.equal(lastTab.DecimalSeparatorWidth, 2);
+});
+
 function loadGetTabPos() {
 	const ctx = vm.createContext({
 		AscCommon: {MMToTwips: mm => mm * 20},

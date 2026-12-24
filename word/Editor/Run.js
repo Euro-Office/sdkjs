@@ -6053,6 +6053,9 @@ ParaRun.prototype.private_UpdateDecimalTab = function(PRS, ItemType, Item, Pos, 
 	if (para_Text !== ItemType || !PRS.LastTab || tab_Decimal !== PRS.LastTab.Value)
 		return;
 
+	if (PRS.LastTab.DecimalSeparatorWidth >= 0)
+		return;
+
 	let charCode = Item.GetCharCode();
 	if (46 !== charCode && 44 !== charCode)
 		return;
