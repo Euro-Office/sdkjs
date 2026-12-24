@@ -9239,7 +9239,7 @@
 	 * @param {string} sDataRange - The selected cell range which will be used to get the data for the chart, formed specifically and including the sheet name.
 	 * @param {boolean} bInRows - Specifies whether to take the data from the rows or from the columns. If true, the data from the rows will be used.
 	 * @param {ChartType} sType - The chart type used for the chart display.
-	 * @param {number} nStyleIndex - The chart color style index (can be <b>1 - 48</b>, as described in OOXML specification).
+	 * @param {number} nStyleIndex - The chart color style index (can be <b>1 - 48</b>, as described in OOXML specification). Any other value sets style 2.
 	 * @param {EMU} nExtX - The chart width in English measure units
 	 * @param {EMU} nExtY - The chart height in English measure units.
 	 * @param {number} nFromCol - The number of the column where the beginning of the chart will be placed.
