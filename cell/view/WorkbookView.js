@@ -2553,6 +2553,17 @@
 	};
 
   /**
+   * A sheet whose cells are still read in the background (spreadsheet_api.binBackgroundReader) is read now.
+   * @param {number} index of the sheet to show
+   */
+  WorkbookView.prototype._completeBackgroundOpenBeforeShow = function (index) {
+    var backgroundReader = this.Api.binBackgroundReader;
+    var ws = backgroundReader && "number" === typeof index && index !== this.wsActive && this.model.getWorksheet(index);
+    if (ws && backgroundReader.isPending(ws)) {
+      this.Api._completeBinBackgroundOpen();
+    }
+  };
+  /**
    *
    * @param index
    * @param [bLockDraw]
@@ -2562,6 +2573,7 @@
   	if (AscCommon.isFileBuild()) {
 		return this;
 	}
+	this._completeBackgroundOpenBeforeShow(index);
     // ToDo disable method for assembly
 	var ws, wb = this.model;
 	if (asc_typeof(index) !== "number" || 0 > index) {

@@ -72,4 +72,15 @@ $(function ()
 		assert.true(hasBottom(content.GetElement(0)), "the line in the cell has the border");
 		assert.false(hasBottom(p2), "the empty line below it has none");
 	});
+
+	QUnit.test("Border spacing from the interface", function (assert)
+	{
+		let border = new Asc.asc_CTextBorder();
+		border.asc_putSpace(undefined);
+		assert.strictEqual(border.asc_getSpace(), undefined, "an unset spacing stays unset");
+		border.asc_putSpace(-1);
+		assert.strictEqual(border.asc_getSpace(), 0, "a negative spacing becomes 0");
+		border.asc_putSpace(100);
+		assert.ok(border.asc_getSpace() < 32 * 25.4 / 72, "a spacing over the 639 twips limit is cut down to it");
+	});
 });
