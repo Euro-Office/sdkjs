@@ -141,4 +141,29 @@ $(function ()
 		assert.ok(JSON.parse(blockSdt.GetContent().ToJSON(true, true))["numbering"], "Document content");
 		assert.ok(JSON.parse(doc.ToJSON(false, false, false, false, true, true))["numbering"], "Document");
 	});
+
+	QUnit.test("Selected drawings keep connectors and locked canvases", function (assert)
+	{
+		const doc = Api.GetDocument();
+		const paragraph = addParagraph("text");
+		addShape(paragraph);
+		const paraDrawing = addShape(paragraph).getParaDrawing();
+
+		function getSelected(graphicObject)
+		{
+			graphicObject.setParent(paraDrawing);
+			paraDrawing.Set_GraphicObject(graphicObject);
+			doc.Document.RemoveSelection();
+			paragraph.Select();
+			return getClassTypes(doc.GetSelectedDrawings());
+		}
+
+		const connector = new AscFormat.CConnectionShape();
+		connector.setSpPr(new AscFormat.CSpPr());
+		connector.spPr.setParent(connector);
+		assert.deepEqual(getSelected(connector), ["shape", "shape"], "Shape and connector");
+		assert.deepEqual(getClassTypes(doc.GetAllDrawingObjects()), ["shape", "shape"], "All drawings of the document");
+		assert.deepEqual(getSelected(new AscFormat.CGroupShape()), ["shape", "group"], "Shape and group");
+		assert.deepEqual(getSelected(new AscFormat.CLockedCanvas()), ["shape", "drawing"], "Shape and locked canvas");
+	});
 });
