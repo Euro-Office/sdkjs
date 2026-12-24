@@ -250,6 +250,23 @@ $(function ()
 		}
 	});
 
+	QUnit.test("Builder paragraphs in shape text", function (assert)
+	{
+		const slide = AddSlide();
+		const docContent = PutCursorAtStart(slide, AddTextShape(slide, "first")).GetParent();
+		const apiParagraph = new AscBuilder.ApiParagraph(docContent.Content[0]);
+
+		const inserted = apiParagraph.InsertParagraph("second", "after", true);
+		assert.strictEqual(inserted.Paragraph.bFromDocument, false, "Inserted paragraph is a drawing paragraph");
+
+		const restored = builderApi.FromJSON(apiParagraph.ToJSON());
+		assert.strictEqual(restored.Paragraph.GetParent(), null, "Paragraph from JSON has no parent before it is added");
+		assert.strictEqual(JSON.parse(restored.ToJSON())["type"], "paragraph", "Paragraph without a parent can be written");
+
+		assert.strictEqual(apiParagraph.Delete(), true, "Delete");
+		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{
