@@ -107,6 +107,8 @@ function arrReverse(arr) {
 function CChartsDrawer()
 {
 	this.calcProp = {};
+	// 3D charts widen it; kept per drawer so the next chart does not inherit it
+	this.standartMargin = standartMarginForCharts;
 
 	this.areaChart = null;
 	this.chart = null;
@@ -140,10 +142,11 @@ CChartsDrawer.prototype =
 		this.cChartSpace = chartSpace;
 
 		this.calcProp = {};
+		this.standartMargin = standartMarginForCharts;
 
 		//nDimensionCount - flag for 3d/2d charts
 		if (this._isSwitchCurrent3DChart(chartSpace)) {
-			standartMarginForCharts = 16;
+			this.standartMargin = 16;
 			this.nDimensionCount = 3;
 		} else {
 			this.nDimensionCount = 2;
@@ -222,7 +225,7 @@ CChartsDrawer.prototype =
 	},
 
 	getStandartMargin: function () {
-		return this.calcProp && AscFormat.isRealNumber(this.calcProp.pxToMM) ? standartMarginForCharts / this.calcProp.pxToMM : 0;
+		return this.calcProp && AscFormat.isRealNumber(this.calcProp.pxToMM) ? this.standartMargin / this.calcProp.pxToMM : 0;
 	},
 
 	createChartEx: function (seria) {
@@ -577,7 +580,7 @@ CChartsDrawer.prototype =
 		this.calcProp = {};
 
 		if (this._isSwitchCurrent3DChart(chartSpace)) {
-			standartMarginForCharts = 16;
+			this.standartMargin = 16;
 			this.nDimensionCount = 3;
 
 			if (!chartSpace.bEmptySeries) {
@@ -781,20 +784,20 @@ CChartsDrawer.prototype =
 						break;
 					}
 					case window['AscFormat'].AX_POS_T: {
-						y = standartMarginForCharts / pxToMM;
+						y = this.standartMargin / pxToMM;
 						x = (this.calcProp.chartGutter._left + this.calcProp.trueWidth / 2) / pxToMM - widthAxisTitle / 2;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.top) {
-							y += legend.extY + (standartMarginForCharts / 2) / pxToMM;
+							y += legend.extY + (this.standartMargin / 2) / pxToMM;
 						}
 						if (title !== null && !title.overlay) {
-							y += title.extY + (standartMarginForCharts / 2) / pxToMM;
+							y += title.extY + (this.standartMargin / 2) / pxToMM;
 						}
 						break;
 					}
 					case window['AscFormat'].AX_POS_L: {
 						y = (this.calcProp.chartGutter._top + this.calcProp.trueHeight / 2) / pxToMM - heightAxisTitle / 2;
-						x = standartMarginForCharts / pxToMM;
+						x = this.standartMargin / pxToMM;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.left) {
 							x += legend.extX;
@@ -803,7 +806,7 @@ CChartsDrawer.prototype =
 					}
 					case window['AscFormat'].AX_POS_R: {
 						y = (this.calcProp.chartGutter._top + this.calcProp.trueHeight / 2) / pxToMM - heightAxisTitle / 2;
-						x = (this.calcProp.widthCanvas - standartMarginForCharts) / pxToMM - widthAxisTitle;
+						x = (this.calcProp.widthCanvas - this.standartMargin) / pxToMM - widthAxisTitle;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.right) {
 							x -= legend.extX;
@@ -814,29 +817,29 @@ CChartsDrawer.prototype =
 			} else {
 				switch (axis.axPos) {
 					case window['AscFormat'].AX_POS_B: {
-						y = (this.calcProp.heightCanvas - standartMarginForCharts) / pxToMM - heightAxisTitle;
+						y = (this.calcProp.heightCanvas - this.standartMargin) / pxToMM - heightAxisTitle;
 						x = (this.calcProp.chartGutter._left + this.calcProp.trueWidth / 2) / pxToMM - widthAxisTitle / 2;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.bottom) {
-							y -= legend.extY + (standartMarginForCharts / 2) / pxToMM;
+							y -= legend.extY + (this.standartMargin / 2) / pxToMM;
 						}
 						break;
 					}
 					case window['AscFormat'].AX_POS_T: {
-						y = standartMarginForCharts / pxToMM;
+						y = this.standartMargin / pxToMM;
 						x = (this.calcProp.chartGutter._left + this.calcProp.trueWidth / 2) / pxToMM - widthAxisTitle / 2;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.top) {
-							y += legend.extY + (standartMarginForCharts / 2) / pxToMM;
+							y += legend.extY + (this.standartMargin / 2) / pxToMM;
 						}
 						if (title !== null && !title.overlay) {
-							y += title.extY + (standartMarginForCharts / 2) / pxToMM;
+							y += title.extY + (this.standartMargin / 2) / pxToMM;
 						}
 						break;
 					}
 					case window['AscFormat'].AX_POS_L: {
 						y = (this.calcProp.chartGutter._top + this.calcProp.trueHeight / 2) / pxToMM - heightAxisTitle / 2;
-						x = standartMarginForCharts / pxToMM;
+						x = this.standartMargin / pxToMM;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.left) {
 							x += legend.extX;
@@ -845,7 +848,7 @@ CChartsDrawer.prototype =
 					}
 					case window['AscFormat'].AX_POS_R: {
 						y = (this.calcProp.chartGutter._top + this.calcProp.trueHeight / 2) / pxToMM - heightAxisTitle / 2;
-						x = (this.calcProp.widthCanvas - standartMarginForCharts) / pxToMM - widthAxisTitle;
+						x = (this.calcProp.widthCanvas - this.standartMargin) / pxToMM - widthAxisTitle;
 
 						if(legend && legend.legendPos === c_oAscChartLegendShowSettings.right) {
 							x -= legend.extX;
@@ -903,41 +906,41 @@ CChartsDrawer.prototype =
 		switch (nLegendPos) {
 			case c_oAscChartLegendShowSettings.left:
 			case c_oAscChartLegendShowSettings.leftOverlay: {
-				x = standartMarginForCharts / 2 / this.calcProp.pxToMM;
+				x = this.standartMargin / 2 / this.calcProp.pxToMM;
 				y = this.calcProp.heightCanvas / 2 / this.calcProp.pxToMM - heightLegend / 2;
 				break;
 			}
 			case c_oAscChartLegendShowSettings.top: {
 				x = this.calcProp.widthCanvas / 2 / this.calcProp.pxToMM - widthLegend / 2;
-				y = standartMarginForCharts / 2 / this.calcProp.pxToMM;
+				y = this.standartMargin / 2 / this.calcProp.pxToMM;
 
 				if (legend.parent.title !== null && !legend.parent.title.overlay) {
-					y += legend.parent.title.extY + standartMarginForCharts / 2 / this.calcProp.pxToMM;
+					y += legend.parent.title.extY + this.standartMargin / 2 / this.calcProp.pxToMM;
 				}
 				break;
 			}
 			case c_oAscChartLegendShowSettings.right:
 			case c_oAscChartLegendShowSettings.rightOverlay: {
-				x = (this.calcProp.widthCanvas - standartMarginForCharts / 2) / this.calcProp.pxToMM - widthLegend;
+				x = (this.calcProp.widthCanvas - this.standartMargin / 2) / this.calcProp.pxToMM - widthLegend;
 				y = (this.calcProp.heightCanvas / 2) / this.calcProp.pxToMM - heightLegend / 2;
 				break;
 			}
 			case c_oAscChartLegendShowSettings.bottom: {
 				x = this.calcProp.widthCanvas / 2 / this.calcProp.pxToMM - widthLegend / 2;
-				y = (this.calcProp.heightCanvas - standartMarginForCharts / 2) / this.calcProp.pxToMM - heightLegend;
+				y = (this.calcProp.heightCanvas - this.standartMargin / 2) / this.calcProp.pxToMM - heightLegend;
 				break;
 			}
 			case c_oAscChartLegendShowSettings.topRight: {
-				x = (this.calcProp.widthCanvas - standartMarginForCharts / 2) / this.calcProp.pxToMM - widthLegend;
-				y = standartMarginForCharts / 2 / this.calcProp.pxToMM;
+				x = (this.calcProp.widthCanvas - this.standartMargin / 2) / this.calcProp.pxToMM - widthLegend;
+				y = this.standartMargin / 2 / this.calcProp.pxToMM;
 
 				if (legend.parent.title !== null && !legend.parent.title.overlay) {
-					y += legend.parent.title.extY + standartMarginForCharts / 2 / this.calcProp.pxToMM;
+					y += legend.parent.title.extY + this.standartMargin / 2 / this.calcProp.pxToMM;
 				}
 				break;
 			}
 			default: {
-				x = (this.calcProp.widthCanvas - standartMarginForCharts / 2) / this.calcProp.pxToMM - widthLegend;
+				x = (this.calcProp.widthCanvas - this.standartMargin / 2) / this.calcProp.pxToMM - widthLegend;
 				y = (this.calcProp.heightCanvas) / this.calcProp.pxToMM - heightLegend / 2;
 				break;
 			}
@@ -971,7 +974,7 @@ CChartsDrawer.prototype =
 		this.calcProp.chartGutter = {};
 
 		if (this._isSwitchCurrent3DChart(chartSpace)) {
-			standartMarginForCharts = 16;
+			this.standartMargin = 16;
 		}
 		if (!this.calcProp.pxToMM) {
 			this.calcProp.pxToMM = 1 / AscCommon.g_dKoef_pix_to_mm;
@@ -1190,24 +1193,24 @@ CChartsDrawer.prototype =
 
 	_checkMargins: function () {
 		if (this.calcProp.chartGutter._left < 0) {
-			this.calcProp.chartGutter._left = standartMarginForCharts;
+			this.calcProp.chartGutter._left = this.standartMargin;
 		}
 		if (this.calcProp.chartGutter._right < 0) {
-			this.calcProp.chartGutter._right = standartMarginForCharts;
+			this.calcProp.chartGutter._right = this.standartMargin;
 		}
 		if (this.calcProp.chartGutter._top < 0) {
-			this.calcProp.chartGutter._top = standartMarginForCharts;
+			this.calcProp.chartGutter._top = this.standartMargin;
 		}
 		if (this.calcProp.chartGutter._bottom < 0) {
-			this.calcProp.chartGutter._bottom = standartMarginForCharts;
+			this.calcProp.chartGutter._bottom = this.standartMargin;
 		}
 
 		if ((this.calcProp.chartGutter._left + this.calcProp.chartGutter._right) >
 			this.calcProp.widthCanvas) {
-			this.calcProp.chartGutter._left = standartMarginForCharts;
+			this.calcProp.chartGutter._left = this.standartMargin;
 		}
 		if (this.calcProp.chartGutter._right > this.calcProp.widthCanvas) {
-			this.calcProp.chartGutter._right = standartMarginForCharts;
+			this.calcProp.chartGutter._right = this.standartMargin;
 		}
 
 		if ((this.calcProp.chartGutter._top + this.calcProp.chartGutter._bottom) >
@@ -1313,7 +1316,7 @@ CChartsDrawer.prototype =
 	
 	_getStandartMargin: function(labelsMargin, keyMargin, textMargin, topMainTitleMargin)
 	{
-		var defMargin = standartMarginForCharts / this.calcProp.pxToMM;
+		var defMargin = this.standartMargin / this.calcProp.pxToMM;
 		var result;
 
 		if (labelsMargin === 0 && keyMargin === 0 && textMargin === 0 && topMainTitleMargin === 0) {
@@ -3490,7 +3493,7 @@ CChartsDrawer.prototype =
 		var bottom = this.calcProp.chartGutter._bottom;
 		var top = this.calcProp.chartGutter._top;
 
-		standartMarginForCharts = 17;
+		this.standartMargin = 17;
 
 
 		this.processor3D =
