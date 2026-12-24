@@ -179,6 +179,7 @@ const allTests = [
 	'word/shortcuts/shortcuts.html',
 
 	'slide/animation/paragraph-build.html',
+	'slide/editor/charts.html',
 	'slide/editor/slide-fixes.html',
 	'slide/editor/slide-transitions.html',
 
