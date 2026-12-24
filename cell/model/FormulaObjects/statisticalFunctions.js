@@ -12615,6 +12615,9 @@ function (window, undefined) {
 		}
 		const t = this;
 		function calculateOne(rangeOrCell, condition) {
+			if (condition.type === cElementType.empty) {
+				condition = new cNumber(0);
+			}
 			if (cElementType.cell === rangeOrCell.type || cElementType.cell3D === rangeOrCell.type || cElementType.cellsRange === rangeOrCell.type || cElementType.cellsRange3D === rangeOrCell.type) {
 				return t._get(rangeOrCell, condition);
 			} else {
@@ -12653,9 +12656,6 @@ function (window, undefined) {
 			return result;
 		} else if (cElementType.cell === arg1.type || cElementType.cell3D === arg1.type) {
 			arg1 = arg1.getValue();
-			if (arg1.type === cElementType.empty) {
-				arg1 = new cNumber(0);
-			}
 		}
 		return calculateOne(arg0, arg1);
 	};
