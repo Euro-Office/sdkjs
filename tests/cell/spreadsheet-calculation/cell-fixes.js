@@ -142,7 +142,7 @@ $(function () {
 	});
 
 	QUnit.test("Remove duplicates with values named like object members", function (assert) {
-		["filter", "length"].forEach(function (name) {
+		["filter", "length", "constructor", "toString", "__proto__", "hasOwnProperty"].forEach(function (name) {
 			ws.getRange4(0, 0).fillData([[name, "1"], [name, "2"], ["x", "1"], [name, "1"]]);
 			try {
 				removeDuplicates("A1:B4");

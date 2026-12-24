@@ -26487,13 +26487,13 @@ function isAllowPasteLink(pastedWb) {
 		var  firstLockRow;
 		var deleteIndexes = [];
 		var deleteIndexesMap = [];
-		var oRepeatMap = {};
+		var oRepeatMap = Object.create(null);
 		var aSortElems = [];
 		for (i = selection.r1; i <= selection.r2; i++) {
 			var cell = t.model.getCell3(i, startSortCol);
 			var value = cell.getValueWithFormat();
 			aSortElems.push({index: i});
-			if (oRepeatMap.hasOwnProperty(value)) {
+			if (oRepeatMap[value]) {
 				for (var n = 0; n < oRepeatMap[value].length; n++) {
 					var _notEqual = false;
 					for (var j = startSortCol + 1; j <= selection.c2; j++) {
@@ -26524,10 +26524,7 @@ function isAllowPasteLink(pastedWb) {
 				}
 
 			} else {
-				if(!oRepeatMap[value]) {
-					oRepeatMap[value] = [];
-				}
-				oRepeatMap[value].push(i);
+				oRepeatMap[value] = [i];
 			}
 		}
 
