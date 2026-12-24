@@ -704,6 +704,10 @@ CDocumentFieldsManager.prototype.Replace_MailMergeFields = function(Map)
             oField.Replace_MailMerge(Map[FieldName]);
         }
     }
+
+    // The fields are gone from the document now. Keeping them here would replace them again
+    // for each following record.
+    this.m_oMailMergeFields = {};
 };
 CDocumentFieldsManager.prototype.Restore_MailMergeTemplate = function()
 {
@@ -11820,6 +11824,8 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 
 		this.HdrFtr.Set_CurHdrFtr(CurHdrFtr);
 		this.HdrFtr.CurHdrFtr.MoveCursorToStartPos(false);
+		// This header/footer was calculated for the pages of another section, stay on the page where it was linked
+		this.HdrFtr.CurHdrFtr.RequestPage(PageIndex);
 	}
 	else
 	{
@@ -11831,6 +11837,9 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 		SectPr.Set_HdrFtr(bHeader, bFirst, bEven, NewHdrFtr);
 		this.HdrFtr.Set_CurHdrFtr(NewHdrFtr);
 		this.HdrFtr.CurHdrFtr.MoveCursorToStartPos(false);
+		// The new header/footer is not calculated yet, stay on the page where it was unlinked (and not on the first
+		// page of the section)
+		this.HdrFtr.CurHdrFtr.RequestPage(PageIndex);
 	}
 
 	this.Recalculate();
