@@ -4916,6 +4916,7 @@ function(window, undefined) {
 						if (!oDlbls.visibility) {
 							oDlbls.setVisibility(new AscFormat.CDataLabelVisibilities());
 						}
+						oDlbls.removeAllDLbls();
 						oDlbls.visibility.setSeriesName(false);
 						oDlbls.visibility.setCategoryName(false);
 						oDlbls.visibility.setValue(false);
@@ -6062,6 +6063,10 @@ function(window, undefined) {
 				// 	pt = aPts[nPt];
 				// }
 				pt = aPts[nPt];
+				if (!seria.dataLabels.isDataLabelShown(pt.idx)) {
+					pt.compiledDlb = null;
+					continue;
+				}
 				const compiled_dlb = new AscFormat.CDLbl();
 				compiled_dlb.merge(default_lbl);
 				compiled_dlb.merge(seria.dataLabels);
