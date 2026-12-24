@@ -3470,13 +3470,7 @@
 			if (bHistoryOn) {
 				AscCommon.History.TurnOff();
 			}
-			this._setKeepSavedValuesOnOpenRecalc();
-			try {
-				this.dependencyFormulas.notifyChanged(this._getCalculableFormulas());
-				this.dependencyFormulas.calcTree();
-			} finally {
-				this._clearKeepSavedValuesOnOpenRecalc();
-			}
+			this._runOpenRecalc();
 			if (bHistoryOn) {
 				AscCommon.History.TurnOn();
 			}
@@ -4503,13 +4497,27 @@
 	};
 	Workbook.prototype._setKeepSavedValuesOnOpenRecalc = function () {
 		this.keepSavedValueOnOpenRecalcFormulas = [];
-		let formulas = this.getAllFormulas();
+		let formulas = [];
+		this.forEach(function (ws) {
+			ws.getAllFormulas(formulas);
+		});
 		for (let i = 0; i < formulas.length; ++i) {
 			if (!this._isFormulaCalculable(formulas[i])) {
 				// The instance override keeps the saved value without increasing calculate/calcTree complexity.
 				formulas[i].calculate = keepSavedValueOnOpenRecalc;
 				this.keepSavedValueOnOpenRecalcFormulas.push(formulas[i]);
 			}
+		}
+	};
+	Workbook.prototype._runOpenRecalc = function () {
+		try {
+			this._setKeepSavedValuesOnOpenRecalc();
+			this.dependencyFormulas.notifyChanged(this._getCalculableFormulas());
+			this.dependencyFormulas.calcTree();
+		} catch (e) {
+			console.warn("Open recalc failed", e);
+		} finally {
+			this._clearKeepSavedValuesOnOpenRecalc();
 		}
 	};
 	Workbook.prototype._clearKeepSavedValuesOnOpenRecalc = function () {

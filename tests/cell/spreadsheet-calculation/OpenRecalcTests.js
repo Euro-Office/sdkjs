@@ -619,6 +619,31 @@ $(function () {
 		assert.strictEqual(ws.getRange2("A3").getValue(), "saved rtd", "Known but unimplemented function keeps its cached value");
 	});
 
+	QUnit.test("fullCalcOnLoad does not keep saved values for defined names used by INDIRECT", function (assert) {
+		const wb = reopen(function (wb, ws) {
+			wb.addDefName("Feed", "RTD(\"ExcelRTD.RTDFunctions\", \"server\")");
+			ws.getRange2("A1").setValue("=INDIRECT(\"Feed\")");
+			setCachedValue(ws, "A1", "saved");
+			wb.calcPr.fullCalcOnLoad = true;
+		});
+		const ws = wb.getWorksheet(0);
+
+		assert.strictEqual(ws.getRange2("A1").getValue(), "#REF!", "INDIRECT sees the calculated name result");
+	});
+
+	QUnit.test("fullCalcOnLoad opens a workbook with a recursive defined name", function (assert) {
+		const wb = reopen(function (wb, ws) {
+			// Parse the cell before the recursive name exists, so test setup does not calculate it.
+			ws.getRange2("A1").setValue("=Self");
+			wb.addDefName("Self", "Self+1");
+			setCachedValue(ws, "A1", "saved");
+			wb.calcPr.fullCalcOnLoad = true;
+		});
+		const ws = wb.getWorksheet(0);
+
+		assert.strictEqual(ws.getRange2("A1").getValue(), "saved", "The saved cell value is kept");
+	});
+
 	QUnit.test("fullCalcOnLoad uses iterative calculation settings from the file", function (assert) {
 		const wb = reopen(function (wb, ws) {
 			ws.getRange2("A1").setValue("=(B1+C1)/2");
