@@ -6059,15 +6059,16 @@ background-repeat: no-repeat;\
 	/**
 	 * A new cell or column width in a nested table can give the tables around it fixed column widths (see
 	 * CTable.GetTablesChangedByColumnResize), so those tables are checked for locks too
+	 * @param {CDocument} oLogicDocument
 	 * @param {object} obj - the table properties to apply
 	 * @returns {object|undefined} additional data for Document_Is_SelectionLocked
 	 */
-	asc_docs_api.prototype.private_GetTableWidthLock = function(obj)
+	function GetTableWidthLock(oLogicDocument, obj)
 	{
 		if (!obj || (undefined === obj.CellsWidth && undefined === obj.ColumnWidth))
 			return undefined;
 
-		var oTable = this.WordControl.m_oLogicDocument.GetCurrentTable();
+		var oTable = oLogicDocument.GetCurrentTable();
 		if (!oTable || !oTable.GetTablesChangedByColumnResize)
 			return undefined;
 
@@ -6076,10 +6077,10 @@ background-repeat: no-repeat;\
 			Elements  : oTable.GetTablesChangedByColumnResize(),
 			CheckType : AscCommon.changestype_Table_Properties
 		};
-	};
+	}
 	asc_docs_api.prototype.tblApply = function(obj)
 	{
-		if (false === this.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(changestype_Table_Properties, this.private_GetTableWidthLock(obj)))
+		if (false === this.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(changestype_Table_Properties, GetTableWidthLock(this.WordControl.m_oLogicDocument, obj)))
 		{
 			if (obj.CellBorders)
 			{
