@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -49,7 +64,7 @@ var Y_Top_Margin    = 20;  // 2   cm
 var X_Right_Field  = Page_Width - X_Right_Margin;
 var Y_Bottom_Field = Page_Height - Y_Bottom_Margin;
 
-var tableSpacingMinValue = 0.02;//0.02мм
+var tableSpacingMinValue = 0.02;// 0.02mm
 
 var EditorPageViewMode = {
 	OnePage   : 0,
@@ -149,25 +164,22 @@ function CEditorPage(api)
 	this.getPageGapVer = function() { return this.isPagelessMode ? 0 : this.viewBetweenPagesVer; };
 	this.getPageGapHor = function() { return this.isPagelessMode ? 0 : this.viewBetweenPagesHor; };
 
-	// текущий зум после резайза. чтобы например после zoomToWidth и zoomIn/Out можно было вернуться на значение меньше меньшего/больше большего
+	// current zoom after resize. So that, for example, after zoomToWidth and zoomIn/Out it is possible to return to a value smaller than the smallest/larger than the largest
 	this.m_nZoomValueMin = -1;
 	this.m_nZoomValueMax = -1;
 
 	// mobile
 	this.MobileTouchManager = null;
 
-	// сдвиг для редактора. используется для мобильной версии. меняется при скрытии тулбара.
-	// изначально - высота тулбара. без учета deviceScale (css значение)
+	// offset for the editor. Used for the mobile version. Changes when the toolbar is hidden.
+	// initially - the toolbar height. Without taking deviceScale into account (css value)
 	this.offsetTop = 0;
-	// запоминаем позицию скролла при начатии скролла. чтобы отсылать изменение в интерфейс (ТОЛЬКО при скролле).
-	// чтобы иметь возможность убирать интерфейс
+	// remember the scroll position when scrolling starts. To send the change to the interface (ONLY on scroll).
+	// to be able to hide the interface
 	this.mobileScrollStartPos = 0;
 
-	// враппер для текстового элемента
+	// wrapper for the text element
 	this.TextBoxBackground = null;
-
-	//
-	this.m_bIsIE = (AscBrowser.isIE || window.opera) ? true : false;
 
 	this.m_bDocumentPlaceChangedEnabled = false;
 	this.m_nTabsType = tab_Left;
@@ -408,7 +420,7 @@ function CEditorPage(api)
 		this.m_oTopRuler.AddControl(this.m_oTopRuler_horRuler);
 		// ------------
 
-		// проблема с фокусом fixed-позиционированного элемента внутри (bug 63194)
+		// problem with focus of a fixed-positioned element inside (bug 63194)
 		this.m_oMainView.HtmlElement.onscroll = function() {
 			this.scrollTop = 0;
 		};
@@ -439,7 +451,7 @@ function CEditorPage(api)
 
 		this.OnResize(true);
 
-		// в мобильной версии - при транзишне - не обновляется позиция/размер
+		// in the mobile version - during a transition - position/size is not updated
 		if (this.m_oApi.isMobileVersion)
 		{
 			var _t = this;
@@ -455,7 +467,7 @@ function CEditorPage(api)
         if (this.retinaScaling !== AscCommon.AscBrowser.retinaPixelRatio)
         {
             this.retinaScaling = AscCommon.AscBrowser.retinaPixelRatio;
-            // сбросить кэш страниц
+            // reset the page cache
             this.onButtonTabsDraw();
         }
     };
@@ -922,7 +934,7 @@ function CEditorPage(api)
 			}
 		}
 
-		// нужно проверить режим и сбросить кеш грамотно (ie version)
+		// need to check the mode and reset the cache properly (ie version)
 		AscCommon.g_fontManager.ClearRasterMemory();
 
 		if (AscCommon.g_fontManager2)
@@ -963,8 +975,8 @@ function CEditorPage(api)
 		_x_pos = Math.max(0, Math.min(_x_pos, oWordControl.m_dScrollX_max));
 		_y_pos = Math.max(0, Math.min(_y_pos, oWordControl.m_dScrollY_max));
 
-		// TODO: заглушка под открытие. мы любим открывать файлы с зумом. И тогда документ не в начале открывается, а с
-		// малениким проскролливанием
+		// TODO: stub for opening. We like to open files with zoom. And then the document does not open at the beginning, but with a
+		// small scroll offset
 		if (oWordControl.m_dScrollY == 0)
 			_y_pos = 0;
 
@@ -1185,7 +1197,7 @@ function CEditorPage(api)
 
 		this.TransformDivUseAnimation(this.ReaderModeDivWrapper, 0);
 
-		var hasPointer = AscCommon.AscBrowser.isIE ? ((!('ontouchstart' in window)) &&  (!!(window.PointerEvent || window.MSPointerEvent))) : false;
+		var hasPointer = false;
 		if (AscCommon.AscBrowser.isAppleDevices && AscCommon.AscBrowser.iosVersion >= 13)
 			hasPointer = true;
 
@@ -1416,10 +1428,10 @@ function CEditorPage(api)
 	};
 	this.CorrectSpeedVerticalScroll = function(newScrollPos)
 	{
-		// без понтов.
+		// no frills.
 		//return pos;
 
-		// понты
+		// frills
 		var res = {isChange : false, Pos : newScrollPos};
 		if (newScrollPos <= 0 || newScrollPos >= this.m_dScrollY_max)
 			return res;
@@ -1606,7 +1618,7 @@ function CEditorPage(api)
 			this.m_oPanelRight.Bounds.B  = 0;
 			this.m_oMainContent.Bounds.B = 0;
 
-			// этот флаг для того, чтобы не делался лишний зум и т.д.
+			// this flag is so that no extra zoom etc. is done
 			this.m_bIsHorScrollVisible = false;
 			return false;
 		}
@@ -1791,13 +1803,10 @@ function CEditorPage(api)
 		if (false === oThis.m_oApi.bInit_word_control || (AscCommon.isTouch && undefined === isTouch) || oThis.m_oApi.isLongAction())
 			return;
 
-		if (!oThis.m_bIsIE)
-		{
-			if (e.preventDefault)
-				e.preventDefault();
-			else
-				e.returnValue = false;
-		}
+		if (e.preventDefault)
+			e.preventDefault();
+		else
+			e.returnValue = false;
 
 		if (AscCommon.g_inputContext && AscCommon.g_inputContext.externalChangeFocus())
 			return;
@@ -1820,7 +1829,7 @@ function CEditorPage(api)
 		AscCommon.check_MouseDownEvent(e, true);
 		global_mouseEvent.LockMouse();
 
-		// у Илюхи есть проблема при вводе с клавы, пока нажата кнопка мыши
+		// Ilyukha has a problem with keyboard input while the mouse button is pressed
 		if ((0 == global_mouseEvent.Button) || (undefined == global_mouseEvent.Button))
 		{
 			oWordControl.m_bIsMouseLock = true;
@@ -1869,7 +1878,7 @@ function CEditorPage(api)
 
 			if (null == oWordControl.m_oDrawingDocument.m_oDocumentRenderer)
 			{
-				// теперь проверить трек таблиц
+				// now check the table track
 				var ret = oWordControl.m_oDrawingDocument.checkMouseDown_Drawing(pos);
 				if (ret === true)
 				{
@@ -1887,7 +1896,7 @@ function CEditorPage(api)
 
 				if (-1 == oWordControl.m_oTimerScrollSelect && AscCommon.global_mouseEvent.IsLocked)
 				{
-					// добавим это и здесь, чтобы можно было отменять во время LogicDocument.OnMouseDown
+					// add this here too, so that it can be canceled during LogicDocument.OnMouseDown
 					oWordControl.m_oTimerScrollSelect = setInterval(oWordControl.SelectWheel, 20);
 					bIsSendSelectWhell                = true;
 				}
@@ -2042,8 +2051,8 @@ function CEditorPage(api)
 		var is_drawing = oWordControl.m_oDrawingDocument.checkMouseMove_Drawing(pos, e === undefined ? true : false);
 		if (is_drawing === true)
 		{
-			// Нужно вызвать UpdateCursorType у документа для обновления ховеров над формами, но там же вызывается
-			// обновление типа курсора, поэтому вызываем его еще раз для DrawingDocument
+			// UpdateCursorType needs to be called on the document to update hovers over forms, but the cursor type update is called there too,
+			// so we call it once more for DrawingDocument
 			oWordControl.m_oLogicDocument.UpdateCursorType(pos.X, pos.Y, pos.Page, global_mouseEvent);
 			oWordControl.m_oDrawingDocument.checkMouseMove_Drawing(pos, e === undefined);
 			return;
@@ -2054,7 +2063,7 @@ function CEditorPage(api)
 
 		if (oWordControl.m_oDrawingDocument.TableOutlineDr.bIsNoTable === false)
 		{
-			// TODO: нужно посмотреть, может в ЭТОМ же месте трек для таблицы уже нарисован
+			// TODO: need to check, maybe the track for the table is already drawn in THIS same place
 			oWordControl.ShowOverlay();
 			oWordControl.OnUpdateOverlay();
 		}
@@ -2180,7 +2189,7 @@ function CEditorPage(api)
 
 		oWordControl.StartUpdateOverlay();
 
-		// восстанавливаем фокус
+		// restore focus
 		oWordControl.m_bIsMouseLock = false;
 
 		var is_drawing = oWordControl.m_oDrawingDocument.checkMouseUp_Drawing(pos);
@@ -2203,7 +2212,7 @@ function CEditorPage(api)
 
 		if (2 == global_mouseEvent.Button)
 		{
-			// пошлем сначала моусдаун
+			// send the mousedown first
 			//oWordControl.m_oLogicDocument.OnMouseDown(global_mouseEvent, pos.X, pos.Y, pos.Page);
 		}
 		oWordControl.m_oDrawingDocument.NeedScrollToTargetFlag = true;
@@ -2334,7 +2343,7 @@ function CEditorPage(api)
 
 		oWordControl.StartUpdateOverlay();
 
-		// восстанавливаем фокус
+		// restore focus
 		oWordControl.m_bIsMouseLock = false;
 
 		var is_drawing = oWordControl.m_oDrawingDocument.checkMouseUp_Drawing(pos);
@@ -2357,7 +2366,7 @@ function CEditorPage(api)
 
 		if (2 == global_mouseEvent.Button)
 		{
-			// пошлем сначала моусдаун
+			// send the mousedown first
 			//oWordControl.m_oLogicDocument.OnMouseDown(global_mouseEvent, pos.X, pos.Y, pos.Page);
 		}
 		if (!oThis.checkFinishEyedropper())
@@ -2421,7 +2430,7 @@ function CEditorPage(api)
 		if (0 !== values.y)
 			oThis.m_oScrollVerApi.scrollBy(0, values.y, false);
 
-		// здесь - имитируем моус мув ---------------------------
+		// here - imitate mouse move ---------------------------
 		var _e   = {};
 		_e.pageX = global_mouseEvent.X;
 		_e.pageY = global_mouseEvent.Y;
@@ -2458,8 +2467,8 @@ function CEditorPage(api)
 			positionMinY = (oWordControl.m_oMainContent.AbsolutePosition.T + oWordControl.m_oTopRuler_horRuler.AbsolutePosition.B) * g_dKoef_mm_to_pix +
 				oWordControl.Y;
 
-		// если находимся в самом верху (без тулбара) - то наверх не будем скроллиться
-		// делаем заглушку
+		// if we are at the very top (without the toolbar) - we will not scroll up
+		// make a stub
 		var minPosY = 20;
 		minPosY *= AscCommon.AscBrowser.retinaPixelRatio;
 		if (positionMinY < minPosY)
@@ -2544,16 +2553,16 @@ function CEditorPage(api)
 		{
 			//
 		}
-		else if (e.KeyCode == 35) // клавиша End
+		else if (e.KeyCode == 35) // End key
 		{
-			if (true === e.CtrlKey) // Ctrl + End - переход в конец документа
+			if (true === e.CtrlKey) // Ctrl + End - go to the end of the document
 			{
 				oThis.m_oScrollVerApi.scrollTo(0, oThis.m_dScrollY_max);
 			}
 		}
-		else if (e.KeyCode == 36) // клавиша Home
+		else if (e.KeyCode == 36) // Home key
 		{
-			if (true === e.CtrlKey) // Ctrl + Home - переход в начало документа
+			if (true === e.CtrlKey) // Ctrl + Home - go to the beginning of the document
 			{
 				oThis.m_oScrollVerApi.scrollTo(0, 0);
 			}
@@ -2580,7 +2589,7 @@ function CEditorPage(api)
 		{
 			oThis.m_oScrollVerApi.scrollBy(0, 30, false);
 		}
-		else if (e.KeyCode == 65 && true === e.CtrlKey) // Ctrl + A - выделяем все
+		else if (e.KeyCode == 65 && true === e.CtrlKey) // Ctrl + A - select all
 		{
 			isSendEditor = true;
 		}
@@ -2589,7 +2598,7 @@ function CEditorPage(api)
 			if (false === e.ShiftKey)
 			{
 				AscCommon.Editor_Copy(oThis.m_oApi);
-				//не возвращаем true чтобы не было preventDefault
+				// do not return true so that there is no preventDefault
 			}
 		}
 		return isSendEditor;
@@ -2620,8 +2629,8 @@ function CEditorPage(api)
 			return;
 		}
 
-		// Esc даем делать с клавы, даже когда мышка зажата, чтобы можно было сбросить drag-n-drop, но если у нас
-		// идет работа с автофигурами (любые движения), тогда не пропускаем.
+		// Allow Esc from the keyboard even when the mouse is held down, so that drag-n-drop can be reset, but if we
+		// are working with autoshapes (any movements), then do not let it through.
 		if (oWordControl.m_bIsMouseLock === true && (27 !== e.keyCode || true === oWordControl.m_oLogicDocument.Is_TrackingDrawingObjects()))
 		{
 			if (!window.USER_AGENT_MACOS)
@@ -2631,9 +2640,9 @@ function CEditorPage(api)
 				return;
 			}
 
-			// на масОс есть мега выделение на трекпаде. там моусАп приходит с задержкой.
-			// нужно лдибо копить команды клавиатуры, либо насильно заранее сделать моусАп самому.
-			// мы выбараем второе
+			// on macOS there is a mega selection on the trackpad. There mouseUp comes with a delay.
+			// we need to either accumulate the keyboard commands, or forcibly do the mouseUp ourselves in advance.
+			// we choose the second
 
 			oWordControl.onMouseUpExternal(global_mouseEvent.X, global_mouseEvent.Y);
 		}
@@ -2641,7 +2650,7 @@ function CEditorPage(api)
 		AscCommon.check_KeyboardEvent(e);
 		if (oWordControl.IsFocus === false && e.emulated !== true)
 		{
-			// некоторые команды нужно продолжать обрабатывать
+			// some commands need to continue being processed
 			if (!oWordControl.onKeyDownNoActiveControl(global_keyboardEvent))
 				return;
 		}
@@ -2689,7 +2698,7 @@ function CEditorPage(api)
 
 		if ((_ret_mouseDown & keydownresult_PreventDefault) != 0)// || (true === global_keyboardEvent.AltKey && !AscBrowser.isMacOs))
 		{
-			// убираем превент с альтом. Уж больно итальянцы недовольны.
+			// remove the prevent with Alt. The Italians are very unhappy about it.
 			e.preventDefault();
 		}
 
@@ -2754,12 +2763,6 @@ function CEditorPage(api)
 		if (false === oWordControl.m_oApi.bInit_word_control || oWordControl.IsFocus === false || oWordControl.m_bIsMouseLock === true)
 			return;
 
-		if (window.opera && !oWordControl.IsKeyDownButNoPress)
-		{
-			oWordControl.StartUpdateOverlay();
-			oWordControl.onKeyDown(e);
-			oWordControl.EndUpdateOverlay();
-		}
 		oWordControl.IsKeyDownButNoPress = false;
 
 		if (false === oWordControl.bIsUseKeyPress)
@@ -2934,7 +2937,7 @@ function CEditorPage(api)
 		if (this.m_oApi.isDocumentRenderer() || this.m_oDrawingDocument.m_lDrawingFirst < 0 || this.m_oDrawingDocument.m_lDrawingEnd < 0)
 			return;
 
-		// сначала посморим, изменились ли ректы страниц
+		// first check whether the page rects have changed
 		var rectsPages = [];
 		for (var i = this.m_oDrawingDocument.m_lDrawingFirst; i <= this.m_oDrawingDocument.m_lDrawingEnd; i++)
 		{
@@ -3160,11 +3163,11 @@ function CEditorPage(api)
 
 		this.m_dDocumentHeight += this.getPageGapVer();
 
-		// теперь увеличим ширину документа, чтобы он не был плотно к краям
+		// now increase the document width so that it is not tight against the edges
 		if (!this.m_oApi.isMobileVersion)
 			this.m_dDocumentWidth += 40;
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType)
 		{
 			if (true === this.zoom_FitToWidth())
@@ -3176,7 +3179,7 @@ function CEditorPage(api)
 				return;
 		}
 
-		// теперь нужно выставить размеры для скроллов
+		// now the sizes for the scrolls need to be set
 		this.checkNeedHorScroll();
 
 		this.UpdateScrolls();
@@ -3195,7 +3198,7 @@ function CEditorPage(api)
 	{
 		if (this.m_oApi.isUseNativeViewer && this.m_oDrawingDocument.m_oDocumentRenderer)
 		{
-			// там все свое
+			// everything there is its own
 			return;
 		}
 
@@ -3413,14 +3416,14 @@ function CEditorPage(api)
 
 		if (this.TextBoxBackground != null)
 		{
-			// это мега заглушка. чтобы не показывалась клавиатура при тыкании на тулбар
+			// this is a mega stub. So that the keyboard is not shown when tapping on the toolbar
 			this.TextBoxBackground.HtmlElement.style.top = "10px";
 		}
 
 		if (this.checkNeedHorScroll())
 			return;
 
-		// теперь проверим необходимость перезуммирования
+		// now check whether re-zooming is needed
 		if (1 == this.m_nZoomType)
 		{
 			if (true === this.zoom_FitToWidth())
@@ -3783,7 +3786,7 @@ function CEditorPage(api)
 			return;
 		}
 
-		// и, в самом конце, перерисовываем оверлей
+		// and, at the very end, redraw the overlay
 		this.OnUpdateOverlay();
 	};
 
@@ -3820,7 +3823,7 @@ function CEditorPage(api)
 	{
 		var _c = oThis;
 		_c.m_nCurrentTimeClearCache++;
-		if (_c.m_nCurrentTimeClearCache > 750) // 30 секунд. корректировать при смене интервала главного таймера!!!
+		if (_c.m_nCurrentTimeClearCache > 750) // 30 seconds. Adjust when the main timer interval changes!!!
 		{
 			_c.m_nCurrentTimeClearCache = 0;
 			_c.m_oDrawingDocument.CheckFontCache();
@@ -3964,7 +3967,7 @@ function CEditorPage(api)
 		if (lPageNum < 0 || lPageNum >= drDoc.m_lPagesCount)
 			return;
 
-		// сначала вычислим место для скролла
+		// first calculate the place for scrolling
 		var dKoef = g_dKoef_mm_to_pix * this.m_nZoomValue / 100;
 
 		var lYPos = 0;

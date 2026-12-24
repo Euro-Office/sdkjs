@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -30,7 +45,7 @@
 	const NumberingType = Asc.c_oAscJSONNumberingType;
 
 	/**
-	 * Класс для применения нумерации к документу
+	 * Class for applying numbering to the document
 	 * @param {AscWord.CDocument} document
 	 * @constructor
 	 */
@@ -48,7 +63,7 @@
 	}
 
 	/**
-	 * Применяем нумерацию по заданному объекту
+	 * Apply the numbering according to the given object
 	 * @param numInfo {object}
 	 */
 	CNumberingApplicator.prototype.Apply = function(numInfo)
@@ -167,10 +182,10 @@
 		if (this.ApplyBulletedToCurrent())
 			return true;
 
-		// 1. Пытаемся присоединить список к списку предыдущего параграфа (если только он маркированный)
-		// 2. Пытаемся присоединить список к списку следующего параграфа (если он маркированный)
-		// 3. Пытаемся добавить список, который добавлялся предыдущий раз
-		// 4. Создаем новый маркированный список
+		// 1. Try to attach the list to the list of the previous paragraph (only if it is bulleted)
+		// 2. Try to attach the list to the list of the next paragraph (if it is bulleted)
+		// 3. Try to add the list that was added the previous time
+		// 4. Create a new bulleted list
 
 		let numberingManager = this.Document.GetNumbering();
 
@@ -276,10 +291,10 @@
 		if (this.ApplyNumberedToCurrent())
 			return true;
 
-		// 1. Пытаемся присоединить список к списку предыдущего параграфа (если он нумерованный)
-		// 2. Пытаемся присоединить список к списку следующего параграфа (если он нумерованный)
-		// 3. Пытаемся добавить список, который добавлялся предыдущий раз (добавляем его копию, и опционально продолжаем)
-		// 4. Создаем новый нумерованный список
+		// 1. Try to attach the list to the list of the previous paragraph (if it is numbered)
+		// 2. Try to attach the list to the list of the next paragraph (if it is numbered)
+		// 3. Try to add the list that was added the previous time (we add a copy of it, and optionally continue)
+		// 4. Create a new numbered list
 
 		let numberingManager = this.Document.GetNumbering();
 
@@ -378,7 +393,7 @@
 		{
 			if (lastNum.IsHaveRelatedLvlText())
 			{
-				// В этом случае мы не можем подменить просто текущий уровень, меняем целиком весь список
+				// In this case we cannot just replace the current level, we change the whole list entirely
 				for (let iLvl = 0; iLvl < 9; ++iLvl)
 				{
 					num.SetLvl(lastNum.GetLvl(iLvl).Copy(), iLvl);
@@ -613,7 +628,7 @@
 		}
 		else if (numId)
 		{
-			// TODO: Проверить нужна ли эта проверка, если да, то написать тесты (если нет - тоже)
+			// TODO: Check whether this check is needed; if yes, write tests (if no - also)
 			if (!skipBulletedCheck &&
 				this.NumInfo.IsBulleted()
 				&& !this.Numbering.CheckFormat(numId, ilvl, Asc.c_oAscNumberingFormat.Bullet))
@@ -668,7 +683,7 @@
 	};
 	CNumberingApplicator.prototype.ApplyNumPr = function(numId, ilvl)
 	{
-		// TODO: Надо перенести сюда всю логику подбора уровня по отступам, а в классе параграфа делать простое выставление
+		// TODO: All the logic of selecting a level by indents needs to be moved here, and the paragraph class should do a simple setting
 		let checkIndents = this.IsCheckIndents();
 		for (let index = 0, count = this.Paragraphs.length; index < count; ++index)
 		{
@@ -741,7 +756,7 @@
 	};
 	CNumberingApplicator.prototype.IsCheckIndents = function()
 	{
-		// TODO: Возможно, наоборот, надо тут false возвращать
+		// TODO: Perhaps, on the contrary, false should be returned here
 		if (this.Paragraphs.length <= 1)
 			return true;
 		

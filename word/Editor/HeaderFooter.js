@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -31,7 +46,7 @@ var hdrftr_Footer = AscCommon.hdrftr_Footer;
 var History = AscCommon.History;
 
 //-----------------------------------------------------------------------------------
-// Класс работающий с одним колонтитулом
+// Class that works with a single header/footer
 //-----------------------------------------------------------------------------------
 function CHeaderFooter(Parent, oLogicDocument, DrawingDocument, Type)
 {
@@ -51,19 +66,19 @@ function CHeaderFooter(Parent, oLogicDocument, DrawingDocument, Type)
     this.Type = Type;
 
 	this.RecalcInfo = {
-		CurPage       : -1, // Текущий выставленный номер страницы
-		RecalcObj     : {}, // Постраничные объекты пересчета данного колонтитула
-		NeedRecalc    : {}, // Объект с ключом - номером страницы, нужно ли пересчитывать данную страницу
-		PageNumInfo   : {}, // Объект с ключом - номером страницы, значением - информация о нумерации
-		SectPr        : {}, // Объект с ключом - номером страницы и полем - ссылкой на секцию
-		LastPage      : -1, // Номер страницы, которая была пересчитана последней
-		RequestedPage : -1, // Страница, которую хотели сделать текущей, но не смогли, т.к. она была не пересчитана
-		InProgress    : false // Запущен ли в данны момент пересчет данного колонтитула
+		CurPage       : -1, // Currently set page number
+		RecalcObj     : {}, // Per-page recalculation objects of this header/footer
+		NeedRecalc    : {}, // Object keyed by page number, whether this page needs to be recalculated
+		PageNumInfo   : {}, // Object keyed by page number, with the numbering information as the value
+		SectPr        : {}, // Object keyed by page number with a field holding a reference to the section
+		LastPage      : -1, // Number of the page that was recalculated last
+		RequestedPage : -1, // The page that we wanted to make current but could not, because it had not been recalculated
+		InProgress    : false // Whether recalculation of this header/footer is currently running
 	};
 
 	this.PageCountElements = [];
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -108,8 +123,8 @@ CHeaderFooter.prototype =
 
         if (Page_abs !== this.RecalcInfo.CurPage && undefined !== this.LogicDocument.Pages[Page_abs])
         {
-            // Возможна ситуация, когда у нас колонтитул был рассчитан для заданной страницы, но на ней сейчас данный
-            // колонтитул не используется. Запрещаем менять у данного колонтитула текущую страницу на заданную.
+            // A situation is possible when the header/footer was calculated for the given page, but it is not currently used on that page. We forbid changing the
+            // current page of this header/footer to the given one.
             var HdrFtrController = this.Parent;
             var HdrFtrPage = this.Parent.Pages[Page_abs];
             if ( undefined === HdrFtrPage || ( this !== HdrFtrPage.Header && this !== HdrFtrPage.Footer ) )
@@ -132,6 +147,55 @@ CHeaderFooter.prototype =
 	GetPage : function()
 	{
 		return this.RecalcInfo.CurPage;
+	},
+
+	/**
+	 * The header/footer is now shown on the given page (for example after "Link to previous"), but it was calculated
+	 * for another page. Make the given page the current one as soon as it is calculated
+	 * @param {number} pageAbs
+	 */
+	RequestPage : function(pageAbs)
+	{
+		this.RecalcInfo.RequestedPage = pageAbs;
+	},
+
+	/**
+	 * Go back to the page that was current before the header/footer was used on another page for a moment (drawing,
+	 * floating objects). While the document is being recalculated that page may not be there yet; then the edited
+	 * header/footer waits for it, otherwise it would stay on the other page.
+	 * @param {number} pageAbs
+	 */
+	RestorePage : function(pageAbs)
+	{
+		if (-1 === pageAbs)
+			return;
+
+		this.Set_Page(pageAbs);
+		if (pageAbs !== this.RecalcInfo.CurPage
+			&& -1 === this.RecalcInfo.RequestedPage
+			&& this.IsThisElementCurrent())
+			this.RequestPage(pageAbs);
+	},
+
+	/**
+	 * The requested page was not calculated again (nothing has changed there), so switch to it here
+	 * @param {number} pageAbs
+	 */
+	ApplyRequestedPage : function(pageAbs)
+	{
+		let recalcObj = this.RecalcInfo.RecalcObj[pageAbs];
+		if (pageAbs !== this.RecalcInfo.RequestedPage || !recalcObj)
+			return;
+
+		if (pageAbs !== this.RecalcInfo.CurPage)
+		{
+			this.RecalcInfo.CurPage = pageAbs;
+			this.Content.LoadRecalculateObject(recalcObj);
+		}
+
+		this.RecalcInfo.RequestedPage = -1;
+		if (docpostype_HdrFtr === this.LogicDocument.GetDocPosType())
+			this.LogicDocument.NeedUpdateTarget = true;
 	},
 
 	Is_NeedRecalculate : function(PageAbs)
@@ -166,12 +230,12 @@ CHeaderFooter.prototype =
 
 		this.OnStartRecalculate();
 
-		// Логика пересчета колонтитулов следующая:
-        // 1. При пересчете страницы каждый раз пересчитывается колонтитул (всмысле заходим в функцию Recalculate,т.е. сюда)
-        // 2. Далее мы смотрим, нужно ли вообще пересчитывать данную страницу RecalcInfo.NeedRecalc[Page_abs] если это значение
-        //    не false, тогда пересчитывать нужно, а если нет, тогда выходим
-        // 3. Если нужно пересчитывать, пересчитываем заново и смотрим, изменились ли границы пересчета и позиции плавающих
-        //    картинок, и выставляем RecalcInfo.NeedRecalc[Page_abs] = false.
+		// The header/footer recalculation logic is as follows:
+        // 1. On each page recalculation the header/footer is recalculated (meaning we enter the Recalculate function, i.e. here)
+        // 2. Then we look at whether this page needs recalculating at all, RecalcInfo.NeedRecalc[Page_abs]; if this value
+        //    is not false, then it must be recalculated, and if it is, we exit
+        // 3. If it must be recalculated, we recalculate again and look at whether the recalculation bounds and the positions of the floating
+        //    pictures have changed, and set RecalcInfo.NeedRecalc[Page_abs] = false.
         
         var bChanges = false;                
         var RecalcObj = this.RecalcInfo.RecalcObj[Page_abs];
@@ -189,7 +253,7 @@ CHeaderFooter.prototype =
             RecalcObj.Get_DrawingFlowPos( OldFlowPos );
         }
         
-        // Пересчитаем заново данный колонтитул        
+        // Recalculate this header/footer again        
         this.Content.Set_StartPage( Page_abs );
         this.Content.PrepareRecalculateObject();
 
@@ -213,9 +277,9 @@ CHeaderFooter.prototype =
 		this.RecalcInfo.NeedRecalc[Page_abs]  = false;
 		this.RecalcInfo.LastPage              = Page_abs;
         
-        // Если у нас до этого был какой-то пересчет, тогда сравним его с текущим.
-        // 1. Сравним границы: у верхнего колонтитула смотрим на изменение нижней границы, а нижнего - верхней
-        // 2. Сравним положение и размер Flow-объектов
+        // If there was some recalculation before, compare it with the current one.
+        // 1. Compare the bounds: for the header look at the change of the bottom bound, and for the footer - of the top one
+        // 2. Compare the position and size of Flow objects
 
         if ( false === bChanges )
         {
@@ -273,8 +337,8 @@ CHeaderFooter.prototype =
                 bChanges = true;
         }
         
-        // Ежели текущая страница не задана, тогда выставляем ту, которая оказалась пересчитанной первой. В противном
-        // случае, выставляем рассчет страницы, которая была до этого.
+        // If the current page is not set, then set the one that turned out to be recalculated first. Otherwise,
+        // set the calculation of the page that was there before.
 		if (-1 === this.RecalcInfo.CurPage
 			|| false === this.LogicDocument.Get_SectionPageNumInfo(this.RecalcInfo.CurPage).Compare(this.RecalcInfo.PageNumInfo[this.RecalcInfo.CurPage])
 			|| (-1 !== this.RecalcInfo.RequestedPage && this.RecalcInfo.RequestedPage === Page_abs))
@@ -283,7 +347,7 @@ CHeaderFooter.prototype =
 
 			if (docpostype_HdrFtr === this.LogicDocument.GetDocPosType())
 			{
-				// Обновляем интерфейс, чтобы обновить настройки колонтитула, т.к. мы могли попасть в новую секцию
+				// Update the interface to refresh the header/footer settings, since we may have moved into a new section
 				this.LogicDocument.UpdateSelection();
 				this.LogicDocument.UpdateInterface();
 
@@ -480,19 +544,42 @@ CHeaderFooter.prototype =
     
     Get_DividingLine : function(PageIndex)
     {
-        var OldPage = this.RecalcInfo.CurPage;
-        
-        this.Set_Page( PageIndex );
-        var Bounds = this.Get_Bounds();
-        
-        if ( -1 !== OldPage )
-            this.Set_Page( OldPage );
-        
-        if ( hdrftr_Footer === this.Type )
-            return Bounds.Top;
-        else
-            return Bounds.Bottom;
+		// Read the bounds calculated for the given page without making that page the current one. Switching back to
+		// the edited page can fail while the document is being recalculated (the edited page is not there yet), and
+		// then the header/footer the user is editing jumps to the page that was only measured here.
+		// Fallback to the bounds of the current page: either PageIndex is the current page, or its calculation cannot be
+		// used yet (still being recalculated, or the page is not there yet). This is what the old code returned in
+		// that case too, because Set_Page() refuses to switch to such a page and the current page stayed.
+		let bounds;
+		if (PageIndex !== this.RecalcInfo.CurPage && this.private_CanUsePage(PageIndex))
+			bounds = this.RecalcInfo.RecalcObj[PageIndex].Get_PageBounds(0);
+		else
+			bounds = this.Get_Bounds();
+
+		if (hdrftr_Footer === this.Type)
+			return bounds.Top;
+		else
+			return bounds.Bottom;
     },
+
+	/**
+	 * Can the calculation of the given page be used (the same checks as in Set_Page)?
+	 * @param {number} pageAbs
+	 * @returns {boolean}
+	 */
+	private_CanUsePage : function(pageAbs)
+	{
+		if (this.IsRecalculateInProgress()
+			|| pageAbs > this.RecalcInfo.LastPage
+			|| undefined === this.LogicDocument.Pages[pageAbs])
+			return false;
+
+		let hdrFtrPage = this.Parent.Pages[pageAbs];
+		if (!hdrFtrPage || (this !== hdrFtrPage.Header && this !== hdrFtrPage.Footer))
+			return false;
+
+		return undefined !== this.RecalcInfo.RecalcObj[pageAbs];
+	},
 
     Is_PointInDrawingObjects : function(X, Y)
     {
@@ -663,7 +750,7 @@ CHeaderFooter.prototype =
         var SectPr = this.LogicDocument.Pages[this.RecalcInfo.CurPage].GetFirstSectPr();
         var Bounds = this.Get_Bounds();
         
-        // нужно обновить линейку
+        // the ruler needs to be updated
         if ( this.Type === hdrftr_Header )
         {
             this.DrawingDocument.Set_RulerState_HdrFtr( true, Bounds.Top, Math.max( Bounds.Bottom, SectPr.GetPageMarginTop() ) );
@@ -680,7 +767,7 @@ CHeaderFooter.prototype =
     {
         if (-1 === this.RecalcInfo.CurPage)
         {
-            // Если колонтитул не рассчитан, либо данный колонтитул неиспользуется, тогда смещаемся к первой странице
+            // If the header/footer is not calculated, or this header/footer is not used, then move to the first page
             this.DrawingDocument.TargetEnd();
             this.DrawingDocument.SelectEnabled(false);
             this.LogicDocument.NeedUpdateTarget = true;
@@ -693,11 +780,11 @@ CHeaderFooter.prototype =
         }
         else //if ( docpostype_Content === this.Content.CurPos.Type )
         {
-            // Если у нас есть выделение, тогда убираем курсор и рисуем выделение.
-            // Если никакого выделения нет, тогда убираем его и восстанавливаем курсор.
+            // If there is a selection, then remove the cursor and draw the selection.
+            // If there is no selection, then remove it and restore the cursor.
             if ( true === this.Content.IsSelectionUse() )
             {
-                // Выделение нумерации
+                // Numbering selection
                 if ( selectionflag_Numbering == this.Content.Selection.Flag )
                 {
                     this.DrawingDocument.TargetEnd();
@@ -705,10 +792,10 @@ CHeaderFooter.prototype =
                     this.DrawingDocument.SelectClear();
                     this.DrawingDocument.SelectShow();
                 }
-                // Обрабатываем движение границы у таблиц
+                // Handle the movement of table borders
                 else if ( null != this.Content.Selection.Data && true === this.Content.Selection.Data.TableBorder && type_Table == this.Content.Content[this.Content.Selection.Data.Pos].GetType() )
                 {
-                    // Убираем курсор, если он был
+                    // Remove the cursor if there was one
                     this.DrawingDocument.TargetEnd();
                 }
                 else
@@ -759,7 +846,7 @@ CHeaderFooter.prototype =
     },
 
 //-----------------------------------------------------------------------------------
-// Функции для работы с контентом
+// Functions for working with content
 //-----------------------------------------------------------------------------------
 	AddNewParagraph : function()
 	{
@@ -1140,7 +1227,7 @@ CHeaderFooter.prototype =
 		this.Content.StartSelectionFromCurPos();
 	},
 //-----------------------------------------------------------------------------------
-// Функции для работы с номерами страниц
+// Functions for working with page numbers
 //-----------------------------------------------------------------------------------
 	GetAbsoluteStartPage : function()
     {
@@ -1162,7 +1249,7 @@ CHeaderFooter.prototype =
         return 0;
     },
 //-----------------------------------------------------------------------------------
-// Функции для работы с таблицами
+// Functions for working with tables
 //-----------------------------------------------------------------------------------
 	AddTableRow : function(bBefore, nCount)
 	{
@@ -1229,7 +1316,7 @@ CHeaderFooter.prototype =
 		return this.Content.DistributeTableCells(isHorizontally);
 	},
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------    
     Get_ParentObject_or_DocumentPos : function()
     {
@@ -1243,22 +1330,40 @@ CHeaderFooter.prototype =
 
     Refresh_RecalcData2 : function()
     {
-        // Сохраняем пересчитаные страницы в старый пересчет, а текущий обнуляем
+		// The header/footer is shared by several pages. While the user edits it on one page, that page has to stay
+		// the current one after the recalculation (otherwise the cursor and the view jump to the first page where
+		// this header/footer is used)
+		// A page that is still waiting wins over the current page: one action can bring several changes, and the
+		// recalculation runs in timer steps, so a new change can come after the first step has made the first page of
+		// the section the current one but before the recalculation has reached the edited page.
+		let editedPage = -1;
+		if (this.IsThisElementCurrent())
+		{
+			let requestedPage = this.RecalcInfo.RequestedPage;
+			// No check against the number of pages: while the recalculation runs in timer steps, the pages after the
+			// step that is being calculated are not there yet
+			if (-1 !== requestedPage)
+				editedPage = requestedPage;
+			else
+				editedPage = this.RecalcInfo.CurPage;
+		}
+
+        // Save the recalculated pages to the old recalculation, and reset the current one
         this.RecalcInfo.PageNumInfo   = {};
         this.RecalcInfo.SectPr        = {};
         this.RecalcInfo.CurPage       = -1;
 		this.RecalcInfo.NeedRecalc    = {};
 		this.RecalcInfo.LastPage      = -1;
-		this.RecalcInfo.RequestedPage = -1;
+		this.RecalcInfo.RequestedPage = editedPage;
         
         History.RecalcData_Add( { Type : AscDFH.historyitem_recalctype_HdrFtr, Data : this } );
     },
     
     Refresh_RecalcData_BySection : function(SectPr)
     {
-        // Найдем среди пересчитанных страниц те, которые пересчитывались в заданной секции,
-        // и среди них найдем ключ с наименьшим номером. Далее, отметим все страницы с номером большим, чем найденный,
-        // как не пересчитанные.
+        // Among the recalculated pages find those that were recalculated in the given section,
+        // and among them find the key with the smallest number. Then mark all pages with a number greater than the one found
+        // as not recalculated.
         
         var MinPageIndex = -1;
         for ( var PageIndex in this.RecalcInfo.PageNumInfo )
@@ -1278,7 +1383,7 @@ CHeaderFooter.prototype =
         }
     },
 //-----------------------------------------------------------------------------------
-// Функции для работы с гиперссылками
+// Functions for working with hyperlinks
 //-----------------------------------------------------------------------------------
 	AddHyperlink : function(HyperProps)
 	{
@@ -1305,7 +1410,7 @@ CHeaderFooter.prototype =
 		return this.Content.IsCursorInHyperlink(bCheckEnd);
 	},
 //-----------------------------------------------------------------------------------
-// Функции для работы с генерацией карты шрифтов
+// Functions for working with font map generation
 //-----------------------------------------------------------------------------------
     Document_CreateFontMap : function(FontMap)
     {
@@ -1322,7 +1427,7 @@ CHeaderFooter.prototype =
         this.Content.Document_Get_AllFontNames(AllFonts);
     },
 //-----------------------------------------------------------------------------------
-// Функции для работы с совместным редактирования
+// Functions for working with co-editing
 //-----------------------------------------------------------------------------------
     Write_ToBinary2 : function(Writer)
     {
@@ -1356,7 +1461,7 @@ CHeaderFooter.prototype =
 		this.Content.SetParent(this);
     },
 //-----------------------------------------------------------------------------------
-// Функции для работы с комментариями
+// Functions for working with comments
 //-----------------------------------------------------------------------------------
 	AddComment : function(Comment)
 	{
@@ -1457,7 +1562,7 @@ CHeaderFooter.prototype.GetAllContentControls = function(arrContentControls)
 	return this.Content.GetAllContentControls(arrContentControls);
 };
 /**
- * * Получаем класс, управляющий содержимым колонтитула
+ * * Get the class that manages the header/footer content
  * @returns {CDocumentContent}
  */
 CHeaderFooter.prototype.GetContent = function()
@@ -1465,7 +1570,7 @@ CHeaderFooter.prototype.GetContent = function()
 	return this.Content;
 };
 /**
- * Функция для выставления класса содержимого колонтитула (используется в совместке)
+ * Function for setting the header/footer content class (used in co-editing)
  * @param {CDocumentContent} oDocumentContent
  */
 CHeaderFooter.prototype.SetDocumentContent = function(oDocumentContent)
@@ -1521,7 +1626,7 @@ CHeaderFooter.prototype.GetSearchElementId = function(bNext, bCurrent)
 
 
 //-----------------------------------------------------------------------------------
-// Класс для работы с колонтитулами
+// Class for working with headers/footers
 //-----------------------------------------------------------------------------------
 function CHeaderFooterController(LogicDocument, DrawingDocument)
 {
@@ -1530,7 +1635,7 @@ function CHeaderFooterController(LogicDocument, DrawingDocument)
     this.DrawingDocument = DrawingDocument;
     this.LogicDocument   = LogicDocument;
 
-    // Текущий колонтитул
+    // Current header/footer
     this.CurHdrFtr = null;
 
     this.Pages   = {};
@@ -1541,7 +1646,7 @@ function CHeaderFooterController(LogicDocument, DrawingDocument)
 
     this.Lock = new AscCommon.CLock();   
 
-    // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+    // Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 
@@ -1552,7 +1657,7 @@ CHeaderFooterController.prototype =
         return this.Id;
     },
 //-----------------------------------------------------------------------------------
-// Функции для работы с колонтитулами
+// Functions for working with headers/footers
 //-----------------------------------------------------------------------------------        
     GoTo_NextHdrFtr : function()
     {
@@ -1638,7 +1743,7 @@ CHeaderFooterController.prototype =
         return 0;
     },
 
-    // Получаем своства колонтитула для интерфейса
+    // Get the header/footer properties for the interface
     Get_Props : function()
     {
         if ( null != this.CurHdrFtr && -1 !== this.CurHdrFtr.RecalcInfo.CurPage )
@@ -1661,12 +1766,12 @@ CHeaderFooterController.prototype =
             
             if ( SectPr === this.LogicDocument.SectionsInfo.GetSectPrByIndex(0) )
             {
-                // У первой секции не может быть повторяющихся колонтитулов. Посылаем особое значение (null) в меню
+                // The first section cannot have repeating headers/footers. Send a special value (null) to the menu
                 Pr.LinkToPrevious = null;
             }
             else
             {
-                // Определим тип колонтитула, в котором мы находимся
+                // Determine the type of header/footer we are in
                 var PageIndex = this.CurHdrFtr.RecalcInfo.CurPage;
                 var SectionPageInfo = this.LogicDocument.Get_SectionPageNumInfo( PageIndex );
 
@@ -1717,14 +1822,14 @@ CHeaderFooterController.prototype =
     {
 		let logicDocument = this.LogicDocument;
 		
-        // Определим четность страницы и является ли она первой в данной секции. Заметим, что четность страницы 
-        // отсчитывается от начала текущей секции и не зависит от настроек нумерации страниц для данной секции.
+        // Determine the parity of the page and whether it is the first in the given section. Note that the page parity 
+        // is counted from the beginning of the current section and does not depend on the page numbering settings for the given section.
         var SectionPageInfo = logicDocument.Get_SectionPageNumInfo( PageIndex );
         
         var bFirst = SectionPageInfo.bFirst;
         var bEven  = SectionPageInfo.bEven;
         
-        // Запросим нужный нам колонтитул 
+        // Request the header/footer we need 
         var HdrFtr = logicDocument.Get_SectionHdrFtr( PageIndex, bFirst, bEven );
         
         var Header = HdrFtr.Header;
@@ -1746,7 +1851,7 @@ CHeaderFooterController.prototype =
 		var bRecalcHeader = false;
 
         var HeaderDrawings, HeaderTables, FooterDrawings, FooterTables;
-        // Рассчитываем верхний колонтитул
+        // Calculate the header
         if ( null !== Header )
         {
             if ( true === Header.Is_NeedRecalculate( PageIndex ) )
@@ -1761,6 +1866,8 @@ CHeaderFooterController.prototype =
             {
                if ( -1 === Header.RecalcInfo.CurPage )
                     Header.Set_Page(PageIndex);
+               else
+                    Header.ApplyRequestedPage(PageIndex);
             }
             HeaderDrawings = Header.Content.GetAllDrawingObjects([]);
             HeaderTables = Header.Content.GetAllFloatElements();
@@ -1768,13 +1875,13 @@ CHeaderFooterController.prototype =
         
         var bRecalcFooter = false;
         
-        // Рассчитываем нижний колонтитул
+        // Calculate the footer
         if ( null !== Footer )
         {
             if ( true === Footer.Is_NeedRecalculate( PageIndex ) )
             {
-                // Нижний колонтитул рассчитываем 2 раза. Сначала, с 0 позиции, чтобы рассчитать суммарную высоту колонитула.
-                // Исходя из уже известной высоты располагаем и рассчитываем колонтитул.
+                // We calculate the footer 2 times. First, from position 0, to calculate the total height of the footer.
+                // Then, based on the already known height, we position and calculate the footer.
 
                 Footer.Reset( X, 0, XLimit, maxContentH );
                 Footer.RecalculateContent(PageIndex);
@@ -1789,13 +1896,15 @@ CHeaderFooterController.prototype =
             {
                 if ( -1 === Footer.RecalcInfo.CurPage )
                     Footer.Set_Page(PageIndex);
+                else
+                    Footer.ApplyRequestedPage(PageIndex);
             }
             FooterDrawings = Footer.Content.GetAllDrawingObjects([]);
             FooterTables = Footer.Content.GetAllFloatElements();
         }
 
-        // Подправляем позиции автофигур с учетом возможно изменившихся границ колонтитулов. Делаем это для всех автофигур,
-        // потому что колонтитулы рассчитываются первыми на странице и внутри них нет обтекания.
+        // Adjust the positions of shapes taking into account possibly changed header/footer bounds. We do this for all shapes,
+        // because headers/footers are calculated first on the page and there is no wrapping inside them.
         let contentFrame = this.LogicDocument.GetPageContentFrame(PageIndex);
         this.private_UpdateDrawingVerticalPositions(HeaderDrawings, contentFrame.Y, contentFrame.YLimit);
         this.private_UpdateDrawingVerticalPositions(FooterDrawings, contentFrame.Y, contentFrame.YLimit);
@@ -1843,13 +1952,13 @@ CHeaderFooterController.prototype =
         this.LogicDocument.DrawingObjects.mergeDrawings(nPageIndex, arrHeaderDrawings, arrHeaderTables, arrFooterDrawings, arrFooterTables);
 
         if (null !== nOldHeaderCurPage)
-            oHeader.Set_Page(nOldHeaderCurPage);
+            oHeader.RestorePage(nOldHeaderCurPage);
 
         if (null !== nOldFooterCurPage)
-            oFooter.Set_Page(nOldFooterCurPage);
+            oFooter.RestorePage(nOldFooterCurPage);
     },
 
-    // Отрисовка колонтитулов на данной странице
+    // Drawing the headers/footers on the given page
     Draw : function(nPageIndex, pGraphics)
     {
         var oHeader = this.Pages[nPageIndex].Header;
@@ -1881,10 +1990,10 @@ CHeaderFooterController.prototype =
         this.LogicDocument.DrawingObjects.drawBeforeObjectsHdrFtr(nPageIndex, pGraphics);
 
         if (null !== nOldHeaderCurPage)
-            oHeader.Set_Page(nOldHeaderCurPage);
+            oHeader.RestorePage(nOldHeaderCurPage);
 
         if (null !== nOldFooterCurPage)
-            oFooter.Set_Page(nOldFooterCurPage);
+            oFooter.RestorePage(nOldFooterCurPage);
     },
 
     CheckRange : function(X0, Y0, X1, Y1, _Y0, _Y1, X_lf, X_rf, PageIndex, bMathWrap)
@@ -1907,7 +2016,7 @@ CHeaderFooterController.prototype =
         return HeaderRange.concat( FooterRange );
     },
 
-    // Запрашиваем низ у верхнего колонтитула для данной страницы
+    // Request the bottom from the header for the given page
     GetHdrFtrLines : function(PageIndex)
     {
         var Header = null;
@@ -1957,10 +2066,10 @@ CHeaderFooterController.prototype =
             editor.sync_MouseMoveCallback( MMData_footer );
         }
 
-        // TODO: Сделать выбор в зависимости колонтитула от номера страница PageNum_Abs
+        // TODO: Make the choice of header/footer depend on the page number PageNum_Abs
         if ( null != this.CurHdrFtr )
         {
-            // Если мы попадаем в заселекченную автофигуру, пусть она даже выходит за пределы
+            // If we hit a selected shape, even if it goes beyond the limits
             if ( true === this.LogicDocument.DrawingObjects.pointInSelectedObject(X, Y, PageNum_Abs) )
             {
                 var NewPos = this.DrawingDocument.ConvertCoordsToAnotherPage(X, Y, PageNum_Abs, this.CurPage);
@@ -2087,7 +2196,7 @@ CHeaderFooterController.prototype =
 			this.CurHdrFtr.GetSelectedContent(SelectedContent);
 	},
 //-----------------------------------------------------------------------------------
-// Функции для работы с контентом
+// Functions for working with content
 //-----------------------------------------------------------------------------------
 	AddNewParagraph : function()
 	{
@@ -2397,7 +2506,7 @@ CHeaderFooterController.prototype =
 		let TempHdrFtr = null;
 		let logicDocument = this.LogicDocument;
 		
-		// Если мы попадаем в заселекченную автофигуру, пусть она даже выходит за пределы
+		// If we hit a selected shape, even if it goes beyond the limits
 		if (logicDocument && logicDocument.DrawingObjects.pointInSelectedObject(X, Y, PageIndex))
 		{
 			let selectedObjects = logicDocument.DrawingObjects.getSelectedObjects();
@@ -2434,8 +2543,8 @@ CHeaderFooterController.prototype =
 
         var OldPage = this.CurPage;
 
-        // Сначала проверяем, не попали ли мы в контент документа. Если да, тогда надо
-        // активировать работу с самим документом (просто вернуть false здесь)
+        // First we check whether we hit the document content. If so, then we need to
+        // activate work with the document itself (just return false here)
 
         let contentFrame = this.LogicDocument.GetPageContentFrame( PageIndex );
         
@@ -2443,7 +2552,7 @@ CHeaderFooterController.prototype =
             !( Y <= contentFrame.Y      || ( null !== ( TempHdrFtr = this.Pages[PageIndex].Header ) && true === TempHdrFtr.Is_PointInDrawingObjects( X, Y ) ) ) &&
             !( Y >= contentFrame.YLimit || ( null !== ( TempHdrFtr = this.Pages[PageIndex].Footer ) && true === TempHdrFtr.Is_PointInDrawingObjects( X, Y ) ) ) )
         {
-            // Убираем селект, если он был
+            // Remove the selection if there was one
             if ( null != this.CurHdrFtr )
             {
                 this.CurHdrFtr.RemoveSelection();
@@ -2457,15 +2566,15 @@ CHeaderFooterController.prototype =
 
         var HdrFtr = null;
 
-        // Проверяем попали ли мы в колонтитул, если он есть. Если мы попали в
-        // область колонтитула, а его там нет, тогда добавим новый колонтитул.
+        // Check whether we hit a header/footer, if there is one. If we hit
+        // the header/footer area and there is none there, then add a new header/footer.
         if ( Y <= contentFrame.Y || ( null !== ( TempHdrFtr = this.Pages[PageIndex].Header ) && true === TempHdrFtr.Is_PointInDrawingObjects( X, Y ) ) || (editor.isStartAddShape || editor.isInkDrawerOn()) )
         {
             if ( null === this.Pages[PageIndex].Header )
             {
                 if ( false === editor.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_HdrFtr) )
                 {
-                    // Меняем старый режим редактирования, чтобы при Undo/Redo возвращаться в режим редактирования документа
+                    // Change the old editing mode so that on Undo/Redo we return to the document editing mode
                     this.LogicDocument.SetDocPosType(docpostype_Content);
                     this.LogicDocument.StartAction(AscDFH.historydescription_Document_AddHeader);
                     this.LogicDocument.SetDocPosType(docpostype_HdrFtr);
@@ -2491,7 +2600,7 @@ CHeaderFooterController.prototype =
             {
                 if ( false === editor.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_HdrFtr) )
                 {
-                    // Меняем старый режим редактирования, чтобы при Undo/Redo возвращаться в режим редактирования документа
+                    // Change the old editing mode so that on Undo/Redo we return to the document editing mode
                     this.LogicDocument.SetDocPosType(docpostype_Content);
                     this.LogicDocument.StartAction(AscDFH.historydescription_Document_AddFooter);
                     this.LogicDocument.SetDocPosType(docpostype_HdrFtr);
@@ -2514,16 +2623,16 @@ CHeaderFooterController.prototype =
 
         if (!HdrFtr)
         {
-            // Ничего не делаем и отключаем дальнейшую обработку MouseUp и MouseMove
+            // Do nothing and disable further processing of MouseUp and MouseMove
             this.WaitMouseDown = true;
             return true;
         }
 
-        // В зависимости от страницы и позиции на странице мы активируем(делаем текущим)
-        // соответствующий колонтитул
+        // Depending on the page and the position on the page we activate (make current)
+        // the corresponding header/footer
         var oPrevHdrFtr = this.CurHdrFtr;
 
-		// Очищаем селект, если он был в предыдущем колонтитуле
+		// Clear the selection if it was in the previous header/footer
 		if (oPrevHdrFtr && (oPrevHdrFtr !== HdrFtr || OldPage != this.CurPage))
 		{
 			oPrevHdrFtr.RemoveSelection();
@@ -2554,8 +2663,8 @@ CHeaderFooterController.prototype =
 
         if ( null != this.CurHdrFtr )
         {
-            // Селект может происходить только внутри одного колонтитула, а колонтитул
-            // не может быть разбит на несколько страниц
+            // A selection can only happen inside a single header/footer, and a header/footer
+            // cannot be split across several pages
             var ResY = Y;
 
             if (docpostype_DrawingObjects != this.CurHdrFtr.Content.GetDocPosType())
@@ -2634,10 +2743,10 @@ CHeaderFooterController.prototype =
 			this.CurHdrFtr.StartSelectionFromCurPos();
 	},
 //-----------------------------------------------------------------------------------
-// Внутренние(вспомогательные) функции
+// Internal (auxiliary) functions
 //-----------------------------------------------------------------------------------
 
-    // Возвращаем колонтитул по данной позиции
+    // Return the header/footer at the given position
     Internal_GetContentByXY : function( X, Y, PageIndex )
     {
         var Header = null;
@@ -2664,7 +2773,7 @@ CHeaderFooterController.prototype =
     },
 
 //-----------------------------------------------------------------------------------
-// Функции для работы с таблицами
+// Functions for working with tables
 //-----------------------------------------------------------------------------------
 	AddTableRow : function(bBefore, nCount)
 	{
@@ -2741,12 +2850,20 @@ CHeaderFooterController.prototype =
 	},
 
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------
 	GetSelectionState : function()
 	{
 		var HdrFtrState       = {};
 		HdrFtrState.CurHdrFtr = this.CurHdrFtr;
+		HdrFtrState.CurPage   = -1;
+		if (this.CurHdrFtr)
+		{
+			// While a recalculation is still on its way to the edited page, another page can be current for the moment:
+			// Undo/Redo must go back to the page that is waiting
+			let recalcInfo      = this.CurHdrFtr.RecalcInfo;
+			HdrFtrState.CurPage = -1 !== recalcInfo.RequestedPage ? recalcInfo.RequestedPage : recalcInfo.CurPage;
+		}
 
 		var State = null;
 		if (null != this.CurHdrFtr)
@@ -2768,10 +2885,19 @@ CHeaderFooterController.prototype =
 		this.CurHdrFtr  = HdrFtrState.CurHdrFtr;
 
 		if (null != this.CurHdrFtr)
+		{
 			this.CurHdrFtr.Content.SetSelectionState(State, StateIndex - 1);
+
+			// Undo/Redo: go back to the page where the header/footer was edited, also when "Link to previous" has
+			// changed the header/footer of that page
+			if (undefined !== HdrFtrState.CurPage
+				&& -1 !== HdrFtrState.CurPage
+				&& HdrFtrState.CurPage !== this.CurHdrFtr.RecalcInfo.CurPage)
+				this.CurHdrFtr.RequestPage(HdrFtrState.CurPage);
+		}
 	},
 //-----------------------------------------------------------------------------------
-// Функции для работы с гиперссылками
+// Functions for working with hyperlinks
 //-----------------------------------------------------------------------------------
 	AddHyperlink : function(HyperProps)
 	{
@@ -2809,13 +2935,13 @@ CHeaderFooterController.prototype =
 		return null;
 	},
 //-----------------------------------------------------------------------------------
-// Функции для работы с комментариями
+// Functions for working with comments
 //-----------------------------------------------------------------------------------
 	AddComment : function(Comment)
 	{
 		if (null != this.CurHdrFtr)
 		{
-			// Отмечаем, что данный комментарий добавлен к колонтитулу
+			// Mark that this comment has been added to the header/footer
 			Comment.Set_TypeInfo(AscCommon.comment_type_HdrFtr, this.CurHdrFtr);
 			this.CurHdrFtr.AddComment(Comment);
 		}
@@ -2994,10 +3120,10 @@ CHeaderFooterController.prototype.RejectRevisionChanges = function(Type, bAll)
 };
 CHeaderFooterController.prototype.Document_Is_SelectionLocked = function(nCheckType)
 {
-    // Любое действие внутри колонтитула лочит его
+    // Any action inside a header/footer locks it
     this.Lock.Check(this.Get_Id());
 
-    // Нужно запускать проверку дальше, чтобы проверить залоченность Sdt
+    // We need to continue the check further, to check whether the Sdt is locked
     if (this.CurHdrFtr)
         this.CurHdrFtr.GetContent().Document_Is_SelectionLocked(nCheckType);
 };

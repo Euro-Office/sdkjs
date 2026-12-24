@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -158,7 +173,7 @@ SHAPE_EXT["flowChartDelay"] = 612648/36000;
 SHAPE_EXT["flowChartMagneticTape"] = 612648/36000;
 SHAPE_EXT["actionButtonHome"] = 1042416/36000;
 
-var MIN_SHAPE_SIZE = 1.27;//размер меньше которого нельзя уменшить автофигуру или картинку по горизонтали или вертикали
+var MIN_SHAPE_SIZE = 1.27;// size below which an autoshape or picture cannot be reduced horizontally or vertically
 
 function CreatePenBrushForChartTrack()
 {
@@ -517,26 +532,26 @@ function ResizeTrackShapeImage(originalObject, cardDirection, drawingsController
             }
         };
         this.correctKDForPdfFreeText = function(kd1, kd2) {
-            // точка коннектора соединённая с перпендикулярной линией должна двигаться только по одной из осей
-            // этот метод обрабатывает данный случай и корректирует координаты
+            // a connector point attached to a perpendicular line must move along only one of the axes
+            // this method handles this case and corrects the coordinates
 
             let oFreeText               = this.originalObject.group;
             let oFreeTextRect           = oFreeText.GetTextBoxRect().map(function(measure) {
                 return measure * g_dKoef_pt_to_mm;
             });
             let aCallout                = oFreeText.GetCallout();
-            let oExitPoint              = undefined; // перпендикулярная линия выходящая из freetext аннотации
-            let oCalloutArrowPt         = undefined; // x2, y2 точка линии (точка начала стрелки)
-            let oCalloutArrowEndPt      = undefined; // x1, y1 точка линии (точка конца стрелки)
+            let oExitPoint              = undefined; // perpendicular line coming out of a freetext annotation
+            let oCalloutArrowPt         = undefined; // x2, y2 point of the line (arrow start point)
+            let oCalloutArrowEndPt      = undefined; // x1, y1 point of the line (arrow end point)
 
             if (aCallout && aCallout.length == 6) {
-                // точка выхода callout из аннотации
+                // callout exit point from the annotation
                 oExitPoint = {
                     x: (aCallout[2 * 2]) * g_dKoef_pt_to_mm,
                     y: (aCallout[2 * 2 + 1]) * g_dKoef_pt_to_mm
                 };
 
-                // x2, y2 линии
+                // x2, y2 of the line
                 oCalloutArrowPt = {
                     x: aCallout[1 * 2] * g_dKoef_pt_to_mm,
                     y: (aCallout[1 * 2 + 1]) * g_dKoef_pt_to_mm
@@ -552,7 +567,7 @@ function ResizeTrackShapeImage(originalObject, cardDirection, drawingsController
             }
 
             if (this.numberHandle == 4) {
-                // если x начала стрелки находится в пределах ректа аннотации то фиксируем x
+                // if the x of the arrow start is within the annotation rect, then we fix x
                 if (oCalloutArrowPt.x < oFreeTextRect[0] || oCalloutArrowPt.x > oFreeTextRect[2]) {
                     kd2 = 1;
                 }
@@ -573,9 +588,9 @@ function ResizeTrackShapeImage(originalObject, cardDirection, drawingsController
             if (!aCalloutMM)
                 return {x: x, y: y};
 
-            // x1, y1 линии callout
+            // x1, y1 of the callout line
             if (this.numberHandle == 0) {
-                // если конец стрелки внутри textbox то поднимаем выше/ниже
+                // if the arrow end is inside the textbox, then raise it higher/lower
                 if (x >= aTextBoxRectMM[0] && x <= aTextBoxRectMM[2] && y >= aTextBoxRectMM[1] && y <= aTextBoxRectMM[3]) {
                     if (y <= aTextBoxRectMM[1] + (aTextBoxRectMM[3] - aTextBoxRectMM[1]) / 2) {
                         y = aTextBoxRectMM[1] - 10;
@@ -585,9 +600,9 @@ function ResizeTrackShapeImage(originalObject, cardDirection, drawingsController
                     }
                 }
             }
-            // x2, y2 линии
+            // x2, y2 of the line
             else if (this.numberHandle == 4) {
-                // фиксируем x или y в зависимости от положения стрелки
+                // fix x or y depending on the position of the arrow
                 switch (nExitPos) {
                     case AscPDF.CALLOUT_EXIT_POS.left:
                     case AscPDF.CALLOUT_EXIT_POS.right:

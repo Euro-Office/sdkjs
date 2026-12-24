@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -31,7 +46,7 @@
 	const DEFAULT_PAGE_HEIGHT = 297;
 	
 	/**
-	 * Базовый класс для вида документа
+	 * Base class for the document view
 	 * @param oLogicDocument {CDocument}
 	 * @constructor
 	 */
@@ -50,7 +65,7 @@
 		return false;
 	};
 	/**
-	 * Рисуем заголовки
+	 * Draw the headings
 	 * @returns {boolean}
 	 */
 	CDocumentLayoutBase.prototype.IsHeaders = function()
@@ -58,7 +73,7 @@
 		return true;
 	};
 	/**
-	 * Дополнительный коэффициент для шрифта
+	 * Additional font coefficient
 	 * returns {number}
 	 */
 	CDocumentLayoutBase.prototype.GetFontScale = function()
@@ -66,7 +81,7 @@
 		return 1;
 	};
 	/**
-	 * Получаем колонтитулы и секцию на заданной странице
+	 * Get the headers/footers and the section on the given page
 	 * @param nPageAbs
 	 * @param isFirst
 	 * @param isEven
@@ -107,7 +122,7 @@
 		};
 	};
 	/**
-	 * Получаем границы, внутри короторых должно быть расчитано содержимое основной части документа
+	 * Get the bounds within which the content of the main part of the document must be calculated
 	 * @param nPageAbs {number}
 	 * @param oSectPr {AscWord.SectPr}
 	 * @returns {{X : number, Y : number, XLimit : number, YLimit : number}}
@@ -122,7 +137,7 @@
 		};
 	};
 	/**
-	 * Получаем границы содержимого по заданной колонке и заданной странице
+	 * Get the content bounds for the given column and the given page
 	 * @param nPageAbs {number}
 	 * @param nColumnAbs {number}
 	 * @param oSectPr {AscWord.SectPr}
@@ -140,7 +155,7 @@
 		};
 	};
 	/**
-	 * Получаем настройки секции на заданной странице
+	 * Get the section settings on the given page
 	 * @param pageAbs {number}
 	 * @returns {AscWord.SectPr}
 	 */
@@ -164,7 +179,7 @@
 		return this.LogicDocument.SectPr;
 	};
 	/**
-	 * Получаем номер секции в общем списке секций
+	 * Get the section number in the overall list of sections
 	 * @param oSectPr {AscWord.SectPr}
 	 * @returns {number}
 	 */
@@ -173,7 +188,7 @@
 		return this.SectionsInfo.Find(oSectPr);
 	};
 	/**
-	 * Получаем время (в миллисекундах) доступное для однократного синхронного пересчета страниц
+	 * Get the time (in milliseconds) available for a single synchronous recalculation of pages
 	 * @returns {number}
 	 */
 	CDocumentLayoutBase.prototype.GetCalculateTimeLimit = function()
@@ -181,7 +196,7 @@
 		return 10;
 	};
 	/**
-	 * Получаем коэффициент изменения заданной секции
+	 * Get the change coefficient of the given section
 	 * @param oSectPr
 	 * @returns {number}
 	 */

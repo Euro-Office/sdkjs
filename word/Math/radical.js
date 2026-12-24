@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -35,7 +50,7 @@ function CSignRadical()
 
     this.size = new CMathSize();
     this.gapArg = 0;
-    this.gapSign = 0;   /// расстояние до значка радикала
+    this.gapSign = 0;   /// distance to the radical sign
 
     this.measure =
     {
@@ -57,7 +72,7 @@ CSignRadical.prototype.draw = function(x, y, pGraphics, PDSE)
         penW2 = 5.4*penW,
         penW3 = 1.8*penW;
 
-    y += this.gapSign; // смещаем
+    y += this.gapSign; // shift
 
     //// Tick for degree ////
 
@@ -141,7 +156,7 @@ CSignRadical.prototype.draw = function(x, y, pGraphics, PDSE)
 
     if(PDSE.Graphics.Start_Command) // textArt
     {
-        PDSE.Graphics.p_width(0); // в pGraphics выставится ширина равная 1 px
+        PDSE.Graphics.p_width(0); // a width equal to 1 px will be set in pGraphics
 
         PDSE.Graphics._m(xx1,  yy1);
         PDSE.Graphics._l(xx2,  yy2);
@@ -158,10 +173,10 @@ CSignRadical.prototype.draw = function(x, y, pGraphics, PDSE)
 
         PDSE.Graphics.df();
     }
-    else // чтобы линии были четкие не в WordArt, рисуем знак радикала по заданному пути линиями нужной толщины
+    else // so that the lines are crisp (not in WordArt), we draw the radical sign along the given path with lines of the required thickness
     {
         var intGrid = PDSE.Graphics.GetIntegerGrid();
-        PDSE.Graphics.SetIntegerGrid(true);             // для того чтобы линии были отрисованы четко (неразмыто)
+        PDSE.Graphics.SetIntegerGrid(true);             // so that the lines are drawn crisply (not blurred)
 
         PDSE.Graphics.p_width(penW3*1000);
 
@@ -170,8 +185,8 @@ CSignRadical.prototype.draw = function(x, y, pGraphics, PDSE)
             var CoordTransform = PDSE.Graphics.m_oCoordTransform;
             var diff = CoordTransform.TransformPointX(xx5, yy5) - CoordTransform.TransformPointX(xx4, yy4);
 
-            // чтобы реже перескакивали точки при незначительном изменении ширины формулы (из-за округления на отрисовке)
-            // на небольших размерах приравниваем две нижние точки друг другу
+            // so that the points jump less often with a slight change of the formula width (due to rounding in drawing)
+            // at small sizes we make the two bottom points equal to each other
             if( diff < 0.3 )
                 xx5 = xx4;
         }
@@ -200,13 +215,13 @@ CSignRadical.prototype.recalculateSize = function(oMeasure, sizeArg, bInline)
     var Symbol5 = new CMathText(true);
     Symbol5.add(0x35);
 
-    // измеряем функцией MeasureJustDraw, чтобы был выставлен Font
+    // measure with the MeasureJustDraw function so that the Font is set
     this.Parent.MeasureJustDraw(Symbol5);
 
     var measureH = Symbol5.size.height;
 
-    // высота символов изменяется непропорционально размерам шрифта
-    // поэтому ориентируемся на высоту символа 5
+    // the height of the symbols changes disproportionately to the font size
+    // therefore we rely on the height of symbol 5
 
     var H1;
 
@@ -218,15 +233,15 @@ CSignRadical.prototype.recalculateSize = function(oMeasure, sizeArg, bInline)
 
     if(bInline)
     {
-        this.gapArg =   measureH*0.015; /// расстояние до аргумента
-        this.gapSign =  0; /// расстояние до значка радикала
+        this.gapArg =   measureH*0.015; /// distance to the argument
+        this.gapSign =  0; /// distance to the radical sign
 
         H1 = measureH*1.45;
     }
     else
     {
-        this.gapArg =  measureH*0.0991; /// расстояние до аргумента
-        this.gapSign = measureH*0.1215; /// расстояние до значка радикала
+        this.gapArg =  measureH*0.0991; /// distance to the argument
+        this.gapSign = measureH*0.1215; /// distance to the radical sign
 
         H1 = measureH*1.6235;
     }
@@ -239,7 +254,7 @@ CSignRadical.prototype.recalculateSize = function(oMeasure, sizeArg, bInline)
     var letterG = new CMathText(true);
     letterG.add(0x67);
 
-    // измеряем функцией MeasureJustDraw, чтобы был выставлен Font
+    // measure with the MeasureJustDraw function so that the Font is set
     this.Parent.MeasureJustDraw(letterG);
 
     var Descent = letterG.size.height - letterG.size.ascent;
@@ -431,7 +446,7 @@ function CRadical(props)
     this.Pr = new CMathRadicalPr();
 
     this.gapDegree = 0;
-    this.gapWidth = 0; //  в случае со степенью, если ширина степени не нулевая, добавляется расстояние для ширины
+    this.gapWidth = 0; //  in the case of a degree, if the width of the degree is not zero, a distance for the width is added
 
     if(props !== null && props !== undefined)
         this.init(props);
@@ -489,9 +504,9 @@ CRadical.prototype.ApplyProperties = function(RPI)
         {
             this.setDimension(1, 1);
 
-            // TODO: IlyaKirillov: Пока убрал данный вариант, потому что у обычного пользователя он
-            //       не встретится с вероятностью 99%, а обработка данного случая в текущей реализации
-            //       приводит к багам в совместном редактировании.
+            // TODO: IlyaKirillov: For now this variant was removed, because an ordinary user will
+            //       not encounter it with 99% probability, and handling this case in the current implementation
+            //       leads to bugs in co-editing.
 
 //            if(this.Iterator !== null)
 //            {
@@ -531,7 +546,7 @@ CRadical.prototype.ApplyProperties = function(RPI)
 CRadical.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
     var bOneLine = PRS.bMath_OneLine;
-    var WordLen = PRS.WordLen; // запоминаем, чтобы внутр мат объекты не увеличили WordLen
+    var WordLen = PRS.WordLen; // remember, so that inner math objects do not increase WordLen
     this.BrGapLeft  = this.GapLeft;
     this.BrGapRight = this.GapRight;
 
@@ -560,9 +575,9 @@ CRadical.prototype.recalculateSize = function(oMeasure)
     var txtPrp = this.Get_CompiledCtrPrp();
     var sign = this.signRadical.size,
         gSign = this.signRadical.gapSign,
-        // в случае смещения baseline контента тоже смещается, и по высоте артгумент может выйти чуть за пределы (т.о. значок интеграла будет расположен чуть выше, чем следовало бы, и размер аргумента выйде за границы)
-        gArg = this.signRadical.gapArg > 2*g_dKoef_pt_to_mm ? this.signRadical.gapArg : 2*g_dKoef_pt_to_mm; // делаем смещение, т.к. для fontSize 11, 14 и меньше высота плейсхолдера не совпадает
-                                                                                                            // с высотой отрисовки плейсхолдера и происходит наложение черты значка радикала и плейсхолдера
+        // in the case of a shift, the baseline of the content also shifts, and in height the argument may go slightly beyond the limits (thus the integral sign will be located slightly higher than it should be, and the argument size will go beyond the limits)
+        gArg = this.signRadical.gapArg > 2*g_dKoef_pt_to_mm ? this.signRadical.gapArg : 2*g_dKoef_pt_to_mm; // we make a shift, since for fontSize 11, 14 and smaller the height of the placeholder does not match
+                                                                                                            // with the placeholder drawing height, and the radical sign bar and the placeholder overlap
 
     var gapBase = gSign + gArg;
 
@@ -582,8 +597,8 @@ CRadical.prototype.recalculateSize = function(oMeasure)
         var wTick = this.signRadical.measure.widthTick,
             hTick = this.signRadical.measure.heightTick;
 
-        // общие gaps
-        var gapHeight = 0.011*txtPrp.FontSize; // добавляем это расстояние к общей высоте радикала, также как и gapWidth
+        // common gaps
+        var gapHeight = 0.011*txtPrp.FontSize; // add this distance to the total height of the radical, just like gapWidth
         this.gapWidth = 0.011*txtPrp.FontSize;
 
         var wDegree = this.Iterator.size.width > wTick ? this.Iterator.size.width - wTick : 0;
@@ -739,7 +754,7 @@ CRadical.prototype.raw_SetHideDegree = function(Value)
         this.RecalcInfo.bProps = true;
         this.ApplyProperties();
 
-        if(this.Pr.type === SQUARE_RADICAL && this.CurPos == 0) // находимся в степени
+        if(this.Pr.type === SQUARE_RADICAL && this.CurPos == 0) // we are in the degree
         {
             this.CurPos = 1;
             this.Base.MoveCursorToStartPos();

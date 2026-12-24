@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -75,7 +90,7 @@ CParagraphContentBase.prototype.CorrectPosToPermRanges = function(state, paraPos
 {
 };
 /**
- * Выствялем параграф, в котром лежит данный элемент
+ * Set the paragraph in which this element lies
  * @param {Paragraph} oParagraph
  */
 CParagraphContentBase.prototype.SetParagraph = function(oParagraph)
@@ -83,7 +98,7 @@ CParagraphContentBase.prototype.SetParagraph = function(oParagraph)
 	this.Paragraph = oParagraph;
 };
 /**
- * ВЫставляем родительский класс
+ * Set the parent class
  * @param oParent
  */
 CParagraphContentBase.prototype.SetParent = function(oParent)
@@ -91,7 +106,7 @@ CParagraphContentBase.prototype.SetParent = function(oParent)
 	this.Parent = oParent;
 };
 /**
- * Получаем параграф, в котором лежит данный элемент
+ * Get the paragraph in which this element lies
  * @returns {null|Paragraph}
  */
 CParagraphContentBase.prototype.GetParagraph = function()
@@ -154,7 +169,7 @@ CParagraphContentBase.prototype.Get_Layout = function(DrawingLayout, UseContentP
 {
 };
 /**
- * Ищем список элементов, идущих после заданной позициц
+ * Look for the list of elements that come after the given position
  * @param oRunElements {CParagraphRunElements}
  * @param isUseContentPos {boolean}
  * @param nDepth {number}
@@ -163,7 +178,7 @@ CParagraphContentBase.prototype.GetNextRunElements = function(oRunElements, isUs
 {
 };
 /**
- * Ищем список элементов рана, предществующих заданной позиции
+ * Look for the list of run elements that precede the given position
  * @param oRunElements {CParagraphRunElements}
  * @param isUseContentPos {boolean}
  * @param nDepth {number}
@@ -192,7 +207,7 @@ CParagraphContentBase.prototype.Clear_TextFormatting = function( DefHyper )
 {
 };
 /**
- * Проверяем можно ли добавлять буквицу
+ * Check whether a drop cap can be added
  * @returns {null | boolean}
  */
 CParagraphContentBase.prototype.CanAddDropCap = function()
@@ -200,7 +215,7 @@ CParagraphContentBase.prototype.CanAddDropCap = function()
 	return null;
 };
 /**
- * Проверяем можно ли использовать селект для добавления буквицы
+ * Check whether the selection can be used for adding a drop cap
  * @param isUsePos {boolean}
  * @param oEndPos {AscWord.CParagraphContentPos}
  * @param nDepth {number}
@@ -319,7 +334,7 @@ CParagraphContentBase.prototype.RemoveTabsForTOC = function(isTab)
 	return isTab;
 };
 /**
- * Ищем сложное поле заданного типа
+ * Look for a complex field of the given type
  * @param nType
  * @returns {?CComplexField}
  */
@@ -328,7 +343,7 @@ CParagraphContentBase.prototype.GetComplexField = function(nType)
 	return null;
 };
 /**
- * Ищем все сложные поля заданного типа
+ * Look for all complex fields of the given type
  * @param nType
  * @param arrComplexFields
  */
@@ -336,7 +351,7 @@ CParagraphContentBase.prototype.GetComplexFieldsArray = function(nType, arrCompl
 {
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции пересчета
+// Recalculation functions
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentBase.prototype.Recalculate_Reset = function(StartRange, StartLine)
 {
@@ -386,7 +401,7 @@ CParagraphContentBase.prototype.PrepareRecalculateObject = function()
 {
 };
 /**
- * Пустой ли заданный отрезок
+ * Whether the given segment is empty
  * @param nCurLine {number}
  * @param nCurRange {number}
  * @returns {boolean}
@@ -399,7 +414,7 @@ CParagraphContentBase.prototype.Check_Range_OnlyMath = function(Checker, CurRang
 {
 };
 /**
- * Проверяем является ли элемент в заданной позиции неинлайновой формулой
+ * Check whether the element at the given position is a non-inline formula
  * @param {number} nMathPos
  * @return {boolean}
  */
@@ -419,7 +434,7 @@ CParagraphContentBase.prototype.Check_PageBreak = function()
 	return false;
 };
 /**
- * Проверяем нужно ли разрывать страницу после заданного PageBreak элемента
+ * Check whether the page needs to be broken after the given PageBreak element
  * @param oPBChecker {CParagraphCheckSplitPageOnPageBreak}
  * @returns {boolean}
  */
@@ -440,7 +455,7 @@ CParagraphContentBase.prototype.Shift_Range = function(Dx, Dy, _CurLine, _CurRan
 {
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentBase.prototype.Draw_HighLights = function(PDSH)
 {
@@ -455,7 +470,7 @@ CParagraphContentBase.prototype.SkipDraw = function(PDS)
 {
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с курсором
+// Functions for working with the cursor
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentBase.prototype.IsCursorPlaceable = function()
 {
@@ -482,8 +497,8 @@ CParagraphContentBase.prototype.IsEndPos = function(contentPos, depth)
 	return true;
 };
 /**
- * TODO: Надо объединить эту функцию с  IsCursorPlaceable, поскольку они по смыслу одинаковые
- * и сделать тут по умолчанию false
+ * TODO: Need to merge this function with IsCursorPlaceable, since they are the same in meaning
+ * and make it false by default here
  */
 CParagraphContentBase.prototype.CanPlaceCursorInside = function()
 {
@@ -630,7 +645,7 @@ CParagraphContentBase.prototype.MoveCursorOutsideElement = function(isBefore)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с селектом
+// Functions for working with the selection
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentBase.prototype.Set_SelectionContentPos = function(StartContentPos, EndContentPos, Depth, StartFlag, EndFlag)
 {
@@ -665,8 +680,8 @@ CParagraphContentBase.prototype.IsSelectedToEnd = function()
 	return true;
 };
 /**
- * Функция коррекции селекта, чтобы убрать из селекта плавающие объекты, идущие в начале
- * @param nDirection {number} - направление селекта
+ * A selection correction function, to remove floating objects at the start from the selection
+ * @param nDirection {number} - the direction of the selection
  * @returns {boolean}
  */
 CParagraphContentBase.prototype.SkipAnchorsAtSelectionStart = function(nDirection)
@@ -714,7 +729,7 @@ CParagraphContentBase.prototype.ApplyTextPr = function(oTextPr, isIncFontSize, i
 	return this.Apply_TextPr(oTextPr, isIncFontSize, isApplyToAll);
 };
 /**
- * Функция для поиска внутри элементов параграфа
+ * A function for searching inside the paragraph elements
  * @param {AscCommonWord.CParagraphSearch} oParaSearch
  */
 CParagraphContentBase.prototype.Search = function(oParaSearch)
@@ -755,7 +770,7 @@ CParagraphContentBase.prototype.GetAllSeqFieldsByType = function(sType, aFields)
 {
 };
 /**
- * Проверяем можно ли добавлять комментарий по заданому селекту
+ * Check whether a comment can be added by the given selection
  * @returns {boolean}
  */
 CParagraphContentBase.prototype.CanAddComment = function()
@@ -763,7 +778,7 @@ CParagraphContentBase.prototype.CanAddComment = function()
 	return true;
 };
 /**
- * Получаем позицию заданного элемента в документе
+ * Get the position of the given element in the document
  * @param {?Array} arrPos
  * @returns {Array}
  */
@@ -822,7 +837,7 @@ CParagraphContentBase.prototype.GetDocumentPositionFromObject = function(arrPos)
 	return arrPos;
 };
 /**
- * Получаем массив всех конент контролов, внутри которых лежит данный класс
+ * Get an array of all content controls inside which this class lies
  * @returns {Array}
  */
 CParagraphContentBase.prototype.GetParentContentControls = function()
@@ -842,7 +857,26 @@ CParagraphContentBase.prototype.GetParentContentControls = function()
 	return arrContentControls;
 };
 /**
- * Проверяем есть ли выделение внутри объекта
+ * Get all tables that contain this object
+ * @returns {Array}
+ */
+CParagraphContentBase.prototype.GetParentTables = function(tables)
+{
+	let docPos = this.GetDocumentPositionFromObject();
+	docPos.push({Class : this, Pos : 0});
+	
+	tables = tables ? tables : [];
+	for (let i = 0, count = docPos.length; i < count; ++i)
+	{
+		let obj = docPos[i].Class;
+		if (obj instanceof AscWord.Table)
+			tables.push(obj);
+	}
+	
+	return tables;
+};
+/**
+ * Check whether there is a selection inside the object
  * @returns {boolean}
  */
 CParagraphContentBase.prototype.IsSelectionUse = function()
@@ -850,7 +884,7 @@ CParagraphContentBase.prototype.IsSelectionUse = function()
 	return false;
 };
 /**
- * Начинается ли элемент с новой строки
+ * Whether the element starts on a new line
  * @returns {boolean}
  */
 CParagraphContentBase.prototype.IsStartFromNewLine = function()
@@ -858,15 +892,15 @@ CParagraphContentBase.prototype.IsStartFromNewLine = function()
 	return false;
 };
 /**
- * Удаляем из параграфа заданный элемент, если он тут есть
+ * Remove the given element from the paragraph, if it is here
  * @param element
  */
 CParagraphContentBase.prototype.RemoveElement = function(element)
 {
 };
 /**
- * Пробегаемся по все ранам с заданной функцией
- * @param fCheck - функция проверки содержимого рана
+ * Go through all runs with the given function
+ * @param fCheck - function for checking the run content
  * @param {AscWord.CParagraphContentPos} oStartPos
  * @param {AscWord.CParagraphContentPos} oEndPos
  * @param {number} nDepth
@@ -879,14 +913,14 @@ CParagraphContentBase.prototype.CheckRunContent = function(fCheck, oStartPos, oE
 	return false;
 };
 /**
- * Собираем сложные поля параграфа
+ * Collect the complex fields of the paragraph
  * @param {AscWord.ParagraphComplexFieldStack} oComplexFields
  */
 CParagraphContentBase.prototype.ProcessComplexFields = function(oComplexFields)
 {
 };
 /**
- * Собираем информацию о выделенной части документа
+ * Collect information about the selected part of the document
  * @param oInfo {CSelectedElementsInfo}
  * @param oContentPos
  * @param nDepth
@@ -895,7 +929,7 @@ CParagraphContentBase.prototype.GetSelectedElementsInfo = function(oInfo, oConte
 {
 };
 /**
- * Проверяем является ли данный элемент цельным, т.е. его нальзя разбить на части и
+ * Check whether this element is whole, i.e. it cannot be split into parts and
  * @returns {boolean}
  */
 CParagraphContentBase.prototype.IsSolid = function()
@@ -903,13 +937,13 @@ CParagraphContentBase.prototype.IsSolid = function()
 	return true;
 };
 /**
- * Корректируем позицию внутри контента, для элементов с содержимым
+ * Correct the position inside the content, for elements with content
  */
 CParagraphContentBase.prototype.CorrectContentPos = function()
 {
 };
 /**
- * Получаем самый первый ран в параграфе
+ * Get the very first run in the paragraph
  * @returns {?ParaRun}
  */
 CParagraphContentBase.prototype.GetFirstRun = function()
@@ -917,7 +951,7 @@ CParagraphContentBase.prototype.GetFirstRun = function()
 	return null;
 };
 /**
- * Делаем данный элемент, состоящим из одного рана и возвращаем его, либо возвращаем null
+ * Make this element consist of one run and return it, or return null
  * @returns {?ParaRun}
  */
 CParagraphContentBase.prototype.MakeSingleRunElement = function()
@@ -925,18 +959,18 @@ CParagraphContentBase.prototype.MakeSingleRunElement = function()
 	return null;
 };
 /**
- * Очищаем полностью содержимое данного элемента
- * !!!ПУСТОЙ РАН ТУТ НЕ ДОБАВЛЯЕТСЯ!!!
+ * Completely clear the content of this element
+ * !!!AN EMPTY RUN IS NOT ADDED HERE!!!
  */
 CParagraphContentBase.prototype.ClearContent = function()
 {
 };
 /**
- * Получаем позиции до и после первого элемента у рана заданного типа
+ * Get the positions before and after the first element of a run of the given type
  * @param nType {number}
  * @param oStartPos {AscWord.CParagraphContentPos}
  * @param oEndPos {AscWord.CParagraphContentPos}
- * @param nDepth {number} глубина данного элемента
+ * @param nDepth {number} the depth of this element
  * @returns {boolean}
  */
 CParagraphContentBase.prototype.GetFirstRunElementPos = function(nType, oStartPos, oEndPos, nDepth)
@@ -950,7 +984,7 @@ CParagraphContentBase.prototype.SetIsRecalculated = function(isRecalculated)
 {
 };
 /**
- * Устанавливаем текущие позиции на текущий элемент
+ * Set the current positions to the current element
  */
 CParagraphContentBase.prototype.SetThisElementCurrentInParagraph = function()
 {
@@ -962,7 +996,7 @@ CParagraphContentBase.prototype.SetThisElementCurrentInParagraph = function()
 	if (!contentPos)
 		return;
 	
-	// Дополним полученную позицию текущей в текущем элементе
+	// Complete the obtained position with the current one in the current element
 	this.Get_ParaContentPos(false, false, contentPos, false);
 
 	this.Paragraph.Set_ParaContentPos(contentPos, true, -1, -1, false);
@@ -972,7 +1006,7 @@ CParagraphContentBase.prototype.createDuplicateForSmartArt = function(oPr)
 	return this.Copy(false, oPr, false);
 };
 /**
- * Подсчитываем на сколько элементов разбивается данный элемент с заданным сепаратором
+ * Count into how many elements this element is split with the given separator
  * @param oEngine {CTextToTableEngine}
  */
 CParagraphContentBase.prototype.CalculateTextToTable = function(oEngine){};
@@ -993,7 +1027,7 @@ CParagraphContentBase.prototype.IsUseInParagraph = function()
 };
 
 /**
- * Это базовый класс для элементов содержимого(контент) параграфа, у которых есть свое содержимое.
+ * This is the base class for paragraph content elements that have their own content.
  * @constructor
  * @extends {CParagraphContentBase}
  */
@@ -1001,13 +1035,13 @@ function CParagraphContentWithContentBase()
 {
 	CParagraphContentBase.call(this);
     
-    // Массив Lines разделен на три части
-    // 1. Состоит из одного элемента, означающего количество строк
-    // 2. Количество элементов указывается в первой части, каждый элемент означает относительный сдвиг начала информации 
-    //    о строке в 3 части (поэтому первый элемент всегда равен 0).    
-    // 3. Сама информация о начале и конце отрезка в строке. Каждый отрезок представлен парой StartPos, EndPos.
+    // The Lines array is divided into three parts
+    // 1. Consists of one element, meaning the number of lines
+    // 2. The number of elements is specified in the first part, each element means the relative shift of the start of the information 
+    //    about a line in part 3 (therefore the first element is always equal to 0).    
+    // 3. The information itself about the start and end of a segment in a line. Each segment is represented by a pair StartPos, EndPos.
     //
-    // Пример. 2 строки, в первой строке 3 отрезка, во второй строке 1 отрезок
+    // Example. 2 lines, in the first line 3 segments, in the second line 1 segment
     // this.Lines = [2, 0, 6, 0, 15, 15, 17, 17, 20, 20, 25];
 
 	this.Lines = [0];
@@ -1075,13 +1109,13 @@ CParagraphContentWithContentBase.prototype.GetLinesCount = function()
 	return this.protected_GetLinesCount();
 };
 
-// Здесь предполагается, что строки с номерами меньше, чем LineIndex заданы, а также заданы и отрезки в строке 
-// LineIndex, с номерами меньшими, чем RangeIndex. В данной функции удаляются все записи, которые идут после LineIndex,
-// RangeIndex. Т.е. удаляются все строки, с номерами больше, чем LineIndex, и в строке LineIndex удаляются все отрезки 
-// с номерами больше, чем RangeIndex. Возвращается позиция предпоследнего отрезка, либо 0.
+// Here it is assumed that the lines with numbers less than LineIndex are set, and also the segments in line 
+// LineIndex with numbers less than RangeIndex are set. In this function all records that come after LineIndex,
+// RangeIndex are deleted. I.e. all lines with numbers greater than LineIndex are deleted, and in line LineIndex all segments 
+// with numbers greater than RangeIndex are deleted. The position of the second-to-last segment is returned, or 0.
 CParagraphContentWithContentBase.prototype.protected_AddRange = function(LineIndex, RangeIndex)
 {
-    // Удаляем лишние записи о строках и отрезках
+    // Delete the extra records about lines and segments
     if (this.Lines[0] >= LineIndex + 1)
     {
         var RangeOffset = this.protected_GetRangeOffset(LineIndex, 0) + RangeIndex * 2;
@@ -1100,7 +1134,7 @@ CParagraphContentWithContentBase.prototype.protected_AddRange = function(LineInd
     {
         if (this.Lines[0] !== LineIndex + 1)
         {
-            // Добавляем информацию о новой строке, сначала ее относительный сдвиг, потом меняем само количество строк
+            // Add the information about a new line, first its relative shift, then change the number of lines itself
             var OffsetValue = this.Lines.length - LineIndex - 1;
             this.Lines.splice(LineIndex + 1, 0, OffsetValue);
             this.Lines[0] = LineIndex + 1;
@@ -1109,7 +1143,7 @@ CParagraphContentWithContentBase.prototype.protected_AddRange = function(LineInd
     
     var RangeOffset = 1 + this.Lines[0] + this.Lines[LineIndex + 1] + RangeIndex * 2; // this.protected_GetRangeOffset(LineIndex, RangeIndex);
     
-    // Резервируем место для StartPos и EndPos заданного отрезка
+    // Reserve space for StartPos and EndPos of the given segment
     this.Lines[RangeOffset + 0] = 0;
     this.Lines[RangeOffset + 1] = 0;    
     
@@ -1119,7 +1153,7 @@ CParagraphContentWithContentBase.prototype.protected_AddRange = function(LineInd
         return 0;
 };
 
-// Заполняем добавленный отрезок значениями
+// Fill the added segment with values
 CParagraphContentWithContentBase.prototype.protected_FillRange = function(LineIndex, RangeIndex, StartPos, EndPos)
 {
     var RangeOffset = this.protected_GetRangeOffset(LineIndex, RangeIndex);
@@ -1314,7 +1348,7 @@ CParagraphContentWithContentBase.prototype.OnTextPrChange = function()
 };
 
 /**
- * Это базовый класс для элементов параграфа, которые сами по себе могут содержать элементы параграфа.
+ * This is the base class for paragraph elements that can themselves contain paragraph elements.
  * @constructor
  * @extends {CParagraphContentWithContentBase}
  */
@@ -1323,12 +1357,12 @@ function CParagraphContentWithParagraphLikeContent()
 	CParagraphContentWithContentBase.call(this);
 
     this.Type              = undefined;
-    this.Paragraph         = null;                  // Ссылка на родительский класс параграф.
-    this.m_oContentChanges = new AscCommon.CContentChanges(); // Список изменений(добавление/удаление элементов)
-    this.Content           = [];                    // Содержимое данного элемента.
+    this.Paragraph         = null;                  // Reference to the parent paragraph class.
+    this.m_oContentChanges = new AscCommon.CContentChanges(); // List of changes (adding/removing elements)
+    this.Content           = [];                    // The content of this element.
 
-    this.State             = new CParaRunState();   // Состояние курсора/селекта.
-    this.Selection         = this.State.Selection;  // Для более быстрого и более простого обращения к селекту.
+    this.State             = new CParaRunState();   // Cursor/selection state.
+    this.Selection         = this.State.Selection;  // For faster and simpler access to the selection.
 
     this.NearPosArray      = [];
     this.SearchMarks       = [];
@@ -1678,7 +1712,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Get_CompiledTextPr = functio
 };
 CParagraphContentWithParagraphLikeContent.prototype.Check_Content = function()
 {
-    // Данная функция запускается при чтении файла. Заглушка, на случай, когда в данном классе ничего не будет
+    // This function is run when reading a file. A stub, in case this class has nothing
     if (this.Content.length <= 0)
         this.Add_ToContent(0, new ParaRun(), false);
 };
@@ -1692,7 +1726,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Add_ToContent = function(Pos
 
     if (false !== UpdatePosition)
     {
-		// Также передвинем всем метки переносов страниц и строк
+		// Also shift all the page and line break marks
         var LinesCount = this.protected_GetLinesCount();
         for (var CurLine = 0; CurLine < LinesCount; CurLine++)
         {
@@ -1711,7 +1745,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Add_ToContent = function(Pos
                 this.protected_FillRange(CurLine, CurRange, StartPos, EndPos);
             }
 
-            // Особый случай, когда мы добавляем элемент в самый последний ран
+            // A special case when we add an element to the very last run
             if (Pos === this.Content.length - 1 && LinesCount - 1 === CurLine)
             {
                 this.protected_FillRangeEndPos(CurLine, RangesCount - 1, this.protected_GetRangeEndPos(CurLine, RangesCount - 1) + 1);
@@ -1719,7 +1753,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Add_ToContent = function(Pos
         }
     }
 
-    // Обновляем позиции в NearestPos
+    // Update the positions in NearestPos
     var NearPosLen = this.NearPosArray.length;
     for (var Index = 0; Index < NearPosLen; Index++)
     {
@@ -1731,7 +1765,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Add_ToContent = function(Pos
             ContentPos.Data[Depth]++;
     }
 
-    // Обновляем позиции в поиске
+    // Update the positions in the search
     var SearchMarksCount = this.SearchMarks.length;
     for (var Index = 0; Index < SearchMarksCount; Index++)
     {
@@ -1777,7 +1811,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Remove_FromContent = functio
 
     if (false !== UpdatePosition)
     {
-        // Также передвинем всем метки переносов страниц и строк
+        // Also shift all the page and line break marks
         var LinesCount = this.protected_GetLinesCount();
         for (var CurLine = 0; CurLine < LinesCount; CurLine++)
         {
@@ -1802,7 +1836,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Remove_FromContent = functio
         }
     }
 
-    // Обновляем позиции в NearestPos
+    // Update the positions in NearestPos
     var NearPosLen = this.NearPosArray.length;
     for (var Index = 0; Index < NearPosLen; Index++)
     {
@@ -1816,7 +1850,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Remove_FromContent = functio
             ContentPos.Data[Depth] = Math.max(0, Pos);
     }
 
-    // Обновляем позиции в поиске
+    // Update the positions in the search
     var SearchMarksCount = this.SearchMarks.length;
     for (var Index = 0; Index < SearchMarksCount; Index++)
     {
@@ -1950,8 +1984,8 @@ CParagraphContentWithParagraphLikeContent.prototype.Remove = function(Direction,
 	{
 		var ContentPos = this.State.ContentPos;
 
-		// TODO: Пересмотреть эту проверку. Выделять целиком КК нужно, если курсор изначально находился снаружи,
-		//       а если он был внутри, то удалять нужно именно внутреннее содержимое
+		// TODO: Reconsider this check. The whole content control should be selected if the cursor was initially outside,
+		//       and if it was inside, then it is the inner content that should be deleted
 		if ((true === this.Cursor_Is_Start() || true === this.Cursor_Is_End())
 			&& !this.IsEmpty()
 			&& (!this.CanPlaceCursorInside()
@@ -1978,8 +2012,8 @@ CParagraphContentWithParagraphLikeContent.prototype.Remove = function(Direction,
 				else
 					this.Content[ContentPos].MoveCursorToStartPos();
 				
-				// Если после перемещения в следующий элемент появился селект, то мы останавливаем удаление,
-				// чтобы пользователь видел, что он удаляет
+				// If after moving to the next element a selection appeared, then we stop the deletion,
+				// so that the user sees what he is deleting
 				if (this.Content[ContentPos].IsSelectionUse())
 					return true;
 			}
@@ -2037,7 +2071,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Apply_TextPr = function(Text
                     if ( StartPos === this.State.ContentPos )
                         this.State.ContentPos = CenterRunPos;
 
-                    // Подправим метки селекта
+                    // Adjust the selection marks
                     Selection.StartPos = CenterRunPos;
                     Selection.EndPos   = CenterRunPos;
                 }
@@ -2068,8 +2102,8 @@ CParagraphContentWithParagraphLikeContent.prototype.Apply_TextPr = function(Text
                 if ( para_Run === this.Content[StartPos].Type )
                     this.private_ReplaceRun( StartPos, NewElements );
 
-                // Подправим селект. Заметим, что метки выделения изменяются внутри функции Add_ToContent
-                // за счет того, что EndPos - StartPos > 1.
+                // Adjust the selection. Note that the selection marks are changed inside the Add_ToContent function
+                // due to the fact that EndPos - StartPos > 1.
                 if ( Selection.StartPos < Selection.EndPos && true === this.Content[Selection.StartPos].IsSelectionEmpty() )
                     Selection.StartPos++;
                 else if ( Selection.EndPos < Selection.StartPos && true === this.Content[Selection.EndPos].IsSelectionEmpty() )
@@ -2097,15 +2131,15 @@ CParagraphContentWithParagraphLikeContent.prototype.Apply_TextPr = function(Text
 };
 CParagraphContentWithParagraphLikeContent.prototype.private_ReplaceRun = function(Pos, NewRuns)
 {
-    // По логике, можно удалить Run, стоящий в позиции Pos и добавить все раны, которые не null в массиве NewRuns.
-    // Но, согласно работе ParaRun.Apply_TextPr, в массиве всегда идет ровно 3 рана (возможно null). Второй ран
-    // всегда не null. Первый не null ран и есть ран, идущий в позиции Pos.
+    // Logically, we could delete the Run located at position Pos and add all the runs that are not null in the NewRuns array.
+    // But, according to how ParaRun.Apply_TextPr works, there are always exactly 3 runs in the array (possibly null). The second run
+    // is always not null. The first not-null run is the run located at position Pos.
 
     var LRun = NewRuns[0];
     var CRun = NewRuns[1];
     var RRun = NewRuns[2];
 
-    // CRun - всегда не null
+    // CRun - always not null
     var CenterRunPos = Pos;
 
     if (null !== LRun)
@@ -2115,7 +2149,7 @@ CParagraphContentWithParagraphLikeContent.prototype.private_ReplaceRun = functio
     }
     else
     {
-        // Если LRun - null, значит CRun - это и есть тот ран который стоит уже в позиции Pos
+        // If LRun is null, it means CRun is the run that is already at position Pos
     }
 
     if (null !== RRun)
@@ -2375,8 +2409,8 @@ CParagraphContentWithParagraphLikeContent.prototype.Split = function(ContentPos,
 
     var TextPr = this.Get_TextPr(ContentPos, Depth);
 
-    // Разделяем текущий элемент (возвращается правая, отделившаяся часть, если она null, тогда заменяем
-    // ее на пустой ран с заданными настройками).
+    // Split the current element (the right, separated part is returned; if it is null, then we replace
+    // it with an empty run with the given settings).
     var NewElement = this.Content[CurPos].Split( ContentPos, Depth + 1 );
 
     if ( null === NewElement )
@@ -2385,16 +2419,16 @@ CParagraphContentWithParagraphLikeContent.prototype.Split = function(ContentPos,
         NewElement.Set_Pr( TextPr.Copy() );
     }
 
-    // Теперь делим на три части:
-    // 1. До элемента с номером CurPos включительно (оставляем эту часть в исходном параграфе)
-    // 2. После элемента с номером CurPos (добавляем эту часть в новый параграф)
-    // 3. Новый элемент, полученный после разделения элемента с номером CurPos, который мы
-    //    добавляем в начало нового параграфа.
+    // Now we split into three parts:
+    // 1. Up to and including the element with number CurPos (we leave this part in the original paragraph)
+    // 2. After the element with number CurPos (we add this part to the new paragraph)
+    // 3. The new element obtained after splitting the element with number CurPos, which we
+    //    add to the start of the new paragraph.
 
     var NewContent = this.Content.slice( CurPos + 1 );
     this.Remove_FromContent( CurPos + 1, this.Content.length - CurPos - 1, false );
 
-    // Добавляем в новую гиперссылку Right элемент и NewContent
+    // Add the Right element and NewContent to the new hyperlink
     var Count = NewContent.length;
     for ( var Pos = 0; Pos < Count; Pos++ )
         Element.Add_ToContent( Pos, NewContent[Pos], false );
@@ -2536,7 +2570,7 @@ CParagraphContentWithParagraphLikeContent.prototype.RemoveAll = function()
 	this.Remove_FromContent(0, this.Content.length);
 };
 /**
- * Обновляем позиции курсора и селекта во время добавления элементов
+ * Update the cursor and selection positions while adding elements
  * @param nPosition {number}
  * @param [nCount=1] {number}
  */
@@ -2567,7 +2601,7 @@ CParagraphContentWithParagraphLikeContent.prototype.private_UpdateSelectionPosOn
 	this.State.ContentPos   = Math.max(0, Math.min(this.Content.length - 1, this.State.ContentPos));
 };
 /**
- * Обновляем позиции курсора и селекта во время удаления элементов
+ * Update the cursor and selection positions while deleting elements
  * @param nPosition {number}
  * @param nCount {number}
  */
@@ -2660,7 +2694,7 @@ CParagraphContentWithParagraphLikeContent.prototype.GetComplexFieldsArray = func
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции пересчета
+// Recalculation functions
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentWithParagraphLikeContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
@@ -2673,7 +2707,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Recalculate_Range = function
     var CurLine  = PRS.Line - this.StartLine;
     var CurRange = ( 0 === CurLine ? PRS.Range - this.StartRange : PRS.Range );
 
-    // Добавляем информацию о новом отрезке
+    // Add the information about a new segment
     var RangeStartPos = this.protected_AddRange(CurLine, CurRange);
     var RangeEndPos   = 0;
 
@@ -2878,7 +2912,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Check_Range_OnlyMath = funct
     }
 };
 /**
- * Проверяем является ли элемент в заданной позиции неинлайновой формулой
+ * Check whether the element at the given position is a non-inline formula
  * @param {number} nMathPos
  * @return {boolean}
  */
@@ -3010,7 +3044,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Shift_Range = function(Dx, D
     }
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentWithParagraphLikeContent.prototype.Draw_HighLights = function(PDSH)
 {
@@ -3080,7 +3114,7 @@ CParagraphContentWithParagraphLikeContent.prototype.SkipDraw = function(PDS)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с курсором
+// Functions for working with the cursor
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentWithParagraphLikeContent.prototype.IsCursorPlaceable = function()
 {
@@ -3260,29 +3294,6 @@ CParagraphContentWithParagraphLikeContent.prototype.Get_ElementByPos = function(
     	return null;
 
     return this.Content[CurPos].Get_ElementByPos(ContentPos, Depth + 1);
-};
-CParagraphContentWithParagraphLikeContent.prototype.ConvertParaContentPosToRangePos = function(oContentPos, nDepth)
-{
-	var nRangePos = 0;
-
-	var nCurPos = oContentPos ? Math.max(0, Math.min(this.Content.length - 1, oContentPos.Get(nDepth))) : this.Content.length - 1;
-	for (var nPos = 0; nPos < nCurPos; ++nPos)
-	{
-		if (this.Content[nPos] instanceof ParaRun)
-			nRangePos++;
-
-		nRangePos += this.Content[nPos].ConvertParaContentPosToRangePos(null);
-	}
-
-	if (this.Content[nCurPos])
-	{
-		if (this.Content[nPos] instanceof ParaRun)
-			nRangePos++;
-
-		nRangePos += this.Content[nCurPos].ConvertParaContentPosToRangePos(oContentPos, nDepth + 1);
-	}
-		
-	return nRangePos;
 };
 CParagraphContentWithParagraphLikeContent.prototype.GetPosByDrawing = function(Id, ContentPos, Depth)
 {
@@ -3613,7 +3624,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Get_EndPos = function(Behind
     }
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с селектом
+// Functions for working with the selection
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentWithParagraphLikeContent.prototype.Set_SelectionContentPos = function(StartContentPos, EndContentPos, Depth, StartFlag, EndFlag)
 {
@@ -3656,7 +3667,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Set_SelectionContentPos = fu
         case  0: EndPos = EndContentPos.Get(Depth); break;
     }
 
-    // Удалим отметки о старом селекте
+    // Remove the marks of the old selection
     if ( OldStartPos < StartPos && OldStartPos < EndPos )
     {
         var TempBegin = Math.max(0, OldStartPos);
@@ -3677,7 +3688,7 @@ CParagraphContentWithParagraphLikeContent.prototype.Set_SelectionContentPos = fu
         }
     }
 
-    // Выставим метки нового селекта
+    // Set the marks of the new selection
 
     Selection.Use      = true;
     Selection.StartPos = StartPos;
@@ -3748,7 +3759,7 @@ CParagraphContentWithParagraphLikeContent.prototype.SetContentSelection = functi
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -3769,7 +3780,7 @@ CParagraphContentWithParagraphLikeContent.prototype.SetContentSelection = functi
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
@@ -3840,14 +3851,14 @@ CParagraphContentWithParagraphLikeContent.prototype.SetContentPosition = functio
         }
         else
         {
-            // Такого не должно быть
+            // This should not happen
             return;
         }
     }
 
     this.State.ContentPos = Math.max(0, Math.min(this.Content.length - 1, Pos));
 
-    // TODO: Как только в CMathContent CurPos перейдет на стандартное this.State.ContentPos убрать эту проверку
+    // TODO: As soon as in CMathContent CurPos switches to the standard this.State.ContentPos, remove this check
     if (this.CurPos)
         this.CurPos = this.State.ContentPos;
 
@@ -3942,7 +3953,7 @@ CParagraphContentWithParagraphLikeContent.prototype.IsSelectionEmpty = function(
 };
 CParagraphContentWithParagraphLikeContent.prototype.Selection_CheckParaEnd = function()
 {
-    // Сюда не должен попадать ParaEnd
+    // ParaEnd must not get here
     return false;
 };
 CParagraphContentWithParagraphLikeContent.prototype.Selection_CheckParaContentPos = function(ContentPos, Depth, bStart, bEnd)
@@ -4116,7 +4127,7 @@ CParagraphContentWithParagraphLikeContent.prototype.RemoveSearchResult = functio
 };
 CParagraphContentWithParagraphLikeContent.prototype.GetSearchElementId = function(bNext, bUseContentPos, ContentPos, Depth)
 {
-    // Определим позицию, начиная с которой мы будем искать ближайший найденный элемент
+    // Determine the position from which we will search for the nearest found element
     var StartPos = 0;
 
     if ( true === bUseContentPos )
@@ -4135,7 +4146,7 @@ CParagraphContentWithParagraphLikeContent.prototype.GetSearchElementId = functio
         }
     }
 
-    // Производим поиск ближайшего элемента
+    // Search for the nearest element
     if ( true === bNext )
     {
         var ContentLen = this.Content.length;
@@ -4162,7 +4173,7 @@ CParagraphContentWithParagraphLikeContent.prototype.GetSearchElementId = functio
     return null;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Разное
+// Miscellaneous
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentWithParagraphLikeContent.prototype.SetReviewType = function(ReviewType, RemovePrChange)
 {
@@ -4215,7 +4226,7 @@ CParagraphContentWithParagraphLikeContent.prototype.AcceptRevisionChanges = func
             EndPos   = this.Content.length - 1;
         }
 
-        // Начинаем с конца, потому что при выполнении данной функции, количество элементов может изменяться
+        // We start from the end, because while this function runs, the number of elements may change
         if (this.Content[EndPos].AcceptRevisionChanges)
             this.Content[EndPos].AcceptRevisionChanges(Type, bAll);
 
@@ -4273,7 +4284,7 @@ CParagraphContentWithParagraphLikeContent.prototype.RejectRevisionChanges = func
             EndPos   = this.Content.length - 1;
         }
 
-        // Начинаем с конца, потому что при выполнении данной функции, количество элементов может изменяться
+        // We start from the end, because while this function runs, the number of elements may change
         if (this.Content[EndPos].RejectRevisionChanges)
             this.Content[EndPos].RejectRevisionChanges(Type, bAll);
 
@@ -4540,7 +4551,7 @@ CParagraphContentWithParagraphLikeContent.prototype.AddContentControl = function
 			{
 				if (para_Run !== this.Content[nIndex].Type)
 				{
-					// TODO: Вывести сообщение, что в данном месте нельзя добавить Plain text content control
+					// TODO: Show a message that a Plain text content control cannot be added at this place
 					return null;
 				}
 			}
@@ -4790,7 +4801,7 @@ CParagraphContentWithParagraphLikeContent.prototype.CorrectContentPos = function
 	var nCount = this.Content.length;
 	var nCurPos = Math.min(Math.max(0, this.State.ContentPos), nCount - 1);
 
-	// Ищем элемент, в котором может стоять курсор
+	// Look for an element in which the cursor can be
 	while (nCurPos > 0 && !this.Content[nCurPos].IsCursorPlaceable())
 	{
 		nCurPos--;
@@ -4803,7 +4814,7 @@ CParagraphContentWithParagraphLikeContent.prototype.CorrectContentPos = function
 		this.Content[nCurPos].MoveCursorToStartPos(false);
 	}
 
-	// Если курсор находится в начале или конце гиперссылки, тогда выводим его из гиперссылки
+	// If the cursor is at the start or end of a hyperlink, then we move it out of the hyperlink
 	while (nCurPos > 0 && para_Run !== this.Content[nCurPos].Type && para_Math !== this.Content[nCurPos].Type && para_Field !== this.Content[nCurPos].Type && para_InlineLevelSdt !== this.Content[nCurPos].Type && true === this.Content[nCurPos].Cursor_Is_Start())
 	{
 		if (!this.Content[nCurPos - 1].IsCursorPlaceable())
@@ -4856,9 +4867,9 @@ CParagraphContentWithParagraphLikeContent.prototype.MakeSingleRunElement = funct
 
 		if (true !== isClearRun)
 		{
-			// У нас при открытии ран делится маскимально по 255 элементов внутри каждого рана, поэтому
-			// в формах, где должен быть только 1 ран после открытия их может быть несколько. Объединяем здесь
-			// все раны в один общий ран, чтобы исправить данную ситуцию
+			// When opening, a run is split into at most 255 elements inside each run, therefore
+			// in forms, where there should be only 1 run, after opening there may be several. Here we merge
+			// all the runs into one common run, to fix this situation
 
 			var oParagraph = this.GetParagraph();
 			var oCurrentRun = null;
@@ -4946,7 +4957,7 @@ CParagraphContentWithParagraphLikeContent.prototype.CalculateTextToTable = funct
 };
 
 //----------------------------------------------------------------------------------------------------------------------
-// Функции, которые должны быть реализованы в классах наследниках
+// Functions that must be implemented in the descendant classes
 //----------------------------------------------------------------------------------------------------------------------
 CParagraphContentWithParagraphLikeContent.prototype.Add = function(Item)
 {
@@ -4989,10 +5000,10 @@ CParagraphContentWithParagraphLikeContent.prototype.Add = function(Item)
 			this.Get_ParaContentPos(false, false, ContentPos);
 			var CurPos = ContentPos.Get(0);
 
-			// Ран формула делит на части, а в остальные элементы добавляется целиком
+			// A run is split into parts by a formula, and into the other elements it is added as a whole
 			if (para_Run === this.Content[CurPos].Type)
 			{
-				// Разделяем текущий элемент (возвращается правая часть)
+				// Split the current element (the right part is returned)
 				var NewElement = this.Content[CurPos].Split(ContentPos, 1);
 
 				if (null !== NewElement)
@@ -5040,9 +5051,9 @@ CParagraphContentWithParagraphLikeContent.prototype.Load_Changes = function(Read
 CParagraphContentWithParagraphLikeContent.prototype.Write_ToBinary2 = function(Writer){};
 CParagraphContentWithParagraphLikeContent.prototype.Read_FromBinary2 = function(Reader){};
 
-// TODO: Сделать и перенести в коммоны для изменений
+// TODO: Do and move to the commons for changes
 /**
- * Универсальный метод для проверки лока для простых изменений внутри параграфа
+ * A universal method for checking the lock for simple changes inside a paragraph
  */
 function private_ParagraphContentChangesCheckLock(lockData)
 {

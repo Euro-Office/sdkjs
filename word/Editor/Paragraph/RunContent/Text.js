@@ -1,56 +1,71 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 (function(window)
 {
-	const FLAGS_MASK                        = 0xFFFFFFFF; // 4 байта
-	const FLAGS_ASCII                       = 0x00000000; // В 0-1 битах записан
-	const FLAGS_CS                          = 0x00000001; // FontSlot (не флагами, а значением
-	const FLAGS_HANSI                       = 0x00000002; // от 0 до 3)
+	const FLAGS_MASK                        = 0xFFFFFFFF; // 4 bytes
+	const FLAGS_ASCII                       = 0x00000000; // Written in bits 0-1
+	const FLAGS_CS                          = 0x00000001; // FontSlot (not as flags, but as a value
+	const FLAGS_HANSI                       = 0x00000002; // from 0 to 3)
 	const FLAGS_EASTASIA                    = 0x00000003; //
-	const FLAGS_FONTKOEF_SMALLCAPS          = 0x00000004; // 2 бит
-	const FLAGS_SPACEAFTER                  = 0x00000008; // 3 бит
-	const FLAGS_CAPITALS                    = 0x00000010; // 4 бит
-	const FLAGS_LIGATURE                    = 0x00000020; // 5 бит
-	const FLAGS_LIGATURE_CONTINUE           = 0x00000040; // 6 бит
-	const FLAGS_COMBINING_MARK              = 0x00000080; // 7 бит
-	const FLAGS_TEMPORARY                   = 0x00000100; // 8 бит
-	const FLAGS_TEMPORARY_LIGATURE          = 0x00000200; // 9 бит
-	const FLAGS_TEMPORARY_LIGATURE_CONTINUE = 0x00000400; // 10 бит
-	const FLAGS_TEMPORARY_COMBINING_MARK    = 0x00000800; // 11 бит
-	const FLAGS_VISIBLE_WIDTH               = 0x00001000; // 12 бит
-	const FLAGS_GAPS                        = 0x00002000; // 13 бит
+	const FLAGS_FONTKOEF_SMALLCAPS          = 0x00000004; // bit 2
+	const FLAGS_SPACEAFTER                  = 0x00000008; // bit 3
+	const FLAGS_CAPITALS                    = 0x00000010; // bit 4
+	const FLAGS_LIGATURE                    = 0x00000020; // bit 5
+	const FLAGS_LIGATURE_CONTINUE           = 0x00000040; // bit 6
+	const FLAGS_COMBINING_MARK              = 0x00000080; // bit 7
+	const FLAGS_TEMPORARY                   = 0x00000100; // bit 8
+	const FLAGS_TEMPORARY_LIGATURE          = 0x00000200; // bit 9
+	const FLAGS_TEMPORARY_LIGATURE_CONTINUE = 0x00000400; // bit 10
+	const FLAGS_TEMPORARY_COMBINING_MARK    = 0x00000800; // bit 11
+	const FLAGS_VISIBLE_WIDTH               = 0x00001000; // bit 12
+	const FLAGS_GAPS                        = 0x00002000; // bit 13
 	const FLAGS_HYPHEN_AFTER                = 0x00004000; // 14
 	const FLAGS_TEMPORARY_HYPHEN_AFTER      = 0x00008000; // 15
 	
 	// Temporary
 	const FLAGS_RTL = 0x02;
 
-	// 16-31 биты зарезервированы под FontSize
+	// bits 16-31 are reserved for FontSize
 
 	const FLAGS_NON_FONTKOEF_SMALLCAPS          = FLAGS_MASK ^ FLAGS_FONTKOEF_SMALLCAPS;
 	const FLAGS_NON_SPACEAFTER                  = FLAGS_MASK ^ FLAGS_SPACEAFTER;
@@ -75,8 +90,8 @@
 	}
 
 	/**
-	 * Символы, которые мы в любом случае считаем комбинированными, даже если текстовый шейпер их не объединил
-	 * с предыдущим символом в один глиф
+	 * Characters that we consider combining in any case, even if the text shaper did not merge them
+	 * with the previous character into one glyph
 	 * @param nCodePoint {number}
 	 * @returns {boolean}
 	 */
@@ -99,8 +114,8 @@
 	}
 
 	/**
-	 * Класс представляющий текстовый символ
-	 * @param {Number} nCharCode - Юникодное значение символа
+	 * A class representing a text character
+	 * @param {Number} nCharCode - Unicode value of the character
 	 * @constructor
 	 * @extends {AscWord.CRunElementBase}
 	 */
@@ -204,8 +219,8 @@
 				nFontCoef = smallcaps_Koef;
 		}
 
-		// Разрешенные размеры шрифта только либо целое, либо целое/2. Даже после применения FontKoef, поэтому
-		// мы должны подкрутить коэффициент так, чтобы после домножения на него, у на получался разрешенный размер.
+		// The allowed font sizes are only either an integer or an integer/2. Even after applying FontKoef, therefore
+		// we must adjust the coefficient so that after multiplying by it, we get an allowed size.
 		let _nFontSize = nFontSize;
 		if (1 !== nFontCoef)
 			_nFontSize = (((_nFontSize * nFontCoef * 2 + 0.5) | 0) / 2);
@@ -505,13 +520,13 @@
 		return !!(this.Flags & FLAGS_TEMPORARY_HYPHEN_AFTER);
 	};
 	/**
-	 * Получаем символ для проверки орфографии
+	 * Get the character for the spell check
 	 * @param bCaps {boolean}
 	 * @return {string}
 	 */
 	CRunText.prototype.GetCharForSpellCheck = function(bCaps)
 	{
-		// Закрывающуюся кавычку (0x2019), посылаем как апостроф
+		// The closing quote (0x2019) is sent as an apostrophe
 
 		if (0x2019 === this.Value)
 			return String.fromCharCode(0x0027);
@@ -560,7 +575,7 @@
 	};
 	CRunText.prototype.private_IsSpaceAfter = function()
 	{
-		// Дефисы
+		// Hyphens
 		if (0x002D === this.Value || 0x2014 === this.Value)
 			return true;
 		
@@ -601,7 +616,7 @@
 			|| 63 === this.Value)
 			return AscWord.AUTOCORRECT_FLAGS_ALL;
 
-		// /,\,@  - исключения, на них мы не должны стартовать атозамену первой буквы предложения
+		// /,\,@  - exceptions, we must not start the autocorrect of the first letter of a sentence on them
 		if ((this.IsPunctuation() || this.IsNumber()) && 92 !== this.Value && 47 !== this.Value && 64 !== this.Value)
 			return AscWord.AUTOCORRECT_FLAGS_FIRST_LETTER_SENTENCE | AscWord.AUTOCORRECT_FLAGS_HYPHEN_WITH_DASH;
 
@@ -785,6 +800,25 @@
 	CPdfRunText.prototype = Object.create(CRunText.prototype);
 	CPdfRunText.prototype.constructor = CPdfRunText;
 
+	CPdfRunText.prototype.Copy = function()
+	{
+		let t = new CPdfRunText(this.charGid, this.Value, this.originWidth, this.originSize);
+
+		t.Width    = this.Width;
+		t.Flags    = this.Flags;
+		t.Grapheme = this.Grapheme;
+
+		if (this.Flags & FLAGS_TEMPORARY)
+		{
+			t.TempWidth    = this.TempWidth;
+			t.TempGrapheme = this.TempGrapheme;
+		}
+
+		if (this.Flags & FLAGS_VISIBLE_WIDTH)
+			t.WidthVisible = this.WidthVisible;
+
+		return t;
+	};
 	CPdfRunText.prototype.IsPdfText = function()
 	{
 		return true;

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -69,21 +84,21 @@ function ParaRun(Paragraph, bMathRun)
 {
 	CParagraphContentWithContentBase.call(this);
 
-	this.Id        = AscCommon.g_oIdCounter.Get_NewId();  // Id данного элемента
-	this.Type      = para_Run;                  // тип данного элемента
-	this.Paragraph = Paragraph;                 // Ссылка на параграф
-	this.Pr        = new CTextPr();             // Текстовые настройки данного run
-	this.Content   = [];                        // Содержимое данного run
+	this.Id        = AscCommon.g_oIdCounter.Get_NewId();  // Id of this element
+	this.Type      = para_Run;                  // type of this element
+	this.Paragraph = Paragraph;                 // Reference to the paragraph
+	this.Pr        = new CTextPr();             // Text settings of this run
+	this.Content   = [];                        // Content of this run
 
-	this.State      = new CParaRunState();       // Положение курсора и селекта в данного run
+	this.State      = new CParaRunState();       // Position of the cursor and selection in this run
 	this.Selection  = this.State.Selection;
-	this.CompiledPr = AscWord.g_textPrCache.add(new AscWord.CTextPr());             // Скомпилированные настройки
-	this.RecalcInfo = new CParaRunRecalcInfo();  // Флаги для пересчета (там же флаг пересчета стиля)
+	this.CompiledPr = AscWord.g_textPrCache.add(new AscWord.CTextPr());             // Compiled settings
+	this.RecalcInfo = new CParaRunRecalcInfo();  // Recalculation flags (including the style recalculation flag)
 	
 	this.CollPrChangeMine   = false;
-	this.CollPrChangeColor  = null; // Если задан, значит это цвет того, кто менял
+	this.CollPrChangeColor  = null; // If set, this is the color of the person who made the change
 	this.CollaborativeMarks = new CRunCollaborativeMarks();
-	this.m_oContentChanges  = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+	this.m_oContentChanges  = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 
 	this.NearPosArray  = [];
 	this.SearchMarks   = [];
@@ -108,7 +123,7 @@ function ParaRun(Paragraph, bMathRun)
 	{
 		this.Type = para_Math_Run;
 
-		// запомним позицию для recalculateCursorPosition, когда  Run пустой
+		// remember the position for recalculateCursorPosition when the Run is empty
 		this.pos      = new CMathPosition();
 		this.ParaMath = null;
 		this.Parent   = null;
@@ -120,7 +135,7 @@ function ParaRun(Paragraph, bMathRun)
 
 	this.CompositeInput = null;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 	if (this.Paragraph && !this.Paragraph.bFromDocument &&AscCommon.History.CanAddChanges())
 	{
@@ -136,7 +151,7 @@ ParaRun.prototype.Get_Type = function()
     return this.Type;
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с Id
+// Functions for working with Id
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Get_Id = function()
 {
@@ -175,7 +190,7 @@ ParaRun.prototype.SetParagraph = function(oParagraph)
 	}
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с содержимым данного рана
+// Functions for working with the content of this run
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Copy = function(Selected, oPr)
 {
@@ -256,7 +271,7 @@ ParaRun.prototype.Copy = function(Selected, oPr)
 			}
 			else
 			{
-				// TODO: Как только перенесем para_End в сам параграф (как и нумерацию) убрать здесь
+				// TODO: As soon as we move para_End into the paragraph itself (as well as numbering), remove this here
 				if (para_End !== Item.Type
 					&& para_RevisionMove !== Item.Type
 					&& (para_Drawing !== Item.Type || Item.Is_Inline() || true !== oPr.SkipAnchors)
@@ -289,7 +304,7 @@ ParaRun.prototype.Copy = function(Selected, oPr)
 			}
 			else
 			{
-				// TODO: Как только перенесем para_End в сам параграф (как и нумерацию) убрать здесь
+				// TODO: As soon as we move para_End into the paragraph itself (as well as numbering), remove this here
 				if (para_End !== Item.Type
 					&& para_RevisionMove !== Item.Type
 					&& (para_Drawing !== Item.Type || Item.Is_Inline() || true !== oPr.SkipAnchors)
@@ -509,7 +524,7 @@ ParaRun.prototype.Get_Text = function(Text)
 };
 
 /**
- * Получем текст из данного рана
+ * Get the text from this run
  * @param oText
  * @returns {string}
  */
@@ -769,7 +784,7 @@ ParaRun.prototype.MathAutoCorrection_DeleteLastSpace = function()
 }
 
 
-// Проверяем пустой ли ран
+// Check whether the run is empty
 ParaRun.prototype.Is_Empty = function(oProps)
 {
 	var SkipAnchor  = (undefined !== oProps ? oProps.SkipAnchor : false);
@@ -825,7 +840,7 @@ ParaRun.prototype.Is_CheckingNearestPos = function()
     return false;
 };
 
-// Начинается ли данный ран с новой строки
+// Whether this run starts with a new line
 ParaRun.prototype.IsStartFromNewLine = function()
 {
     if (this.protected_GetLinesCount() < 2 || 0 !== this.protected_GetRangeStartPos(1, 0))
@@ -834,7 +849,7 @@ ParaRun.prototype.IsStartFromNewLine = function()
     return true;
 };
 /**
- * Добавляем новый элменет в текущую позицию
+ * Add a new element at the current position
  * @param {AscWord.CRunElementBase} oItem
  */
 ParaRun.prototype.Add = function(oItem)
@@ -854,8 +869,8 @@ ParaRun.prototype.Add = function(oItem)
 		oRun.ProcessAutoCorrect(oRun.State.ContentPos - 1, nFlags);
 };
 /**
- * Ищем подходящий ран для добавления текста в режиме рецензирования (если нужно создаем новый), если возвращается
- * null, значит текущий ран подходит.
+ * Look for a suitable run for adding text in review mode (create a new one if needed); if it returns
+ * null, the current run is suitable.
  * @param {?ParaRun} oNewRun
  * @returns {?ParaRun}
  */
@@ -877,14 +892,14 @@ ParaRun.prototype.private_CheckTrackRevisionsBeforeAdd = function(oNewRun)
 			return oNewRun;
 		}
 
-		// Если мы стоим в конце рана, тогда проверяем следующий элемент родительского класса, аналогично если мы стоим
-		// в начале рана, проверяем предыдущий элемент родительского класса.
+		// If we are at the end of the run, check the next element of the parent class; similarly, if we are
+		// at the start of the run, check the previous element of the parent class.
 
 		var Parent = this.Get_Parent();
 		if (null === Parent)
 			return null;
 
-		// Ищем данный элемент в родительском классе
+		// Look for this element in the parent class
 		var RunPos = this.private_GetPosInParent(Parent);
 
 		if (-1 === RunPos)
@@ -929,7 +944,7 @@ ParaRun.prototype.private_CheckTrackRevisionsBeforeAdd = function(oNewRun)
 			var OldReviewInfo = (this.ReviewInfo ? this.ReviewInfo.Copy() : undefined);
 			var OldReviewType = this.GetReviewType();
 
-			// Нужно разделить данный ран в текущей позиции
+			// This run needs to be split at the current position
 			var RightRun = this.Split2(CurPos);
 			Parent.Add_ToContent(RunPos + 1, NewRun);
 			Parent.Add_ToContent(RunPos + 2, RightRun);
@@ -944,7 +959,7 @@ ParaRun.prototype.private_CheckTrackRevisionsBeforeAdd = function(oNewRun)
 	return oNewRun;
 };
 /**
- * Проверяем корректность настроек рана перед добавлением элемента
+ * Check that the run settings are correct before adding an element
  * @param {?ParaRun} oNewRun
  * @param oItem
  */
@@ -959,7 +974,7 @@ ParaRun.prototype.private_CheckTextScriptBeforeAdd = function(oNewRun, oItem)
 
 	let oPr = this.Pr;
 
-	// TODO: Когда будет обрабатывать RTL добавить тут
+	// TODO: When RTL is handled, add it here
 	let isAddRTL = false, isRemoveRTL = false;
 
 	let isAddCS    = (AscCommon.IsComplexScript(oItem.GetCodePoint()) && !oPr.CS);
@@ -988,7 +1003,7 @@ ParaRun.prototype.private_CheckTextScriptBeforeAdd = function(oNewRun, oItem)
 	return oNewRun;
 };
 /**
- * Проверяем, не является ли это ран с символом конца параграфа
+ * Check whether this is a run with the paragraph end character
  * @param {!ParaRun} oNewRun
  * @returns {?ParaRun}
  */
@@ -1000,7 +1015,7 @@ ParaRun.prototype.private_CheckParaEndRunBeforeAdd = function(oNewRun)
 	return oNewRun;
 };
 /**
- * Проверяем язык ввода
+ * Check the input language
  * @param {!ParaRun} oNewRun
  * @param {CDocument}oLogicDocument
  * @param {!ParaRun} oNewRun
@@ -1013,7 +1028,7 @@ ParaRun.prototype.private_CheckLanguageBeforeAdd = function(oNewRun, oLogicDocum
 
 	var oApi = oLogicDocument.GetApi();
 
-	// Специальный код, связанный с обработкой изменения языка ввода при наборе.
+	// Special code related to handling the change of input language while typing.
 	if (true === oLogicDocument.CheckLanguageOnTextAdd && oApi)
 	{
 		var nRequiredLanguage = oApi.asc_getKeyboardLanguage();
@@ -1043,7 +1058,7 @@ ParaRun.prototype.private_CheckLanguageBeforeAdd = function(oNewRun, oLogicDocum
 	return oNewRun;
 };
 /**
- * Провяеряем добавление ссылки на сноску или добавление текста рядом с ссылкой на сноску
+ * Check adding a footnote reference or adding text next to a footnote reference
  * @param {!ParaRun} oNewRun
  * @param {AscWord.CRunElementBase} oItem
  * @param {CDocument} oLogicDocument
@@ -1054,10 +1069,10 @@ ParaRun.prototype.private_CheckFootnoteReferencesBeforeAdd = function(oNewRun, o
 	if (!oLogicDocument || !this.Paragraph || !this.Paragraph.bFromDocument)
 		return oNewRun;
 
-	// Специальный код, связанный с работой сносок:
-	// 1. При добавлении сноски мы ее оборачиваем в отдельный ран со специальным стилем.
-	// 2. Если мы находимся в ране со специальным стилем сносок и следующий или предыдущий элемент и есть сноска, тогда
-	//    мы добавляем элемент (если это не ссылка на сноску) в новый ран без стиля для сносок.
+	// Special code related to footnotes:
+	// 1. When adding a footnote, we wrap it in a separate run with a special style.
+	// 2. If we are in a run with the special footnote style and the next or previous element is a footnote,
+	//    we add the element (if it is not a footnote reference) into a new run without the footnote style.
 
 	var oStyles = oLogicDocument.GetStyles();
 	if (oItem && (para_FootnoteRef === oItem.Type || para_FootnoteReference === oItem.Type || para_EndnoteRef === oItem.Type || para_EndnoteReference === oItem.Type))
@@ -1097,14 +1112,14 @@ ParaRun.prototype.private_CheckFootnoteReferencesBeforeAdd = function(oNewRun, o
 	return oNewRun;
 };
 /**
- * Проверяем выделение текста перед добавление нового элемента
+ * Check the text selection before adding a new element
  * @param {!ParaRun} oNewRun
  * @returns {?ParaRun}
  */
 ParaRun.prototype.private_CheckHighlightBeforeAdd = function(oNewRun)
 {
-	// Специальный код с обработкой выделения (highlight)
-	// Текст, который пишем до или после выделенного текста делаем без выделения.
+	// Special code for handling selection (highlight)
+	// Text that we type before or after the selected text is made without highlight.
 	if ((0 === this.State.ContentPos || this.Content.length === this.State.ContentPos) && highlight_None !== this.Get_CompiledPr(false).HighLight)
 	{
 		var Parent = this.Get_Parent();
@@ -1134,14 +1149,14 @@ ParaRun.prototype.private_CheckHighlightBeforeAdd = function(oNewRun)
 	return oNewRun;
 };
 /**
- * Проверяем выделение текста перед добавление нового элемента
+ * Check the text selection before adding a new element
  * @param {!ParaRun} oNewRun
  * @returns {?ParaRun}
  */
 ParaRun.prototype.private_CheckHighlightColorBeforeAdd = function(oNewRun)
 {
-	// Специальный код с обработкой выделения (highlight)
-	// Текст, который пишем до или после выделенного текста делаем без выделения.
+	// Special code for handling selection (highlight)
+	// Text that we type before or after the selected text is made without highlight.
 	if ((0 === this.State.ContentPos || this.Content.length === this.State.ContentPos) && undefined !== this.Get_CompiledPr(false).HighlightColor)
 	{
 		var Parent = this.Get_Parent();
@@ -1173,21 +1188,21 @@ ParaRun.prototype.private_CheckHighlightColorBeforeAdd = function(oNewRun)
 	return oNewRun;
 };
 /**
- * Проверяем принудительный перенос в начале математического рана
+ * Check for a forced break at the start of a math run
  * @param {!ParaRun} oNewRun
  * @returns {?ParaRun}
  */
 ParaRun.prototype.private_CheckMathBreakOperatorBeforeAdd = function(oNewRun)
 {
-	// Если в начале текущего Run идет принудительный перенос => создаем новый Run
+	// If there is a forced break at the start of the current Run => create a new Run
 	if (!oNewRun && para_Math_Run === this.Type && 0 === this.State.ContentPos && true === this.Is_StartForcedBreakOperator())
 		oNewRun = this.private_SplitRunInCurPos();
 
 	return oNewRun;
 };
 /**
- * Функция проверяет настройки рана, перед добавлением внутрь элементов
- * Если необходимо, то добавляется новый ран с необходимыми настройками
+ * The function checks the run settings before adding elements inside
+ * If necessary, a new run with the required settings is added
  * @param {?AscWord.CRunElementBase} oItem
  * @returns {?ParaRun}
  */
@@ -1210,8 +1225,8 @@ ParaRun.prototype.CheckRunBeforeAdd = function(oItem)
 	if (oNewRun)
 		oNewRun.MoveCursorToStartPos();
 
-	// В функции private_CheckTrackRevisionsBeforeAdd возможно, что вернется не новый, а существующий левый или правый ран
-	// и нужно брать позицию из рана, поэтому сдвигаться в начало рана нельзя
+	// In the function private_CheckTrackRevisionsBeforeAdd it is possible that an existing left or right run is returned rather than a new one
+	// and the position must be taken from that run, so we must not move to the start of the run
 	oNewRun = this.private_CheckTrackRevisionsBeforeAdd(oNewRun);
 
 	if (oNewRun)
@@ -1220,8 +1235,8 @@ ParaRun.prototype.CheckRunBeforeAdd = function(oItem)
 	return oNewRun;
 };
 /**
- * Специальная функция проверяет, что в ране присутствуют текстовые элементы только из общих скриптов (т.е. не
- * принадлижащие какой-то конкретной пиьменности). Если текстовых элементов нет вообще, то вернется false
+ * A special function that checks that the run contains only text elements from common scripts (i.e. not
+ * belonging to any specific writing system). If there are no text elements at all, it returns false
  * @returns {boolean}
  */
 ParaRun.prototype.IsOnlyCommonTextScript = function()
@@ -1257,7 +1272,7 @@ ParaRun.prototype.IsInsideSmartArtShape = function (bReturnSmartArtShape)
 	return bReturnSmartArtShape ? null : false;
 };
 /**
- * Проверяем, предзназначен ли данный ран чисто для математических формул.
+ * Check whether this run is intended purely for math formulas.
  * @returns {boolean}
  */
 ParaRun.prototype.IsMathRun = function()
@@ -1272,8 +1287,8 @@ ParaRun.prototype.private_SplitRunInCurPos = function()
 	var RunPos = this.private_GetPosInParent();
 	if (null !== Parent && -1 !== RunPos)
 	{
-		// Если мы стоим в начале рана, тогда добавим новый ран в начало, если мы стоим в конце рана, тогда
-		// добавим новый ран после текущего, а если мы в середине рана, тогда надо разбивать текущий ран.
+		// If we are at the start of the run, add a new run at the start; if we are at the end of the run, then
+		// add a new run after the current one; and if we are in the middle of the run, then the current run must be split.
 		NewRun = new ParaRun(this.Paragraph, para_Math_Run === this.Type);
 		NewRun.Set_Pr(this.Pr.Copy());
 
@@ -1288,7 +1303,7 @@ ParaRun.prototype.private_SplitRunInCurPos = function()
 		}
 		else
 		{
-			// Нужно разделить данный ран в текущей позиции
+			// This run needs to be split at the current position
 			var RightRun = this.Split2(CurPos);
 			Parent.Add_ToContent(RunPos + 1, NewRun);
 			Parent.Add_ToContent(RunPos + 2, RightRun);
@@ -1331,7 +1346,7 @@ ParaRun.prototype.private_AddItemToRun = function(nPos, Item)
 	}
 };
 /**
- * Очищаем все содержимое данного рана
+ * Clear all the content of this run
  */
 ParaRun.prototype.ClearContent = function()
 {
@@ -1352,7 +1367,7 @@ ParaRun.prototype.Remove = function(Direction, bOnAddText)
     {
     	if (reviewtype_Remove === this.GetReviewType())
 		{
-			// Тут мы ничего не делаем, просто перешагиваем через удаленный текст
+			// We do nothing here, just step over the deleted text
 			if (true !== Selection.Use)
 			{
 				var CurPos = this.State.ContentPos;
@@ -1388,15 +1403,15 @@ ParaRun.prototype.Remove = function(Direction, bOnAddText)
 			}
 			else
 			{
-				// Ничего не делаем
+				// Do nothing
 			}
 		}
 		else
 		{
 			if (true === Selection.Use)
 			{
-				// Мы должны данный ран разбить в начальной и конечной точках выделения и центральный ран пометить как
-				// удаленный.
+				// We must split this run at the start and end points of the selection and mark the central run as
+				// deleted.
 
 				var StartPos = Selection.StartPos;
 				var EndPos   = Selection.EndPos;
@@ -1483,7 +1498,7 @@ ParaRun.prototype.Remove = function(Direction, bOnAddText)
                 EndPos = Temp;
             }
 
-            // Если в выделение попадает ParaEnd, тогда удаляем все кроме этого элемента
+            // If ParaEnd is in the selection, delete everything except this element
             if (true === this.Selection_CheckParaEnd())
             {
                 for (var CurPos = EndPos - 1; CurPos >= StartPos; CurPos--)
@@ -1766,16 +1781,16 @@ ParaRun.prototype.RemoveItemInReview = function(nPos, nDirection)
 };
 
 /**
- * Обновляем позиции селекта, курсора и переносов строк при добавлении элемента в контент данного рана.
+ * Update the positions of the selection, cursor and line breaks when an element is added to the content of this run.
  * @param Pos
  */
 ParaRun.prototype.private_UpdatePositionsOnAdd = function(Pos)
 {
-    // Обновляем текущую позицию
+    // Update the current position
     if (this.State.ContentPos >= Pos)
         this.State.ContentPos++;
 
-    // Обновляем начало и конец селекта
+    // Update the start and end of the selection
     if (true === this.State.Selection.Use)
     {
         if (this.State.Selection.StartPos >= Pos)
@@ -1785,7 +1800,7 @@ ParaRun.prototype.private_UpdatePositionsOnAdd = function(Pos)
             this.State.Selection.EndPos++;
     }
 
-    // Также передвинем всем метки переносов страниц и строк
+    // Also shift all the page and line break marks
     var LinesCount = this.protected_GetLinesCount();
     for (var CurLine = 0; CurLine < LinesCount; CurLine++)
     {
@@ -1805,7 +1820,7 @@ ParaRun.prototype.private_UpdatePositionsOnAdd = function(Pos)
             this.protected_FillRange(CurLine, CurRange, StartPos, EndPos);
         }
 
-        // Особый случай, когда мы добавляем элемент в самый последний ран
+        // Special case when we add an element to the very last run
         if (Pos === this.Content.length - 1 && LinesCount - 1 === CurLine)
         {
             this.protected_FillRangeEndPos(CurLine, RangesCount - 1, this.protected_GetRangeEndPos(CurLine, RangesCount - 1) + 1);
@@ -1814,19 +1829,19 @@ ParaRun.prototype.private_UpdatePositionsOnAdd = function(Pos)
 };
 
 /**
- * Обновляем позиции селекта, курсора и переносов строк при удалении элементов из контента данного рана.
+ * Update the positions of the selection, cursor and line breaks when elements are removed from the content of this run.
  * @param Pos
  * @param Count
  */
 ParaRun.prototype.private_UpdatePositionsOnRemove = function(Pos, Count)
 {
-    // Обновим текущую позицию
+    // Update the current position
     if (this.State.ContentPos > Pos + Count)
         this.State.ContentPos -= Count;
     else if (this.State.ContentPos > Pos)
         this.State.ContentPos = Pos;
 
-    // Обновим начало и конец селекта
+    // Update the start and end of the selection
     if (true === this.State.Selection.Use)
     {
         if (this.State.Selection.StartPos <= this.State.Selection.EndPos)
@@ -1855,7 +1870,7 @@ ParaRun.prototype.private_UpdatePositionsOnRemove = function(Pos, Count)
         }
     }
 
-    // Также передвинем всем метки переносов страниц и строк
+    // Also shift all the page and line break marks
     var LinesCount = this.protected_GetLinesCount();
     for (var CurLine = 0; CurLine < LinesCount; CurLine++)
     {
@@ -1906,7 +1921,7 @@ ParaRun.prototype.GetLogicDocument = function()
 	return null;
 };
 
-// Добавляем элемент в позицию с сохранием в историю
+// Add an element at the position, saving it to the history
 ParaRun.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 {
 	if (this.GetTextForm() && this.GetTextForm().IsComb())
@@ -1920,8 +1935,8 @@ ParaRun.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 	if (Item.SetParent)
 		Item.SetParent(this);
 
-	// Здесь проверка на возвожность добавления в историю стоит заранее для ускорения открытия файлов, чтобы
-	// не создавалось лишних классов
+	// The check for the possibility of adding to the history is done in advance here to speed up file opening, so that
+	// unnecessary classes are not created
 	if (AscCommon.History.CanAddChanges())
 		AscCommon.History.Add(new CChangesRunAddItem(this, Pos, [Item], true));
 
@@ -1938,7 +1953,7 @@ ParaRun.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
     if (true === UpdatePosition)
         this.private_UpdatePositionsOnAdd(Pos);
 
-    // Обновляем позиции в NearestPos
+    // Update the positions in NearestPos
     var NearPosLen = this.NearPosArray.length;
     for ( var Index = 0; Index < NearPosLen; Index++ )
     {
@@ -1955,7 +1970,7 @@ ParaRun.prototype.Add_ToContent = function(Pos, Item, UpdatePosition)
 	this.private_UpdateDocumentOutline();
     this.private_UpdateTrackRevisionOnChangeContent(true);
 
-    // Обновляем позиции меток совместного редактирования
+    // Update the positions of the co-editing marks
     this.CollaborativeMarks.Update_OnAdd( Pos );
 
     this.RecalcInfo.OnAdd(Pos);
@@ -1989,7 +2004,7 @@ ParaRun.prototype.Remove_FromContent = function(Pos, Count, UpdatePosition)
     if (true === UpdatePosition)
         this.private_UpdatePositionsOnRemove(Pos, Count);
 
-	// Обновляем позиции в NearestPos
+	// Update the positions in NearestPos
     var NearPosLen = this.NearPosArray.length;
     for ( var Index = 0; Index < NearPosLen; Index++ )
     {
@@ -2008,7 +2023,7 @@ ParaRun.prototype.Remove_FromContent = function(Pos, Count, UpdatePosition)
 	this.private_UpdateDocumentOutline();
 	this.private_UpdateTrackRevisionOnChangeContent(true);
 
-    // Обновляем позиции меток совместного редактирования
+    // Update the positions of the co-editing marks
     this.CollaborativeMarks.Update_OnRemove( Pos, Count );
 
     this.RecalcInfo.OnRemove(Pos, Count);
@@ -2016,7 +2031,7 @@ ParaRun.prototype.Remove_FromContent = function(Pos, Count, UpdatePosition)
 };
 
 /**
- * Добавляем к массиву содержимого массив новых элементов
+ * Add an array of new elements to the content array
  * @param arrNewItems
  */
 ParaRun.prototype.ConcatToContent = function(arrNewItems)
@@ -2036,15 +2051,15 @@ ParaRun.prototype.ConcatToContent = function(arrNewItems)
 
 	this.private_UpdateTrackRevisionOnChangeContent(true);
 
-	// Отмечаем, что надо перемерить элементы в данном ране
+	// Mark that the elements in this run need to be re-measured
 	this.RecalcInfo.Measure = true;
 	this.OnContentChange();
 };
 /**
- * Добавляем в конец рана заданную строку
+ * Add the given string to the end of the run
  * @param {string} sString
- * @param {number} [nPos=-1] если позиция не задана (или значение -1), то добавляем в конец
- * @returns {number} Позиция после добавленных элементов
+ * @param {number} [nPos=-1] if the position is not set (or the value is -1), then add to the end
+ * @returns {number} Position after the added elements
  */
 ParaRun.prototype.AddText = function(sString, nPos)
 {
@@ -2153,9 +2168,9 @@ ParaRun.prototype.AddPdfOriginText = function(aGids, sString, aWidths, nFontSize
 	return nCharPos;
 };
 /**
- * Добавляем в конец рана заданную инструкцию для сложного поля
+ * Add the given instruction for a complex field to the end of the run
  * @param {string} sString
- * @param {number} [nPos=-1] если позиция не задана (или значение -1), то добавляем в конец
+ * @param {number} [nPos=-1] if the position is not set (or the value is -1), then add to the end
  * @returns {AscWord.ParaInstrText[]}
  */
 ParaRun.prototype.AddInstrText = function(sString, nPos)
@@ -2172,7 +2187,7 @@ ParaRun.prototype.AddInstrText = function(sString, nPos)
 	return items;
 };
 
-// Определим строку и отрезок текущей позиции
+// Determine the line and range of the current position
 ParaRun.prototype.GetCurrentParaPos = function(align)
 {
     var Pos = this.State.ContentPos;
@@ -2198,7 +2213,7 @@ ParaRun.prototype.GetCurrentParaPos = function(align)
         }
     }
 
-    // Значит курсор стоит в самом конце, поэтому посылаем последний отрезок
+    // This means the cursor is at the very end, so we send the last range
     if(this.Type == para_Math_Run && LinesCount > 1)
     {
         var Line  = LinesCount - 1,
@@ -2207,8 +2222,8 @@ ParaRun.prototype.GetCurrentParaPos = function(align)
         StartPos = this.protected_GetRangeStartPos(Line, Range);
         EndPos   = this.protected_GetRangeEndPos(Line, Range);
 
-        // учтем, что в одной строке в формуле может быть только один Range
-        while(StartPos == EndPos && Line > 0 && this.Content.length !== 0) // == this.Content.length, т.к. последний Range
+        // note that in a formula a line can have only one Range
+        while(StartPos == EndPos && Line > 0 && this.Content.length !== 0) // == this.Content.length, since it is the last Range
         {
             Line--;
             StartPos = this.protected_GetRangeStartPos(Line, Range);
@@ -2243,7 +2258,7 @@ ParaRun.prototype.Get_ParaPosByContentPos = function(ContentPos, Depth)
             var StartPos = this.protected_GetRangeStartPos(CurLine, CurRange);
             var EndPos   = this.protected_GetRangeEndPos(CurLine, CurRange);
 
-            var bUpdateMathRun = Pos == EndPos && StartPos == EndPos && EndPos == this.Content.length && this.Type == para_Math_Run; // для para_Run позиция может быть после последнего элемента (пример: Run, за ним идет мат объект)
+            var bUpdateMathRun = Pos == EndPos && StartPos == EndPos && EndPos == this.Content.length && this.Type == para_Math_Run; // for para_Run the position can be after the last element (example: Run followed by a math object)
             if (Pos < EndPos && Pos >= StartPos || bUpdateMathRun)
                 return new CParaPos((CurLine === 0 ? CurRange + this.StartRange : CurRange), CurLine + this.StartLine, 0, 0);
         }
@@ -2322,7 +2337,7 @@ ParaRun.prototype.getAutoColor = function()
 	return bgColor && !bgColor.isBlackAutoColor() ? AscWord.WHITE_COLOR : AscWord.BLACK_COLOR;
 };
 /**
- * Проверяем являются ли заданные изменения заданного рана простыми (например, последовательное удаление или набор текста)
+ * Check whether the given changes of the given run are simple (for example, sequential deletion or typing)
  * @param arrChanges
  * @param [nStart=0] {number}
  * @param [nEnd=arrChanges.length - 1] {number}
@@ -2366,10 +2381,10 @@ ParaRun.prototype.GetSimpleChangesRange = function(arrChanges, nStart, nEnd)
 			else
 				arrRemItems.push(oItem);
 
-			// Добавление/удаление картинок может изменить размер строки. Добавление/удаление переноса строки/страницы/колонки
-			// нельзя обсчитывать функцией Recalculate_Fast. Добавление и удаление разметок сложных полей тоже нельзя
-			// обсчитывать в быстром пересчете.
-			// TODO: Но на самом деле стоило бы сделать нормальную проверку на высоту строки в функции Recalculate_Fast
+			// Adding/removing pictures can change the line size. Adding/removing a line/page/column break
+			// cannot be calculated by the Recalculate_Fast function. Adding and removing complex field marks also cannot be
+			// calculated in fast recalculation.
+			// TODO: But actually a proper check of the line height should be made in the Recalculate_Fast function
 			var nItemType = oItem.Type;
 			if (para_Drawing === nItemType
 				|| para_NewLine === nItemType
@@ -2383,7 +2398,7 @@ ParaRun.prototype.GetSimpleChangesRange = function(arrChanges, nStart, nEnd)
 				return null;
 
 			var nChangePos = oChange.GetPos(nItemIndex);
-			// Проверяем, что все изменения произошли в одном и том же отрезке
+			// Check that all changes happened in the same range
 			var oCurParaPos = this.Get_SimpleChanges_ParaPos(nType, nChangePos);
 			if (!oCurParaPos)
 				return null;
@@ -2397,8 +2412,8 @@ ParaRun.prototype.GetSimpleChangesRange = function(arrChanges, nStart, nEnd)
 		}
 	}
 
-	// Сравниваем, нужно ли использовать метрики данного Run до и после изменений
-	// Если значение не совпало, тогда метрики поменялись, значит пересчитывать надо полноценно
+	// Compare whether the metrics of this Run need to be used before and after the changes
+	// If the value does not match, then the metrics changed, which means a full recalculation is needed
 	if (this.private_IsChangedLineMetrics(arrAddItems, arrRemItems))
 		return null;
 
@@ -2485,10 +2500,10 @@ ParaRun.prototype.private_IsChangedLineMetrics = function(arrAddItems, arrRemIte
 	return (isUseMetricsBefore !== isUseMetricsAfter);
 };
 /**
- * Проверяем произошло ли простое изменение параграфа, сейчас главное, чтобы это было не добавлениe/удаление картинки
- * или ссылки на сноску или разметки сложного поля, или изменение типа реценизрования для рана со знаком конца
- * параграфа. На вход приходит либо массив изменений, либо одно изменение
- * (можно не в массиве).
+ * Check whether a simple change of the paragraph happened; for now the main thing is that it is not adding/removing a picture
+ * or a footnote reference or complex field marks, or changing the review type for a run with the paragraph end
+ * mark. The input is either an array of changes or a single change
+ * (can be not in an array).
  * @param {[CChangesBase] | CChangesBase} arrChanges
  * @returns {boolean}
  */
@@ -2525,7 +2540,7 @@ ParaRun.prototype.IsParagraphSimpleChanges = function(arrChanges)
     return true;
 };
 /**
- * Проверяем, подходит ли содержимое данного рана быстрого пересчета
+ * Check whether the content of this run is suitable for fast recalculation
  * @returns {boolean}
  */
 ParaRun.prototype.IsContentSuitableForParagraphSimpleChanges = function()
@@ -2539,7 +2554,7 @@ ParaRun.prototype.IsContentSuitableForParagraphSimpleChanges = function()
 	return true;
 };
 
-// Возвращаем строку и отрезок, в котором произошли простейшие изменения
+// Return the line and range in which the simplest changes occurred
 ParaRun.prototype.Get_SimpleChanges_ParaPos = function(Type, Pos)
 {
 	if (AscDFH.historyitem_ParaRun_AddItem !== Type && AscDFH.historyitem_ParaRun_RemoveItem !== Type)
@@ -2547,7 +2562,7 @@ ParaRun.prototype.Get_SimpleChanges_ParaPos = function(Type, Pos)
 	
 	if (Pos < this.protected_GetRangeStartPos(0, 0))
 	{
-		// Если отрезок остается пустым, тогда надо все заново пересчитывать
+		// If the range remains empty, everything must be recalculated again
 		if (this.protected_GetRangeStartPos(0, 0) === this.protected_GetRangeEndPos(0, 0))
 			return null;
 		
@@ -2565,7 +2580,7 @@ ParaRun.prototype.Get_SimpleChanges_ParaPos = function(Type, Pos)
 				if ((rangeStartPos <= Pos && Pos < rangeEndPos)
 					|| (Pos >= rangeEndPos && curLine === lineCount - 1 && curRange === rangeCount - 1))
 				{
-					// Если отрезок остается пустым, тогда надо все заново пересчитывать
+					// If the range remains empty, everything must be recalculated again
 					if (rangeStartPos === rangeEndPos)
 						return null;
 					
@@ -2586,26 +2601,26 @@ ParaRun.prototype.Split = function (ContentPos, Depth)
 
 ParaRun.prototype.Split2 = function(CurPos, Parent, ParentPos)
 {
-	// Данная функция специальная, расчитана на то, что в параграфе данный ран делится в заданной позиции на 2 рана
-	// Поэтому ВСЕ метки (поиск, орфографии, позиций и остального) обновляются именно здесь, а не через
-	// стандартный механизм AddToContent/RemoveFromContent. Чтобы все работало правильно, делаем в следующей
-	// последовательности:
-	// 1 Создаем новый ран и добавляем туда КОПИИ элементов после точки разделения
-	// 2 Переносим все метки, попадающие после точки разделения, в новый ран
-	// 3 Удаляем из текущего рана элементы после точки разделения
+	// This function is special; it is designed so that in the paragraph this run is split into 2 runs at the given position
+	// Therefore ALL marks (search, spelling, positions and the rest) are updated right here, and not through the
+	// standard AddToContent/RemoveFromContent mechanism. For everything to work correctly, we do it in the following
+	// sequence:
+	// 1 Create a new run and add COPIES of the elements after the split point there
+	// 2 Move all marks that fall after the split point to the new run
+	// 3 Remove the elements after the split point from the current run
 
-    // Если задается Parent и ParentPos, тогда ран автоматически добавляется в родительский класс
+    // If Parent and ParentPos are set, then the run is automatically added to the parent class
     var UpdateParent    = (undefined !== Parent && undefined !== ParentPos && this === Parent.Content[ParentPos] ? true : false);
     var UpdateSelection = (true === UpdateParent && true === Parent.IsSelectionUse() && true === this.IsSelectionUse() ? true : false);
 
-    // Создаем новый ран
+    // Create a new run
     var bMathRun = this.Type == para_Math_Run;
     var NewRun = new ParaRun(this.Paragraph, bMathRun);
 	
 	AscCommon.History.Add(new CChangesRunOnStartSplit(this, CurPos, NewRun));
 	AscCommon.CollaborativeEditing.OnStart_SplitRun(this, CurPos);
 	
-    // Копируем настройки
+    // Copy the settings
     NewRun.SetPr(this.Pr.Copy(true));
 
 	if ((0 === CurPos || this.Content.length === CurPos)
@@ -2637,8 +2652,8 @@ ParaRun.prototype.Split2 = function(CurPos, Parent, ParentPos)
     if(bMathRun)
         NewRun.Set_MathPr(this.MathPrp.Copy());
 
-    // TODO: Как только избавимся от para_End переделать тут
-    // Проверим, если наш ран содержит para_End, тогда мы должны para_End переметить в правый ран
+    // TODO: As soon as we get rid of para_End, rework this
+    // Check: if our run contains para_End, then we must move para_End to the right run
 
     var CheckEndPos = -1;
     var CheckEndPos2 = Math.min( CurPos, this.Content.length );
@@ -2663,7 +2678,7 @@ ParaRun.prototype.Split2 = function(CurPos, Parent, ParentPos)
         OldSelectionEndPos   = this.Selection.EndPos;
     }
 
-    // ВСЕГДА копируем элементы, для корректной работы не надо переносить имеющиеся элементы в новый ран
+    // ALWAYS copy the elements; for correct operation, the existing elements must not be moved to the new run
 	for (var nIndex = CurPos, nNewIndex = 0, nCount = this.Content.length; nIndex < nCount; ++nIndex, ++nNewIndex)
 	{
 		var oNewItem = this.Content[nIndex].Copy();
@@ -2680,7 +2695,7 @@ ParaRun.prototype.Split2 = function(CurPos, Parent, ParentPos)
 	{
 		Parent.Add_ToContent(ParentPos + 1, NewRun);
 
-		// Обновим массив NearPosArray
+		// Update the NearPosArray array
 		for (var Index = 0, Count = this.NearPosArray.length; Index < Count; Index++)
 		{
 			var RunNearPos = this.NearPosArray[Index];
@@ -2712,7 +2727,7 @@ ParaRun.prototype.Split2 = function(CurPos, Parent, ParentPos)
 			}
 		}
 
-		// Обновляем позиции в поиске
+		// Update the positions in the search
 		for (var nIndex = 0, nSearchMarksCount = this.SearchMarks.length; nIndex < nSearchMarksCount; ++nIndex)
 		{
 			var oMark       = this.SearchMarks[nIndex];
@@ -2783,7 +2798,7 @@ ParaRun.prototype.SplitNoDuplicate = function(oContentPos, nDepth, oNewParagraph
 
 	oNewParagraph.AddToContent(oNewParagraph.Content.length, oNewRun, false);
 };
-ParaRun.prototype.SplitForSpreadCollaborativeMark = function(CurPos) // переносим сами объекты, а не копии
+ParaRun.prototype.SplitForSpreadCollaborativeMark = function(CurPos) // we move the objects themselves, not copies
 {
 	var bMathRun = this.Type == para_Math_Run;
 	var NewRun = new ParaRun(this.Paragraph, false);
@@ -2795,7 +2810,7 @@ ParaRun.prototype.SplitForSpreadCollaborativeMark = function(CurPos) // пере
 	if(bMathRun)
 		NewRun.Set_MathPr(this.MathPrp.Copy());
 
-	// Копируем настройки
+	// Copy the settings
 	NewRun.SetPr(this.Pr.Copy(true));
 
 	for (let nIndex = CurPos, nNewIndex = 0, nCount = this.Content.length; nIndex < nCount; ++nIndex, ++nNewIndex)
@@ -2904,7 +2919,7 @@ ParaRun.prototype.Remove_DrawingObject = function(Id)
                 var ReviewType = this.GetReviewType();
                 if (reviewtype_Common === ReviewType)
                 {
-                    // Разбиваем ран на две части
+                    // Split the run into two parts
                     var StartPos = CurPos;
                     var EndPos = CurPos + 1;
 
@@ -2940,7 +2955,7 @@ ParaRun.prototype.Remove_DrawingObject = function(Id)
                 }
                 else if (reviewtype_Remove === ReviewType)
                 {
-                    // Ничего не делаем
+                    // Do nothing
                 }
             }
             else
@@ -3036,14 +3051,52 @@ ParaRun.prototype.GetPrevRunElements = function(oRunElements, isUseContentPos, n
 };
 
 /**
+ * Counts words and symbols as LibreOffice does: deleted and hidden text is not counted, every Chinese or Japanese
+ * character is a word. En and em dashes separate words only with the option dashSeparatesWords (as in LibreOffice);
+ * without it they join words, as in Word.
+ * Words inserted or deleted with tracked changes are also counted on their own, per changed part of the text.
  * @param {CParagraphStatistics} ParaStats
  * @param {number} [nStartPos=0] first element to count
  * @param {number} [nEndPos=this.Content.length] element after the last one to count
  */
 ParaRun.prototype.CollectDocumentStatistics = function(ParaStats, nStartPos, nEndPos)
 {
+	var Start = undefined !== nStartPos ? nStartPos : 0;
 	var Count = undefined !== nEndPos ? nEndPos : this.Content.length;
-	for (var Index = undefined !== nStartPos ? nStartPos : 0; Index < Count; Index++)
+
+	// hidden text is not counted, also not as deleted text
+	if (this.Get_CompiledPr(false).Vanish)
+		return;
+
+	// en and em dashes separate words only with the option (ParaStats.Stats is a CStatistics)
+	var isDashSeparator = ParaStats.Stats.DashSeparatesWords ? AscCommon.isWordSeparatorDash : function(){return false;};
+
+	// a deleted or hidden part inside an inserted word does not split it: the inserted (and the deleted) word only
+	// ends at a counted character that is not inserted (deleted), or at a space
+	var nReviewType = this.GetReviewType();
+	var isAdded     = reviewtype_Add === nReviewType;
+
+	if (reviewtype_Remove === nReviewType)
+	{
+		for (var nPos = Start; nPos < Count; ++nPos)
+		{
+			var oDeleted = this.Content[nPos];
+			if (para_Text === oDeleted.Type && !oDeleted.IsNBSP() && !isDashSeparator(oDeleted.Value))
+			{
+				var isDeletedCJ = AscCommon.isCJWordChar(oDeleted.Value);
+				if (!ParaStats.DeletedWord || isDeletedCJ)
+					ParaStats.Stats.DeletedWords++;
+				ParaStats.DeletedWord = !isDeletedCJ;
+			}
+			else if (para_Text === oDeleted.Type || para_Space === oDeleted.Type || para_Tab === oDeleted.Type)
+			{
+				ParaStats.DeletedWord = false;
+			}
+		}
+		return;
+	}
+
+	for (var Index = Start; Index < Count; Index++)
 	{
 		var Item     = this.Content[Index];
 		var ItemType = Item.Type;
@@ -3052,15 +3105,33 @@ ParaRun.prototype.CollectDocumentStatistics = function(ParaStats, nStartPos, nEn
 		var bSpace   = false;
 		var bNewWord = false;
 
-		if ((para_Text === ItemType && false === Item.IsNBSP()) || (para_PageNum === ItemType || para_PageCount === ItemType))
+		if (para_Text === ItemType && isDashSeparator(Item.Value))
 		{
-			if (false === ParaStats.Word)
+			// a dash is a symbol, but it separates words
+			bSymbol = true;
+
+			ParaStats.Word           = false;
+			ParaStats.AddedWord      = false;
+			ParaStats.DeletedWord    = false;
+			ParaStats.EmptyParagraph = false;
+		}
+		else if ((para_Text === ItemType && false === Item.IsNBSP()) || (para_PageNum === ItemType || para_PageCount === ItemType))
+		{
+			// every Chinese or Japanese character is a word of its own
+			var isCJ = para_Text === ItemType && AscCommon.isCJWordChar(Item.Value);
+
+			if (false === ParaStats.Word || isCJ)
 				bNewWord = true;
+
+			if (isAdded && (!ParaStats.AddedWord || isCJ))
+				ParaStats.Stats.AddedWords++;
+			ParaStats.AddedWord   = isAdded && !isCJ;
+			ParaStats.DeletedWord = false;
 
 			bSymbol = true;
 			bSpace  = false;
 
-			ParaStats.Word           = true;
+			ParaStats.Word           = !isCJ;
 			ParaStats.EmptyParagraph = false;
 		}
 		else if ((para_Text === ItemType && true === Item.IsNBSP()) || para_Space === ItemType || para_Tab === ItemType)
@@ -3068,7 +3139,19 @@ ParaRun.prototype.CollectDocumentStatistics = function(ParaStats, nStartPos, nEn
 			bSymbol = true;
 			bSpace  = true;
 
-			ParaStats.Word = false;
+			ParaStats.Word        = false;
+			ParaStats.AddedWord   = false;
+			ParaStats.DeletedWord = false;
+		}
+		else if ((para_FootnoteReference === ItemType || para_EndnoteReference === ItemType) && Item.GetFootnote() && !ParaStats.Stats.IsSelection)
+		{
+			// the whole note counts with the document; a selection counts only the notes it selects itself
+			// (drawings in notes are on the page's list of drawings and are counted there, like those in the main text)
+			Item.GetFootnote().CollectDocumentStatistics(ParaStats.Stats);
+		}
+		else if (para_Drawing === ItemType && ParaStats.Stats.CountDrawingsInRuns)
+		{
+			Item.documentStatistics(ParaStats.Stats);
 		}
 
 		if (true === bSymbol)
@@ -3081,7 +3164,7 @@ ParaRun.prototype.CollectDocumentStatistics = function(ParaStats, nStartPos, nEn
 
 ParaRun.prototype.Create_FontMap = function(Map)
 {
-    // для Math_Para_Pun argSize учитывается, когда мержатся текстовые настройки в Internal_Compile_Pr()
+    // for Math_Para_Pun argSize is taken into account when text settings are merged in Internal_Compile_Pr()
     if ( undefined !== this.Paragraph && null !== this.Paragraph )
     {
         var TextPr;
@@ -3332,9 +3415,9 @@ ParaRun.prototype.Remove_StartTabs = function(TabsCounter)
     return true;
 };
 //-----------------------------------------------------------------------------------
-// Функции пересчета
+// Recalculation functions
 //-----------------------------------------------------------------------------------
-// Пересчитываем размеры всех элементов
+// Recalculate the sizes of all elements
 ParaRun.prototype.Recalculate_MeasureContent = function()
 {
 	if (!this.RecalcInfo.IsMeasureNeed())
@@ -3470,7 +3553,7 @@ ParaRun.prototype.getTextMetrics = function(isForceEmpty)
 		textPr.RFonts.SetAll("ASCW3");
 	}
 	
-	// TODO: Пока для формул сделаем, чтобы работало по-старому, в дальнейшем надо будет переделать на fontslot
+	// TODO: For now, for formulas make it work the old way; later it needs to be reworked to fontslot
 	let fontSlot = this.IsMathRun() ? AscWord.fontslot_ASCII : AscWord.fontslot_None;
 	for (let nPos = 0, nCount = this.Content.length; nPos < nCount; ++nPos)
 	{
@@ -3592,7 +3675,7 @@ ParaRun.prototype.private_MeasureElement = function(nPos, oTextPr, oTheme, oInfo
 		oItem.DrawingDocument = oParagraph.Parent.DrawingDocument;
 	}
 
-	// TODO: Как только избавимся от para_End переделать здесь
+	// TODO: As soon as we get rid of para_End, rework this here
 	if (oItem.IsParaEnd())
 	{
 		var oEndTextPr = oParagraph.GetParaEndCompiledPr();
@@ -3606,7 +3689,7 @@ ParaRun.prototype.private_MeasureElement = function(nPos, oTextPr, oTheme, oInfo
 
 	if (oItem.IsDrawing())
 	{
-		// После автофигур надо заново выставлять настройки
+		// After autoshapes the settings must be set again
 		g_oTextMeasurer.SetTextPr(oTextPr, oTheme);
 		g_oTextMeasurer.SetFontSlot(AscWord.fontslot_ASCII);
 	}
@@ -3648,19 +3731,19 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 		this.OnContentChange();
     }
 
-    // Сначала измеряем элементы (можно вызывать каждый раз, внутри разруливается, чтобы измерялось 1 раз)
+    // First measure the elements (can be called every time, it is handled inside so that measuring happens once)
     this.Recalculate_MeasureContent();
 
     var CurLine  = PRS.Line - this.StartLine;
     var CurRange = ( 0 === CurLine ? PRS.Range - this.StartRange : PRS.Range );
 
-    // Если мы рассчитываем первый отрезок в первой строке, тогда нам нужно обновить информацию о нумерации
+    // If we are calculating the first range in the first line, then we need to update the numbering information
     if ( 0 === CurRange && 0 === CurLine )
     {
         var PrevRecalcInfo = PRS.RunRecalcInfoLast;
 
-        // Либо до этого ничего не было (изначально первая строка и первый отрезок), либо мы заново пересчитываем
-        // первую строку и первый отрезок (из-за обтекания, например).
+        // Either there was nothing before (initially the first line and the first range), or we are recalculating
+        // the first line and the first range again (because of wrapping, for example).
         if ( null === PrevRecalcInfo )
             this.RecalcInfo.NumberingAdd = true;
         else
@@ -3670,10 +3753,10 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
         this.RecalcInfo.NumberingItem = null;
     }
 
-    // Сохраняем ссылку на информацию пересчета данного рана
+    // Save a reference to the recalculation information of this run
     PRS.RunRecalcInfoLast = this.RecalcInfo;
 
-    // Добавляем информацию о новом отрезке
+    // Add information about the new range
     var RangeStartPos = this.protected_AddRange(CurLine, CurRange);
     var RangeEndPos   = 0;
 
@@ -3721,7 +3804,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 	
 	let textPr = this.Get_CompiledPr(false);
 
-	// TODO: Сделать возможность показывать инструкцию
+	// TODO: Add the ability to show the instruction
     var isHiddenCFPart = PRS.ComplexFields.isHiddenComplexFieldPart();
 
     PRS.CheckUpdateLBP(Pos, Depth);
@@ -3764,7 +3847,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						}
 						else
 						{
-							// TODO: Пока для такого текста не шейпим по-нормальному, а как по-старому по одному отдельному символу
+							// TODO: For now, such text is not shaped properly, but the old way, one separate character at a time
 							Item     = new AscWord.CRunText(Item.Value);
 							ItemType = para_Text;
 							AscWord.ParagraphTextShaper.ShapeRunTextItem(Item, this.getCompiledPr());
@@ -3782,7 +3865,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 			if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType)
 				continue;
 
-			// Проверяем, не нужно ли добавить нумерацию к данному элементу
+			// Check whether numbering needs to be added to this element
             if (true === this.RecalcInfo.NumberingAdd && true === Item.CanAddNumbering())
                 X = this.private_RecalculateNumbering(PRS, Item, ParaPr, X);
 
@@ -3797,7 +3880,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 				case para_EndnoteReference:
 				case para_EndnoteRef:
                 {
-                    // Отмечаем, что началось слово
+                    // Mark that a word has started
                     StartWord = true;
 					
 					if (para_ContinuationSeparator === ItemType || para_Separator === ItemType)
@@ -3857,7 +3940,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						WordLen = 0;
 					}
 					
-                    // При проверке, убирается ли слово, мы должны учитывать ширину предшествующих пробелов
+                    // When checking whether the word fits, we must take into account the width of the preceding spaces
 					let LetterLen   = Item.GetWidth();
 					let isLigature  = Item.IsLigature();
 					let GraphemeLen = isLigature ? Item.GetLigatureWidth() : LetterLen;
@@ -3885,12 +3968,12 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
 						if (X + WordLen > XEnd && (Word || !Para.IsSingleRangeOnLine(ParaLine, ParaRange)))
 						{
-							// Слово оказалось единственным элементом в промежутке, и, все равно,
-							// не умещается целиком. Делаем следующее:
+							// The word turned out to be the only element in the interval and still
+							// does not fit entirely. We do the following:
 							//
-							// 1) Если у нас строка с вырезами, тогда ставим перенос внутри строки в начале слова
-							// 2) Если у нас строка без вырезов, тогда мы ищем перенос строки, начиная с текущего
-							//    места в обратном направлении, при этом решейпим текст в заданном промежутке
+							// 1) If the line has cutouts, then put a break inside the line at the start of the word
+							// 2) If the line has no cutouts, then look for a line break starting from the current
+							//    place backwards, while reshaping the text in the given interval
 
 							let isBreak = true;
 							if (Para.IsSingleRangeOnLine(ParaLine, ParaRange))
@@ -3938,12 +4021,12 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                     if (!Word)
                     {
-                        // Слово только началось. Делаем следующее:
-                        // 1) Если до него на строке ничего не было и данная строка не
-                        //    имеет разрывов, тогда не надо проверять убирается ли слово в строке.
-                        // 2) В противном случае, проверяем убирается ли слово в промежутке.
+                        // The word has just started. We do the following:
+                        // 1) If there was nothing before it on the line and this line does not
+                        //    have gaps, then there is no need to check whether the word fits in the line.
+                        // 2) Otherwise, check whether the word fits in the interval.
 
-                        // Если слово только началось, и до него на строке ничего не было, и в строке нет разрывов, тогда не надо проверять убирается ли оно на строке.
+                        // If the word has just started, and there was nothing before it on the line, and the line has no gaps, then there is no need to check whether it fits on the line.
                         if (!FirstItemOnLine || !Para.IsSingleRangeOnLine(ParaLine, ParaRange))
 						{
 							if (X + SpaceLen + LetterLen > XEnd)
@@ -3964,12 +4047,12 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						
 						if (true !== NewRange)
 						{
-							// Если с данного элемента не может начинаться строка, тогда считает все пробелы идущие
-							// до него частью этого слова.
-							// Если места для разрыва строки еще не было, значит это все еще первый элемент идет, и
-							// тогда общую ширину пробелов прибавляем к ширине символа.
-							// Если разрыв были и с данного символа не может начинаться строка, тогда испоьльзуем
-							// предыдущий разрыв.
+							// If a line cannot start with this element, then count all the spaces before
+							// it as part of this word.
+							// If there has not yet been a place for a line break, it means this is still the first element, and
+							// then add the total width of the spaces to the character width.
+							// If there was a break and a line cannot start with this character, then use
+							// the previous break.
 							if (PRS.LineBreakFirst && !Item.CanBeAtBeginOfLine())
 							{
 								Word            = true;
@@ -3989,7 +4072,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 									PRS.checkLastAutoHyphen();
 								}
 
-								// Если текущий символ с переносом, например, дефис, тогда на нем заканчивается слово
+								// If the current character is a hyphenation character, for example a hyphen, then the word ends at it
 								if (isBreakAfter
 									|| (PRS.canPlaceAutoHyphenAfter(Item)
 										&& X + SpaceLen + LetterLen + PRS.getAutoHyphenWidth(Item, this) <= XEnd
@@ -3998,7 +4081,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 									if (!isBreakAfter)
 										PRS.lastAutoHyphen = Item;
 
-									// Добавляем длину пробелов до слова и ширину самого слова.
+									// Add the length of the spaces before the word and the width of the word itself.
 									X += SpaceLen + LetterLen;
 
 									Word            = false;
@@ -4030,7 +4113,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                         if (true !== NewRange)
                         {
-                            // Мы убираемся в пределах данной строки. Прибавляем ширину буквы к ширине слова
+                            // We fit within this line. Add the letter width to the word width
                             WordLen += LetterLen;
 
 							if (isBreakAfter
@@ -4041,7 +4124,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 								if (!isBreakAfter)
 									PRS.lastAutoHyphen = Item;
 								
-                                // Добавляем длину пробелов до слова и ширину самого слова.
+                                // Add the length of the spaces before the word and the width of the word itself.
                                 X += SpaceLen + WordLen;
 
                                 Word = false;
@@ -4060,15 +4143,15 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 case para_Math_Ampersand:
                 case para_Math_Placeholder:
                 {
-                    // Отмечаем, что началось слово
+                    // Mark that a word has started
                     StartWord = true;
 
-                    // При проверке, убирается ли слово, мы должны учитывать ширину предшествующих пробелов.
+                    // When checking whether the word fits, we must take into account the width of the preceding spaces.
                     var LetterLen = Item.Get_Width2() / AscWord.TEXTWIDTH_DIVIDER;//var LetterLen = Item.GetWidth();
 
                     if (true !== Word)
                     {
-                        // Если слово только началось, и до него на строке ничего не было, и в строке нет разрывов, тогда не надо проверять убирается ли оно на строке.
+                        // If the word has just started, and there was nothing before it on the line, and the line has no gaps, then there is no need to check whether it fits on the line.
                         if (true !== FirstItemOnLine /*|| false === Para.IsSingleRangeOnLine(ParaLine, ParaRange)*/)
                         {
                             if (X + SpaceLen + LetterLen > XEnd)
@@ -4100,15 +4183,15 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                         {
                             if(true === FirstItemOnLine /*&& true === Para.IsSingleRangeOnLine(ParaLine, ParaRange)*/)
                             {
-                                // Слово оказалось единственным элементом в промежутке, и, все равно, не умещается целиком.
-                                // для Формулы слово не разбиваем, перенос не делаем, пишем в одну строку (слово выйдет за границу как в Ворде)
+                                // The word turned out to be the only element in the interval and still does not fit entirely.
+                                // for a Formula we do not split the word, do not make a break, write it on one line (the word will go beyond the boundary as in Word)
 
                                 bMathWordLarge = true;
 
                             }
                             else
                             {
-                                // Слово не убирается в отрезке. Переносим слово в следующий отрезок
+                                // The word does not fit in the range. Move the word to the next range
                                 MoveToLBP = true;
                                 NewRange = true;
                             }
@@ -4116,7 +4199,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                         if (true !== NewRange)
                         {
-                            // Мы убираемся в пределах данной строки. Прибавляем ширину буквы к ширине слова
+                            // We fit within this line. Add the letter width to the word width
                             WordLen += LetterLen;
                         }
                     }
@@ -4125,9 +4208,9 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 }
                 case para_Space:
                 {
-                	// TODO: Проверку Balanced перенести в Measure (и избавиться от WidthEn)
+                	// TODO: Move the Balanced check to Measure (and get rid of WidthEn)
                 	if (PRS.IsBalanceSingleByteDoubleByteWidth(this, Pos))
-                		Item.BalanceSingleByteDoubleByteWidth();
+                		Item.BalanceSingleByteDoubleByteWidth(textPr);
 					else if (PRS.IsCondensedSpaces())
 						PRS.AddCondensedSpaceToRange(Item);
 					else
@@ -4143,8 +4226,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                     if (true === Word)
                     {
-                        // Добавляем длину пробелов до слова + длина самого слова. Не надо проверять
-                        // убирается ли слово, мы это проверяем при добавленнии букв.
+                        // Add the length of the spaces before the word + the length of the word itself. There is no need to check
+                        // whether the word fits, we check that when adding letters.
                         X += SpaceLen + WordLen;
 
                         Word = false;
@@ -4154,8 +4237,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                         WordLen = 0;
                     }
 
-                    // На пробеле не делаем перенос. Перенос строки или внутристрочный
-                    // перенос делаем при добавлении любого непробельного символа
+                    // We do not make a break at a space. A line break or an intra-line
+                    // break is made when any non-space character is added
                     SpaceLen += Item.GetWidth();
 
                     break;
@@ -4175,12 +4258,12 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     var bCompareOper	= Item.Is_CompareOperator();
                     var bOperBefore		= isFirstOperator || this.ParaMath.Is_BrkBinBefore() == true;
 
-                    var bOperInEndContent = bOperBefore === false && bEndRunToContent === true && Pos == ContentLen - 1 && Word == true, // необходимо для того, чтобы у контентов мат объектов (к-ые могут разбиваться на строки) не было отметки Set_LineBreakPos, иначе скобка (или GapLeft), перед которой стоит break_Operator, перенесется на следующую строку (без текста !)
+                    var bOperInEndContent = bOperBefore === false && bEndRunToContent === true && Pos == ContentLen - 1 && Word == true, // necessary so that the contents of math objects (which can be split into lines) do not have the Set_LineBreakPos mark, otherwise a bracket (or GapLeft) preceded by break_Operator will move to the next line (without text !)
                         bLowPriority      = bCompareOper == false && bContainCompareOper == false;
 
-                    if(Pos == 0 && true === this.IsForcedBreak()) // принудительный перенос срабатывает всегда
+                    if(Pos == 0 && true === this.IsForcedBreak()) // a forced break always works
                     {
-                        if(FirstItemOnLine === true && Word == false && bNoOneBreakOperator == true) // первый оператор в строке
+                        if(FirstItemOnLine === true && Word == false && bNoOneBreakOperator == true) // first operator in the line
                         {
                             WordLen += BrkLen;
                         }
@@ -4210,7 +4293,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                             }
                         }
                     }
-                    else if(bOperInEndContent || bLowPriority) // у этого break Operator приоритет низкий(в контенте на данном уровне есть другие операторы с более высоким приоритетом) => по нему не разбиваем, обрабатываем как обычную букву
+                    else if(bOperInEndContent || bLowPriority) // this break Operator has low priority (the content at this level has other operators with higher priority) => we do not split at it, we handle it as an ordinary letter
                     {
                         if(X + SpaceLen + WordLen + BrkLen > XEnd)
                         {
@@ -4220,7 +4303,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                             }
                             else
                             {
-                                // Слово не убирается в отрезке. Переносим слово в следующий отрезок
+                                // The word does not fit in the range. Move the word to the next range
                                 MoveToLBP = true;
                                 NewRange = true;
                             }
@@ -4239,18 +4322,18 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                         var bCompareWrapIndent = PRS.bFirstLine == true ? WorLenCompareOper > PRS.WrapIndent : true;
 
-                        if(PRS.bPriorityOper == true && bCompareOper == true && bContainCompareOper == true && bCompareWrapIndent == true && !(Word == false && FirstItemOnLine === true)) // (Word == true && FirstItemOnLine == true) - не первый элемент в строке
+                        if(PRS.bPriorityOper == true && bCompareOper == true && bContainCompareOper == true && bCompareWrapIndent == true && !(Word == false && FirstItemOnLine === true)) // (Word == true && FirstItemOnLine == true) - not the first element in the line
                             bContainCompareOper = false;
 
-                        if(bOperBefore)  // оператор "до" => оператор находится в начале строки
+                        if(bOperBefore)  // "before" operator => the operator is at the start of the line
                         {
-                            bOverXEnd = X + WordLen + SpaceLen + BrkLen > XEnd; // BrkLen прибавляем дла случая, если идут подряд Brk Operators в конце
-                            bOverXEndMWordLarge = X + WordLen + SpaceLen > XEnd; // ширину самого оператора не учитываем при расчете bMathWordLarge, т.к. он будет находится на следующей строке
+                            bOverXEnd = X + WordLen + SpaceLen + BrkLen > XEnd; // BrkLen is added for the case when several Brk Operators come in a row at the end
+                            bOverXEndMWordLarge = X + WordLen + SpaceLen > XEnd; // the width of the operator itself is not taken into account when calculating bMathWordLarge, since it will be on the next line
 
                             if(bOverXEnd && (true !== FirstItemOnLine || true === Word))
                             {
-                                // если вышли за границы не обновляем параметр bInsideOper, т.к. если уже были breakOperator, то, соответственно, он уже выставлен в true
-                                // а если на этом уровне не было breakOperator, то и обновлять его нне нужо
+                                // if we went beyond the boundaries, we do not update the bInsideOper parameter, since if there were already breakOperators, it is accordingly already set to true
+                                // and if there was no breakOperator at this level, there is no need to update it
 
                                 if(FirstItemOnLine === false)
                                 {
@@ -4298,8 +4381,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                                 }
                                 else
                                 {
-                                    // проверка на FirstItemOnLine == false нужна для случая, если иду подряд несколько breakOperator
-                                    // в этом случае Word == false && FirstItemOnLine == false, нужно также поставить отметку для потенциального переноса
+                                    // the check for FirstItemOnLine == false is needed for the case when several breakOperators come in a row
+                                    // in this case Word == false && FirstItemOnLine == false, a mark for a potential break must also be set
 
                                     X += SpaceLen + WordLen;
                                     PRS.Set_LineBreakPos(Pos, FirstItemOnLine);
@@ -4310,19 +4393,19 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                                 }
 
-                                // в первой строке может не быть ни одного break Operator, при этом слово не выходит за границы, т.о. обновляем FirstItemOnLine также и на Word = true
-                                // т.к. оператор идет в начале строки, то соответственно слово в стоке не будет первым, если в строке больше одного оператора
+                                // the first line may have no break Operators at all, and the word does not go beyond the boundaries, so we update FirstItemOnLine also on Word = true
+                                // since the operator is at the start of the line, accordingly the word in the line will not be the first if there is more than one operator in the line
                                 if(bNoOneBreakOperator == false || Word == true)
                                     FirstItemOnLine = false;
 
                             }
                         }
-                        else   // оператор "после" => оператор находится в конце строки
+                        else   // "after" operator => the operator is at the end of the line
                         {
                             bOverXEnd = X + WordLen + BrkLen - Item.GapRight > XEnd;
                             bOverXEndMWordLarge = bOverXEnd;
 
-                            if(bOverXEnd && FirstItemOnLine === false) // Слово не убирается в отрезке. Переносим слово в следующий отрезок
+                            if(bOverXEnd && FirstItemOnLine === false) // The word does not fit in the range. Move the word to the next range
                             {
                                 MoveToLBP = true;
                                 NewRange = true;
@@ -4334,7 +4417,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                             {
                                 bInsideOper = true;
 
-                                // осуществляем здесь, чтобы не изменить GapRight в случае, когда новое слово не убирается на break_Operator
+                                // done here so as not to change GapRight when the new word does not fit on break_Operator
                                 OperGapRight = Item.GapRight;
 
                                 if(bOverXEndMWordLarge == true) // FirstItemOnLine == true
@@ -4353,7 +4436,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                                 var bNotUpdate = bOverXEnd == true && PRS.bBreakPosInLWord == false;
 
                                 // FirstItemOnLine == true
-                                if(bNotUpdate == false) // LineBreakPos обновляем здесь, т.к. слово может начаться с мат объекта, а не с Run, в мат объекте нет соответствующей проверки
+                                if(bNotUpdate == false) // LineBreakPos is updated here, since a word can start with a math object rather than a Run, and the math object has no corresponding check
 								{
 									PRS.Set_LineBreakPos(Pos + 1, FirstItemOnLine);
 								}
@@ -4383,7 +4466,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     Item.CheckRecalcAutoFit(oSectionPr);
                     if (true === Item.Is_Inline() || true === Para.Parent.Is_DrawingShape())
                     {
-                    	// TODO: Нельзя что-то писать в историю во время пересчета, это действие надо делать при открытии
+                    	// TODO: Nothing may be written to the history during recalculation; this action must be done on opening
                         // if (true !== Item.Is_Inline())
                         //     Item.Set_DrawingType(drawing_Inline);
 
@@ -4392,13 +4475,13 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
                         Item.YOffset = this.getYOffset();
 
-                        // Если до этого было слово, тогда не надо проверять убирается ли оно, но если стояли пробелы,
-                        // тогда мы их учитываем при проверке убирается ли данный элемент, и добавляем только если
-                        // данный элемент убирается
+                        // If there was a word before, then there is no need to check whether it fits, but if there were spaces,
+                        // then we take them into account when checking whether this element fits, and add them only if
+                        // this element fits
                         if (true === Word || WordLen > 0)
                         {
-                            // Добавляем длину пробелов до слова + длина самого слова. Не надо проверять
-                            // убирается ли слово, мы это проверяем при добавленнии букв.
+                            // Add the length of the spaces before the word + the length of the word itself. There is no need to check
+                            // whether the word fits, we check that when adding letters.
                             X += SpaceLen + WordLen;
 
                             Word = false;
@@ -4411,13 +4494,13 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                         var DrawingWidth = Item.GetWidth();
                         if (X + SpaceLen + DrawingWidth > XEnd && ( false === FirstItemOnLine || false === Para.IsSingleRangeOnLine(ParaLine, ParaRange) ))
                         {
-                            // Автофигура не убирается, ставим перенос перед ней
+                            // The autoshape does not fit, put a break before it
                             NewRange = true;
                             RangeEndPos = Pos;
                         }
                         else
                         {
-                            // Добавляем длину пробелов до автофигуры
+                            // Add the length of the spaces before the autoshape
                             X += SpaceLen + DrawingWidth;
 
                             FirstItemOnLine = false;
@@ -4428,9 +4511,9 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     }
                     else if (!Item.IsSkipOnRecalculate())
                     {
-                        // Основная обработка происходит в Recalculate_Range_Spaces. Здесь обрабатывается единственный случай,
-                        // когда после второго пересчета с уже добавленной картинкой оказывается, что место в параграфе, где
-                        // идет картинка ушло на следующую страницу. В этом случае мы ставим перенос страницы перед картинкой.
+                        // The main processing happens in Recalculate_Range_Spaces. Here we handle the only case
+                        // when, after the second recalculation with the picture already added, it turns out that the place in the paragraph where
+                        // the picture is has moved to the next page. In this case we put a page break before the picture.
 
                         var LogicDocument = Para.Parent;
                         var LDRecalcInfo = LogicDocument.RecalcInfo;
@@ -4442,8 +4525,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                             LDRecalcInfo.Reset();
 
 							let continueCalc = false;
-                            // Добавляем разрыв страницы. Если это первая страница, тогда ставим разрыв страницы в начале параграфа,
-                            // если нет, тогда в начале текущей строки.
+                            // Add a page break. If this is the first page, then put the page break at the start of the paragraph,
+                            // if not, then at the start of the current line.
                             if (null != Para.Get_DocumentPrev() && true != Para.IsTableCellContent() && 0 === CurPage)
                             {
                                 Para.Recalculate_Drawing_AddPageBreak(0, 0, true);
@@ -4462,7 +4545,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                                 }
                                 else if (Para.IsStartFromNewPage())
 								{
-									// Делаем как MSWord перестаем учитывать обтекание данного объекта
+									// We do it like MSWord: we stop taking the wrapping of this object into account
 									continueCalc = true;
 									LDRecalcInfo.Set_FlowObject(Item, 0, recalcresult_NextElement, -1);
 									LDRecalcInfo.Set_PageBreakBefore(false);
@@ -4477,11 +4560,11 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 								}
                             }
 							
-                            // Если до этого было слово, тогда не надо проверять убирается ли оно
+                            // If there was a word before, then there is no need to check whether it fits
                             if (!continueCalc && (true === Word || WordLen > 0))
                             {
-                                // Добавляем длину пробелов до слова + длина самого слова. Не надо проверять
-                                // убирается ли слово, мы это проверяем при добавленнии букв.
+                                // Add the length of the spaces before the word + the length of the word itself. There is no need to check
+                                // whether the word fits, we check that when adding letters.
                                 X += SpaceLen + WordLen;
 
                                 Word = false;
@@ -4511,13 +4594,13 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                         Item.SetValue(sectInfo.CurPage, sectPr.GetPageNumFormat());
                     }
 
-                    // Если до этого было слово, тогда не надо проверять убирается ли оно, но если стояли пробелы,
-                    // тогда мы их учитываем при проверке убирается ли данный элемент, и добавляем только если
-                    // данный элемент убирается
+                    // If there was a word before, then there is no need to check whether it fits, but if there were spaces,
+                    // then we take them into account when checking whether this element fits, and add them only if
+                    // this element fits
                     if (true === Word || WordLen > 0)
                     {
-                        // Добавляем длину пробелов до слова + длина самого слова. Не надо проверять
-                        // убирается ли слово, мы это проверяем при добавленнии букв.
+                        // Add the length of the spaces before the word + the length of the word itself. There is no need to check
+                        // whether the word fits, we check that when adding letters.
                         X += SpaceLen + WordLen;
 
                         Word = false;
@@ -4527,20 +4610,20 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                         WordLen = 0;
                     }
 
-                    // Если на строке начиналось какое-то слово, тогда данная строка уже не пустая
+                    // If some word started on the line, then this line is no longer empty
                     if (true === StartWord)
                         FirstItemOnLine = false;
 
                     var PageNumWidth = Item.GetWidth();
                     if (X + SpaceLen + PageNumWidth > XEnd && ( false === FirstItemOnLine || false === Para.IsSingleRangeOnLine(ParaLine, ParaRange) ))
                     {
-                        // Данный элемент не убирается, ставим перенос перед ним
+                        // This element does not fit, put a break before it
                         NewRange = true;
                         RangeEndPos = Pos;
                     }
                     else
                     {
-                        // Добавляем длину пробелов до слова и ширину данного элемента
+                        // Add the length of the spaces before the word and the width of this element
                         X += SpaceLen + PageNumWidth;
 
                         FirstItemOnLine = false;
@@ -4554,15 +4637,15 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 }
                 case para_Tab:
                 {
-                    // Сначала проверяем, если у нас уже есть таб, которым мы должны рассчитать, тогда высчитываем
-                    // его ширину.
+                    // First check whether we already have a tab with which we must calculate, then calculate
+                    // its width.
 
 					var isLastTabToRightEdge = PRS.LastTab && -1 !== PRS.LastTab.Value ? PRS.LastTab.TabRightEdge : false;
 
                     X = this.private_RecalculateLastTab(PRS.LastTab, X, XEnd, Word, WordLen, SpaceLen);
 
-                    // Добавляем длину пробелов до слова + длина самого слова. Не надо проверять
-                    // убирается ли слово, мы это проверяем при добавленнии букв.
+                    // Add the length of the spaces before the word + the length of the word itself. There is no need to check
+                    // whether the word fits, we check that when adding letters.
                     X += SpaceLen + WordLen;
                     Word = false;
                     SpaceLen = 0;
@@ -4582,18 +4665,18 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
 					var nCompatibilityMode = PRS.getCompatibilityMode();
 
-					// Если таб не левый, значит он не может быть сразу рассчитан, а если левый, тогда
-                    // рассчитываем его сразу здесь
+					// If the tab is not a left tab, it cannot be calculated immediately, and if it is a left tab, then
+                    // we calculate it right here
                     if (tab_Left !== TabValue)
                     {
 						Item.Width = 0;
 
-						// В Word2013 и раньше, если не левый таб заканчивается правее правой границы, тогда у параграфа
-						// правая граница имеет максимально возможное значение (55см)
+						// In Word2013 and earlier, if a non-left tab ends to the right of the right boundary, then the paragraph's
+						// right boundary has the maximum possible value (55 cm)
 						if (AscCommon.MMToTwips(NewX) > AscCommon.MMToTwips(XEnd) && nCompatibilityMode <= AscCommon.document_compatibility_mode_Word14)
 						{
-							// TODO: Временно сделаем так. По-хорошему надо помечать промежуток, что в нем не учитывается границы при расчете переносов,
-							//  а XEnd не менять
+							// TODO: Temporarily do it this way. Ideally, we should mark the interval as not taking the boundaries into account when calculating breaks,
+							//  and not change XEnd
 							Para.Lines[PRS.Line].Ranges[PRS.Range].XEndOrigin = Para.Lines[PRS.Line].Ranges[PRS.Range].XEnd;
 							Para.Lines[PRS.Line].Ranges[PRS.Range].XEnd = 558.7;
 							XEnd                                        = 558.7;
@@ -4603,9 +4686,9 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     }
                     else
 					{
-						// TODO: Если таб расположен между правым полем страницы и правым отступом параграфа (отступ
-						// должен быть положительным), то начиная с версии AscCommon.document_compatibility_mode_Word15
-						// табы немного неправильно рассчитываются. Смотри файл "Табы. Рассчет табов рядом с правым краем(2016).docx"
+						// TODO: If a tab is located between the right page margin and the right paragraph indent (the indent
+						// must be positive), then starting from version AscCommon.document_compatibility_mode_Word15
+						// tabs are calculated slightly incorrectly. See the file "Табы. Рассчет табов рядом с правым краем(2016).docx"
 
 						var twX    = AscCommon.MMToTwips(X);
 						var twXEnd = AscCommon.MMToTwips(XEnd);
@@ -4641,11 +4724,11 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						}
                     }
 
-					// Считаем, что с таба начинается слово
+					// We consider that a word starts with a tab
 					PRS.Set_LineBreakPos(Pos, FirstItemOnLine);
 
-                    // Если перенос идет по строке, а не из-за обтекания, тогда разрываем перед табом, а если
-                    // из-за обтекания, тогда разрываем перед последним словом, идущим перед табом
+                    // If the break is due to the line and not due to wrapping, then break before the tab, and if
+                    // it is due to wrapping, then break before the last word preceding the tab
                     if (RangesCount === CurRange)
                     {
                         if (true === StartWord)
@@ -4664,8 +4747,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 }
                 case para_NewLine:
                 {
-                    // Сначала проверяем, если у нас уже есть таб, которым мы должны рассчитать, тогда высчитываем
-                    // его ширину.
+                    // First check whether we already have a tab with which we must calculate, then calculate
+                    // its width.
                     X = this.private_RecalculateLastTab(PRS.LastTab, X, XEnd, Word, WordLen, SpaceLen);
 
                     X += WordLen;
@@ -4694,7 +4777,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						}
 						else if (!(PRS.GetTopDocument() instanceof CDocument))
 						{
-							// Везде кроме таблиц считаем такие разрывы обычными разрывами строки
+							// Everywhere except tables we treat such breaks as ordinary line breaks
 							isLineBreak = true;
 						}
 						else
@@ -4717,7 +4800,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						EmptyLine = false;
 						TextOnLine = true;
 						
-						// здесь оставляем проверку, т.к. в случае, если после неинлайновой формулы нах-ся инлайновая необходимо в любом случае сделать перенос (проверка в private_RecalculateRange(), где выставляется PRS.ForceNewLine = true не пройдет)
+						// we keep the check here, since if an inline formula follows a non-inline formula, a break must be made in any case (the check in private_RecalculateRange(), where PRS.ForceNewLine = true is set, will not pass)
 						if (true === PRS.MathNotInline)
 							PRS.ForceNewLine = true;
 					}
@@ -4774,8 +4857,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 						var oHdrFtr       = Para.Parent.IsHdrFtr(true);
 						if (oHdrFtr && !oComplexField && this.Paragraph)
 						{
-							// Т.к. Recalculate_Width запускается после Recalculate_Range, то возможен случай, когда у нас
-							// поля еще не собраны, но в колонтитулах они нам нужны уже собранные
+							// Since Recalculate_Width runs after Recalculate_Range, it is possible that we
+							// do not have the fields collected yet, but in headers/footers we need them already collected
 							this.Paragraph.ProcessComplexFields();
 							oComplexField = Item.GetComplexField();
 						}
@@ -4792,16 +4875,16 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 					}
 					else if (Item.IsEnd() && !isHiddenCFPart)
 					{
-						// Специальная ветка, для полей PAGE и NUMPAGES, находящихся в колонтитуле
+						// Special branch for the PAGE and NUMPAGES fields located in a header/footer
 						var oComplexField = Item.GetComplexField();
 						var oHdrFtr       = Para.Parent.IsHdrFtr(true);
 
-						// TODO: Ранее обработка была на Separate и поле могло быть не собрано, теперь оно на End
-						//       и такого просиходить не должно
+						// TODO: Previously the processing was on Separate and the field might not have been collected, now it is on End
+						//       and this should not happen
 						if (oHdrFtr && !oComplexField && this.Paragraph)
 						{
-							// Т.к. Recalculate_Width запускается после Recalculate_Range, то возможен случай, когда у нас
-							// поля еще не собраны, но в колонтитулах они нам нужны уже собранные
+							// Since Recalculate_Width runs after Recalculate_Range, it is possible that we
+							// do not have the fields collected yet, but in headers/footers we need them already collected
 							this.Paragraph.ProcessComplexFields();
 							oComplexField = Item.GetComplexField();
 						}
@@ -4863,8 +4946,8 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 							var oParent = this.GetParent();
 							var nRunPos = this.private_GetPosInParent(oParent);
 							
-							// Заглушка на случай, когда настройки текущего рана не совпадают с настройками рана,
-							// где расположено значение поля, либо начало поля
+							// A stub for the case when the settings of the current run do not match the settings of the run
+							// where the field value or the field start is located
 							let numValueTextPr = this.Get_CompiledPr(false);
 							if (Pos <= 0 && oParent && nRunPos > 0 && oParent.Content[nRunPos - 1] instanceof AscWord.Run)
 								numValueTextPr = oParent.Content[nRunPos - 1].Get_CompiledPr(false);
@@ -4872,13 +4955,13 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 							g_oTextMeasurer.SetTextPr(numValueTextPr, this.Paragraph.Get_Theme());
 							Item.Measure(g_oTextMeasurer, numValueTextPr);
 							
-							// Если до этого было слово, тогда не надо проверять убирается ли оно, но если стояли пробелы,
-							// тогда мы их учитываем при проверке убирается ли данный элемент, и добавляем только если
-							// данный элемент убирается
+							// If there was a word before, then there is no need to check whether it fits, but if there were spaces,
+							// then we take them into account when checking whether this element fits, and add them only if
+							// this element fits
 							if (true === Word || WordLen > 0)
 							{
-								// Добавляем длину пробелов до слова + длина самого слова. Не надо проверять
-								// убирается ли слово, мы это проверяем при добавленнии букв.
+								// Add the length of the spaces before the word + the length of the word itself. There is no need to check
+								// whether the word fits, we check that when adding letters.
 								X += SpaceLen + WordLen;
 								
 								Word = false;
@@ -4888,20 +4971,20 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 								WordLen = 0;
 							}
 							
-							// Если на строке начиналось какое-то слово, тогда данная строка уже не пустая
+							// If some word started on the line, then this line is no longer empty
 							if (true === StartWord)
 								FirstItemOnLine = false;
 							
 							var PageNumWidth = Item.GetWidth();
 							if (X + SpaceLen + PageNumWidth > XEnd && ( false === FirstItemOnLine || false === Para.IsSingleRangeOnLine(ParaLine, ParaRange) ))
 							{
-								// Данный элемент не убирается, ставим перенос перед ним
+								// This element does not fit, put a break before it
 								NewRange = true;
 								RangeEndPos = Pos;
 							}
 							else
 							{
-								// Добавляем длину пробелов до слова и ширину данного элемента
+								// Add the length of the spaces before the word and the width of this element
 								X += SpaceLen + PageNumWidth;
 								
 								FirstItemOnLine = false;
@@ -4970,7 +5053,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 		}
 		else
 		{
-			// для пустого Run, обновляем LineBreakPos на случай, если пустой Run находится между break_operator (мат. объект) и мат объектом
+			// for an empty Run, update LineBreakPos in case the empty Run is between break_operator (math object) and a math object
 			if (this.Content.length == 0)
 			{
 				if (PRS.bForcedBreak == true)
@@ -4987,7 +5070,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 				}
 			}
 
-			// запоминаем конец Run
+			// remember the end of the Run
 			PRS.PosEndRun.Set(PRS.CurPos);
 			PRS.PosEndRun.Update2(this.Content.length, Depth);
 		}
@@ -5052,7 +5135,7 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
 {
 	var Para = PRS.Paragraph;
 
-	// Если заданный отрезок пустой, тогда мы не должны учитывать метрики данного рана.
+	// If the given range is empty, then we must not take the metrics of this run into account.
 
 	var CurLine  = _CurLine - this.StartLine;
 	var CurRange = ( 0 === CurLine ? _CurRange - this.StartRange : _CurRange );
@@ -5069,7 +5152,7 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
 		textPr = textPr.Copy();
 		textPr.RFonts.SetAll("ASCW3");
 	}
-	// TODO: Пока для формул сделаем, чтобы работало по-старому, в дальнейшем надо будет переделать на fontslot
+	// TODO: For now, for formulas make it work the old way; later it needs to be reworked to fontslot
 	let fontSlot = this.IsMathRun() ? AscWord.fontslot_ASCII : AscWord.fontslot_None;
 	
 	let fontMap = {};
@@ -5132,7 +5215,7 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
 			{
 				if (true === Item.Is_Inline() || true === Para.Parent.Is_DrawingShape())
 				{
-					// Обновим метрики строки
+					// Update the line metrics
 					if (Asc.linerule_Exact === LineRule)
 					{
 						if (PRS.LineAscent < Item.getHeight())
@@ -5193,7 +5276,7 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
 		
 		if (Asc.linerule_Exact === LineRule)
 		{
-			// Смещение не учитывается в метриках строки, когда расстояние между строк точное
+			// The offset is not taken into account in the line metrics when the line spacing is exact
 			if (PRS.LineAscent < textAscent)
 				PRS.LineAscent = textAscent;
 
@@ -5218,7 +5301,7 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
 			textAscent = textAscent2 + metrics.LineGap;
 		}
 		
-		// Пересчитаем метрику строки относительно размера данного текста
+		// Recalculate the line metric relative to the size of this text
 		if (PRS.LineTextAscent < textAscent)
 			PRS.LineTextAscent = textAscent;
 		
@@ -5240,7 +5323,7 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
 	
 	let textPr = this.Get_CompiledPr(false);
 
-	// TODO: Сделать возможность показывать инструкцию
+	// TODO: Add the ability to show the instruction
 	var isHiddenCFPart = PRSC.ComplexFields.isHiddenComplexFieldPart();
     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
     {
@@ -5280,7 +5363,7 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
 
                 PRSC.SpaceLen = 0;
 
-                // Пробелы перед первым словом в строке не считаем
+                // Spaces before the first word in the line are not counted
                 if (PRSC.Words > 1)
                     PRSC.Spaces += PRSC.SpacesCount;
                 else
@@ -5300,7 +5383,7 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
             {
                 PRSC.Letters++;
 
-                PRSC.Range.W += Item.GetWidth() / AscWord.TEXTWIDTH_DIVIDER; // GetWidth рассчитываем ширину с учетом состояний Gaps
+                PRSC.Range.W += Item.GetWidth() / AscWord.TEXTWIDTH_DIVIDER; // GetWidth calculates the width taking the Gaps states into account
                 break;
             }
             case para_Space:
@@ -5364,7 +5447,7 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
                 PRSC.Range.W += Item.GetWidth();
                 PRSC.Range.W += PRSC.SpaceLen;
 
-				// Учитываем только слова и пробелы, идущие после последнего таба
+				// Only the words and spaces after the last tab are taken into account
 
 				PRSC.LettersSkip += PRSC.Letters;
                 PRSC.SpacesSkip  += PRSC.Spaces;
@@ -5449,7 +5532,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
     var StartPos = this.protected_GetRangeStartPos(CurLine, CurRange);
     var EndPos   = this.protected_GetRangeEndPos(CurLine, CurRange);
 
-	// TODO: Сделать возможность показывать инструкцию
+	// TODO: Add the ability to show the instruction
 	var isHiddenCFPart = PRSA.ComplexFields.isHiddenComplexFieldPart();
     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
     {
@@ -5458,7 +5541,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 
 		if (PRSA.ComplexFields.isHiddenFieldContent() && para_End !== ItemType && para_FieldChar !== ItemType)
 		{
-			// Чтобы правильно позиционировался курсор и селект
+			// So that the cursor and selection are positioned correctly
 			Item.WidthVisible = 0;
 			continue;
 		}
@@ -5508,7 +5591,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
             case para_Math_BreakOperator:
             case para_Math_Ampersand:
             {
-                var WidthVisible = Item.GetWidth() / AscWord.TEXTWIDTH_DIVIDER; // GetWidth рассчитываем ширину с учетом состояний Gaps
+                var WidthVisible = Item.GetWidth() / AscWord.TEXTWIDTH_DIVIDER; // GetWidth calculates the width taking the Gaps states into account
                 Item.WidthVisible = (WidthVisible * AscWord.TEXTWIDTH_DIVIDER)| 0;//Item.SetWidthVisible(WidthVisible);
 
                 PRSA.X    += WidthVisible;
@@ -5573,7 +5656,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
                 var isUseWrap          = Item.Use_TextWrap();
                 var isLayoutInCell     = Item.IsLayoutInCell();
 
-                // TODO: Надо здесь почистить все, а то названия переменных путаются, и некоторые имеют неправильное значение
+                // TODO: Everything here needs to be cleaned up, otherwise the variable names get confused and some have the wrong value
 
                 if (isTableCellContent && !isLayoutInCell)
                 {
@@ -5595,8 +5678,8 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 				var ColumnStartX, ColumnEndX;
 				if (0 === CurPage)
 				{
-					// Нужно обновлять, т.к. картинка могла быть внутри данного параграфа и она могла изменить
-					// позицию привязки, а при этом в функцию Para.Reset мы не зашли (баг #44739)
+					// Needs to be updated, since the picture could have been inside this paragraph and could have changed
+					// the anchor position, while we did not enter the Para.Reset function (bug #44739)
 					if (Para.Parent.RecalcInfo.Can_RecalcObject() && 0 === CurLine)
 						Para.private_RecalculateColumnLimits();
 
@@ -5666,20 +5749,20 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 
                     if ( true === PRSA.RecalcFast )
                     {
-                        // Если у нас быстрый пересчет, тогда мы не трогаем плавающие картинки
-                        // TODO: Если здесь привязка к символу, тогда быстрый пересчет надо отменить
+                        // If we have a fast recalculation, then we do not touch floating pictures
+                        // TODO: If the anchor here is to a character, then the fast recalculation must be cancelled
                         break;
                     }
 
                     if (true === PRSA.RecalcFast2)
                     {
-                        // Тут мы должны сравнить положение картинок
+                        // Here we must compare the position of the pictures
                         var oRecalcObj = Item.SaveRecalculateObject();
                         Item.Update_Position(PRSA.Paragraph, new CParagraphLayout( PRSA.X, PRSA.Y , PageAbs, PRSA.LastW, ColumnStartX, ColumnEndX, X_Left_Margin, X_Right_Margin, Page_Width, Top_Margin, Bottom_Margin, Page_H, PageFields.X, PageFields.Y, Para.Pages[CurPage].Y + Para.Lines[CurLine].Y - Para.Lines[CurLine].Metrics.Ascent, Para.Pages[_CurPage].Y), PageLimits, PageLimitsOrigin, _CurLine, isInTable);
 
                         if (Math.abs(Item.X - oRecalcObj.X) > 0.001 || Math.abs(Item.Y - oRecalcObj.Y) > 0.001 || Item.PageNum !== oRecalcObj.PageNum)
                         {
-                            // Положение картинок не совпало, отправляем пересчет текущей страницы.
+                            // The position of the pictures did not match, send a recalculation of the current page.
                             PRSA.RecalcResult = recalcresult_CurPage | recalcresultflags_Page;
                             return;
                         }
@@ -5687,11 +5770,11 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
                         break;
                     }
 
-                    // У нас Flow-объект. Если он с обтеканием, тогда мы останавливаем пересчет и
-                    // запоминаем текущий объект. В функции Internal_Recalculate_2 пересчитываем
-                    // его позицию и сообщаем ее внешнему классу.
+                    // We have a Flow object. If it has wrapping, then we stop the recalculation and
+                    // remember the current object. In the Internal_Recalculate_2 function we recalculate
+                    // its position and report it to the external class.
 					
-					// Не учитываем обтекание, если у нас на странице больше 100 объектов с обтеканием (баг 73462)
+					// We do not take wrapping into account if there are more than 100 objects with wrapping on the page (bug 73462)
 					if (isUseWrap
 						&& DrawingObjects && DrawingObjects.graphicPages
 						&& DrawingObjects.graphicPages[PageAbs]
@@ -5709,7 +5792,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
                         var LDRecalcInfo  = Para.Parent.RecalcInfo;
                         if ( true === LDRecalcInfo.Can_RecalcObject() )
                         {
-							// Обновляем позицию объекта
+							// Update the object position
 							Item.Update_Position(PRSA.Paragraph, new CParagraphLayout( PRSA.X, PRSA.Y , PageAbs, PRSA.LastW, ColumnStartX, ColumnEndX, X_Left_Margin, X_Right_Margin, Page_Width, Top_Margin, Bottom_Margin, Page_H, PageFields.X, PageFields.Y, Para.Pages[CurPage].Y + Para.Lines[_CurLine].Y - Para.Lines[_CurLine].Metrics.Ascent, Para.Pages[_CurPage].Y), PageLimits, PageLimitsOrigin, _CurLine, isInTable);
 							
 							// For headers we do not check for exceeding lower bound in this case
@@ -5720,7 +5803,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 								&& Item.Get_Bounds().Bottom >= Y_Bottom_Field
 								&& Item.IsMoveWithTextVertically())
 							{
-								// TODO: По хорошему надо пересчитать заново всю текущую страницу с условием, что заданный параграф начинается с новой страницы
+								// TODO: Ideally, the whole current page should be recalculated again with the condition that the given paragraph starts on a new page
 								Para.StartFromNewPage();
 								PRSA.RecalcResult = recalcresult_NextPage;
 							}
@@ -5728,7 +5811,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 							{
 								LDRecalcInfo.Set_FlowObject(Item, 0, recalcresult_NextElement, -1);
 								
-								// TODO: Добавить проверку на не попадание в предыдущие колонки
+								// TODO: Add a check for not falling into the previous columns
 								if (0 === PRSA.CurPage && Item.wrappingPolygon.top > PRSA.PageY + 0.001 && Item.wrappingPolygon.left > PRSA.PageX + 0.001)
 									PRSA.RecalcResult = recalcresult_CurPagePara;
 								else
@@ -5739,15 +5822,15 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
                         }
                         else if ( true === LDRecalcInfo.Check_FlowObject(Item) )
                         {
-                            // Если мы находимся с таблице, тогда делаем как Word, не пересчитываем предыдущую страницу,
-                            // даже если это необходимо. Такое поведение нужно для точного определения рассчиталась ли
-                            // данная страница окончательно или нет. Если у нас будет ветка с переходом на предыдущую страницу,
-                            // тогда не рассчитав следующую страницу мы о конечном рассчете текущей страницы не узнаем.
+                            // If we are in a table, then we do as Word does, we do not recalculate the previous page,
+                            // even if it is necessary. This behavior is needed to determine exactly whether
+                            // this page has been calculated finally or not. If we had a branch with a transition to the previous page,
+                            // then without calculating the next page we would not learn about the final calculation of the current page.
 
-                            // Если данный объект нашли, значит он уже был рассчитан и нам надо проверить номер страницы.
-                            // Заметим, что даже если картинка привязана к колонке, и после пересчета место привязки картинки
-                            // сдвигается в следующую колонку, мы проверяем все равно только реальную страницу (без
-                            // учета колонок, так делает и Word).
+                            // If this object was found, it means it has already been calculated and we need to check the page number.
+                            // Note that even if the picture is anchored to a column, and after the recalculation the picture's anchor place
+                            // moves to the next column, we still check only the real page (without
+                            // taking columns into account, Word does the same).
                             if ( Item.PageNum === PageAbs )
                             {
 								if (LDRecalcInfo.IsForceNoWrap())
@@ -5756,16 +5839,16 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 									Item.Update_Position(PRSA.Paragraph, new CParagraphLayout( PRSA.X, PRSA.Y , PageAbs, PRSA.LastW, ColumnStartX, ColumnEndX, X_Left_Margin, X_Right_Margin, Page_Width, Top_Margin, Bottom_Margin, Page_H, PageFields.X, PageFields.Y, Para.Pages[CurPage].Y + Para.Lines[_CurLine].Y - Para.Lines[_CurLine].Metrics.Ascent, Para.Pages[_CurPage].Y), PageLimits, PageLimitsOrigin, _CurLine, isInTable);
 								}
 								
-                                // Все нормально, можно продолжить пересчет
+                                // Everything is fine, the recalculation can continue
                                 LDRecalcInfo.Reset();
                                 Item.Reset_SavedPosition();
                             }
                             else if (isTableCellContent)
                             {
-                                // Картинка не на нужной странице, но так как это таблица
-                                // мы пересчитываем заново текущую страницу, а не предыдущую
+                                // The picture is not on the right page, but since this is a table
+                                // we recalculate the current page again, not the previous one
 
-                                // Обновляем позицию объекта
+                                // Update the object position
                                 Item.Update_Position(PRSA.Paragraph, new CParagraphLayout( PRSA.X, PRSA.Y, PageAbs, PRSA.LastW, ColumnStartX, ColumnEndX, X_Left_Margin, X_Right_Margin, Page_Width, Top_Margin, Bottom_Margin, Page_H, PageFields.X, PageFields.Y, Para.Pages[CurPage].Y + Para.Lines[CurLine].Y - Para.Lines[CurLine].Metrics.Ascent, Para.Pages[_CurPage].Y), PageLimits, PageLimitsOrigin, _CurLine, isInTable);
 
                                 LDRecalcInfo.Set_FlowObject( Item, 0, recalcresult_NextElement, -1 );
@@ -5783,7 +5866,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
                         }
                         else
                         {
-                            // Либо данный элемент уже обработан, либо будет обработан в будущем
+                            // Either this element has already been processed, or it will be processed in the future
                         }
 
                         continue;
@@ -5793,7 +5876,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 						let nParaTop = Para.Pages[_CurPage].Y;
 						let nLineTop = Para.Pages[CurPage].Y + Para.Lines[CurLine].Y - Para.Lines[CurLine].Metrics.Ascent;
 						
-						// ColumnStartX и ParaTop считаются по тексту, смотри баг #50253
+						// ColumnStartX and ParaTop are calculated from the text, see bug #50253
 						let compatibilityMode = LogicDocument && LogicDocument.IsDocumentEditor() ? LogicDocument.GetCompatibilityMode() : AscCommon.document_compatibility_mode_Current;
 						if (compatibilityMode <= AscCommon.document_compatibility_mode_Word14)
 						{
@@ -5813,7 +5896,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 							}
 						}
 						
-						// Картинка ложится на или под текст, в данном случае пересчет можно спокойно продолжать
+						// The picture lies on or under the text, in this case the recalculation can safely continue
 						Item.Update_Position(PRSA.Paragraph, new CParagraphLayout(PRSA.X, PRSA.Y, PageAbs, PRSA.LastW, ColumnStartX, ColumnEndX, X_Left_Margin, X_Right_Margin, Page_Width, Top_Margin, Bottom_Margin, Page_H, PageFields.X, PageFields.Y, nLineTop, nParaTop), PageLimits, PageLimitsOrigin, _CurLine, isInTable);
 						Item.Reset_SavedPosition();
 					}
@@ -5916,7 +5999,7 @@ ParaRun.prototype.private_RecalculateNumbering = function(PRS, Item, ParaPr, _X)
 {
     var X = PRS.Recalculate_Numbering(Item, this, ParaPr, _X);
 
-    // Запоминаем, что на данном элементе была добавлена нумерация
+    // Remember that numbering was added on this element
     this.RecalcInfo.NumberingAdd  = false;
     this.RecalcInfo.NumberingUse  = true;
     this.RecalcInfo.NumberingItem = PRS.Paragraph.Numbering;
@@ -5972,8 +6055,8 @@ ParaRun.prototype.private_RecalculateLastTab = function(LastTab, X, XEnd, Word, 
     return X;
 };
 /**
- * Специальная функия для проверки InstrText. Если InstrText идет не между Begin и Separate сложного поля, тогда
- * мы заменяем его обычным текстовым элементом.
+ * A special function for checking InstrText. If InstrText is not between Begin and Separate of a complex field, then
+ * we replace it with an ordinary text element.
  * @param oItem
  */
 ParaRun.prototype.private_CheckInstrText = function(oItem)
@@ -6223,7 +6306,7 @@ ParaRun.prototype.RecalculateMinMaxContentWidth = function(MinMax)
                 nCurMaxWidth += ItemWidth;
                 bCheckTextHeight = true;
 
-				// Если текущий символ с переносом, например, дефис, тогда на нем заканчивается слово
+				// If the current character is a hyphenation character, for example a hyphen, then the word ends at it
 				if (Item.IsSpaceAfter())
 				{
 					if (nMinWidth < nWordLen)
@@ -6266,9 +6349,9 @@ ParaRun.prototype.RecalculateMinMaxContentWidth = function(MinMax)
                     nWordLen = 0;
                 }
 
-                // Мы сразу не добавляем ширину пробелов к максимальной ширине, потому что
-                // пробелы, идущие в конце параграфа или перед переносом строки(явным), не
-                // должны учитываться.
+                // We do not add the width of the spaces to the maximum width right away, because
+                // spaces at the end of the paragraph or before a line break (explicit) must
+                // not be taken into account.
                 nSpaceLen += Item.GetWidth();
                 bCheckTextHeight = true;
                 break;
@@ -6312,7 +6395,7 @@ ParaRun.prototype.RecalculateMinMaxContentWidth = function(MinMax)
 					nMinWidth = Math.max(nMinWidth, Item.getExtX());
                 }
 
-                if ((true === Item.Is_Inline() || true === this.Paragraph.Parent.Is_DrawingShape()) && Item.getHeight() > nMaxHeight)
+                if ((true === Item.Is_Inline() || true === this.Paragraph.Parent.Is_DrawingShape() || Item.IsForm()) && Item.getHeight() > nMaxHeight)
                 {
                     nMaxHeight = Item.getHeight();
                 }
@@ -6523,7 +6606,7 @@ ParaRun.prototype.Shift_Range = function(Dx, Dy, _CurLine, _CurRange, _CurPage)
 	}
 };
 //-----------------------------------------------------------------------------------
-// Функции отрисовки
+// Drawing functions
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Draw_HighLights = function(drawState)
 {
@@ -6637,13 +6720,13 @@ ParaRun.prototype.SkipDraw = function(PDS)
 			X += oItem.GetWidthVisible();
 	}
 
-	// Обновим позицию X
+	// Update the X position
 	PDS.X = X;
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с курсором
+// Functions for working with the cursor
 //-----------------------------------------------------------------------------------
-// Находится ли курсор в начале рана
+// Whether the cursor is at the start of the run
 ParaRun.prototype.IsCursorPlaceable = function()
 {
     return true;
@@ -6657,7 +6740,7 @@ ParaRun.prototype.Cursor_Is_Start = function()
     return false;
 };
 
-// Проверяем нужно ли поправить позицию курсора
+// Check whether the cursor position needs to be corrected
 ParaRun.prototype.Cursor_Is_NeededCorrectPos = function()
 {
     if ( true === this.Is_Empty(false) )
@@ -6723,7 +6806,7 @@ ParaRun.prototype.IsEndPos = function(contentPos, depth)
 	return contentPos.Get(depth) >= this.Content.length;
 };
 /**
- * Проверяем находится ли курсор в начале рана
+ * Check whether the cursor is at the start of the run
  * @returns {boolean}
  */
 ParaRun.prototype.IsCursorAtBegin = function()
@@ -6731,7 +6814,7 @@ ParaRun.prototype.IsCursorAtBegin = function()
 	return this.Cursor_Is_Start();
 };
 /**
- * Проверяем находится ли курсор в конце рана
+ * Check whether the cursor is at the end of the run
  * @returns {boolean}
  */
 ParaRun.prototype.IsCursorAtEnd = function()
@@ -6808,7 +6891,7 @@ ParaRun.prototype.Set_ParaContentPos = function(ContentPos, Depth)
     if ( Pos > Count )
         Pos = Count;
 
-    // TODO: Как только переделаем работу c Para_End переделать здесь
+    // TODO: As soon as we rework the handling of Para_End, rework this here
     for ( var TempPos = 0; TempPos < Pos; TempPos++ )
     {
         if ( para_End === this.Content[TempPos].Type )
@@ -6822,24 +6905,6 @@ ParaRun.prototype.Set_ParaContentPos = function(ContentPos, Depth)
         Pos = 0;
 
     this.State.ContentPos = Pos;
-};
-/**
- * Функция для перевода позиции внутри параграфа в специальную позицию используемую в ApiRange
- * @param {AscWord.CParagraphContentPos} oContentPos - если null -> возвращает количество символов в элементе.
- * @param {number} nDepth
- * @return {number}
- */
-ParaRun.prototype.ConvertParaContentPosToRangePos = function(oContentPos, nDepth)
-{
-	var nRangePos = 0;
-
-	var nCurPos = oContentPos ? Math.max(0, Math.min(this.Content.length, oContentPos.Get(nDepth))) : this.Content.length;
-	for (var nPos = 0; nPos < nCurPos; ++nPos)
-	{
-		nRangePos++;
-    }
-
-	return nRangePos;
 };
 ParaRun.prototype.Get_PosByElement = function(Class, ContentPos, Depth, UseRange, Range, Line)
 {
@@ -6948,9 +7013,9 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
 	{
 		CurPos++;
 
-		// Мы встали в конец рана:
-		//   Если мы перешагнули para_End или para_Drawing Anchor, тогда возвращаем false
-		//   В противном случае true
+		// We stood at the end of the run:
+		//   If we stepped over para_End or para_Drawing Anchor, then return false
+		//   Otherwise true
 		if (Count === CurPos)
 		{
 			if (CurPos === 0)
@@ -6979,7 +7044,7 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
 		if (CurPos > Count)
 			break;
 
-		// Минимальное значение CurPos = 1, т.к. мы начинаем со значния >= 0 и добавляем 1
+		// Minimum value of CurPos = 1, since we start from a value >= 0 and add 1
 		var Item     = this.private_CheckInstrText(this.Content[CurPos - 1]);
 		var ItemType = Item.Type;
 
@@ -7021,7 +7086,7 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
 	var isFieldValue = SearchPos.isComplexFieldValue();
 	var isHiddenCF   = SearchPos.isHiddenComplexField();
 
-    // На первом этапе ищем позицию первого непробельного элемента
+    // At the first stage we look for the position of the first non-space element
     if ( 0 === SearchPos.Stage )
     {
         while ( true )
@@ -7055,7 +7120,7 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
             }
             else
             {
-                // Если мы остановились на нетекстовом элементе, тогда его и возвращаем
+                // If we stopped at a non-text element, then return it
                 if ( para_Text !== this.Content[CurPos].Type && para_Math_Text !== this.Content[CurPos].Type)
                 {
                     SearchPos.Pos.Update( CurPos, Depth );
@@ -7078,8 +7143,8 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
         CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) : this.Content.length );
     }
 
-    // На втором этапе мы смотрим на каком элементе мы встали: если текст - пунктуация, тогда сдвигаемся
-    // до конца всех знаков пунктуации
+    // At the second stage we look at which element we stopped at: if it is text - punctuation, then move
+    // to the end of all punctuation marks
 
     while ( CurPos > 0 )
     {
@@ -7127,7 +7192,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
 
     if ( 0 === SearchPos.Stage )
     {
-        // На первом этапе ищем первый нетекстовый ( и не таб ) элемент
+        // At the first stage we look for the first non-text ( and non-tab ) element
         while ( true )
         {
             var Item = this.private_CheckInstrText(this.Content[CurPos]);
@@ -7155,7 +7220,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
 						SearchPos.Punctuation = Item.IsPunctuation();
 					}
 
-					// Отмечаем, что сдвиг уже произошел
+					// Mark that the shift has already happened
 					SearchPos.Shift = true;
 				}
 
@@ -7172,10 +7237,10 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
             {
                 SearchPos.Stage = 1;
 
-                // Первый найденный элемент не текстовый, смещаемся вперед
+                // The first element found is not text, move forward
                 if ( true === SearchPos.First )
                 {
-                    // Если первый найденный элемент - конец параграфа, тогда выходим из поиска
+                    // If the first element found is the paragraph end, then exit the search
                     if ( para_End === Type )
                     {
                         if ( true === StepEnd )
@@ -7190,7 +7255,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
 
                     CurPos++;
 
-                    // Отмечаем, что сдвиг уже произошел
+                    // Mark that the shift has already happened
                     SearchPos.Shift = true;
                 }
 
@@ -7215,9 +7280,9 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
 	}
 
 
-    // На втором этапе мы смотрим на каком элементе мы встали: если это не пробел, тогда
-    // останавливаемся здесь. В противном случае сдвигаемся вперед, пока не попали на первый
-    // не пробельный элемент.
+    // At the second stage we look at which element we stopped at: if it is not a space, then
+    // stop here. Otherwise, move forward until we reach the first
+    // non-space element.
     if ( !(para_Space === this.Content[CurPos].Type || ( para_Text === this.Content[CurPos].Type && true === this.Content[CurPos].IsNBSP() ) ) )
     {
         SearchPos.Pos.Update( CurPos, Depth );
@@ -7250,7 +7315,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
             }
         }
 
-        // Обновляем позицию в конце каждого рана (хуже от этого не будет)
+        // Update the position at the end of each run (it will not hurt)
 		SearchPos.Pos.Update(CurPos, Depth);
 		SearchPos.UpdatePos = true;
     }
@@ -7273,7 +7338,7 @@ ParaRun.prototype.Get_EndRangePos = function(_CurLine, _CurRange, SearchPos, Dep
             LastPos = CurPos + 1;
     }
 
-    // Проверяем, попал ли хоть один элемент в данный отрезок, если нет, тогда не регистрируем такой ран
+    // Check whether at least one element fell into this range, if not, then do not register such a run
     if ( -1 !== LastPos )
     {
         SearchPos.Pos.Update( LastPos, Depth );
@@ -7299,7 +7364,7 @@ ParaRun.prototype.Get_StartRangePos = function(_CurLine, _CurRange, SearchPos, D
             FirstPos = CurPos;
     }
 
-    // Проверяем, попал ли хоть один элемент в данный отрезок, если нет, тогда не регистрируем такой ран
+    // Check whether at least one element fell into this range, if not, then do not register such a run
     if ( -1 !== FirstPos )
     {
         SearchPos.Pos.Update( FirstPos, Depth );
@@ -7348,12 +7413,12 @@ ParaRun.prototype.Get_EndPos = function(BehindEnd, ContentPos, Depth)
             }
         }
 
-        // Не нашли para_End
+        // Did not find para_End
         ContentPos.Update( ContentLen, Depth );
     }
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с селектом
+// Functions for working with selection
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Set_SelectionContentPos = function(StartContentPos, EndContentPos, Depth, StartFlag, EndFlag)
 {
@@ -7533,7 +7598,7 @@ ParaRun.prototype.SkipAnchorsAtSelectionStart = function(Direction)
 
 ParaRun.prototype.RemoveSelection = function(preserveCursorPosition)
 {
-	// TODO: По-хорошему, надо убрать выставление позиции здесь и проверить, что при отмене селекта она выставляется
+	// TODO: Ideally, the setting of the position here should be removed and we should check that it is set when the selection is cancelled
 	if (this.Selection.Use && !preserveCursorPosition)
 		this.State.ContentPos = Math.min(this.Content.length, Math.max(0, this.Selection.EndPos));
 	
@@ -7666,11 +7731,11 @@ ParaRun.prototype.Selection_CheckParaContentPos = function(ContentPos, Depth, bS
     return false;
 };
 //-----------------------------------------------------------------------------------
-// Функции для работы с настройками текста свойств
+// Functions for working with the text properties settings
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Clear_TextFormatting = function(DefHyper, bHighlight)
 {
-	// Highlight и Lang не сбрасываются при очистке текстовых настроек
+	// Highlight and Lang are not reset when the text settings are cleared
 
 	this.SetBold(undefined);
 	this.SetBoldCS(undefined);
@@ -7700,7 +7765,7 @@ ParaRun.prototype.Clear_TextFormatting = function(DefHyper, bHighlight)
 		this.SetHighlightColor(undefined);
 	}
 
-	// Насильно заставим пересчитать стиль, т.к. как данная функция вызывается у параграфа, у которого мог смениться стиль
+	// Forcibly recalculate the style, since this function is called on a paragraph whose style could have changed
 	this.Recalc_CompiledPr(true);
 };
 
@@ -7747,7 +7812,7 @@ ParaRun.prototype.Recalc_CompiledPr = function(RecalcMeasure)
 	if (RecalcMeasure)
 		this.RecalcMeasure();
 
-    // Если мы в формуле, тогда ее надо пересчитывать
+    // If we are in a formula, then it must be recalculated
     this.private_RecalcCtrPrp();
 	this.OnTextPrChange();
 };
@@ -7773,7 +7838,7 @@ ParaRun.prototype.Get_CompiledPr = function(bCopy)
 	{
 		AscWord.g_textPrCache.remove(this.CompiledPr);
 		
-		// Пока настройки параграфа не считаются скомпилированными, мы не можем считать скомпилированными настройки рана
+		// Until the paragraph settings are considered compiled, we cannot consider the run settings compiled
 		this.RecalcInfo.TextPr = !!(this.Paragraph && !this.Paragraph.IsParaPrCompiled());
 		
 		let textPr = this.Internal_Compile_Pr();
@@ -7784,7 +7849,7 @@ ParaRun.prototype.Get_CompiledPr = function(bCopy)
     if ( false === bCopy )
         return this.CompiledPr;
     else
-        return this.CompiledPr.Copy(); // Отдаем копию объекта, чтобы никто не поменял извне настройки стиля
+        return this.CompiledPr.Copy(); // Return a copy of the object so that nobody changes the style settings from outside
 };
 /**
  * Return a reference to the compiled textPr object
@@ -7799,23 +7864,23 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 {
 	if (undefined === this.Paragraph || null === this.Paragraph)
 	{
-		// Сюда мы никогда не должны попадать, но на всякий случай,
-		// чтобы не выпадало ошибок сгенерим дефолтовые настройки
+		// We should never get here, but just in case,
+		// so that errors do not occur, generate default settings
 		var TextPr = new CTextPr();
 		TextPr.InitDefault();
 		this.RecalcInfo.TextPr = true;
 		return TextPr;
 	}
 
-	// Получим настройки текста, для данного параграфа
+	// Get the text settings for this paragraph
 	var TextPr = this.Paragraph.Get_CompiledPr2(false).TextPr.Copy();
 	
 	let paraParent = this.Paragraph.GetParent();
 	let Styles     = paraParent && paraParent.Get_Styles() ? paraParent.Get_Styles() : null;
 
-	// Мержим настройки стиля.
-	// Одно исключение, когда задан стиль Hyperlink внутри класса Hyperlink внутри поля TOC, то стиль
-	// мержить не надо и, более того, цвет и подчеркивание из прямых настроек тоже не используется.
+	// Merge the style settings.
+	// One exception: when the Hyperlink style is set inside the Hyperlink class inside a TOC field, the style
+	// must not be merged and, moreover, the color and underline from the direct settings are also not used.
 	if (Styles
 		&& Styles instanceof AscWord.CStyles
 		&& this.Pr.RStyle
@@ -7829,8 +7894,8 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 	{
 		if (undefined === this.Parent || null === this.Parent)
 		{
-			// Сюда мы никогда не должны попадать, но на всякий случай,
-			// чтобы не выпадало ошибок сгенерим дефолтовые настройки
+			// We should never get here, but just in case,
+			// so that errors do not occur, generate default settings
 			var TextPr = new CTextPr();
 			TextPr.InitDefault();
 			this.RecalcInfo.TextPr = true;
@@ -7839,9 +7904,9 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 
 		if (!this.IsNormalText() && Styles) // math text
 		{
-			// выставим дефолтные текстовые настройки  для математических Run
+			// set default text settings for math Runs
 			var StyleId = this.Paragraph.Style_Get();
-			// скопируем текстовые настройки прежде чем подменим на пустые
+			// copy the text settings before replacing them with empty ones
 
 			var MathFont    = {Name : "Cambria Math", Index : -1};
 			var oShapeStyle = null, oShapeTextPr = null;
@@ -7857,8 +7922,8 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 			var StyleDefaultTextPr = Styles.Default.TextPr.Copy();
 
 
-			// Ascii - по умолчанию шрифт Cambria Math
-			// hAnsi, eastAsia, cs - по умолчанию шрифты не Cambria Math, а те, которые компилируются в документе
+			// Ascii - the default font is Cambria Math
+			// hAnsi, eastAsia, cs - by default the fonts are not Cambria Math, but those compiled in the document
 			Styles.Default.TextPr.RFonts.Merge({Ascii : MathFont});
 
 
@@ -7866,7 +7931,7 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 
 			TextPr.RFonts.Set_FromObject(Pr.TextPr.RFonts);
 
-			// подменяем обратно
+			// replace them back
 			Styles.Default.TextPr = StyleDefaultTextPr;
 			if (oShapeStyle && oShapeTextPr)
 			{
@@ -7879,11 +7944,11 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 		{
 
 			TextPr.Merge(this.Parent.GetCtrPrp());
-			TextPr.Merge(this.Pr);            // Мержим прямые настройки данного рана
+			TextPr.Merge(this.Pr);            // Merge the direct settings of this run
 		}
 		else
 		{
-			TextPr.Merge(this.Pr);            // Мержим прямые настройки данного рана
+			TextPr.Merge(this.Pr);            // Merge the direct settings of this run
 
 			if (!this.IsNormalText()) // math text
 			{
@@ -7895,7 +7960,7 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 	else
 	{
 		var FontScale = TextPr.FontScale;
-		TextPr.Merge(this.Pr); // Мержим прямые настройки данного рана
+		TextPr.Merge(this.Pr); // Merge the direct settings of this run
 		TextPr.FontScale = FontScale;
 		if (this.Pr.Color && !this.Pr.Unifill)
 		{
@@ -7924,7 +7989,7 @@ ParaRun.prototype.Internal_Compile_Pr = function ()
 	}
 	TextPr.CheckFontScale();
 
-	// Для совместимости со старыми версиями запишем FontFamily
+	// For compatibility with old versions, write FontFamily
 	TextPr.FontFamily.Name  = TextPr.RFonts.Ascii.Name;
 	TextPr.FontFamily.Index = TextPr.RFonts.Ascii.Index;
 
@@ -7999,7 +8064,7 @@ ParaRun.prototype.Set_Pr = function(TextPr)
 	return this.SetPr(TextPr);
 };
 /**
- * Жестко меняем настройки на заданные
+ * Forcibly change the settings to the given ones
  * @param {CTextPr} oTextPr
  */
 ParaRun.prototype.SetPr = function(oTextPr)
@@ -8037,8 +8102,8 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 		else
 			this.IncreaseDecreaseFontSize(IncFontSize);
 
-		// TODO: Возможно, стоит на этапе пересчета запонимать, лежит ли para_End в данном ране. Чтобы в каждом
-		//       ране потом не бегать каждый раз по всему массиву в поисках para_End.
+		// TODO: Maybe at the recalculation stage we should remember whether para_End lies in this run. So that in each
+		//       run we do not have to go through the whole array every time looking for para_End.
 		if (this.IsParaEndRun())
 		{
 			if (undefined === IncFontSize)
@@ -8066,7 +8131,7 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 			}
 			else
 			{
-				// TODO: Как только перенесем историю изменений TextPr в сам класс CTextPr, переделать тут
+				// TODO: As soon as we move the TextPr change history into the CTextPr class itself, rework this here
 				this.Paragraph.TextPr.IncreaseDecreaseFontSize(IncFontSize);
 			}
 		}
@@ -8100,7 +8165,7 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 					Direction = -1;
 				}
 
-				// Если выделено не до конца, тогда разделяем по последней точке
+				// If the selection is not to the end, then split at the last point
 				if (EndPos < this.Content.length)
 				{
 					RRun = LRun.Split_Run(EndPos);
@@ -8109,7 +8174,7 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 						RRun.AddPrChange();
 				}
 
-				// Если выделено не с начала, тогда делим по начальной точке
+				// If the selection is not from the start, then split at the start point
 				if (StartPos > 0)
 				{
 					CRun = LRun.Split_Run(StartPos);
@@ -8152,11 +8217,11 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 					RRun.Selection.EndPos   = 0;
 				}
 
-				// Дополнительно проверим, если у нас para_End лежит в данном ране и попадает в выделение, тогда
-				// применим заданные настроки к символу конца параграфа
+				// Additionally check: if para_End lies in this run and falls into the selection, then
+				// apply the given settings to the paragraph end character
 
-				// TODO: Возможно, стоит на этапе пересчета запонимать, лежит ли para_End в данном ране. Чтобы в каждом
-				//       ране потом не бегать каждый раз по всему массиву в поисках para_End.
+				// TODO: Maybe at the recalculation stage we should remember whether para_End lies in this run. So that in each
+				//       run we do not have to go through the whole array every time looking for para_End.
 
 				if (true === this.Selection_CheckParaEnd())
 				{
@@ -8185,7 +8250,7 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 					}
 					else
 					{
-						// TODO: Как только перенесем историю изменений TextPr в сам класс CTextPr, переделать тут
+						// TODO: As soon as we move the TextPr change history into the CTextPr class itself, rework this here
 						this.Paragraph.TextPr.IncreaseDecreaseFontSize(IncFontSize);
 					}
 				}
@@ -8195,7 +8260,7 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
         {
             var CurPos = this.State.ContentPos;
 
-            // Если выделено не до конца, тогда разделяем по последней точке
+            // If the selection is not to the end, then split at the last point
             if ( CurPos < this.Content.length )
             {
                 RRun = LRun.Split_Run(CurPos);
@@ -8300,14 +8365,14 @@ ParaRun.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll)
 
 ParaRun.prototype.Split_Run = function(Pos)
 {
-    // Создаем новый ран
+    // Create a new run
     var bMathRun = this.Type == para_Math_Run;
     var NewRun = new ParaRun(this.Paragraph, bMathRun);
 	
 	AscCommon.History.Add(new CChangesRunOnStartSplit(this, Pos, NewRun));
 	AscCommon.CollaborativeEditing.OnStart_SplitRun(this, Pos);
 	
-    // Копируем настройки
+    // Copy the settings
     NewRun.Set_Pr(this.Pr.Copy(true));
 
     if(bMathRun)
@@ -8318,10 +8383,10 @@ ParaRun.prototype.Split_Run = function(Pos)
     var OldSSPos = this.State.Selection.StartPos;
     var OldSEPos = this.State.Selection.EndPos;
 
-    // Разделяем содержимое по ранам
+    // Split the content between the runs
     NewRun.ConcatToContent( this.Content.slice(Pos) );
 	
-	// Если были точки орфографии, тогда переместим их в новый ран
+	// If there were spelling points, then move them to the new run
 	for (let iMark = 0, nMarks = this.SpellingMarks.length; iMark < nMarks; ++iMark)
 	{
 		let mark = this.SpellingMarks[iMark];
@@ -8338,7 +8403,7 @@ ParaRun.prototype.Split_Run = function(Pos)
 	
     this.Remove_FromContent( Pos, this.Content.length - Pos, true );
 
-    // Подправим точки селекта и текущей позиции
+    // Fix the selection and current position points
     if ( OldCrPos >= Pos )
     {
         NewRun.State.ContentPos = OldCrPos - Pos;
@@ -8376,8 +8441,8 @@ ParaRun.prototype.Split_Run = function(Pos)
 
 ParaRun.prototype.Clear_TextPr = function()
 {
-    // Данная функция вызывается пока только при изменении стиля параграфа. Оставляем в этой ситуации язык неизмененным,
-    // а также не трогаем highlight.
+    // This function is so far called only when the paragraph style changes. In this situation we leave the language unchanged,
+    // and also do not touch highlight.
     var NewTextPr = new CTextPr();
     NewTextPr.Lang      = this.Pr.Lang.Copy();
     NewTextPr.HighLight = this.Pr.Copy_HighLight();
@@ -8385,8 +8450,8 @@ ParaRun.prototype.Clear_TextPr = function()
 };
 
 /**
- * В данной функции мы применяем приходящие настройки поверх старых. Если значение undefined, то старое значение
- * не меняем, а если null, то удаляем его из прямых настроек.
+ * In this function we apply the incoming settings on top of the old ones. If the value is undefined, then we do not change
+ * the old value, and if it is null, then we remove it from the direct settings.
  * @param {CTextPr} TextPr
  */
 ParaRun.prototype.Apply_Pr = function(TextPr)
@@ -8571,10 +8636,10 @@ ParaRun.prototype.Apply_Pr = function(TextPr)
 
 	if (TextPr.RFonts && !this.IsInCheckBox())
 	{
-		if (para_Math_Run === this.Type && !this.IsNormalText()) // при смене Font в этом случае (даже на Cambria Math) cs, eastAsia не меняются
+		if (para_Math_Run === this.Type && !this.IsNormalText()) // when Font is changed in this case (even to Cambria Math), cs, eastAsia do not change
 		{
-			// только для редактирования
-			// делаем так для проверки действительно ли нужно сменить Font, чтобы при смене других текстовых настроек не выставился Cambria Math (TextPr.RFonts приходит всегда в виде объекта)
+			// only for editing
+			// we do it this way to check whether Font really needs to be changed, so that when other text settings are changed Cambria Math is not set (TextPr.RFonts always arrives as an object)
 			if (TextPr.RFonts.Ascii !== undefined || TextPr.RFonts.HAnsi !== undefined)
 			{
 				var RFonts = new CRFonts();
@@ -9490,8 +9555,8 @@ ParaRun.prototype.ApplyFontFamily = function(sFontName)
 	// 	this.SetRFontsEastAsia({Name : sFontName, Index : -1});
 	
 	// https://bugzilla.onlyoffice.com/show_bug.cgi?id=60106
-	// Пока мы не можем разруливать как в MSWord, потому что у нас нет возможности получать текущую раскладку
-	// и нет события о смене раскладки
+	// For now we cannot handle this like MSWord, because we have no way of getting the current keyboard layout
+	// and there is no event about a layout change
 	this.SetRFontsEastAsia({Name : sFontName, Index : -1});
 	//------------------------------------------------------------------------------------------------------------------
 
@@ -9504,7 +9569,7 @@ ParaRun.prototype.ApplyFontFamily = function(sFontName)
 	this.SetRFontsCSTheme(undefined);
 };
 //-----------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Check_HistoryUninon = function(Data1, Data2)
 {
@@ -9517,7 +9582,7 @@ ParaRun.prototype.Check_HistoryUninon = function(Data1, Data2)
 			|| (Data1.Items[0].IsSpace() && Data2.Items[0].IsSpace())));
 };
 //-----------------------------------------------------------------------------------
-// Функции для совместного редактирования
+// Functions for co-editing
 //-----------------------------------------------------------------------------------
 ParaRun.prototype.Write_ToBinary2 = function(Writer)
 {
@@ -9530,8 +9595,8 @@ ParaRun.prototype.Write_ToBinary2 = function(Writer)
     // Long     : ReviewType
     // Bool     : isUndefined ReviewInfo
     // ->false  : ReviewInfo
-    // Long     : Количество элементов
-    // Array of variable : массив с элементами
+    // Long     : Number of elements
+    // Array of variable : array with elements
 
     Writer.WriteLong(this.Type);
     var ParagraphToWrite, PrToWrite, ContentToWrite;
@@ -9580,8 +9645,8 @@ ParaRun.prototype.Read_FromBinary2 = function(Reader)
     // Long     : ReviewType
     // Bool     : isUndefined ReviewInfo
     // ->false  : ReviewInfo
-    // Long     : Количество элементов
-    // Array of variable : массив с элементами
+    // Long     : Number of elements
+    // Array of variable : array with elements
 
     this.Type      = Reader.GetLong();
     this.Id        = Reader.GetString2();
@@ -9639,8 +9704,8 @@ ParaRun.prototype.getCollPrChangeColor = function()
 	return this.CollPrChangeColor;
 };
 /**
- * Специальная функция-заглушка, добавляем элементы за знаком конца параграфа, для поддержки разделителей, лежащих
- * между параграфами
+ * A special stub function, we add elements after the paragraph end mark, to support separators located
+ * between paragraphs
  * @param {AscWord.CRunElementBase} oElement
  */
 ParaRun.prototype.AddAfterParaEnd = function(oElement)
@@ -9649,7 +9714,7 @@ ParaRun.prototype.AddAfterParaEnd = function(oElement)
 	this.AddToContent(this.State.ContentPos, oElement);
 };
 /**
- * Специальная функция очищающая метки переноса во время рецензирования
+ * A special function that clears the break marks during review
  * @param {AscWord.CTrackRevisionsManager} oTrackManager
  */
 ParaRun.prototype.RemoveTrackMoveMarks = function(oTrackManager)
@@ -9730,16 +9795,16 @@ function CParaRunState()
 
 function CParaRunRecalcInfo()
 {
-    this.TextPr  = true; // Нужно ли пересчитать скомпилированные настройки
-    this.Measure = true; // Нужно ли перемерять элементы
-    this.Recalc  = true; // Нужно ли пересчитывать (только если текстовый ран)
+    this.TextPr  = true; // Whether the compiled settings need to be recalculated
+    this.Measure = true; // Whether the elements need to be re-measured
+    this.Recalc  = true; // Whether recalculation is needed (only if it is a text run)
 
-    this.MeasurePositions = []; // Массив позиций элементов, которые нужно пересчитать
+    this.MeasurePositions = []; // Array of positions of the elements that need to be recalculated
 
-    // Далее идут параметры, которые выставляются после пересчета данного Range, такие как пересчитывать ли нумерацию
+    // Next come the parameters that are set after this Range is recalculated, such as whether to recalculate numbering
     this.NumberingItem = null;
-    this.NumberingUse  = false; // Используется ли нумерация в данном ране
-    this.NumberingAdd  = true;  // Нужно ли в следующем ране использовать нумерацию
+    this.NumberingUse  = false; // Whether numbering is used in this run
+    this.NumberingAdd  = true;  // Whether numbering must be used in the next run
 }
 
 CParaRunRecalcInfo.prototype.Reset = function()
@@ -9751,7 +9816,7 @@ CParaRunRecalcInfo.prototype.Reset = function()
 	this.MeasurePositions = [];
 };
 /**
- * Вызываем данную функцию после пересчета элементов рана
+ * We call this function after recalculating the run elements
  */
 CParaRunRecalcInfo.prototype.ResetMeasure = function()
 {
@@ -9759,7 +9824,7 @@ CParaRunRecalcInfo.prototype.ResetMeasure = function()
 	this.MeasurePositions = [];
 };
 /**
- * Проверяем нужен ли пересчет элементов рана
+ * Check whether recalculation of the run elements is needed
  * @return {boolean}
  */
 CParaRunRecalcInfo.prototype.IsMeasureNeed = function()
@@ -9767,7 +9832,7 @@ CParaRunRecalcInfo.prototype.IsMeasureNeed = function()
 	return (this.Measure || this.MeasurePositions.length > 0);
 };
 /**
- * Регистрируем добавление элемента в ран
+ * Register the addition of an element to the run
  * @param nPos {number}
  */
 CParaRunRecalcInfo.prototype.OnAdd = function(nPos)
@@ -9784,7 +9849,7 @@ CParaRunRecalcInfo.prototype.OnAdd = function(nPos)
 	this.MeasurePositions.push(nPos);
 };
 /**
- * Регистрируем удаление элементов из рана
+ * Register the removal of elements from the run
  * @param nPos {number}
  * @param nCount {number}
  */
@@ -9809,8 +9874,8 @@ CParaRunRecalcInfo.prototype.OnRemove = function(nPos, nCount)
 
 function CParaRunRange(StartPos, EndPos)
 {
-    this.StartPos = StartPos; // Начальная позиция в контенте, с которой начинается данный отрезок
-    this.EndPos   = EndPos;   // Конечная позиция в контенте, на которой заканчивается данный отрезок (перед которой)
+    this.StartPos = StartPos; // Start position in the content where this range begins
+    this.EndPos   = EndPos;   // End position in the content where this range ends (before which)
 }
 
 function CParaRunLine()
@@ -9856,7 +9921,7 @@ CParaRunLine.prototype =
 
     Compare : function(OtherLine, CurRange)
     {
-        // Сначала проверим наличие данного отрезка в обеих строках
+        // First check that this range exists in both lines
         if ( this.RangesLength <= CurRange || OtherLine.RangesLength <= CurRange )
             return false;
 
@@ -9872,7 +9937,7 @@ CParaRunLine.prototype =
 
 };
 
-// Метка о конце или начале изменений пришедших от других соавторов документа
+// A mark of the end or start of changes received from other co-authors of the document
 var pararun_CollaborativeMark_Start = 0x00;
 var pararun_CollaborativeMark_End   = 0x01;
 
@@ -9884,10 +9949,10 @@ function CParaRunCollaborativeMark(Pos, Type)
 
 function FontSize_IncreaseDecreaseValue(bIncrease, Value)
 {
-    // Закон изменения размеров :
-    // 1. Если значение меньше 8, тогда мы увеличиваем/уменьшаем по 1 (от 1 до 8)
-    // 2. Если значение больше 72, тогда мы увеличиваем/уменьшаем по 10 (от 80 до бесконечности
-    // 3. Если значение в отрезке [8,72], тогда мы переходим по следующим числам 8,9,10,11,12,14,16,18,20,22,24,26,28,36,48,72
+    // Rule for changing sizes:
+    // 1. If the value is less than 8, then we increase/decrease by 1 (from 1 to 8)
+    // 2. If the value is greater than 72, then we increase/decrease by 10 (from 80 to infinity
+    // 3. If the value is in the range [8,72], then we go through the following numbers 8,9,10,11,12,14,16,18,20,22,24,26,28,36,48,72
 
     var Sizes = [8,9,10,11,12,14,16,18,20,22,24,26,28,36,48,72];
 
@@ -10127,7 +10192,7 @@ ParaRun.prototype.Math_SetPosition = function(pos, PosInfo)
     var StartPos = this.protected_GetRangeStartPos(CurLine, CurRange);
     var EndPos   = this.protected_GetRangeEndPos(CurLine, CurRange);
 
-    // запомним позицию для recalculateCursorPosition, когда  Run пустой
+    // remember the position for recalculateCursorPosition when the Run is empty
     this.pos.x = pos.x;
     this.pos.y = pos.y;
 
@@ -10141,7 +10206,7 @@ ParaRun.prototype.Math_SetPosition = function(pos, PosInfo)
 
         this.Content[Pos].setPosition(pos);
         pos.x += this.Content[Pos].GetWidthVisible(); // GetWidth => GetWidthVisible
-                                                      // GetWidthVisible - Width + Gaps с учетом настроек состояния
+                                                      // GetWidthVisible - Width + Gaps taking the state settings into account
     }
 };
 ParaRun.prototype.Math_Get_StartRangePos = function(_CurLine, _CurRange, SearchPos, Depth, bStartLine)
@@ -10207,10 +10272,10 @@ ParaRun.prototype.IsEmptyRange = function(_CurLine, _CurRange)
 };
 ParaRun.prototype.Recalculate_Range_OneLine = function(PRS, ParaPr, Depth)
 {
-    // данная функция используется только для мат объектов, которые на строки не разбиваются
+    // this function is used only for math objects that are not split into lines
 
     // AscWord.CRunText (ParagraphContent.js)
-    // для настройки TextPr
+    // for the TextPr settings
     // Measure
 
     // FontClassification.js
@@ -10222,7 +10287,7 @@ ParaRun.prototype.Recalculate_Range_OneLine = function(PRS, ParaPr, Depth)
     var CurRange = ( 0 === CurLine ? PRS.Range - this.StartRange : PRS.Range );
 
 
-    // обновляем позиции start и end для Range
+    // update the start and end positions for the Range
     var RangeStartPos = this.protected_AddRange(CurLine, CurRange);
     var RangeEndPos = Lng;
 
@@ -10247,7 +10312,7 @@ ParaRun.prototype.Math_RecalculateContent = function(PRS)
             Type = Item.Type;
 
         var WidthItem = Item.GetWidthVisible(); // GetWidth => GetWidthVisible
-                                                // GetWidthVisible - Width + Gaps с учетом настроек состояния
+                                                // GetWidthVisible - Width + Gaps taking the state settings into account
         width += WidthItem;
 
         if(ascent < size.ascent)
@@ -10283,7 +10348,7 @@ ParaRun.prototype.Math_Set_EmptyRange = function(_CurLine, _CurRange)
 
     this.protected_FillRange(CurLine, CurRange, RangeStartPos, RangeEndPos);
 };
-// в этой функции проставляем состояние Gaps (крайние или нет) для всех операторов, к-ые участвуют в разбиении, чтобы не получилось случайно, что при изменении разбивки формулы на строки произошло, что у оператора не будет проставлен Gap
+// in this function we set the Gaps state (extreme or not) for all operators that take part in splitting, so that it does not accidentally happen that when the splitting of the formula into lines changes, an operator has no Gap set
 ParaRun.prototype.UpdateOperators = function(_CurLine, _CurRange, bEmptyGapLeft, bEmptyGapRight)
 {
     var CurLine  = _CurLine - this.StartLine;
@@ -10352,9 +10417,9 @@ ParaRun.prototype.Math_PreRecalc = function(Parent, ParaMath, ArgSize, RPI, Gaps
     var FontSize = this.Get_CompiledPr(false).FontSize;
 
     if(RPI.bChangeInline)
-        this.RecalcInfo.Measure = true; // нужно сделать пересчет элементов, например для дроби, т.к. ArgSize у внутренних контентов будет другой => размер
+        this.RecalcInfo.Measure = true; // elements need to be recalculated, for example for a fraction, since ArgSize of the inner contents will be different => the size
 
-    if(RPI.bCorrect_ConvertFontSize) // изменение FontSize после конвертации из старого формата в новый
+    if(RPI.bCorrect_ConvertFontSize) // FontSize change after conversion from the old format to the new one
     {
         var FontKoef;
 
@@ -10416,7 +10481,7 @@ ParaRun.prototype.Math_GetFontSize = function(fromBegin)
 	
 	return this.Math_GetRealFontSize(fontSize);
 };
-ParaRun.prototype.Math_EmptyRange = function(_CurLine, _CurRange) // до пересчета нужно узнать будет ли данный Run пустым или нет в данном Range, необходимо для того, чтобы выставить wrapIndent
+ParaRun.prototype.Math_EmptyRange = function(_CurLine, _CurRange) // before recalculation we need to find out whether this Run will be empty or not in this Range, needed to set wrapIndent
 {
     var bEmptyRange = true;
     var Lng = this.Content.length;
@@ -10552,7 +10617,7 @@ ParaRun.prototype.Math_SplitRunForcedBreak = function()
     var Pos =  this.Math_GetPosForcedBreak();
     var NewRun = null;
 
-    if(Pos != null && Pos > 0) // разбиваем Run на два
+    if(Pos != null && Pos > 0) // split the Run in two
     {
         NewRun = this.Split_Run(Pos);
     }
@@ -10581,7 +10646,7 @@ ParaRun.prototype.AddMathPlaceholder = function()
 	oPlaceholder.SetPlaceholder();
     this.Add_ToContent(0, oPlaceholder, false);
 	
-	// TODO: Расчет стилей разный для плейсхолдера и для текса (разобраться почему)
+	// TODO: The style calculation is different for a placeholder and for text (find out why)
 	this.Recalc_CompiledPr();
 };
 ParaRun.prototype.RemoveMathPlaceholder = function()
@@ -10595,7 +10660,7 @@ ParaRun.prototype.RemoveMathPlaceholder = function()
 		}
 	}
 	
-	// TODO: Расчет стилей разный для плейсхолдера и для текса (разобраться почему)
+	// TODO: The style calculation is different for a placeholder and for text (find out why)
 	this.Recalc_CompiledPr();
 };
 ParaRun.prototype.ProcessingOldEquationConvert = function()
@@ -10661,13 +10726,13 @@ ParaRun.prototype.Is_StartForcedBreakOperator = function()
 };
 ParaRun.prototype.Get_AlignBrk = function(_CurLine, bBrkBefore)
 {
-    // null      - break отсутствует
-    // 0         - break присутствует, alnAt = undefined
-    // Number    = break присутствует, alnAt = Number
+    // null      - no break
+    // 0         - break is present, alnAt = undefined
+    // Number    = break is present, alnAt = Number
 
 
-    // если оператор находится в конце строки и по этому оператору осушествляется принудительный перенос (Forced)
-    // тогда StartPos = 0, EndPos = 1 (для предыдущей строки), т.к. оператор с принудительным переносом всегда должен находится в начале Run
+    // if the operator is at the end of the line and a forced break (Forced) is made at this operator
+    // then StartPos = 0, EndPos = 1 (for the previous line), since an operator with a forced break must always be at the start of a Run
 
     var CurLine  = _CurLine - this.StartLine;
     var AlnAt = null;
@@ -10747,7 +10812,7 @@ ParaRun.prototype.ApplyPoints = function(PointsInfo)
             }
 
             this.size.width += this.Content[Pos].GetWidthVisible(); // GetWidth => GetWidthVisible
-                                                                    // GetWidthVisible - Width + Gaps с учетом настроек состояния
+                                                                    // GetWidthVisible - Width + Gaps taking the state settings into account
         }
     }
 };
@@ -10829,9 +10894,9 @@ ParaRun.prototype.GetReviewColor = function()
     return REVIEW_COLOR;
 };
 /**
- * Меняем тип рецензирования для данного рана
+ * Change the review type for this run
  * @param {number} nType
- * @param {boolean} [isCheckDeleteAdded=false] - нужно ли проверять, что происходит удаление добавленного ранее
+ * @param {boolean} [isCheckDeleteAdded=false] - whether to check that this is a deletion of something added earlier
  * @constructor
  */
 ParaRun.prototype.SetReviewType = function(nType, isCheckDeleteAdded)
@@ -10873,10 +10938,10 @@ ParaRun.prototype.SetReviewType = function(nType, isCheckDeleteAdded)
 	this.updateTrackRevisions();
 };
 /**
- * Меняем тип рецензирования вместе с информацией о рецензента
+ * Change the review type together with the reviewer information
  * @param {number} reviewType
  * @param {AscWord.ReviewInfo} reviewInfo
- * @param {boolean} [isCheckLastParagraph=true] Нужно ли проверять последний параграф в документе или в ячейке таблицы
+ * @param {boolean} [isCheckLastParagraph=true] Whether to check the last paragraph in the document or in a table cell
  */
 ParaRun.prototype.SetReviewTypeWithInfo = function(reviewType, reviewInfo, isCheckLastParagraph)
 {
@@ -10937,7 +11002,7 @@ ParaRun.prototype.SetThisElementCurrent = function()
 	this.Paragraph.Document_SetThisElementCurrent(false);
 };
 /**
- * Устанавливаем курсор параграфа в текущую позицию данного рана
+ * Set the paragraph cursor to the current position of this run
  */
 ParaRun.prototype.SetThisElementCurrentInParagraph = function()
 {
@@ -11096,7 +11161,7 @@ ParaRun.prototype.AcceptRevisionChanges = function(nType, bAll)
 	var ReviewType   = this.GetReviewType();
 	var HavePrChange = this.HavePrChange();
 
-	// Нет изменений в данном ране
+	// No changes in this run
 	if (reviewtype_Common === ReviewType && true !== HavePrChange)
 		return;
 
@@ -11186,7 +11251,7 @@ ParaRun.prototype.RejectRevisionChanges = function(nType, bAll)
 	var ReviewType   = this.GetReviewType();
 	var HavePrChange = this.HavePrChange();
 
-	// Нет изменений в данном ране
+	// No changes in this run
 	if (reviewtype_Common === ReviewType && true !== HavePrChange)
 		return;
 
@@ -11313,7 +11378,7 @@ ParaRun.prototype.Get_ClassesByPos = function(Classes, ContentPos, Depth)
     Classes.push(this);
 };
 /**
- * Получаем позицию данного рана в родительском параграфе
+ * Get the position of this run in the parent paragraph
  * @param nInObjectPos {?number}
  * @returns {?AscWord.CParagraphContentPos}
  */
@@ -11362,7 +11427,7 @@ ParaRun.prototype.Displace_BreakOperator = function(isForward, bBrkBefore, Count
         bResult = (bLastItem && bBrkBefore) || (bFirstItem && !bBrkBefore) ? false : true;
     }
 
-    return bResult; // применили смещение к данному Run
+    return bResult; // the offset was applied to this Run
 };
 ParaRun.prototype.Math_UpdateLineMetrics = function(PRS, ParaPr)
 {
@@ -11373,7 +11438,7 @@ ParaRun.prototype.Math_UpdateLineMetrics = function(PRS, ParaPr)
 	let ascent2 = textMetrics.Ascent;
 	let descent = textMetrics.Descent;
 
-    // Пересчитаем метрику строки относительно размера данного текста
+    // Recalculate the line metric relative to the size of this text
     if ( PRS.LineTextAscent < ascent )
         PRS.LineTextAscent = ascent;
 
@@ -11385,7 +11450,7 @@ ParaRun.prototype.Math_UpdateLineMetrics = function(PRS, ParaPr)
 
     if ( Asc.linerule_Exact === LineRule )
     {
-        // Смещение не учитывается в метриках строки, когда расстояние между строк точное
+        // The offset is not taken into account in the line metrics when the line spacing is exact
         if ( PRS.LineAscent < ascent )
             PRS.LineAscent = ascent;
 
@@ -11429,7 +11494,7 @@ ParaRun.prototype.GetParaEnd = function()
 	return null;
 };
 /**
- * Проверяем, является ли это ран со знаком конца параграфа
+ * Check whether this is a run with the paragraph end mark
  * @returns {boolean}
  */
 ParaRun.prototype.IsParaEndRun = function()
@@ -11545,9 +11610,9 @@ ParaRun.prototype.GetAllContentControls = function(arrContentControls)
 	}
 };
 /**
- * Получаем позицию заданного элемента
+ * Get the position of the given element
  * @param oElement
- * @returns {number} позиция, либо -1, если заданного элемента нет
+ * @returns {number} position, or -1 if there is no such element
  */
 ParaRun.prototype.GetElementPosition = function(oElement)
 {
@@ -11560,7 +11625,7 @@ ParaRun.prototype.GetElementPosition = function(oElement)
 	return -1;
 };
 /**
- * Устанавливаем текущее положение позиции курсора в данном ране
+ * Set the current position of the cursor in this run
  * @param nPos
  */
 ParaRun.prototype.SetCursorPosition = function(nPos)
@@ -11568,7 +11633,7 @@ ParaRun.prototype.SetCursorPosition = function(nPos)
 	this.State.ContentPos = Math.max(0, Math.min(nPos, this.Content.length));
 };
 /**
- * Получаем номер строки по заданной позиции.
+ * Get the line number by the given position.
  * @param nPos
  */
 ParaRun.prototype.GetLineByPosition = function(nPos)
@@ -11588,16 +11653,16 @@ ParaRun.prototype.GetLineByPosition = function(nPos)
 	return this.StartLine;
 };
 /**
- * Данная функция вызывается перед удалением данного рана из родительского класса.
+ * This function is called before removing this run from the parent class.
  */
 ParaRun.prototype.PreDelete = function(isDeep)
 {
 	if (this.Paragraph && this.Paragraph.isPreventedPreDelete())
 		return;
 	
-	// TODO: Перенести это, когда удаляется непосредственно элемент из класса
-	//       Сейчас работает не совсем корректно, потому что при большой вложенности у элементов чистится Parent,
-	//       хотя по факту он должен чистится только у первого уровня элементов, с которых начинается удаление
+	// TODO: Move this to where an element is removed from the class directly
+	//       Now it does not work quite correctly, because with deep nesting the Parent of the elements is cleared,
+	//       although in fact it should be cleared only for the first level of elements, from which the removal starts
 	if (true !== isDeep)
 		this.SetParent(null);
 
@@ -11696,7 +11761,7 @@ ParaRun.prototype.RemoveTabsForTOC = function(_isTab)
 		{
 			if (!isTab)
 			{
-				// Первый таб в параграфе оставляем
+				// Leave the first tab in the paragraph
 				isTab = true;
 			}
 			else
@@ -11881,7 +11946,7 @@ ParaRun.prototype.GetComplexFieldsArray = function(nType, arrComplexFields)
 	}
 };
 /**
- * Получаем количество элементов в ране
+ * Get the number of elements in the run
  * @returns {Number}
  */
 ParaRun.prototype.GetElementsCount = function()
@@ -11889,7 +11954,7 @@ ParaRun.prototype.GetElementsCount = function()
 	return this.Content.length;
 };
 /**
- * Получаем элемент по заданной позиции
+ * Get the element by the given position
  * @param nPos {number}
  * @returns {?AscWord.CRunElementBase}
  */
@@ -11901,7 +11966,7 @@ ParaRun.prototype.GetElement = function(nPos)
 	return this.Content[nPos];
 };
 /**
- * Проверяем является ли данный ран специальным, содержащим ссылку на сноску
+ * Check whether this run is a special one containing a footnote reference
  * @returns {boolean}
  */
 ParaRun.prototype.IsFootEndnoteReferenceRun = function()
@@ -11909,19 +11974,19 @@ ParaRun.prototype.IsFootEndnoteReferenceRun = function()
 	return (1 === this.Content.length && (para_FootnoteReference === this.Content[0].Type || para_EndnoteReference == this.Content[0].Type));
 };
 /**
- * Производим автозамену
- * @param {number} nPos - позиция, на которой был добавлен последний элемент, с которого стартовала автозамена
- * @param {number} nFlags - флаги, какие автозамены мы пробуем делать
- * @param {number} [nHistoryActions=1] Автозамене предществовало заданное количество точек в истории
- * @returns {number} Возвращаются флаги, произведенных автозамен
+ * Perform autocorrect
+ * @param {number} nPos - position at which the last element was added, from which autocorrect started
+ * @param {number} nFlags - flags of the autocorrects we try to do
+ * @param {number} [nHistoryActions=1] The given number of history points preceded the autocorrect
+ * @returns {number} Flags of the autocorrects performed are returned
  */
 ParaRun.prototype.ProcessAutoCorrect = function(nPos, nFlags, nHistoryActions)
 {
 	return (new AscWord.CRunAutoCorrect(this, nPos).DoAutoCorrect(nFlags, nHistoryActions));
 };
 /**
- * Выполняем автозамену в конце параграфа
- * @param {number} [nHistoryActions=1] Автозамене предществовало заданное количество точек в истории
+ * Perform autocorrect at the end of the paragraph
+ * @param {number} [nHistoryActions=1] The given number of history points preceded the autocorrect
  */
 ParaRun.prototype.ProcessAutoCorrectOnParaEnd = function(nHistoryActions)
 {
@@ -12073,7 +12138,7 @@ ParaRun.prototype.GetLastTrackMoveMark = function()
 	return null;
 };
 /**
- * Можно ли удалять данный ран во время рецензирования
+ * Whether this run can be deleted during review
  * @returns {boolean}
  */
 ParaRun.prototype.CanDeleteInReviewMode = function()
@@ -12084,7 +12149,7 @@ ParaRun.prototype.CanDeleteInReviewMode = function()
 	return ((reviewtype_Add === nReviewType && oReviewInfo.IsCurrentUser() && (!oReviewInfo.IsMovedTo() || this.Paragraph.LogicDocument.TrackMoveRelocation)) || (reviewtype_Remove === nReviewType && oReviewInfo.IsPrevAddedByCurrentUser()));
 };
 /**
- * Данная функция используется в иерархии классов для поиска первого рана
+ * This function is used in the class hierarchy to find the first run
  * @returns {ParaRun}
  */
 ParaRun.prototype.GetFirstRun = function()
@@ -12168,7 +12233,7 @@ ParaRun.prototype.CopyTextFormContent = function(oRun)
 	if (oTextForm && undefined !== oTextForm.GetMaxCharacters() && oTextForm.GetMaxCharacters() > 0)
 		nRunLen = Math.min(oTextForm.GetMaxCharacters(), nRunLen);
 
-	// Упрощенный вариант сравнения двух контентов. Сравниваем просто начало и конец
+	// A simplified variant of comparing two contents. We compare just the start and the end
 
 	var nStart = 0;
 	var nEnd   = 0;
@@ -12201,7 +12266,7 @@ ParaRun.prototype.CopyTextFormContent = function(oRun)
 	}
 };
 /**
- * Изменяем содержимое и настройки рана при конвертации одного типа сносок в другие
+ * Change the content and settings of the run when converting one type of footnotes to another
  * @param isToFootnote {boolean}
  * @param oStyles {CStyles}
  * @param oFootnote {CFootEndnote}
@@ -12322,7 +12387,7 @@ ParaRun.prototype.CalculateTextToTable = function(oEngine)
 	if (reviewtype_Remove === this.GetReviewType())
 		return;
 
-	// В формулах делим только по ранам, находящимся в самом верху стэка формулы
+	// In formulas we split only by runs located at the very top of the formula stack
 	if (this.IsMathRun() && (!this.ParaMath || this.Parent !== this.ParaMath.Root))
 		return;
 
@@ -12382,8 +12447,8 @@ ParaRun.prototype.IsUseAscFont = function(oTextPr)
 		&& AscCommon.IsAscFontSupport(oTextPr.RFonts.Ascii.Name, this.Content[0].Value));
 };
 /**
- * Получаем предыдущий элемент, с учетом предыдущих классов внутри параграфа
- * @param nPos {number} позиция внутри данного рана
+ * Get the previous element, taking into account previous classes inside the paragraph
+ * @param nPos {number} position inside this run
  * @returns {?AscWord.CRunElementBase}
  */
 ParaRun.prototype.GetPrevRunElement = function(nPos)
@@ -12405,8 +12470,8 @@ ParaRun.prototype.GetPrevRunElement = function(nPos)
 	return oRunElements.Elements[0];
 };
 /**
- * Получаем следующий элемент, с учетом следующих классов внутри параграфа
- * @param nPos {number} позиция внутри данного рана
+ * Get the next element, taking into account next classes inside the paragraph
+ * @param nPos {number} position inside this run
  * @returns {?AscWord.CRunElementBase}
  */
 ParaRun.prototype.GetNextRunElement = function(nPos)
@@ -12428,8 +12493,8 @@ ParaRun.prototype.GetNextRunElement = function(nPos)
 	return oRunElements.Elements[0];
 };
 /**
- * Получаем позицию следующего элемента внутри параграфа
- * @param nPos {number} позиция внутри данного рана
+ * Get the position of the next element inside the paragraph
+ * @param nPos {number} position inside this run
  * @returns {?{Element : AscWord.CRunElementBase, Pos : AscWord.CParagraphContentPos}}
  */
 ParaRun.prototype.GetNextRunElementEx = function(nPos)
@@ -12910,9 +12975,9 @@ ParaRun.prototype.private_UpdateMarksOnConcat = function(pos, run)
 	if (!run)
 		return;
 	
-	// Присылаем сюда позицию pos не потому что в любой позции соединяем, а чтобы данный вызов не контролировать
-	// относительно времени соединения ранов (т.е. на данный момент соединение уже может быть, а может и не быть)
-	// Мы, в любом случае считаем, что когда раны соединялись, то длина первого рана равнялась pos
+	// We send the pos position here not because we join at any position, but so that this call is not controlled
+	// relative to the time of joining the runs (i.e. at this moment the join may or may not have happened already)
+	// In any case, we consider that when the runs were joined, the length of the first run was equal to pos
 	for (let iMark = 0, nMarks = run.SpellingMarks.length; iMark < nMarks; ++iMark)
 	{
 		let mark = run.SpellingMarks[iMark];
@@ -12974,9 +13039,9 @@ CRunWithPosition.prototype.SetDocumentPositionHere = function()
 	this.Run.State.ContentPos = this.Pos;
 	this.Run.Make_ThisElementCurrent();
 
-	// Не корректируем позицию внутри параграфа в данной функции, либо надо переделывать удаление в обратном
-	// порядке в ране в случае рецензирования, т.к. в такой ситуации можно оставлять курсор между CombiningMarks,
-	// в то время как в обычной ситуации мы не даем туда поставить курсор
+	// We do not correct the position inside the paragraph in this function, otherwise the deletion would have to be reworked to go in the reverse
+	// order within the run in the case of review, since in such a situation the cursor can be left between CombiningMarks,
+	// while in a normal situation we do not allow the cursor to be placed there
 };
 
 function CanUpdatePosition(Para, Run) {

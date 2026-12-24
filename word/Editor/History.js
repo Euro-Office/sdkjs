@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -54,30 +69,30 @@
 	}
 
 	/**
-	 * Класс локальной истории изменений
+	 * Class of the local change history
 	 * @param {AscWord.CDocument} Document
 	 * @constructor
 	 */
 	function CHistory(Document)
 {
     this.Index      = -1;
-    this.SavedIndex = null;        // Номер точки отката, на которой произошло последнее сохранение
-    this.ForceSave  = false;       // Нужно сохранение, случается, когда у нас точка SavedIndex смещается из-за объединения точек, и мы делаем Undo
-    this.RecIndex   = -1;          // Номер точки, на которой произошел последний пересчет
-    this.Points     = [];          // Точки истории, в каждой хранится массив с изменениями после текущей точки
+    this.SavedIndex = null;        // Number of the undo point at which the last save occurred
+    this.ForceSave  = false;       // A save is needed; this happens when the SavedIndex point shifts because of merging points, and we do Undo
+    this.RecIndex   = -1;          // Number of the point at which the last recalculation occurred
+    this.Points     = [];          // History points; each stores an array of changes made after the current point
     this.Document   = Document;
     this.Api                  = null;
     this.CollaborativeEditing = null;
 	this.GroupChanges         = [];
 
-    this.CanNotAddChanges     = false; // флаг для отслеживания ошибок добавления изменений без точки:Create_NewPoint->Add->Save_Changes->Add
+    this.CanNotAddChanges     = false; // flag for tracking errors of adding changes without a point: Create_NewPoint->Add->Save_Changes->Add
 	this.CollectChanges       = false;
 	this.UndoRedoInProgress   = false; //
 	this.RecalculateData = new RecalcData();
 
 	this.TurnOffHistory  = 0;
 	this.RegisterClasses = 0;
-    this.MinorChanges    = false; // Данный параметр нужен, чтобы определить влияют ли добавленные изменения на пересчет
+    this.MinorChanges    = false; // This parameter is needed to determine whether the added changes affect recalculation
 
     this.BinaryWriter = new AscCommon.CMemory(true);
 	this.BinaryWriter.Init(1024*1024*1);
@@ -85,9 +100,9 @@
     this.FileCheckSum = 0;
     this.FileSize     = 0;
 
-    // Параметры для специального сохранения для локальной версии редактора
+    // Parameters for a special save for the local version of the editor
     this.UserSaveMode   = false;
-    this.UserSavedIndex = null;  // Номер точки, на которой произошло последнее сохранение пользователем (не автосохранение)
+    this.UserSavedIndex = null;  // Number of the point at which the last user save occurred (not an autosave)
 
 	this.StoredData = [];
 
@@ -122,8 +137,8 @@ CHistory.prototype =
 		var Point = this.Points[PointIndex];
 		if (Point)
 		{
-			// Проверяем первое изменение. Если оно уже нужного типа, тогда мы его удаляем. Добавляем специфическое
-			// первое изменение с описанием.
+			// Check the first change. If it is already of the needed type, then we delete it. Add a specific
+			// first change with a description.
 			var Class = AscCommon.g_oTableId;
 
 			if (Point.Items.length > 0)
@@ -206,7 +221,7 @@ CHistory.prototype =
 
     UndoLastPoint : function(nBottomIndex)
     {
-    	// TODO: Данная функция почему-то НЕ меняет индекс, надо проверить на корректность те места, где она используется
+    	// TODO: For some reason this function does NOT change the index; the places where it is used need to be checked for correctness
     	let arrChanges = [];
         var oPoint = this.Points[this.Index];
         if(oPoint)
@@ -246,7 +261,7 @@ CHistory.prototype =
 
 		this.UndoRedoInProgress = true;
 
-        // Запоминаем самое последнее состояние документа для Redo
+        // Remember the very latest document state for Redo
         if ( this.Index === this.Points.length - 1 && this.Document)
             this.LastState = this.Document.GetSelectionState();
         
@@ -295,7 +310,7 @@ CHistory.prototype =
         var Point = this.Points[++this.Index];
 		this.private_RedoPoint(Point, arrChanges);
 
-        // Восстанавливаем состояние на следующую точку
+        // Restore the state to the next point
         var State = null;
 		if (this.Document)
 		{
@@ -317,9 +332,9 @@ CHistory.prototype =
     },
 
 	/**
-	 * Создаем новую точку в истории
-	 * @param {number} nDescription - идентификатор производимого действия
-	 * @param {object} [oSelectionState=undefined] - сохраненное состояние редактора до начала действия (если не задано используем состояние на текущий момент)
+	 * Create a new point in the history
+	 * @param {number} nDescription - identifier of the action being performed
+	 * @param {object} [oSelectionState=undefined] - saved editor state before the action started (if not set, use the current state)
 	 * @returns {boolean}
 	 */
     Create_NewPoint : function(nDescription, oSelectionState)
@@ -346,18 +361,18 @@ CHistory.prototype =
         var Items = [];
         var Time  = new Date().getTime();
 
-        // Создаем новую точку
+        // Create a new point
         this.Points[++this.Index] =
         {
-            State      : State, // Текущее состояние документа (курсор, селект)
-            Items      : Items, // Массив изменений, начиная с текущего момента
-            Time       : Time,  // Текущее время
-            Additional : {},    // Дополнительная информация
+            State      : State, // Current document state (cursor, selection)
+            Items      : Items, // Array of changes starting from the current moment
+            Time       : Time,  // Current time
+            Additional : {},    // Additional information
 			Temporary  : false,
             Description: nDescription
         };
 
-        // Удаляем ненужные точки
+        // Delete unneeded points
         this.Points.length = this.Index + 1;
 		
 		if(!window['AscCommon'].g_specialPasteHelper.pasteStart)
@@ -369,9 +384,9 @@ CHistory.prototype =
     },
 
 	/**
-	 * Специальная функция, для создания точки, чтобы отловить все изменения, которые происходят. После использования
-	 * данная точка ДОЛЖНА быть удалена через функцию Remove_LastPoint.
-	 * @param {number} description - идентификатор действия
+	 * Special function for creating a point to catch all the changes that happen. After use
+	 * this point MUST be deleted via the Remove_LastPoint function.
+	 * @param {number} description - action identifier
 	 */
 	CreateNewPointToCollectChanges : function(description)
 	{
@@ -429,7 +444,7 @@ CHistory.prototype =
 
     Clear_Redo : function()
     {
-        // Удаляем ненужные точки
+        // Delete unneeded points
         this.Points.length = this.Index + 1;
     },
 	ClearRedo : function()
@@ -437,9 +452,9 @@ CHistory.prototype =
 		return this.Clear_Redo();
 	},
 
-    // Регистрируем новое изменение:
-    // Class - объект, в котором оно произошло
-    // Data  - сами изменения
+    // Register a new change:
+    // Class - the object in which it occurred
+    // Data  - the changes themselves
 	Add : function(_Class, Data)
 	{
 		if (_Class && _Class.CheckNeedRecalculate)
@@ -450,8 +465,8 @@ CHistory.prototype =
 
 		this._CheckCanNotAddChanges();
 
-		// Заглушка на случай, если у нас во время создания одной точки в истории, после нескольких изменений идет
-		// пересчет, потом снова добавляются изменения и снова запускается пересчет и т.д.
+		// A stub for the case when, while one history point is being created, after several changes a
+		// recalculation follows, then changes are added again and recalculation is run again, etc.
 		if (this.RecIndex >= this.Index)
 			this.RecIndex = this.Index - 1;
 
@@ -676,7 +691,7 @@ CHistory.prototype =
 
     OnEnd_GetRecalcData : function()
     {
-		// Пересчитываем таблицы
+		// Recalculate the tables
 		for (let tableId in this.RecalculateData.Tables)
 		{
 			let table = AscCommon.g_oTableId.Get_ById(tableId);
@@ -688,8 +703,8 @@ CHistory.prototype =
 			}
 		}
 
-        // Делаем это, чтобы пересчитались ячейки таблиц, в которых есть заданная нумерация. Но нам не нужно менять
-        // начальную точку пересчета здесь, т.к. начальная точка уже рассчитана правильно.
+        // We do this so that table cells that contain the given numbering are recalculated. But we do not need to change
+        // the starting recalculation point here, since the starting point has already been calculated correctly.
         this.RecalculateData.Update = false;
         for (var NumId in this.RecalculateData.NumPr)
         {
@@ -713,16 +728,16 @@ CHistory.prototype =
 
 	CheckUnionLastPoints : function()
     {
-        // Не объединяем точки в истории, когда отключается пересчет.
-        // TODO: Неправильно изменяется RecalcIndex
+        // Do not merge history points when recalculation is disabled.
+        // TODO: RecalcIndex is changed incorrectly
         if (this.Document && (!this.Document.Is_OnRecalculate() || this.Document.IsActionStarted()))
             return false;
 
-        // Не объединяем точки во время Undo/Redo
+        // Do not merge points during Undo/Redo
         if (this.Index < this.Points.length - 1)
         	return false;
 
-        // Не объединяем точки истории, если на предыдущей точке произошло сохранение
+        // Do not merge history points if a save occurred at the previous point
         if (this.Points.length < 2
             || (true !== this.Is_UserSaveMode() && null !== this.SavedIndex && this.SavedIndex >= this.Points.length - 2)
             || (true === this.Is_UserSaveMode() && null !== this.UserSavedIndex && this.UserSavedIndex >= this.Points.length - 2))
@@ -734,7 +749,7 @@ CHistory.prototype =
         if (Point1.Additional.FormFilling !== Point2.Additional.FormFilling)
         	return false;
 
-        // Не объединяем слова больше 63 элементов
+        // Do not merge words longer than 63 elements
         if (Point1.Items.length > 63 && AscDFH.historydescription_Document_AddLetterUnion === Point1.Description)
             return false;
 
@@ -750,7 +765,7 @@ CHistory.prototype =
         if ((AscDFH.historydescription_Document_CompositeInput === Point1.Description || AscDFH.historydescription_Document_CompositeInputReplace === Point1.Description)
             && AscDFH.historydescription_Document_CompositeInputReplace === Point2.Description)
         {
-            // Ничего не делаем. Эта ветка означает, что эти две точки можно объединить
+            // Do nothing. This branch means that these two points can be merged
             NewDescription = Point1.Description;
         }
 		else if (AscDFH.historydescription_Document_CompositeInput === Point1.Description
@@ -758,7 +773,7 @@ CHistory.prototype =
 			|| AscDFH.historydescription_Document_CompositeInput === Point2.Description
 			|| AscDFH.historydescription_Document_CompositeInputReplace === Point2.Description)
 		{
-			// Композитный ввод не разрешаем объединять ни с чем, кроме композитного ввода
+			// Composite input is not allowed to be merged with anything except composite input
 			return false;
 		}
 		else if ((AscDFH.historydescription_Document_AddLetter === Point1.Description || AscDFH.historydescription_Document_AddLetterUnion === Point1.Description)
@@ -931,10 +946,10 @@ CHistory.prototype =
 				
                 for (var Pos = this.RecIndex + 1; Pos <= this.Index; Pos++)
                 {
-                    // Считываем изменения, начиная с последней точки, и смотрим что надо пересчитать.
+                    // Read the changes starting from the last point, and see what needs to be recalculated.
                     var Point = this.Points[Pos];
 
-                    // Выполняем все действия в прямом порядке
+                    // Perform all the actions in forward order
                     for (var Index = 0; Index < Point.Items.length; Index++)
                     {
                         var Item = Point.Items[Index];
@@ -1038,7 +1053,7 @@ CHistory.prototype =
 		}
 		function GetBase64Size(binarySize)
 		{
-			// Бинарник пишется Binary.Len + ";" + base64Encode(Binary.Data)
+			// The binary is written as Binary.Len + ";" + base64Encode(Binary.Data)
 			return ((binarySize + ";").length + (((4 * binarySize / 3) + 3) & ~3));
 		}
 
@@ -1064,7 +1079,7 @@ CHistory.prototype =
 		return size;
 	};
 	/**
-	 * Проверяем, можно ли добавить изменение
+	 * Check whether the change can be added
 	 * @returns {boolean}
 	 */
 	CHistory.prototype.CanAddChanges = function()
@@ -1146,8 +1161,8 @@ CHistory.prototype.ClearAdditional = function()
 {
 	if (this.Index >= 0)
 	{
-		// TODO: На создании новой точки не удаляем информацию о заполнении формы
-		//       надо переназвать функции по-нормальному
+		// TODO: When creating a new point we do not delete the information about form filling
+		//       the functions need to be renamed properly
 
 		let form				= this.GetLastPointFormFilling();
 		this.Points[this.Index].Additional = {};
@@ -1196,7 +1211,7 @@ CHistory.prototype.private_UpdateContentChangesOnRedo = function(Item)
 };
 CHistory.prototype.private_IsContentChange = function(Class, Data)
 {
-	// TODO: Заменить на проверку через change.IsContentChange
+	// TODO: Replace with a check via change.IsContentChange
 	var bPresentation = !(typeof CPresentation === "undefined");
 	var bSlide = !(typeof Slide === "undefined");
 	if ( ( Class instanceof CDocument        && ( AscDFH.historyitem_Document_AddItem        === Data.Type || AscDFH.historyitem_Document_RemoveItem        === Data.Type ) ) ||
@@ -1320,7 +1335,7 @@ CHistory.prototype.RemoveLastPoint = function()
 };
 CHistory.prototype.private_ClearRecalcData = function()
 {
-	// NumPr здесь не обнуляем
+	// We do not reset NumPr here
 	let numPr = this.RecalculateData.NumPr;
 	this.RecalculateData = new RecalcData();
 	this.RecalculateData.numPr = numPr;
@@ -1341,7 +1356,7 @@ CHistory.prototype.private_ClearRecalcData = function()
 		return result;
 	};
 /**
- * Обработка изменений после Undo/Redo всех изменений
+ * Processing the changes after Undo/Redo of all changes
  */
 CHistory.prototype.private_PostProcessingRecalcData = function()
 {
@@ -1352,7 +1367,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 	}
 };
 	/**
-	 * Получаем сколько изменений в истории уже сохранено на сервере на данный момент с учетом текущей точки в истории
+	 * Get how many changes in the history are already saved on the server at the moment, taking the current history point into account
 	 * @returns {number}
 	 */
 	CHistory.prototype.GetDeleteIndex = function()
@@ -1369,7 +1384,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		return nSum;
 	};
 	/**
-	 * Удаляем изменения из истории, которые сохранены на сервере. Это происходит при подключении второго пользователя
+	 * Delete from the history the changes that are saved on the server. This happens when a second user connects
 	 */
 	CHistory.prototype.RemovePointsByDeleteIndex = function()
 	{
@@ -1393,7 +1408,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		this.SavedIndex = null;
 	};
 	/**
-	 * Удаляем все точки
+	 * Delete all points
 	 */
 	CHistory.prototype.RemoveAllPoints = function()
 	{
@@ -1404,7 +1419,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		this.Points.length = 0;
 	};
 	/**
-	 * Пустая ли история
+	 * Whether the history is empty
 	 * @returns {boolean}
 	 */
 	CHistory.prototype.isEmpty = function()
@@ -1412,7 +1427,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		return !this.Points.length;
 	};
 	/**
-	 * Получаем массив изменений, которые еще не были пересчитаны
+	 * Get the array of changes that have not been recalculated yet
 	 * @returns {[]}
 	 */
 	CHistory.prototype.GetNonRecalculatedChanges = function()
@@ -1434,7 +1449,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		return arrChanges;
 	};
 	/**
-	 * Получем массив изменений	из заданной точки
+	 * Get the array of changes	from the given point
 	 * @param nPointIndex {number}
 	 * @param [arrChanges=undefined] {[CChangesBase]}
 	 * @returns {[CChangesBase]}
@@ -1456,17 +1471,17 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		return arrChanges;
 	};
 	/**
-	 * Проверяем перед автозаменой, что действие совершается во время набора
-	 * @param oLastElement - последний элемент, добавленный перед автозаменой
-	 * @param nHistoryActions - количество точек предществующих автозамене
-	 * @param [nMaxTimeDelay=0] - если задано, то максимальное значение времени, которое прошло с момента последнего действия
+	 * Before autocorrect, check that the action is performed during typing
+	 * @param oLastElement - the last element added before autocorrect
+	 * @param nHistoryActions - number of points preceding the autocorrect
+	 * @param [nMaxTimeDelay=0] - if set, the maximum amount of time that has passed since the last action
 	 * @returns {boolean}
 	 */
 	CHistory.prototype.CheckAsYouTypeAutoCorrect = function(oLastElement, nHistoryActions, nMaxTimeDelay)
 	{
-		// В nHistoryActions задано количество точек, которые предществовали автозамене, т.е.
-		// выполнялись действия, которые и вызывали автозамену в итоге. Нам надо проверить предыдущую точку до заданных
-		// Если в там происходило добавление заданного элемента, значит у нас был набор текста
+		// nHistoryActions holds the number of points that preceded the autocorrect, i.e.
+		// the actions that eventually triggered the autocorrect were performed. We need to check the previous point before the given ones
+		// If the given element was added there, it means we were typing text
 
 		if (this.Index < nHistoryActions)
 			return false;
@@ -1493,7 +1508,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		{
 			if (AscDFH.historydescription_Document_PasteHotKey === oPoint.Description)
 			{
-				// Последний добавленный элемент во время вставки был до AscDFH.historyitem_ParaRun_OnStartSplit
+				// The last element added during the paste was before AscDFH.historyitem_ParaRun_OnStartSplit
 				let splitCounter = 0;
 				for (let changeIndex = oPoint.Items.length - 1; changeIndex >= 0; --changeIndex)
 				{
@@ -1545,7 +1560,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 			|| AscDFH.historydescription_Document_AutoCorrectSmartQuotes === nDescription);
 	};
 	/**
-	 * Специальная функция для отмены последнего ввода через композитный ввод
+	 * Special function for undoing the last input made via composite input
 	 */
 	CHistory.prototype.UndoCompositeInput = function(documentState)
 	{
@@ -1585,7 +1600,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		return changes;
 	};
 	/**
-	 * Проверяем что последнее действие ввод заданного символа, в предшествующей заданной позиции
+	 * Check that the last action is the input of the given character, in the position preceding the given one
 	 * @param run {AscWord.CRun}
 	 * @param inRunPos {number}
 	 * @param codePoint {?number}
@@ -1626,7 +1641,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 			&& (undefined === codePoint || lastChange.Items[0].GetCodePoint() === codePoint));
 	};
 	/**
-	 * Специальная функция отмена ввода в форму
+	 * Special function for undoing input into a form
 	 * @returns {CChangesBase[]}
 	 */
 	CHistory.prototype.UndoFormFilling = function(form)
@@ -1666,7 +1681,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		return changes;
 	};
 	/**
-	 * Конвертируем все действия внутри заданной точки из составных в простые
+	 * Convert all actions inside the given point from composite to simple
 	 */
 	CHistory.prototype.ConvertPointItemsToSimpleChanges = function(pointIndex)
 	{
@@ -1718,7 +1733,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		}
 	};
 	/**
-	 * Проверяем лок для последних нескольких точек
+	 * Check the lock for the last several points
 	 * @param pointCount
 	 */
 	CHistory.prototype.checkLock = function(pointCount)
@@ -1781,7 +1796,7 @@ CHistory.prototype.private_PostProcessingRecalcData = function()
 		}
 	};
 	/**
-	 * Помечаем изменения, в которых не нужно проверять возможность заполнения форм в проверке на лок
+	 * Mark the changes for which the possibility of filling forms does not need to be checked in the lock check
 	 * @param isSkip
 	 */
 	CHistory.prototype.skipFormFillingLockCheck = function(isSkip)
