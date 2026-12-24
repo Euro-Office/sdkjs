@@ -1054,7 +1054,7 @@
 		"common/geometry/geometry.js | function K(a){var e=I,c=[],d=[];a.forEach(function(b){function p(B,C,D){r.index=B;r.C=C;r.O=D;if(r===l)return r=h,!1;r=null;return!0}function n(B,C){var D=c[B],v=c[C],u=D[D.length-1],q=D[D.length-2],w=v[0],z=v[1];e.B(q,u,w)&&(D.pop(),u=q);e.B(u,w,z)&&v.shift();c[B]=D.concat(v);c.splice(C,1)}var m=b.start,f=b.end;if(e.s(m,f))console.warn(\"PolyBool: Warning: Zero-length segment detected; your epsilon is probably too small or too large\");else{for(var l={index:0,C:!1,O:!1},h={index:0,C:!1,O:!1},r=l,g=": 29,
 		"common/geometry/geometry.js | l){function h(v){return g.ba(function(u){var q=u.I;u=v.g.start;var w=v.g.end,z=q.g.start;q=q.g.end;return 0<(n.B(u,z,q)?n.B(w,z,q)?1:n.P(w,z,q)?1:-1:n.P(u,z,q)?1:-1)})}function r(v,u){var q=v.g,w=u.g,z=q.start;q=q.end;var E=w.start;w=w.end;var y=n.fa(z,q,E,w);if(!1===y){if(!n.B(z,q,E)||n.s(z,w)||n.s(q,E))return!1;y=n.s(z,E);var J=n.s(q,w);if(y&&J)return u;var N=!y&&n.U(z,E,w);E=!J&&n.U(q,E,w);if(y)return E?b(u,q):b(v,w),u;N&&(J||(E?b(u,q):b(v,w)),b(u,z))}else 0===y.F&&(-1===y.G?b(v,E):0===y.G?b(v,": 22,
 		"common/intervalTree.js | IntervalTree.prototype.remove = function (record) {": 21,
-		"common/libfont/common.js | AscFonts.hb_get_script_horizontal_direction = function(script)": 38,
+		"common/libfont/common.js | function getScriptHorizontalDirection(script)": 38,
 		"common/libfont/file.js | this.CacheGlyph = function(glyph_index_or_unicode, isRaster, isRasterDistances, workerVector, workerVectorX, workerVectorY, isFromPicker)": 53,
 		"common/libfont/map.js | CorrectParamsFromDictionary : function(oFormat)": 56,
 		"common/libfont/map.js | GetCodePageByCharset : function(unCharset)": 21,

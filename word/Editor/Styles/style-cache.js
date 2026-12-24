@@ -88,7 +88,12 @@
 	{
 		memory.Seek(0);
 		data.WriteToBinary(memory);
-		return memory.sha256();
+
+		// The serialized bytes are already an exact key, hashing them for every run only added time.
+		let bytes = memory.data, length = memory.pos, key = "";
+		for (let pos = 0; pos < length; pos += 4096)
+			key += String.fromCharCode.apply(null, bytes.subarray(pos, Math.min(length, pos + 4096)));
+		return key;
 	};
 	
 	//--------------------------------------------------------export----------------------------------------------------

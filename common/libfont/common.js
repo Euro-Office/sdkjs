@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window, undefined) {
@@ -298,7 +303,7 @@
         HB_DIRECTION_BTT        : 7
     };
 
-    AscFonts.hb_get_script_horizontal_direction = function(script)
+    function getScriptHorizontalDirection(script)
     {
         let BASE = AscFonts.HB_SCRIPT;
         /* https://docs.google.com/spreadsheets/d/1Y90M0Ie3MUJ6UVCRDOypOtijlMDLNNyyLk36T6iMu0o */
@@ -382,6 +387,22 @@
         }
 
         return AscFonts.HB_DIRECTION.HB_DIRECTION_LTR;
+    }
+
+    // The text shaper asks for the direction of every character, twice. The switch above compares against
+    // its cases one by one (they are property reads, not constants), so for Latin text it walks all of them
+    // before reaching the default. Look the answer up in a table filled from it instead.
+    let scriptDirections = null;
+    AscFonts.hb_get_script_horizontal_direction = function(script)
+    {
+        if (!scriptDirections)
+        {
+            scriptDirections = new Map();
+            for (let name in AscFonts.HB_SCRIPT)
+                scriptDirections.set(AscFonts.HB_SCRIPT[name], getScriptHorizontalDirection(AscFonts.HB_SCRIPT[name]));
+        }
+        let direction = scriptDirections.get(script);
+        return undefined !== direction ? direction : getScriptHorizontalDirection(script);
     };
 
 	const BASE = AscFonts.HB_SCRIPT;
