@@ -1114,6 +1114,15 @@ function (window, undefined) {
 	CDataLabels.prototype.findDLblByIdx = CDataLabels.prototype.findDataLabelByIdx;
 	CDataLabels.prototype.addDLbl = CDataLabels.prototype.addDataLabel;
 	CDataLabels.prototype.removeAllDLbls = CDataLabels.prototype.removeAllDataLabels;
+	CDataLabels.prototype.isDataLabelShown = function (idx) {
+		const isHidden = this.dataLabelHidden.some(function (hidden) { return hidden.idx === idx; });
+		if (isHidden) {
+			return false;
+		}
+		const dataLabel = this.findDataLabelByIdx(idx);
+		const visibility = dataLabel && dataLabel.visibility || this.visibility;
+		return !visibility || !visibility.isAllHidden();
+	};
 	CDataLabels.prototype.addDataLabelHidden = function (pr, idx) {
 		let pos;
 		if (AscFormat.isRealNumber(idx))
@@ -1178,6 +1187,10 @@ function (window, undefined) {
 		oCopy.setValue(this.value);
 	};
 
+	// An attribute that is not set doesn't hide anything
+	CDataLabelVisibilities.prototype.isAllHidden = function () {
+		return this.seriesName === false && this.categoryName === false && this.value === false;
+	};
 	CDataLabelVisibilities.prototype.setSeriesName = function (pr) {
 		History.CanAddChanges() && History.Add(new CChangesDrawingsBool(this, AscDFH.historyitem_DataLabelVisibilities_SetSeriesName, this.seriesName, pr));
 		this.seriesName = pr;
