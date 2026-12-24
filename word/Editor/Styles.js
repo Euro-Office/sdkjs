@@ -5991,33 +5991,30 @@ CStyle.prototype =
         return true;
     },
 
-	Is_Similar : function(oStyle, bSkipLink)
+	Is_Similar : function(oStyle, oVisited)
     {
-		if (this.BasedOn && oStyle.BasedOn)
-		{
-			let oStyles = this.Parent;
+		if (this === oStyle)
+			return true;
 
-			if (!oStyles.Get(this.BasedOn).Is_Similar(oStyles.Get(oStyle.BasedOn)))
-				return false;
-		}
-		if (this.Next && oStyle.Next)
-		{
-			let oStyles = this.Parent;
+		if (this.Name !== oStyle.Name || this.Type !== oStyle.Type)
+			return false;
 
-			if (!oStyles.Get(this.Next).Is_Similar(oStyles.Get(oStyle.Next)))
-				return false;
-		}
-		if (this.Link && oStyle.Link && bSkipLink !== true)
-		{
-			let oStyles = this.Parent;
+		// Styles can refer to each other or to themselves: a pair that is being compared doesn't decide the result
+		oVisited = oVisited || {};
+		let sPair = this.Id + "/" + oStyle.Id;
+		if (oVisited[sPair])
+			return true;
 
-			let oLinkStyle1 = oStyles.Get(this.Link);
-			let oLinkStyle2 = oStyles.Get(oStyle.Link);
+		oVisited[sPair] = true;
 
-			if (!oLinkStyle1.Is_Similar(oLinkStyle2, oLinkStyle1.Link == this.Id && oLinkStyle2.Link == oStyle.Id))
-				return false;
-		}
+		return this.private_IsSimilarReference(this.BasedOn, oStyle.BasedOn, oVisited)
+			&& this.private_IsSimilarReference(this.Next, oStyle.Next, oVisited)
+			&& this.private_IsSimilarReference(this.Link, oStyle.Link, oVisited)
+			&& this.private_IsSameFormatting(oStyle);
+	},
 
+	private_IsSameFormatting : function(oStyle)
+	{
         if (true !== this.TextPr.Is_Equal(oStyle.TextPr)
             || true !== this.ParaPr.Is_Equal(oStyle.ParaPr)
             || (styletype_Table === this.Type
@@ -6044,6 +6041,16 @@ CStyle.prototype =
 
         return true;
     },
+
+	private_IsSimilarReference : function(sId1, sId2, oVisited)
+	{
+		let oStyle1 = sId1 ? this.Parent.Get(sId1) : null;
+		let oStyle2 = sId2 ? this.Parent.Get(sId2) : null;
+		if (!oStyle1 || !oStyle2)
+			return oStyle1 === oStyle2;
+
+		return oStyle1.Is_Similar(oStyle2, oVisited);
+	},
 //-----------------------------------------------------------------------------------
 // Undo/Redo functions
 //-----------------------------------------------------------------------------------
