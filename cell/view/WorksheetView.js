@@ -4220,6 +4220,11 @@ function isAllowPasteLink(pastedWb) {
 		oRangeSizes.height += 3;
 		return oRangeSizes;
 	};
+	// Drawings outside the printed range are clipped away. Right-to-left sheets place drawings with the page
+	// offsets, so print all of them there
+	WorksheetView.prototype.getPrintDrawingsArea = function (range) {
+		return this.getRightToLeft() ? null : this.rangeToRectAbs(range, 3);
+	};
 	WorksheetView.prototype.drawForPrint = function (drawingCtx, printPagesData, indexPrintPage, pages) {
 		let t = this;
 		let countPrintPages = pages && pages.length;
@@ -4412,7 +4417,8 @@ function isAllowPasteLink(pastedWb) {
 				//t._drawGroupData(drawingCtx, null, offsetX, offsetY);
 
 				let drawingPrintOptions = {
-					ctx: drawingCtx, printPagesData: printPagesData, titleWidth: titleWidth, titleHeight: titleHeight
+					ctx: drawingCtx, printPagesData: printPagesData, titleWidth: titleWidth, titleHeight: titleHeight,
+					printArea: t.getPrintDrawingsArea(range)
 				};
 				let oDocRenderer = drawingCtx.DocumentRenderer;
 				let oOldBaseTransform = oDocRenderer.m_oBaseTransform;
