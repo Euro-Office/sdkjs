@@ -2362,6 +2362,17 @@ Paragraph.prototype.private_RecalculateRangeEndPos     = function(PRS, PRP, Dept
 	this.Lines[CurLine].setRangeEndPos(CurRange, CurPos);
 };
 
+Paragraph.prototype.private_AddRecalculateTab = function(tabs, tab)
+{
+	if (tab_Clear !== tab.Value)
+		tabs.push(tab);
+};
+
+Paragraph.prototype.private_GetRecalculateTabValue = function(tab)
+{
+	return tab_Num === tab.Value ? tab_Left : tab.Value;
+};
+
 Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurPage, NumTab)
 {
 	let contentFrame = this.GetPageContentFrame(CurPage);
@@ -2405,8 +2416,7 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
 			addLefInd = false;
 		}
 		
-		if (tab_Clear !== tab.Value)
-			tabs.push(tab);
+		this.private_AddRecalculateTab(tabs, tab);
 	}
 	
 	if (addLefInd)
@@ -2431,19 +2441,17 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
 		if ((true === NumTab && twX <= twTabPos) || (true !== NumTab && twX < twTabPos))
 		{
 			// Word list tabs behave like left tabs.
-			if (tab_Num === tab.Value)
-				return {
-					TabWidth     : tab.Pos + startX - X,
-					TabValue     : tab_Left,
-					DefaultTab   : false,
-					TabLeader    : tab.Leader,
-					TabRightEdge : false,
-					PageX        : startX,
-					PageXLimit   : endX
-				};
-
 			customTab = tab;
-			break;
+			return {
+				TabWidth     : tab.Pos + startX - X,
+				TabValue     : this.private_GetRecalculateTabValue(tab),
+				DefaultTab   : false,
+				TabLeader    : tab.Leader,
+				TabRightEdge : false,
+				PageX        : startX,
+				PageXLimit   : endX
+			};
+
 		}
 	}
 

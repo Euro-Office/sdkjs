@@ -3947,22 +3947,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 					
 					let isBreakAfter = Item.IsSpaceAfter(textPr.RFonts.Hint);
 
-					if (PRS.LastTab && tab_Decimal === PRS.LastTab.Value)
-					{
-						// The separator starts at the stop (Word): record the width of the text before it,
-						// so measure before adding the separator itself.
-						if (PRS.LastTab.DecimalSeparatorWidth < 0)
-						{
-							var nCharCode = Item.GetCharCode();
-							var oNextItem = this.Content[Pos + 1];
-							var nNextCharCode = oNextItem && para_Text === oNextItem.Type ? oNextItem.GetCharCode() : 0;
-
-							if ((46 === nCharCode || 44 === nCharCode) && nNextCharCode >= 48 && nNextCharCode <= 57)
-								PRS.LastTab.DecimalSeparatorWidth = PRS.LastTab.DecimalTextWidth;
-						}
-
-						PRS.LastTab.DecimalTextWidth += GraphemeLen;
-					}
+					this.private_UpdateDecimalTab(PRS, ItemType, Item, Pos, X, SpaceLen, WordLen);
 
 					if (FirstItemOnLine
 						&& (X + SpaceLen + WordLen + GraphemeLen > XEnd
@@ -4681,6 +4666,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 					PRS.LastTab.TabRightEdge = TabPos.TabRightEdge;
 					PRS.LastTab.DecimalTextWidth = 0;
 					PRS.LastTab.DecimalSeparatorWidth = -1;
+					PRS.LastTab.PageXLimit = TabPos.PageXLimit;
 
 					var nCompatibilityMode = PRS.getCompatibilityMode();
 
@@ -6023,7 +6009,83 @@ ParaRun.prototype.private_RecalculateNumbering = function(PRS, Item, ParaPr, _X)
     this.RecalcInfo.NumberingUse  = true;
     this.RecalcInfo.NumberingItem = PRS.Paragraph.Numbering;
 
-    return X;
+	return X;
+};
+
+ParaRun.prototype.private_GetDecimalNumberText = function(Pos)
+{
+	let text     = "";
+	let run      = this;
+	let itemPos  = Pos;
+
+	while (run)
+	{
+		for (; itemPos < run.Content.length; ++itemPos)
+		{
+			let item = run.Content[itemPos];
+			if (para_Text !== item.Type)
+				return text;
+
+			let charCode = item.GetCharCode();
+			let isDigit  = charCode >= 48 && charCode <= 57;
+			let isSeparator = 46 === charCode || 44 === charCode;
+			if (!isDigit && !isSeparator)
+				return text;
+
+			text += String.fromCharCode(charCode);
+		}
+
+		let parent    = run.GetParent();
+		let runPos    = parent ? run.GetPosInParent(parent) : -1;
+		let nextRun   = parent && runPos >= 0 ? parent.Content[runPos + 1] : null;
+		if (!(nextRun instanceof ParaRun))
+			return text;
+
+		run     = nextRun;
+		itemPos = 0;
+	}
+
+	return text;
+};
+
+ParaRun.prototype.private_UpdateDecimalTab = function(PRS, ItemType, Item, Pos, X, SpaceLen, WordLen)
+{
+	if (para_Text !== ItemType || !PRS.LastTab || tab_Decimal !== PRS.LastTab.Value)
+		return;
+
+	let charCode = Item.GetCharCode();
+	if (46 !== charCode && 44 !== charCode)
+		return;
+
+	let numberText = this.private_GetDecimalNumberText(Pos);
+	let separatorPos = -1;
+	for (let index = 0; index < numberText.length - 1; ++index)
+	{
+		let current = numberText.charCodeAt(index);
+		let next = numberText.charCodeAt(index + 1);
+		if ((46 === current || 44 === current) && next >= 48 && next <= 57)
+			separatorPos = index;
+	}
+
+	if (0 === separatorPos)
+		PRS.LastTab.DecimalSeparatorWidth = X + SpaceLen + WordLen - PRS.LastTab.X;
+};
+
+ParaRun.prototype.private_GetRecalculateTabWidth = function(LastTab, TabValue, TabPos, TabStartX, TabRangeW)
+{
+	if (tab_Decimal === TabValue)
+	{
+		let decimalOffset = LastTab.DecimalSeparatorWidth >= 0 ? LastTab.DecimalSeparatorWidth : TabRangeW;
+		return Math.max(TabPos - (TabStartX + decimalOffset), 0);
+	}
+
+	if (tab_Right === TabValue)
+		return Math.max(TabPos - (TabStartX + TabRangeW), 0);
+
+	if (tab_Center === TabValue)
+		return Math.max(TabPos - (TabStartX + TabRangeW / 2), 0);
+
+	return 0;
 };
 
 ParaRun.prototype.private_RecalculateLastTab = function(LastTab, X, XEnd, Word, WordLen, SpaceLen)
@@ -6054,19 +6116,16 @@ ParaRun.prototype.private_RecalculateLastTab = function(LastTab, X, XEnd, Word, 
 			TabPos   = XEnd;
 		}
 
-        var TabCalcW = 0;
-        if ( tab_Decimal === TabValue )
-        {
-            // A decimal tab aligns the separator itself. Without a separator, Word falls back to a right tab.
-            var nDecimalOffset = LastTab.DecimalSeparatorWidth >= 0 ? LastTab.DecimalSeparatorWidth : TabRangeW;
-            TabCalcW = Math.max( TabPos - (TabStartX + nDecimalOffset), 0 );
-        }
-        else if ( tab_Right === TabValue )
-            TabCalcW = Math.max( TabPos - (TabStartX + TabRangeW), 0 );
-        else if ( tab_Center === TabValue )
-            TabCalcW = Math.max( TabPos - (TabStartX + TabRangeW / 2), 0 );
+        var TabCalcW = this.private_GetRecalculateTabWidth(LastTab, TabValue, TabPos, TabStartX, TabRangeW);
 
-        if ( X + TabCalcW > LastTab.PageXLimit )
+        if (tab_Decimal === TabValue && LastTab.PageXLimit !== undefined && TabStartX + TabCalcW + TabRangeW > LastTab.PageXLimit)
+        {
+            TabValue = tab_Right;
+            TabPos   = LastTab.PageXLimit;
+            TabCalcW = this.private_GetRecalculateTabWidth(LastTab, TabValue, TabPos, TabStartX, TabRangeW);
+        }
+
+        if (LastTab.PageXLimit !== undefined && X + TabCalcW > LastTab.PageXLimit)
             TabCalcW = LastTab.PageXLimit - X;
 
         TabItem.Width        = TabCalcW;

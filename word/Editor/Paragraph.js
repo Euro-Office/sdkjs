@@ -3153,8 +3153,8 @@ Paragraph.prototype.private_DrawBarTabs = function(CurPage, CurLine, pGraphics, 
 	var oColor = oTextPr.Color;
 	var nBarWidth = 0.75 * g_dKoef_pt_to_mm;
 	var oLine = this.Lines[CurLine];
-	var nY0 = this.Pages[CurPage].Y + oLine.Y - oLine.Metrics.Ascent;
-	var nY1 = this.Pages[CurPage].Y + oLine.Y + oLine.Metrics.Descent;
+	var nY0 = this.Pages[CurPage].Y + oLine.Top;
+	var nY1 = this.Pages[CurPage].Y + oLine.Bottom;
 
 	for (var nTabIndex = 0, nTabCount = Pr.ParaPr.Tabs.GetCount(); nTabIndex < nTabCount; ++nTabIndex)
 	{
@@ -3163,7 +3163,8 @@ Paragraph.prototype.private_DrawBarTabs = function(CurPage, CurLine, pGraphics, 
 			continue;
 
 		pGraphics.p_color(oColor.r, oColor.g, oColor.b, 255);
-		pGraphics.drawVerLine(c_oAscLineDrawingRule.Left, this.Pages[CurPage].X + oTab.Pos, nY0, nY1, nBarWidth);
+		var nX = this.isRtlDirection() ? this.Pages[CurPage].XLimit - oTab.Pos : this.Pages[CurPage].X + oTab.Pos;
+		pGraphics.drawVerLine(c_oAscLineDrawingRule.Left, nX, nY0, nY1, nBarWidth);
 	}
 };
 Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState)
