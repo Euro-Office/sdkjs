@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 (function (undefined) {
     const CDocumentComparison = AscCommonWord.CDocumentComparison;
     const CNode = AscCommonWord.CNode;
@@ -855,7 +860,11 @@
 
     }
     
+    // Builder scripts still call mergeDocuments(oApi, oTmpDocument), see CompareDocuments
     function mergeDocuments(oTmpDocument) {
+        if (oTmpDocument && typeof oTmpDocument["GetBinary"] !== "function")
+            oTmpDocument = arguments[1];
+
         Asc.editor.insertDocumentUrlsData = {
             imageMap: oTmpDocument["GetImageMap"](), documents: [], convertCallback: function (_api, url) {
             }, endCallback: function (_api) {
