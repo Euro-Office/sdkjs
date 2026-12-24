@@ -2300,56 +2300,38 @@ function (window, undefined) {
 		return new AscCommonExcel.Range(oCell.ws, oCell.nRow, oCell.nCol, oCell.nRow, oCell.nCol);
 	}
 	/**
-	 * Fills matrix's rows.
-	 * Logic for finding the variable coefficient and the variable object.
+	 * Reads linear formulas: sets every variable to 1 once while the others are 0.
 	 * @memberof CSimplexTableau
-	 * @param {Function} fAction - Callback function for filling row. Takes a coefficient, a variable object, and argument index as arguments.
-	 * @param {parserFormula} oParserFormula
-	 * @return {number} Constant term: the result of the formula while all variables are 0.
+	 * @param {parserFormula[]} aFormulas
+	 * @return {{constant: number, coefficients: number[]}[]} Terms of every formula, coefficients are in the order of variables.
 	 */
-	CSimplexTableau.prototype.fillMatrixRows = function (fAction, oParserFormula) {
-		const PERTURBATION_VALUE = 1;
-		const aArgsFormula = getArgsFormula(oParserFormula.outStack, true);
+	CSimplexTableau.prototype.getLinearTerms = function (aFormulas) {
 		const oThis = this;
 		const oModel = this.getModel();
-		const oVariables = this.getVariables();
-		const oVarsBbox = oVariables.getBBox0();
+		const oDependencyFormulas = this.getVariables().worksheet.workbook.dependencyFormulas;
 		const aVariables = [];
-		const aSimplexVariables = [];
 
-		aArgsFormula.forEach(function (oArgCell) { // Extract variable cells
-			if (oVarsBbox.contains(oArgCell.nCol, oArgCell.nRow)) {
-				aVariables.push(oArgCell);
-			} else if (oArgCell.isFormula()) {
-				const oVariableCell = findCell(oArgCell, oVariables);
-				oVariableCell && aVariables.push(oVariableCell);
-			}
+		this.getVariables()._foreachNoEmpty(function (oCell) {
+			aVariables.push(oThis.convertToRange(oCell));
 		});
-		// Variables are 0 here, a coefficient is what the formula adds to this value
-		const nFreeResult = oModel.calculateFormula(NaN, null, oParserFormula);
-		const nConstant = typeof nFreeResult === 'number' ? nFreeResult : 0;
+		// Cells between the formulas and the variables still have the results for the previous values
+		oDependencyFormulas.unlockRecal();
+		const aTerms = aFormulas.map(function (oFormula) {
+			const nResult = oModel.calculateFormula(NaN, null, oFormula);
+			return {constant: typeof nResult === 'number' ? nResult : 0, coefficients: []};
+		});
 		AscCommon.History.TurnOff();
-		aVariables.forEach(function (oVariableCell) {
-			const oTempCell = oVariableCell.clone();
-			const oVariable = {
-				variableCell: oTempCell
-			};
-			// Creates a Range object from a Cell object for calculateFormula method.
-			const oVariableRange = oThis.convertToRange(oTempCell);
-			const nCoefficient = oModel.calculateFormula(PERTURBATION_VALUE, oVariableRange, oParserFormula);
-			if (nCoefficient !== null) {
-				oVariable.coefficient = nCoefficient - nConstant;
-			}
-			aSimplexVariables.push(oVariable);
-			// Resets value
-			oVariableRange.setValue('0');
+		aVariables.forEach(function (oVariable) {
+			oVariable.setValue('1');
+			oDependencyFormulas.unlockRecal();
+			aFormulas.forEach(function (oFormula, nIndex) {
+				const oTerms = aTerms[nIndex];
+				oTerms.coefficients.push(oModel.calculateFormula(NaN, null, oFormula) - oTerms.constant || 0);
+			});
+			oVariable.setValue('0');
 		});
 		AscCommon.History.TurnOn();
-		for (let i = 0, length = aSimplexVariables.length; i < length; i++) {
-			const oVariable = aSimplexVariables[i];
-			fAction(oVariable.coefficient, oVariable.variableCell, i);
-		}
-		return nConstant;
+		return aTerms;
 	};
 	/**
 	 * Fills matrix by variable and constraints data.
@@ -2366,6 +2348,14 @@ function (window, undefined) {
 		const oVariables = this.getVariables();
 		const nCoeff = oModel.getOptimizeResultTo() === c_oAscOptimizeTo.min ? -1 : 1;
 		const oObjectiveFunc = oModel.getParsedFormula();
+
+		const aFormulas = [oObjectiveFunc];
+		aConstraints.forEach(function (oConstraint) {
+			const oCell = oConstraint.getCell();
+			oCell.isFormula() && aFormulas.push(oCell.getFormulaParsed());
+		});
+		const aTerms = this.getLinearTerms(aFormulas);
+		const oObjectiveTerms = aTerms.shift();
 
 		const FIRST_COLUMN_INDEX = 0;
 
@@ -2396,19 +2386,14 @@ function (window, undefined) {
 			let nVarIndex = aVariablesIndexes[FIRST_COLUMN_INDEX];
 			fillObjectiveFuncRow(nObjectiveResult, FIRST_COLUMN_INDEX, nVarIndex);
 		} else {
-			this.fillMatrixRows(function (nValue, oVarCell, nIndex) {
-				let nVarIndex = aVariablesIndexes[nIndex];
-				fillObjectiveFuncRow(nValue, nIndex, nVarIndex);
-			}, oObjectiveFunc)
+			oObjectiveTerms.coefficients.forEach(function (nValue, nIndex) {
+				fillObjectiveFuncRow(nValue, nIndex, aVariablesIndexes[nIndex]);
+			});
 		}
 		// Fills remain matrix's rows by constraints
 		const aColByVarIndex = this.getColByVarIndex();
 		let nRowIndex = 1;
 		for (let j = 0, length = aConstraints.length; j < length; j++) {
-			function fillRow(oCell) {
-				const nColumn = aColByVarIndex[oVarIndexByCellName[oCell.getName()]];
-				aRow[nColumn] = nOperator === c_oAscOperator['<='] ? coefficient : -coefficient;
-			}
 			const oConstraint = aConstraints[j];
 			const nOperator = oConstraint.getOperator();
 			const oRefCell = oConstraint.getCell();
@@ -2420,20 +2405,19 @@ function (window, undefined) {
 			this.addVarIndexByRowElem(nConstraintIndex, nRowIndex);
 
 			const aRow = aMatrix[nRowIndex++];
-			let coefficient = 1;
+			const nSign = nOperator === c_oAscOperator['<='] ? 1 : -1;
 			let nConstant = 0;
 			// Work with terms
 			if (oRefCell.isFormula()) {
-				nConstant = this.fillMatrixRows(function (nCoefficient, oVarCell) {
-					coefficient = nCoefficient || 0;
-					if (oVarCell) {
-						fillRow(oVarCell);
-					}
-				}, oRefCell.getFormulaParsed());
+				const oTerms = aTerms.shift();
+				nConstant = oTerms.constant;
+				oTerms.coefficients.forEach(function (nCoefficient, nIndex) {
+					aRow[nIndex + 1] = nSign * nCoefficient;
+				});
 			} else if (oVariables.bbox.contains(oRefCell.nCol, oRefCell.nRow)) {
-				fillRow(oRefCell);
+				aRow[aColByVarIndex[oVarIndexByCellName[oRefCell.getName()]]] = nSign;
 			}
-			aRow[FIRST_COLUMN_INDEX] = nOperator === c_oAscOperator['<='] ? nConstraintValue - nConstant : nConstant - nConstraintValue;
+			aRow[FIRST_COLUMN_INDEX] = nSign * (nConstraintValue - nConstant);
 		}
 	};
 	/**
@@ -2892,7 +2876,7 @@ function (window, undefined) {
 		const oChangingCells = this.getChangingCell();
 
 		// Fills empty cells to 0 value for changing cells
-		oChangingCells._foreachNoEmpty(function (oCell) {
+		oChangingCells._foreach(function (oCell) {
 			oThis.setStartChangingCells(oCell.getName(), oCell.getValueWithoutFormat()); // Saves original data
 			if (oCell.getNumberValue() === null) {
 				oCell.setValue("0");

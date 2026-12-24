@@ -142,11 +142,15 @@ $(function () {
 		ws.getRange4(0, 0).fillData([["7", "9"], [objective]].concat(constraints.map(function (constraint) {
 			return [constraint[0]];
 		})));
+		return startSolver("A1:B1", constraints);
+	}
+
+	function startSolver(variables, constraints) {
 		const params = api.asc_GetSolverParams();
 		params.asc_resetAll();
 		params.asc_setObjectiveFunction("Sheet1!$A$2");
 		params.asc_setOptimizeResultTo(AscCommonExcel.c_oAscOptimizeTo.max);
-		params.asc_setChangingCells("Sheet1!$A$1:$B$1");
+		params.asc_setChangingCells("Sheet1!" + ws.getRange2(variables).getBBox0().getAbsName());
 		constraints.forEach(function (constraint, index) {
 			params.asc_addConstraint(index + 1, {
 				cellRef: "Sheet1!$A$" + (index + 3),
@@ -158,8 +162,8 @@ $(function () {
 		params.asc_setSolvingMethod(AscCommonExcel.c_oAscSolvingMethod.simplexLP);
 		api.asc_StartSolver(params);
 		api.asc_CloseSolver(true);
-		return ["A1", "B1"].map(function (ref) {
-			return Number(ws.getRange2(ref).getValue()).toFixed(2);
+		return values(variables)[0].split("|").map(function (value) {
+			return Number(value).toFixed(2);
 		}).join();
 	}
 
@@ -255,6 +259,47 @@ $(function () {
 		assert.strictEqual(solve("=3*A1+2*B1", [["=A1+3*B1+1", "<=", "6"], limits[1]]), "2.30,0.90", "constant with <=");
 		assert.strictEqual(solve("=0-A1-B1", [["=A1+2", ">=", "6"], ["=B1-1", ">=", "4"]]), "4.00,5.00", "constant with >=");
 		assert.strictEqual(solve("=3*A1+2*B1", [["=4*A1+0*B1", "<=", "8"], ["=A1+B1", "<=", "5"]]), "2.00,3.00", "zero coefficient");
+	});
+
+	QUnit.test("Solver finds the variables wherever they are used", function (assert) {
+		const limits = [["=A1+3*B1", "<=", "5"], ["=4*A1+2*B1", "<=", "11"]];
+		assert.strictEqual(solve("=9*B1+A1", limits), "0.00,1.67", "other order in the objective");
+		assert.strictEqual(solve("=3*A1+2*B1", [["=3*B1+A1", "<=", "5"], limits[1]]), "2.30,0.90", "other order in a constraint");
+		assert.strictEqual(solve("=A1+A1+9*B1", limits), "0.00,1.67", "variable used twice");
+		assert.strictEqual(solve("=2*B1", limits), "0.00,1.67", "variable missing from the objective");
+		ws.getRange2("D1").setValue("=A1+3*B1");
+		ws.getRange2("D2").setValue("=3*A1+2*B1");
+		assert.strictEqual(solve("=3*A1+2*B1", [["=D1", "<=", "5"], limits[1]]), "2.30,0.90", "constraint through a cell");
+		assert.strictEqual(solve("=D2", limits), "2.30,0.90", "objective through a cell");
+	});
+
+	QUnit.test("Solver fills empty variable cells", function (assert) {
+		// Cells of a column that never held a value
+		ws.getRange2("BA1").setValue("1");
+		ws.getRange2("A2").setValue("=3*BA1+2*BB1");
+		ws.getRange2("A3").setValue("=BA1+3*BB1");
+		ws.getRange2("A4").setValue("=4*BA1+2*BB1");
+		assert.strictEqual(startSolver("BA1:BB1", [["", "<=", "5"], ["", "<=", "11"]]), "2.30,0.90");
+		ws.getRange2("BA1:BB1").cleanAll();
+	});
+
+	QUnit.test("Solver reads all formulas in one pass over the variables", function (assert) {
+		const setValue = AscCommonExcel.Range.prototype.setValue;
+		let calls = 0;
+		AscCommonExcel.Range.prototype.setValue = function () {
+			calls += this.bbox.isEqual(ws.getRange2("A1").bbox) ? 1 : 0;
+			return setValue.apply(this, arguments);
+		};
+		const count = function (constraints) {
+			calls = 0;
+			solve("=3*A1+2*B1", constraints);
+			return calls;
+		};
+		const limit = ["=A1+3*B1", "<=", "5"];
+		const single = count([limit]);
+		const many = count([limit, limit, limit, limit]);
+		AscCommonExcel.Range.prototype.setValue = setValue;
+		assert.strictEqual(many, single, "variables are not set again for every constraint");
 	});
 
 	QUnit.test("Gradient stop without a color survives saving", function (assert) {
