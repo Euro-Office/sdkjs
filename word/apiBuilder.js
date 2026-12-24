@@ -27621,7 +27621,7 @@
 			if (textStrings.length > arrSelectedParas.length)
 			{
 				let oParaParent = arrSelectedParas[0].Parent;
-				let nIndexToPaste = arrSelectedParas[arrSelectedParas.length - 1].Index + 1;
+				let nIndexToPaste = arrSelectedParas[arrSelectedParas.length - 1].GetIndex() + 1;
 				if (oParaParent)
 				{
 					for (let nPara = arrSelectedParas.length; nPara < textStrings.length; nPara++)
