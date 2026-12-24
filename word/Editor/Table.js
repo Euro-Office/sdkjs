@@ -390,18 +390,9 @@ CTable.prototype.Get_Props = function()
 				CellWidthStart = _CellWidth;
 				CellWidth      = _CellWidth;
 			}
-			else if (undefined !== CellWidth)
+			else
 			{
-				// the cell width is mixed if the cells have different widths (an auto width is null)
-				if (null === CellWidth || null === _CellWidth)
-				{
-					if (CellWidth !== _CellWidth)
-						CellWidth = undefined;
-				}
-				else if (Math.abs(CellWidth - _CellWidth) > 0.001)
-				{
-					CellWidth = undefined;
-				}
+				CellWidth = this.private_GetCommonWidth(CellWidth, _CellWidth);
 			}
 
 			// Is this cell the leftmost in the selection?
@@ -805,24 +796,8 @@ CTable.prototype.Get_Props = function()
 	{
 		// Like Word: with several selected cells the Width field shows the width of the selected cells (empty if
 		// they differ), the cells of the other rows don't matter
-		for (var nIndex = 0, nCount = arrSelectedCells.length; nIndex < nCount; ++nIndex)
-		{
-			var oSelectedInfo = this.private_GetCellInRowsInfo(arrRowsInfo, arrSelectedCells[nIndex].Row, arrSelectedCells[nIndex].Cell);
-			if (!oSelectedInfo)
-				continue;
-
-			if (null === nColumnWidth)
-			{
-				nColumnWidth = oSelectedInfo.W;
-			}
-			else if (Math.abs(nColumnWidth - oSelectedInfo.W) > 0.001)
-			{
-				nColumnWidth = undefined;
-				break;
-			}
-		}
-
-		arrRowsInfo = [];
+		nColumnWidth = this.private_GetSelectedCellsWidth(arrRowsInfo, arrSelectedCells);
+		arrRowsInfo  = [];
 	}
 
 	for (var nCurRow = 0, nCount = arrRowsInfo.length; nCurRow < nCount; ++nCurRow)
@@ -2213,15 +2188,8 @@ CTable.prototype.Set_Props = function(Props)
 		if (null !== CellsWidth && Math.abs(CellsWidth) < 0.001)
 			CellsWidth = null;
 
-		// Like Word: the cells get this width at once (not only as preferred width, which a table with fixed column
-		// widths doesn't use), the cells of the other rows stay. The preferred width is set below (the new grid
-		// writes widths in mm).
-		if (null !== CellsWidth)
-		{
-			var nCellsWidthMm = CellsWidth > -0.001 ? CellsWidth : this.private_RecalculatePercentWidth() * Math.abs(CellsWidth) / 100;
-			if (nCellsWidthMm > 0.001)
-				this.private_SetCellsWidthInGrid(nCellsWidthMm, true, undefined === Props.TableWidth);
-		}
+		// The preferred width is set below (the new grid writes widths in mm)
+		this.private_ApplyCellsWidthToGrid(CellsWidth, undefined === Props.TableWidth);
 
 		if (this.Selection.Use === true && table_Selection_Cell === this.Selection.Type)
 		{
@@ -19255,6 +19223,58 @@ CTable.prototype.private_SetCellsWidthInGrid = function(nWidth, isOnlySelected, 
 
 	if (isUpdateTableW)
 		this.private_UpdateTableWidthByGrid();
+};
+/**
+ * Like Word: the selected cells get this width at once (not only as preferred width, which a table with fixed column
+ * widths doesn't use), the cells of the other rows stay.
+ * @param {?number} nCellsWidth - in mm, a negative value is a percentage, null is an automatic width (nothing to do)
+ * @param {boolean} isUpdateTableW
+ */
+CTable.prototype.private_ApplyCellsWidthToGrid = function(nCellsWidth, isUpdateTableW)
+{
+	if (null === nCellsWidth)
+		return;
+
+	var nWidthMm = nCellsWidth > -0.001 ? nCellsWidth : this.private_RecalculatePercentWidth() * Math.abs(nCellsWidth) / 100;
+	if (nWidthMm > 0.001)
+		this.private_SetCellsWidthInGrid(nWidthMm, true, isUpdateTableW);
+};
+/**
+ * @param {?number|undefined} nWidth1 - null is an automatic width, undefined means that the widths already differ
+ * @param {?number} nWidth2
+ * @returns {?number|undefined} the width if both are the same, otherwise undefined
+ */
+CTable.prototype.private_GetCommonWidth = function(nWidth1, nWidth2)
+{
+	if (undefined === nWidth1 || nWidth1 === nWidth2)
+		return nWidth1;
+
+	if (null === nWidth1 || null === nWidth2 || Math.abs(nWidth1 - nWidth2) > 0.001)
+		return undefined;
+
+	return nWidth1;
+};
+/**
+ * @param {Array} arrRowsInfo - from private_GetRowsInfo
+ * @param {Array} arrSelectedCells - from GetSelectionArray
+ * @returns {?number|undefined} the width of the selected cells, undefined if they differ, null if there are none
+ */
+CTable.prototype.private_GetSelectedCellsWidth = function(arrRowsInfo, arrSelectedCells)
+{
+	var nResult = null;
+	for (var nIndex = 0, nCount = arrSelectedCells.length; nIndex < nCount; ++nIndex)
+	{
+		var oCellInfo = this.private_GetCellInRowsInfo(arrRowsInfo, arrSelectedCells[nIndex].Row, arrSelectedCells[nIndex].Cell);
+		if (!oCellInfo)
+			continue;
+
+		if (null === nResult)
+			nResult = oCellInfo.W;
+		else if (Math.abs(nResult - oCellInfo.W) > 0.001)
+			return undefined;
+	}
+
+	return nResult;
 };
 /**
  * @param {Array} arrRowsInfo - from private_GetRowsInfo
