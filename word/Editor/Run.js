@@ -4642,7 +4642,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     // First check whether we already have a tab with which we must calculate, then calculate
                     // its width.
 
-					var isLastTabToRightEdge = PRS.LastTab && -1 !== PRS.LastTab.Value ? PRS.LastTab.TabRightEdge : false;
+					var isLastTabToRightEdge = this.private_GetLastTabRightEdge(PRS);
 
                     X = this.private_RecalculateLastTab(PRS.LastTab, X, XEnd, Word, WordLen, SpaceLen);
 
@@ -4653,7 +4653,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     SpaceLen = 0;
                     WordLen = 0;
 
-                    var TabPos   = Para.private_RecalculateGetTabPos(PRS, X, ParaPr, PRS.Page, false);
+                    var TabPos   = this.private_GetRecalculateTabPos(Para, PRS, Item, X, ParaPr);
                     var NewX     = X + TabPos.TabWidth;
                     var TabValue = TabPos.TabValue;
 
@@ -6086,6 +6086,18 @@ ParaRun.prototype.private_GetRecalculateTabWidth = function(LastTab, TabValue, T
 		return Math.max(TabPos - (TabStartX + TabRangeW / 2), 0);
 
 	return 0;
+};
+
+ParaRun.prototype.private_GetLastTabRightEdge = function(PRS)
+{
+	return PRS.LastTab && -1 !== PRS.LastTab.Value ? PRS.LastTab.TabRightEdge : false;
+};
+
+ParaRun.prototype.private_GetRecalculateTabPos = function(Para, PRS, Item, X, ParaPr)
+{
+	return Item.IsPTab()
+		? Para.private_RecalculateGetPTabPos(PRS, X, ParaPr, PRS.Page, Item)
+		: Para.private_RecalculateGetTabPos(PRS, X, ParaPr, PRS.Page, false);
 };
 
 ParaRun.prototype.private_RecalculateLastTab = function(LastTab, X, XEnd, Word, WordLen, SpaceLen)
