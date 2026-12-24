@@ -1286,10 +1286,19 @@
 			aTrace = null;
 			return this.comparePdfSentencesCoarse(aA, aB);
 		}
-
-		// walk back through the trace
+		return this.getPdfSentencesDiff(aA, aB, aTrace, nFoundD);
+	};
+	/**
+	 * The result of comparePdfSentences: walks back through the trace of its search
+	 * @param {{page: number, text: string, key: string}[]} aA
+	 * @param {{page: number, text: string, key: string}[]} aB
+	 * @param {Int32Array[]} aTrace
+	 * @param {number} nFoundD the number of differences
+	 * @returns {{removed: {page: number, text: string}[], added: {page: number, text: string}[], coarse: boolean}}
+	 */
+	PDFEditorApi.prototype.getPdfSentencesDiff = function(aA, aB, aTrace, nFoundD) {
 		let aRemoved = [], aAdded = [];
-		let nX = nN, nY = nM;
+		let nX = aA.length, nY = aB.length;
 		for (let nD = nFoundD; nD > 0; --nD) {
 			let aPrev = aTrace[nD];
 			let nK = nX - nY;
