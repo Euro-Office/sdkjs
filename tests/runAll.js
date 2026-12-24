@@ -99,6 +99,7 @@ const allTests = [
 	'common/api/api-slide.html',
 	'common/api/api-visio.html',
 	'common/libfont/like-fonts.html',
+  'common/libfont/textMatrix.html',
 	'common/fonts/font-like-names.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
 	'common/dark-mode/dark-mode.html',
