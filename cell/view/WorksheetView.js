@@ -3213,8 +3213,7 @@ function isAllowPasteLink(pastedWb) {
 			scale = printScale / 100;
 		} else {
 			// scale is always taken from the model for now
-			let pageSetupModel = this.model.PagePrintOptions ? this.model.PagePrintOptions.pageSetup : null;
-			scale = pageSetupModel ? pageSetupModel.asc_getScale() / 100 : 1;
+			scale = this._getPageOptionsScale(this.model.PagePrintOptions);
 		}
 
         let pageLeftField, pageRightField, pageTopField, pageBottomField;
@@ -4020,6 +4019,44 @@ function isAllowPasteLink(pastedWb) {
 		return new AscCommon.CellBase(maxRow, maxCol);
 	};
 
+	WorksheetView.prototype._getPageOptionsScale = function (pageOptions) {
+		let pageSetup = pageOptions ? pageOptions.pageSetup : null;
+		return pageSetup ? pageSetup.asc_getScale() / 100 : 1;
+	};
+
+	// The blank page printed when no sheet has a page: the page size, orientation and scale of the page
+	// options the sheet was laid out with, as _calcPagesPrint takes them. opt_printScale is what calcPagesPrint
+	// returned for them: the scale in percent of a fit to page, which wins over the saved scale.
+	WorksheetView.prototype.getBlankPrintPage = function (pageOptions, indexWorksheet, opt_printScale) {
+		let pageSetup = pageOptions ? pageOptions.asc_getPageSetup() : null;
+		let pageWidth, pageHeight, pageOrientation;
+		if (pageSetup instanceof asc_CPageSetup) {
+			pageWidth = pageSetup.asc_getWidth();
+			pageHeight = pageSetup.asc_getHeight();
+			pageOrientation = pageSetup.asc_getOrientation();
+		}
+		if (null == pageWidth) {
+			pageWidth = c_oAscPrintDefaultSettings.PageWidth;
+		}
+		if (null == pageHeight) {
+			pageHeight = c_oAscPrintDefaultSettings.PageHeight;
+		}
+		if (Asc.c_oAscPageOrientation.PageLandscape === pageOrientation) {
+			let tmp = pageWidth;
+			pageWidth = pageHeight;
+			pageHeight = tmp;
+		}
+
+		let blankPage = new asc_CPagePrint();
+		blankPage.pageWidth = pageWidth;
+		blankPage.pageHeight = pageHeight;
+		blankPage.scale = opt_printScale ? opt_printScale / 100 : this._getPageOptionsScale(pageOptions);
+		blankPage.indexWorksheet = indexWorksheet;
+		return blankPage;
+	};
+
+	// Lays out the print pages of the sheet into arrPages. Returns the scale in percent they were laid out with when a fit
+	// to page gives one that differs from the scale of pageOptions, or a falsy value for that scale.
     WorksheetView.prototype.calcPagesPrint = function (pageOptions, printOnlySelection, indexWorksheet, arrPages, arrRanges, adjustPrint, doNotRecalc, skipEmptyPages) {
 		var range, maxCell, t = this;
 		// a different print area may arrive in the options. done for the case when the area in the model changes during co-editing
@@ -4198,6 +4235,8 @@ function isAllowPasteLink(pastedWb) {
 			this._calcHeaderColumnWidth();
 			this._calcHeaderRowHeight();
 		}
+
+		return tempPrintScale;
 	};
 
     WorksheetView.prototype.printForOleObject = function (oRange) {
@@ -4219,6 +4258,29 @@ function isAllowPasteLink(pastedWb) {
 		oRangeSizes.width += 3;
 		oRangeSizes.height += 3;
 		return oRangeSizes;
+	};
+	// Draws a blank print page. opt_blankPage (getBlankPrintPage) is the page of a print without pages: its page size,
+	// with the header and footer of its sheet on page 1 of 1. Without it, a plain page of the default size, as for
+	// a page range past the last page.
+	WorksheetView.prototype.drawBlankPageForPrint = function (drawingCtx, opt_blankPage) {
+		this.stringRender.fontNeedUpdate = true;
+		let blankPageWidth = opt_blankPage ? opt_blankPage.pageWidth : c_oAscPrintDefaultSettings.PageWidth;
+		let blankPageHeight = opt_blankPage ? opt_blankPage.pageHeight : c_oAscPrintDefaultSettings.PageHeight;
+		drawingCtx.BeginPage && drawingCtx.BeginPage(blankPageWidth, blankPageHeight);
+
+		if (opt_blankPage) {
+			this.drawHeaderFooter(drawingCtx, opt_blankPage, 0, 1);
+		}
+
+		if(window['Asc']['editor'].watermarkDraw)
+		{
+			window['Asc']['editor'].watermarkDraw.zoom = 1;//this.worksheet.objectRender.zoom.current;
+			window['Asc']['editor'].watermarkDraw.Generate();
+			window['Asc']['editor'].watermarkDraw.StartRenderer();
+			window['Asc']['editor'].watermarkDraw.DrawOnRenderer(drawingCtx.DocumentRenderer, blankPageWidth, blankPageHeight);
+			window['Asc']['editor'].watermarkDraw.EndRenderer();
+		}
+		drawingCtx.EndPage && drawingCtx.EndPage();
 	};
 	WorksheetView.prototype.drawForPrint = function (drawingCtx, printPagesData, indexPrintPage, pages) {
 		let t = this;
@@ -4248,21 +4310,7 @@ function isAllowPasteLink(pastedWb) {
 
 		this.stringRender.fontNeedUpdate = true;
 		if (null === printPagesData) {
-			// Print an empty page
-			drawingCtx.BeginPage && drawingCtx.BeginPage(c_oAscPrintDefaultSettings.PageWidth, c_oAscPrintDefaultSettings.PageHeight);
-
-			//draw header/footer
-			this.drawHeaderFooter(drawingCtx, printPagesData, indexPrintPage, countPrintPages);
-
-			if(window['Asc']['editor'].watermarkDraw)
-			{
-				window['Asc']['editor'].watermarkDraw.zoom = 1;//this.worksheet.objectRender.zoom.current;
-				window['Asc']['editor'].watermarkDraw.Generate();
-				window['Asc']['editor'].watermarkDraw.StartRenderer();
-				window['Asc']['editor'].watermarkDraw.DrawOnRenderer(drawingCtx.DocumentRenderer, c_oAscPrintDefaultSettings.PageWidth, c_oAscPrintDefaultSettings.PageHeight);
-				window['Asc']['editor'].watermarkDraw.EndRenderer();
-			}
-			drawingCtx.EndPage && drawingCtx.EndPage();
+			this.drawBlankPageForPrint(drawingCtx);
 		} else {
 			let printScale = (printPagesData && printPagesData.scale) ? printPagesData.scale : this.getPrintScale();
 			if (this.getRightToLeft()) {
