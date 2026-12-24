@@ -48,6 +48,8 @@ $(function ()
 		return;
 	}
 
+	const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 	function createApiSignatureForm(pr)
 	{
 		return AscTest.JsApi.CreateSignatureForm(pr || {});
@@ -65,7 +67,7 @@ $(function ()
 
 		assert.strictEqual(typeof form.GetImage(), "string", "Check GetImage returns a string when no image is set");
 
-		const result = form.SetImage("https://static.onlyoffice.com/assets/docs/samples/img/onlyoffice_logo.png");
+		const result = form.SetImage(image);
 		assert.strictEqual(typeof result, "boolean", "Check SetImage returns a boolean");
 	});
 
@@ -190,7 +192,7 @@ $(function ()
 		const form = createApiSignatureForm();
 		assert.strictEqual(form.IsFilled(), false, "Check a new signature form is not filled");
 		
-		form.SetImage("https://static.onlyoffice.com/assets/docs/samples/img/onlyoffice_logo.png");
+		form.SetImage(image);
 		assert.strictEqual(form.IsFilled(), true, "Check if signature form is filled after SetImage");
 		
 		form.Clear();
