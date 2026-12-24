@@ -315,6 +315,21 @@ $(function ()
 		assert.strictEqual(doc.GetStyle("No such style"), null, "GetStyle returns null for an unknown name");
 	});
 
+	QUnit.test("CreateStyle with the name of a style of another type", function (assert)
+	{
+		const doc = Api.GetDocument();
+		const paraStyle = doc.CreateStyle("Shared name");
+		const derived   = doc.CreateStyle("Derived from shared name");
+		derived.SetBasedOn(paraStyle);
+
+		const tableStyle = doc.CreateStyle("Shared name", "table");
+		assert.strictEqual(tableStyle.GetType(), "table", "Style has the requested type");
+		assert.strictEqual(countStyles("Shared name"), 1, "Style of the other type is replaced");
+		assert.strictEqual(derived.Style.GetBasedOn(), tableStyle.Style.GetId(), "References are kept");
+		assert.strictEqual(Api.CreateTable(2, 2).SetStyle(tableStyle), true, "Table accepts the style");
+		assert.strictEqual(doc.CreateStyle("Shared name", "table").Style, tableStyle.Style, "Same type: existing style");
+	});
+
 	QUnit.test("Tag color of a content control is one undo step", function (assert)
 	{
 		const doc = Api.GetDocument();
