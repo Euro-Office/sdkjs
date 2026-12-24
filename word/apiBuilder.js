@@ -6195,10 +6195,10 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerDocContent(this.Document);
-		if (isWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (isWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (isWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
 
 		return JSON.stringify(oJSON);
 	};
