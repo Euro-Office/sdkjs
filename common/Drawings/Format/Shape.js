@@ -2036,9 +2036,15 @@
 		};
 
 
+		CShape.prototype.checkTextBodyForPaddings = function () {
+			if (!this.bWordShape && !this.txBody && this.canEditText()) {
+				this.createTextBodyOnEdit();
+			}
+		};
 		CShape.prototype.setPaddings = function (paddings, props) {
 			props = props || {};
 			if (paddings) {
+				this.checkTextBodyForPaddings();
 				var new_body_pr = this.getBodyPr();
 				if (new_body_pr) {
 					new_body_pr = new_body_pr.createDuplicate();
@@ -2060,12 +2066,10 @@
 					if (this.bWordShape) {
 						this.setBodyPr(new_body_pr);
 					} else {
-						if (!this.txBody) {
-							this.createTextBody();
+						if (this.txBody) {
+							this.txBody.setBodyPr(new_body_pr);
 						}
-						this.txBody.setBodyPr(new_body_pr);
 					}
-
 					if (this.isObjectInSmartArt() && !props.bNotCopyToPoints) {
 						this.copyTextInfoFromShapeToPoint(paddings);
 					}

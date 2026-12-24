@@ -279,6 +279,8 @@ $(function ()
 
 	QUnit.test("Paddings of a shape without text", function (assert)
 	{
+		// Set by the presentation editor, not by the test editor
+		Asc.editor.isPresentationEditor = true;
 		const slide = AddSlide();
 		const apiShape = AddDrawing(slide, "rect");
 		assert.strictEqual(apiShape.SetPaddings(36000, 72000, null, undefined), true, "SetPaddings returns true");
@@ -287,6 +289,13 @@ $(function ()
 		assert.strictEqual(bodyPr.lIns, 1, "Left padding is set");
 		assert.strictEqual(bodyPr.tIns, 2, "Top padding is set");
 		assert.strictEqual(bodyPr.rIns, 2.54, "Right padding keeps the default");
+		assert.strictEqual(bodyPr.anchor, AscFormat.VERTICAL_ANCHOR_TYPE_CENTER, "Text typed later is centered vertically");
+		assert.strictEqual(shape.getDocContent().Content[0].GetParagraphAlign(), AscCommon.align_Center, "Text typed later is centered horizontally");
+
+		const line = AddDrawing(slide, "line");
+		line.SetPaddings(36000, 36000, 36000, 36000);
+		assert.notOk(line.Shape.txBody, "A line gets no text");
+		Asc.editor.isPresentationEditor = undefined;
 	});
 
 	QUnit.test("Api.Save sets the flag that is read after the macro", function (assert)
