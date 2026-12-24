@@ -14,7 +14,7 @@
     "source-map-js": "^1.2.1",
     "terser": "^5.20.0",
     "terser-webpack-plugin": "^5.3.11",
-    "webpack": "5.114.1",
+    "webpack": "5.114.2",
     "webpack-cli": "^7.0.0"
   },
   "devDependencies": {
