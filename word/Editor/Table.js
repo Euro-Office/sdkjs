@@ -5687,26 +5687,7 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 						this.SetTableLayout(tbllayout_Fixed);
 
 					this.Internal_CreateNewGrid(Rows_info);
-
-					if (undefined !== oTablePr.TableW && tblwidth_Auto !== oTablePr.TableW.Type)
-					{
-						var nTableW = 0;
-						for (var nCurCol = 0, nColsCount = this.TableGrid.length; nCurCol < nColsCount; ++nCurCol)
-							nTableW += this.TableGrid[nCurCol];
-
-						if (tblwidth_Pct === oTablePr.TableW.Type)
-						{
-							var nPctWidth = this.private_RecalculatePercentWidth();
-							if (nPctWidth < 0.01)
-								this.Set_TableW(tblwidth_Auto, 0);
-							else
-								this.Set_TableW(tblwidth_Pct, nTableW / nPctWidth * 100);
-						}
-						else
-						{
-							this.Set_TableW(tblwidth_Mm, nTableW);
-						}
-					}
+					this.private_UpdateTableWidthByGrid();
 
 					this.private_RecalculateGrid();
 				}
@@ -19192,6 +19173,32 @@ CTable.prototype.SetColumnWidth = function(nWidth)
 	}
 
 	this.private_CreateNewGrid(arrRowsInfo);
+};
+/**
+ * A table width in mm or percent follows the sum of the new table grid.
+ */
+CTable.prototype.private_UpdateTableWidthByGrid = function()
+{
+	var oTablePr = this.Get_CompiledPr(false).TablePr;
+	if (undefined === oTablePr.TableW || tblwidth_Auto === oTablePr.TableW.Type)
+		return;
+
+	var nTableW = 0;
+	for (var nCurCol = 0, nColsCount = this.TableGrid.length; nCurCol < nColsCount; ++nCurCol)
+		nTableW += this.TableGrid[nCurCol];
+
+	if (tblwidth_Pct === oTablePr.TableW.Type)
+	{
+		var nPctWidth = this.private_RecalculatePercentWidth();
+		if (nPctWidth < 0.01)
+			this.Set_TableW(tblwidth_Auto, 0);
+		else
+			this.Set_TableW(tblwidth_Pct, nTableW / nPctWidth * 100);
+	}
+	else
+	{
+		this.Set_TableW(tblwidth_Mm, nTableW);
+	}
 };
 /**
  * Set the height of the current row
