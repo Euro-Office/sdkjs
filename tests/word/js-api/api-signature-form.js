@@ -33,9 +33,20 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function ()
 {
 	QUnit.module("Test the ApiSignatureForm methods");
+
+	if (!AscTest.JsApi.CreateSignatureForm)
+	{
+		QUnit.skip("Signature forms are not in this sdkjs-forms version");
+		return;
+	}
 
 	function createApiSignatureForm(pr)
 	{
