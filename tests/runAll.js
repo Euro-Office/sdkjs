@@ -117,6 +117,8 @@ const allTests = [
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
+	'word/table-border-move/table-border-move.html',
+	'word/multi-cell-resize/multi-cell-resize.html',
 	'word/table-gridlines/table-gridlines.html',
 	'word/indent-shift/indent-shift.html',
 	'word/content-control/block-level/cursorAndSelection.html',
