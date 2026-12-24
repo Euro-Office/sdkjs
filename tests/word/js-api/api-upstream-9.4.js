@@ -166,4 +166,29 @@ $(function ()
 		assert.deepEqual(getSelected(new AscFormat.CGroupShape()), ["shape", "group"], "Shape and group");
 		assert.deepEqual(getSelected(new AscFormat.CLockedCanvas()), ["shape", "drawing"], "Shape and locked canvas");
 	});
+
+	QUnit.test("Compare and merge accept calls with and without the editor", function (assert)
+	{
+		const editor = AscTest.Editor;
+		const file = {
+			"GetImageMap" : function() {return {};},
+			"GetBinary"   : function() {throw "read the file";}
+		};
+		try
+		{
+			["CompareDocuments", "mergeDocuments"].forEach(function(name)
+			{
+				[[file], [Api, file], [editor, file]].forEach(function(args)
+				{
+					assert.throws(function() {AscCommonWord[name].apply(null, args);}, /read the file/, name + " with " + args.length + " arguments");
+				});
+			});
+			assert.throws(function() {Api.CompareDocuments(file);}, /read the file/, "Api.CompareDocuments");
+			assert.throws(function() {Api.MergeDocuments(file);}, /read the file/, "Api.MergeDocuments");
+		}
+		finally
+		{
+			editor.insertDocumentUrlsData = null;
+		}
+	});
 });
