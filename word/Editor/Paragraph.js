@@ -3097,6 +3097,8 @@ Paragraph.prototype.drawRunContentElements = function(CurPage, pGraphics, drawSt
 
 		pGraphics.Start_Command(AscFormat.DRAW_COMMAND_LINE, Line, CurLine, AscFormat.CLineStructure_DrawType_Content);
 
+		this.private_DrawBarTabs(CurPage, CurLine, pGraphics, drawState);
+
 		var Y = this.Pages[CurPage].Y + this.Lines[CurLine].Y;
 		var X = this.Pages[CurPage].X;
 
@@ -3131,6 +3133,38 @@ Paragraph.prototype.drawRunContentElements = function(CurPage, pGraphics, drawSt
 		}
 
 		pGraphics.End_Command();
+	}
+};
+
+Paragraph.prototype.private_DrawBarTabs = function(CurPage, CurLine, pGraphics, drawState)
+{
+	var Pr = drawState.getParagraphCompiledPr();
+	if (!Pr || !Pr.ParaPr || !Pr.ParaPr.Tabs)
+		return;
+
+	var oRun = this.Content[0];
+	if (!oRun)
+		return;
+
+	var oTextPr = oRun.Get_CompiledPr(false);
+	if (!oTextPr || !oTextPr.Color)
+		return;
+
+	var oColor = oTextPr.Color;
+	var nBarWidth = 0.75 * g_dKoef_pt_to_mm;
+	var oLine = this.Lines[CurLine];
+	var nY0 = this.Pages[CurPage].Y + oLine.Top;
+	var nY1 = this.Pages[CurPage].Y + oLine.Bottom;
+
+	for (var nTabIndex = 0, nTabCount = Pr.ParaPr.Tabs.GetCount(); nTabIndex < nTabCount; ++nTabIndex)
+	{
+		var oTab = Pr.ParaPr.Tabs.Get(nTabIndex);
+		if (tab_Bar !== oTab.Value)
+			continue;
+
+		pGraphics.p_color(oColor.r, oColor.g, oColor.b, 255);
+		var nX = this.isRtlDirection() ? this.Pages[CurPage].XLimit - oTab.Pos : this.Pages[CurPage].X + oTab.Pos;
+		pGraphics.drawVerLine(c_oAscLineDrawingRule.Left, nX, nY0, nY1, nBarWidth);
 	}
 };
 Paragraph.prototype.drawRunContentLines = function(CurPage, pGraphics, drawState)
