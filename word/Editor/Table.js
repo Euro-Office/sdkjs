@@ -4996,11 +4996,7 @@ CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)
 
 	var Page = this.Pages[CurPage];
 
-	// The mark "this drag has already left its start cell" belongs to one drag. An outer table replays the start of
-	// the same drag on every mouse move (nested tables), so the mark stays only when the start point is the same.
-	var oCellDragAnchor = this.Selection.CellDragAnchor;
-	if (oCellDragAnchor && (oCellDragAnchor.X !== X || oCellDragAnchor.Y !== Y || oCellDragAnchor.PageIndex !== CurPage))
-		this.Selection.CellDragAnchor = null;
+	this.private_ResetCellDragAnchor(X, Y, CurPage);
 
 	var oHitInfo = this.private_CheckHitInBorder(X, Y, CurPage);
 
@@ -5786,24 +5782,12 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 	this.Selection.EndPos.MouseEvent = MouseEvent;
 	this.Selection.CurRow            = Pos.Row;
 
-	var isSameCell = (this.Selection.StartPos.Pos.Row === this.Selection.EndPos.Pos.Row
-		&& this.Selection.StartPos.Pos.Cell === this.Selection.EndPos.Pos.Cell);
-
-	// Once the drag has left its start cell, going back into the start cell keeps the whole cell selected
-	if (table_Selection_Common === this.Selection.Type2 && !isSameCell)
-	{
-		this.Selection.CellDragAnchor = {
-			X         : this.Selection.StartPos.X,
-			Y         : this.Selection.StartPos.Y,
-			PageIndex : this.Selection.StartPos.PageIndex
-		};
-	}
+	var isDragInStartCell = this.private_CheckDragInStartCell();
 
 	// When selecting inside a cell we select the cell content
 	if (table_Selection_Common === this.Selection.Type2
 		&& (this.Parent.IsSelectedSingleElement() || (LogicDocument && LogicDocument.IsDocumentEditor() && LogicDocument.IsNumberingSelection()))
-		&& isSameCell
-		&& !this.Selection.CellDragAnchor)
+		&& isDragInStartCell)
 	{
 		this.private_SetSelectionData(null);
 
@@ -5848,6 +5832,41 @@ CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)
 
 	if (AscCommon.g_mouse_event_type_up === MouseEvent.Type)
 		this.Selection.CellDragAnchor = null;
+};
+/**
+ * The mark "this drag has already left its start cell" belongs to one drag. An outer table replays the start of the
+ * same drag on every mouse move (nested tables), so the mark stays only when the start point is the same.
+ * @param {number} X
+ * @param {number} Y
+ * @param {number} nCurPage
+ */
+CTable.prototype.private_ResetCellDragAnchor = function(X, Y, nCurPage)
+{
+	var oAnchor = this.Selection.CellDragAnchor;
+	if (oAnchor && (oAnchor.X !== X || oAnchor.Y !== Y || oAnchor.PageIndex !== nCurPage))
+		this.Selection.CellDragAnchor = null;
+};
+/**
+ * Once the drag has left its start cell, going back into the start cell keeps the whole cell selected: leaving the
+ * cell is marked here
+ * @returns {boolean} true if the drag is in its start cell and has not left it yet
+ */
+CTable.prototype.private_CheckDragInStartCell = function()
+{
+	var oStartPos  = this.Selection.StartPos;
+	var oEndPos    = this.Selection.EndPos;
+	var isSameCell = oStartPos.Pos.Row === oEndPos.Pos.Row && oStartPos.Pos.Cell === oEndPos.Pos.Cell;
+
+	if (table_Selection_Common === this.Selection.Type2 && !isSameCell)
+	{
+		this.Selection.CellDragAnchor = {
+			X         : oStartPos.X,
+			Y         : oStartPos.Y,
+			PageIndex : oStartPos.PageIndex
+		};
+	}
+
+	return isSameCell && !this.Selection.CellDragAnchor;
 };
 CTable.prototype.Selection_Stop = function()
 {
