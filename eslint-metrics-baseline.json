@@ -1770,7 +1770,7 @@
 		"word/Editor/Table.js | CTable.prototype.RemoveTableRow = function(Ind)": 26,
 		"word/Editor/Table.js | CTable.prototype.Resize = function(nWidth, nHeight)": 79,
 		"word/Editor/Table.js | CTable.prototype.SelectTable = function(Type)": 23,
-		"word/Editor/Table.js | CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)": 146,
+		"word/Editor/Table.js | CTable.prototype.Selection_SetEnd = function(X, Y, CurPage, MouseEvent)": 144,
 		"word/Editor/Table.js | CTable.prototype.Selection_SetStart = function(X, Y, CurPage, MouseEvent)": 29,
 		"word/Editor/Table.js | CTable.prototype.SetContentPosition = function(DocPos, Depth, Flag)": 25,
 		"word/Editor/Table.js | CTable.prototype.SetContentSelection = function(StartDocPos, EndDocPos, Depth, StartFlag, EndFlag)": 46,
