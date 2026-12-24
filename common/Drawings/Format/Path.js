@@ -2466,7 +2466,8 @@ function (window, undefined) {
 		}
 
 		const arrowTipPoint = { x: commands[0].X, y: commands[0].Y };
-		const arrowBasePoint = getClosestIntersectionWithPath(arrowTipPoint, arrowLength, commands, false);
+		// A path shorter than the arrow has no intersection, use the direction to its other end
+		const arrowBasePoint = getClosestIntersectionWithPath(arrowTipPoint, arrowLength, commands, false) || this.getEndPoint();
 
 		if (!arrowBasePoint) {
 			return null;
@@ -2495,7 +2496,7 @@ function (window, undefined) {
 		const pathEndPoint = this.getEndPoint();
 
 		const arrowTipPoint = { x: pathEndPoint.x, y: pathEndPoint.y };
-		const arrowBasePoint = getClosestIntersectionWithPath(arrowTipPoint, arrowLength, commands, true);
+		const arrowBasePoint = getClosestIntersectionWithPath(arrowTipPoint, arrowLength, commands, true) || this.getStartPoint();
 
 		if (!arrowBasePoint) {
 			return null;

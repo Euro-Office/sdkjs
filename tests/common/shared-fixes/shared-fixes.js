@@ -48,6 +48,18 @@ $(function ()
 		assert.ok(Math.abs(normal[0].x - zoomed[0].x) < 0.001, "The arrow has the same length on the page at 400%");
 	});
 
+	QUnit.test("Arrow is drawn on a line that is shorter than the arrow", function (assert)
+	{
+		const scale = AscCommon.g_dKoef_mm_to_pix * 4;
+		const head = DrawArrow(scale, 0.5);
+		assert.strictEqual(head.length, 3, "Arrow at the start");
+		assert.ok(head.length && head[0].x > head[1].x, "It points away from the line");
+		const tail = DrawArrow(scale, 0.5, true);
+		assert.strictEqual(tail.length, 3, "Arrow at the end");
+		assert.ok(tail.length && tail[0].x < tail[1].x, "It points away from the line");
+		assert.strictEqual(DrawArrow(scale, 0).length, 0, "Line without a length");
+	});
+
 	QUnit.test("Start and end point of a path", function (assert)
 	{
 		const path = new AscFormat.Path();
