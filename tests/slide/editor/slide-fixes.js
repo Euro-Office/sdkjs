@@ -267,6 +267,66 @@ $(function ()
 		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
 	});
 
+	function AddDrawing(slide, sPreset)
+	{
+		const fill = builderApi.CreateSolidFill(builderApi.CreateRGBColor(200, 200, 200));
+		const stroke = builderApi.CreateStroke(12700, fill);
+		const apiShape = builderApi.CreateShape(sPreset, 100 * 36000, 50 * 36000, fill, stroke);
+		builderApi.GetPresentation().GetSlideByIndex(slide.num).AddObject(apiShape);
+		apiShape.Shape.setTxBody(null);
+		return apiShape;
+	}
+
+	QUnit.test("Paddings of a shape without text", function (assert)
+	{
+		const slide = AddSlide();
+		const apiShape = AddDrawing(slide, "rect");
+		assert.strictEqual(apiShape.SetPaddings(36000, 72000, null, undefined), true, "SetPaddings returns true");
+		const shape = apiShape.Shape;
+		const bodyPr = shape.getBodyPr();
+		assert.strictEqual(bodyPr.lIns, 1, "Left padding is set");
+		assert.strictEqual(bodyPr.tIns, 2, "Top padding is set");
+		assert.strictEqual(bodyPr.rIns, 2.54, "Right padding keeps the default");
+	});
+
+	QUnit.test("Api.Save sets the flag that is read after the macro", function (assert)
+	{
+		Asc.editor.SaveAfterMacros = false;
+		builderApi.Save();
+		assert.strictEqual(Asc.editor.SaveAfterMacros, true);
+		Asc.editor.SaveAfterMacros = false;
+	});
+
+	QUnit.test("Opening progress counts the images it waits for", function (assert)
+	{
+		const prototype = Asc.asc_docs_api.prototype;
+
+		function GetImagesCount(isAsync, isEmbed)
+		{
+			const api = Object.create(prototype);
+			api.OpenDocumentProgress = new AscCommon.COpenProgress();
+			api.FontLoader = {fonts_loading : []};
+			api.ImageLoader = {bIsAsyncLoadDocumentImages : isAsync};
+			api.WordControl = {m_oLogicDocument : {
+				ImageMap : {0 : "a.png", 1 : "b.png", 2 : "c.png"},
+				getFirstSlideImagesMap : function () { return {"a.png" : true}; }
+			}};
+			api.isEmbedVersion = isEmbed;
+			api.isDocumentLoadComplete = false;
+			api.isPasteFonts_Images = false;
+			api.asc_IsStartDemonstrationOnOpen = function () { return false; };
+			api.getLogicDocument = function () { return this.WordControl.m_oLogicDocument; };
+			api.sync_StartAction = function () {};
+			api.DocInfo = {get_OfflineApp : function () { return false; }};
+			api.asyncFontsDocumentStartLoaded();
+			return api.OpenDocumentProgress.ImagesCount;
+		}
+
+		assert.strictEqual(GetImagesCount(true, false), 0, "All images load in the background");
+		assert.strictEqual(GetImagesCount(true, true), 1, "Embedded viewer waits for the first slide");
+		assert.strictEqual(GetImagesCount(false, false), 3 + AscCommon.g_oUserTexturePresets.length, "All images are awaited");
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{

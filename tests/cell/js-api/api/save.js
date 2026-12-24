@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function ()
@@ -40,6 +45,9 @@ $(function ()
 	QUnit.module("Test the Api.Save method");
 
 	QUnit.test("Save", function (assert) {
+		Asc.editor.SaveAfterMacros = false;
 		assert.strictEqual(AscTest.JsApi.Save(), true, "Save returns true");
+		assert.strictEqual(Asc.editor.SaveAfterMacros, true, "The editor saves after the macro");
+		Asc.editor.SaveAfterMacros = false;
 	});
 });
