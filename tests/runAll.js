@@ -168,6 +168,7 @@ const allTests = [
 	'word/rotated-text-keys/rotated-text-keys.html',
 	'word/statistics/word-count.html',
 	'word/merge-documents/mergeDocuments.html',
+	'word/mail-merge/recipient-list.html',
 	'word/math-autocorrection/math-autocorrection.html',
 	'word/math-ml/math-ml.html',
 	'word/change-case/change-case.html',

@@ -9991,43 +9991,31 @@ background-repeat: no-repeat;\
 		}
 	};
 	function trimMailMergeList(aList) {
-		// Handle empty or invalid lists
-		if (!aList || !aList.length || aList.length <= 0)
-			aList = [[]];
-
-		const isEmptyRow = function(row) {
-			if (!row || row.length === 0) {
-				return true;
-			}
-			for (let i = 0; i < row.length; i++) {
-				if (row[i] !== "") {
-					return false;
-				}
-			}
-			return true;
-		};
-
-		// Find first non-empty row index (from start)
-		let startIndex = 0;
-		while (startIndex < aList.length && isEmptyRow(aList[startIndex])) {
-			startIndex++;
-		}
-
-		if (startIndex >= aList.length) {
-			aList = [[]];
-		} else {
-			// Find last non-empty row index (from end)
-			let endIndex = aList.length - 1;
-			while (endIndex > startIndex && isEmptyRow(aList[endIndex])) {
-				endIndex--;
-			}
-			
-			// Only create new array if we're actually trimming
-			if (startIndex > 0 || endIndex < aList.length - 1) {
-				aList = aList.slice(startIndex, endIndex + 1);
+		// Leave out the rows without a value: they hold neither field names nor a recipient
+		const aRows = (aList || []).filter(function(row) {
+			return Array.isArray(row) && row.some(hasMailMergeValue);
+		});
+		return aRows.length ? aRows : [[]];
+	}
+	function hasMailMergeValue(value) {
+		return undefined !== value && null !== value && "" !== String(value).trim();
+	}
+	/**
+	 * Returns the indexes of the columns to use as fields: every column of the first row, and
+	 * the columns beyond it that hold a value, so that no value is lost.
+	 * @param {Array<Array<string>>} aList
+	 * @returns {number[]}
+	 */
+	function getMailMergeColumns(aList) {
+		const aColumns = Array.from(aList[0].keys());
+		const oExtra = new Set();
+		for (let nRow = 1; nRow < aList.length; ++nRow) {
+			for (let nCol = aColumns.length; nCol < aList[nRow].length; ++nCol) {
+				if (hasMailMergeValue(aList[nRow][nCol]))
+					oExtra.add(nCol);
 			}
 		}
-		return aList;
+		return aColumns.concat(Array.from(oExtra).sort(function(a, b) { return a - b; }));
 	}
 	/**
 	 * Starts mail merge using a provided list.
@@ -10036,9 +10024,11 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.asc_StartMailMergeByList        = function(aList)
 	{
 		aList = trimMailMergeList(aList);
-		var aFields = aList[0];
-		if (!aFields || !aFields.length || aFields.length <= 0)
-			aFields = [];
+		var aColumns = getMailMergeColumns(aList);
+		// Always strings: adding a number to undefined never gives a new name
+		var aFields = aColumns.map(function(nCol) {
+			return hasMailMergeValue(aList[0][nCol]) ? String(aList[0][nCol]) : "";
+		});
 
 		// We go through the field names and do the following:
 		// If the name is empty, then we set its name to "F<column number>"
@@ -10048,7 +10038,7 @@ background-repeat: no-repeat;\
 		for (var Pos = 0, Count = aFields.length; Pos < Count; Pos++)
 		{
 			if ("" === aFields[Pos])
-				aFields[Pos] = "F" + (Pos + 1);
+				aFields[Pos] = "F" + (aColumns[Pos] + 1);
 
 			if (undefined !== UsedNames[aFields[Pos]])
 			{
@@ -10074,7 +10064,7 @@ background-repeat: no-repeat;\
 			for (var FieldIndex = 0; FieldIndex < FieldsCount; FieldIndex++)
 			{
 				var sFieldName = aFields[FieldIndex];
-				oDstElement[sFieldName] = oSrcElement[FieldIndex];
+				oDstElement[sFieldName] = oSrcElement[aColumns[FieldIndex]];
 			}
 
 			DstList.push(oDstElement);
