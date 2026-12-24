@@ -2300,6 +2300,7 @@ function (window, undefined) {
 	 * @memberof CSimplexTableau
 	 * @param {Function} fAction - Callback function for filling row. Takes a coefficient, a variable object, and argument index as arguments.
 	 * @param {parserFormula} oParserFormula
+	 * @return {number} Constant term: the result of the formula while all variables are 0.
 	 */
 	CSimplexTableau.prototype.fillMatrixRows = function (fAction, oParserFormula) {
 		const PERTURBATION_VALUE = 1;
@@ -2319,6 +2320,9 @@ function (window, undefined) {
 				oVariableCell && aVariables.push(oVariableCell);
 			}
 		});
+		// Variables are 0 here, a coefficient is what the formula adds to this value
+		const nFreeResult = oModel.calculateFormula(NaN, null, oParserFormula);
+		const nConstant = typeof nFreeResult === 'number' ? nFreeResult : 0;
 		AscCommon.History.TurnOff();
 		aVariables.forEach(function (oVariableCell) {
 			const oTempCell = oVariableCell.clone();
@@ -2329,7 +2333,7 @@ function (window, undefined) {
 			const oVariableRange = oThis.convertToRange(oTempCell);
 			const nCoefficient = oModel.calculateFormula(PERTURBATION_VALUE, oVariableRange, oParserFormula);
 			if (nCoefficient !== null) {
-				oVariable.coefficient = nCoefficient;
+				oVariable.coefficient = nCoefficient - nConstant;
 			}
 			aSimplexVariables.push(oVariable);
 			// Resets value
@@ -2340,6 +2344,7 @@ function (window, undefined) {
 			const oVariable = aSimplexVariables[i];
 			fAction(oVariable.coefficient, oVariable.variableCell, i);
 		}
+		return nConstant;
 	};
 	/**
 	 * Fills matrix by variable and constraints data.
@@ -2411,12 +2416,11 @@ function (window, undefined) {
 
 			const aRow = aMatrix[nRowIndex++];
 			let coefficient = 1;
+			let nConstant = 0;
 			// Work with terms
 			if (oRefCell.isFormula()) {
-				this.fillMatrixRows(function (nCoefficient, oVarCell) {
-					if (nCoefficient) {
-						coefficient = nCoefficient;
-					}
+				nConstant = this.fillMatrixRows(function (nCoefficient, oVarCell) {
+					coefficient = nCoefficient || 0;
 					if (oVarCell) {
 						fillRow(oVarCell);
 					}
@@ -2424,7 +2428,7 @@ function (window, undefined) {
 			} else if (oVariables.bbox.contains(oRefCell.nCol, oRefCell.nRow)) {
 				fillRow(oRefCell);
 			}
-			aRow[FIRST_COLUMN_INDEX] = nOperator === c_oAscOperator['<='] ? nConstraintValue : -nConstraintValue;
+			aRow[FIRST_COLUMN_INDEX] = nOperator === c_oAscOperator['<='] ? nConstraintValue - nConstant : nConstant - nConstraintValue;
 		}
 	};
 	/**

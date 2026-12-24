@@ -45,6 +45,9 @@ $(function () {
 	api.wbModel.handlers.add("getSelectionState", function () {
 		return null;
 	});
+	api.wbModel.handlers.add("getLockDefNameManagerStatus", function () {
+		return true;
+	});
 	const wsView = api.wb.getWorksheet(0);
 	wsView.handlers = api.handlers;
 	wsView.objectRender = new AscFormat.DrawingObjects();
@@ -107,6 +110,32 @@ $(function () {
 		wsView.setRemoveDuplicates(props);
 	}
 
+	// Maximises A2 by changing A1:B1, returns the found values
+	function solve(objective, constraints) {
+		ws.getRange4(0, 0).fillData([["7", "9"], [objective]].concat(constraints.map(function (constraint) {
+			return [constraint[0]];
+		})));
+		const params = api.asc_GetSolverParams();
+		params.asc_resetAll();
+		params.asc_setObjectiveFunction("Sheet1!$A$2");
+		params.asc_setOptimizeResultTo(AscCommonExcel.c_oAscOptimizeTo.max);
+		params.asc_setChangingCells("Sheet1!$A$1:$B$1");
+		constraints.forEach(function (constraint, index) {
+			params.asc_addConstraint(index + 1, {
+				cellRef: "Sheet1!$A$" + (index + 3),
+				operator: AscCommonExcel.c_oAscOperator[constraint[1]],
+				constraint: constraint[2]
+			});
+		});
+		params.asc_setVariablesNonNegative(true);
+		params.asc_setSolvingMethod(AscCommonExcel.c_oAscSolvingMethod.simplexLP);
+		api.asc_StartSolver(params);
+		api.asc_CloseSolver(true);
+		return ["A1", "B1"].map(function (ref) {
+			return Number(ws.getRange2(ref).getValue()).toFixed(2);
+		}).join();
+	}
+
 	QUnit.module("Spreadsheet editor fixes", {
 		afterEach: function () {
 			ws.autoFilters.deleteAutoFilter(new Asc.Range(0, 0, 0, 0));
@@ -153,6 +182,15 @@ $(function () {
 			assert.deepEqual(values("A1:B4"), [name + "|1", name + "|2", "x|1", "|"], name);
 			ws.getRange2("A1:B4").cleanAll();
 		});
+	});
+
+	QUnit.test("Solver reads formulas with constants and zero coefficients", function (assert) {
+		const limits = [["=A1+3*B1", "<=", "5"], ["=4*A1+2*B1", "<=", "11"]];
+		assert.strictEqual(solve("=3*A1+2*B1", limits), "2.30,0.90", "coefficients only");
+		assert.strictEqual(solve("=3*A1+2*B1-100", limits), "2.30,0.90", "constant in the objective");
+		assert.strictEqual(solve("=3*A1+2*B1", [["=A1+3*B1+1", "<=", "6"], limits[1]]), "2.30,0.90", "constant with <=");
+		assert.strictEqual(solve("=0-A1-B1", [["=A1+2", ">=", "6"], ["=B1-1", ">=", "4"]]), "4.00,5.00", "constant with >=");
+		assert.strictEqual(solve("=3*A1+2*B1", [["=4*A1+0*B1", "<=", "8"], ["=A1+B1", "<=", "5"]]), "2.00,3.00", "zero coefficient");
 	});
 
 	QUnit.test("Gradient stop without a color survives saving", function (assert) {
