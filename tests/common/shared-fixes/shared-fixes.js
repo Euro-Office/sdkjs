@@ -178,9 +178,21 @@ $(function ()
 		const src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
 		const image = new AscFonts.CImage(src);
 		image.Status = AscFonts.ImageLoadStatus.Complete;
+		image.Image = {};
 		loader.map_image_index[src] = image;
 		loader.LoadImageAsync(src);
 		assert.strictEqual(loader.map_image_index[src], image, "The image is not replaced");
+
+		image.Image = null;
+		const isRetried = function ()
+		{
+			const loadImageByUrl = loader.loadImageByUrl;
+			loader.loadImageByUrl = function () {};
+			loader.LoadImageAsync(src);
+			loader.loadImageByUrl = loadImageByUrl;
+			return loader.map_image_index[src] !== image;
+		};
+		assert.ok(isRetried(), "An image that failed is loaded again");
 		delete loader.map_image_index[src];
 	});
 

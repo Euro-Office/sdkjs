@@ -599,7 +599,9 @@
 
         this.LoadImageAsync = function(imgSrc)
         {
-            if (oThis.map_image_index[imgSrc])
+            const image = oThis.map_image_index[imgSrc];
+            // An image that failed to load has no Image, try it again
+            if (image && image.Image)
                 return;
 
             var oImage = new CImage(imgSrc);

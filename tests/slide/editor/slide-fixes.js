@@ -336,6 +336,63 @@ $(function ()
 		assert.strictEqual(GetImagesCount(false, false), 3 + AscCommon.g_oUserTexturePresets.length, "All images are awaited");
 	});
 
+	QUnit.test("Previews are refreshed when the last new image is loaded", function (assert)
+	{
+		const slide = AddSlide();
+		const loader = new AscCommon.g_image_loader.constructor();
+		let refreshCount = 0;
+
+		const drawingDocument = new AscCommon.CDrawingDocument();
+		const wordControl = {
+			m_oApi            : {ImageLoader : loader},
+			m_oDrawingDocument: drawingDocument,
+			Thumbnails        : {m_lDrawingFirst : 0, m_lDrawingEnd : -1},
+			CheckLayouts      : function () {},
+			m_oLogicDocument  : {
+				GetCurrentSlide      : function () { return slide; },
+				GetSlideIndex        : function () { return slide.num; },
+				SendThemesThumbnails : function () { ++refreshCount; }
+			}
+		};
+		drawingDocument.m_oWordControl = wordControl;
+		drawingDocument.DrawImageTextureFillShape = function () {};
+		drawingDocument.DrawImageTextureFillSlide = function () {};
+		drawingDocument.DrawImageTextureFillTextArt = function () {};
+
+		const api = Object.create(Asc.asc_docs_api.prototype);
+		api.WordControl = wordControl;
+		api.asyncImagesDocumentEndLoaded = function () {};
+		loader.put_Api(api);
+		loader.loadImageByUrl = function () {};
+
+		function AddFinished(src, image)
+		{
+			const finished = new AscFonts.CImage(src);
+			finished.Status = AscFonts.ImageLoadStatus.Complete;
+			finished.Image = image;
+			loader.map_image_index[src] = finished;
+		}
+
+		function Check(name, images, loadOrder)
+		{
+			refreshCount = 0;
+			loader.LoadDocumentImages(images);
+			loadOrder.forEach(function (src)
+			{
+				assert.strictEqual(refreshCount, 0, name + ": waits for " + src);
+				loader.map_image_index[src].Image.onload();
+			});
+			assert.strictEqual(refreshCount, 1, name + ": refreshed once");
+		}
+
+		AddFinished("http://loaded/", {});
+		AddFinished("http://failed/", null);
+		Check("New images", ["http://a1/", "http://a2/"], ["http://a2/", "http://a1/"]);
+		Check("Already loaded image", ["http://loaded/", "http://b1/", "http://b2/"], ["http://b1/", "http://b2/"]);
+		Check("Same image twice", ["http://c1/", "http://c1/"], ["http://c1/"]);
+		Check("Failed image is loaded again", ["http://failed/", "http://d1/"], ["http://d1/", "http://failed/"]);
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{
