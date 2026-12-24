@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -358,7 +373,7 @@ CMatrixBase.prototype.recalculateSize = function (oMeasure, RPI) {
 		}
 
 		if (this.kind == MATH_MATRIX) {
-			// выставим выравнивание для столбцов
+			// set the alignment for the columns
 			if (this.Pr.mcs !== undefined) {
 				var lng = this.Pr.mcs.length;
 				var col = 0;
@@ -522,13 +537,13 @@ CMatrixBase.prototype.Add_Row = function (Pos) {
 	this.raw_AddRow(Pos, Items);
 };
 CMatrixBase.prototype.raw_AddRow = function (Pos, Items) {
-	// изменить кол-во строк в матрицы и добавить элементы новой строки нужно в одной точке истории
-	// т.к. при добавлении, удалении элементов учитывается кол-во строк и столбцов для заполнения массива elements
+	// changing the number of rows in the matrix and adding the elements of the new row must be done in a single history point
+	// since when adding or deleting elements, the number of rows and columns is taken into account for filling the elements array
 
 	this.Pr.Set_Row(this.Pr.row + 1);
 	this.raw_AddToContent(Pos, Items, true);
 
-	// чтобы корректно обновить NearPos пройдемся циклом еще раз по всем позициям добавленных контентов
+	// to correctly update NearPos, let us go through all positions of the added contents once more
 	for (var CurPos = Pos; CurPos < Pos + Items.length; CurPos++) {
 		this.private_UpdatePosOnAdd(CurPos, true);
 	}
@@ -537,7 +552,7 @@ CMatrixBase.prototype.raw_RemoveRow = function (Pos, Count) {
 	this.Pr.Set_Row(this.Pr.row - 1);
 	this.raw_RemoveFromContent(Pos, Count);
 
-	// Обновим текущую позицию
+	// Update the current position
 	if (this.CurPos > Pos + Count)
 		this.CurPos -= Count;
 	else if (this.CurPos > Pos)
@@ -726,7 +741,7 @@ CMathMatrix.prototype.Get_RowPos = function (Pos) {
 };
 CMathMatrix.prototype.Get_ColumnPos = function (Pos) {
 	var ColumnCount = this.getColsCount();
-	var RowPos = Pos / ColumnCount >> 0; // номер строки
+	var RowPos = Pos / ColumnCount >> 0; // row number
 
 	return Pos - ColumnCount * RowPos;
 };
@@ -840,8 +855,8 @@ CMathMatrix.prototype.Apply_MenuProps = function (Props) {
 
 					if (bGapNumber == true && Props.Gap >= 0 && Props.Gap <= 55.87) {
 						var Gap = (Props.Gap / 0.21163) >> 0,
-							NextMenuGap = (((0.21163 * (Gap + 1)) * 100 + 0.5) >> 0) / 100; // учтем округление
-																							// (пример: Props.Gap =
+							NextMenuGap = (((0.21163 * (Gap + 1)) * 100 + 0.5) >> 0) / 100; // take rounding into account
+																							// (example: Props.Gap =
 																							// 2.96)
 
 						if (Props.Gap >= NextMenuGap)
@@ -869,7 +884,7 @@ CMathMatrix.prototype.Apply_MenuProps = function (Props) {
 				this.Add_Row(NextPos);
 			}
 			else {
-				NextPos = (RowPos + 1) * ColumnCount;     // позиция для вставки массива контентов
+				NextPos = (RowPos + 1) * ColumnCount;     // position for inserting the array of contents
 				this.Add_Row(NextPos);
 			}
 		}
@@ -910,7 +925,7 @@ CMathMatrix.prototype.Add_Column = function (ColumnPos) {
 CMathMatrix.prototype.raw_AddColumn = function (Pos, Items) {
 	var CountColumn = this.getColsCount();
 
-	var RowPos = this.CurPos / CountColumn >> 0; // номер строки
+	var RowPos = this.CurPos / CountColumn >> 0; // row number
 
 	for (var CurPos = 0; CurPos < Items.length; CurPos++) {
 		this.Content.splice((CountColumn + 1) * CurPos + Pos, 0, Items[CurPos]);
@@ -937,7 +952,7 @@ CMathMatrix.prototype.Remove_Column = function (ColumnPos) {
 };
 CMathMatrix.prototype.raw_RemoveColumn = function (Pos, CountItems) {
 	var CountColumn = this.getColsCount();
-	var RowPos = this.CurPos / CountColumn >> 0; // номер строки
+	var RowPos = this.CurPos / CountColumn >> 0; // row number
 
 	for (var CurPos = 0; CurPos < CountItems; CurPos++) {
 		this.Content.splice((CountColumn - 1) * CurPos + Pos, 1);
@@ -947,7 +962,7 @@ CMathMatrix.prototype.raw_RemoveColumn = function (Pos, CountItems) {
 
 	this.fillContent();
 
-	// Обновим текущую позицию
+	// Update the current position
 	if (this.CurPos > Pos - RowPos)
 		this.CurPos -= RowPos;
 	else if (this.CurPos > Pos)
@@ -1039,17 +1054,17 @@ CMathMatrix.prototype.GetTextOfElement = function (oMathText)
 		oMathText.AddText(new AscMath.MathText("■(", this));
 	}
 
-	// 	Word поддерживает несколько типов ввода для матриц LaTeX:
-	// 		1. Команды матриц с заданными скобками (matrix, pmatrix, bmatrix, Bmatrix, vmatrix, Vmatrix). В Word поддерживается только matrix и pmatrix.
-	// 			- При получении линейного вида для матрицы pmatrix в Word мы будем получать так же pmatrix, однако если
-	// 			переоткрыть документ для pmatrix. То при получении линейного вида матрица будет в формате matrix обёрнутая
-	// 			в скобки. Можно ввести отдельное свойство матриц для отслеживания таких данных (без записи этих данных),
-	// 			тогда поведение будет аналогичным Word.
+	// 	Word supports several types of input for LaTeX matrices:
+	// 		1. Matrix commands with given brackets (matrix, pmatrix, bmatrix, Bmatrix, vmatrix, Vmatrix). Word supports only matrix and pmatrix.
+	// 			- When getting the linear form for a pmatrix matrix in Word, we will get pmatrix as well, however if
+	// 			the document is reopened for pmatrix, then when getting the linear form the matrix will be in matrix format wrapped
+	// 			in brackets. A separate matrix property could be introduced to track such data (without saving this data),
+	// 			then the behavior would be the same as in Word.
 
-	// 		2. Можно обернуть команду matrix (матрица без скобок) в скобку:
+	// 		2. The matrix command (matrix without brackets) can be wrapped in a bracket:
 	// 			\left\langle \begin{matrix}  1 & 2 & 3 \end{matrix}  \right)
 	//
-	// 	На данный момент делаем получение линейного формата всегда в режиме pmatrix, если это возможно (используем обычные скобки)
+	// 	At the moment we always get the linear format in pmatrix mode, if possible (we use ordinary brackets)
 
 	let oLastPos;
 
@@ -1417,12 +1432,12 @@ CEqArray.prototype.getMetrics = function () {
 	var DescentsMetrics = [];
 	var WidthsMetrics = [];
 
-	// нумерация начинается с нуля, поэтому все четные точки идут с нечетными номерами в массиве
+	// numbering starts from zero, so all even points have odd indices in the array
 
 	var EndWidths = 0;
 
-	var even, // четная точка
-		odd,  // нечетная точка
+	var even, // even point
+		odd,  // odd point
 		last;
 
 	var maxDim, maxDimWidth;
@@ -1525,7 +1540,7 @@ CEqArray.prototype.setPosition = function (pos, PosInfo) {
 
 	pos.x += this.size.width;
 };
-CEqArray.prototype.setJustificationForConversion = function (js) // эта функция должна вызываться только при конвертации, после того как у всех элементов контенты заполнены
+CEqArray.prototype.setJustificationForConversion = function (js) // this function must be called only during conversion, after the contents of all elements have been filled
 {
 	var lng = this.Content.length;
 	var NewElement, Run;

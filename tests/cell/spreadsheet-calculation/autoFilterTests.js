@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 $(function () {
@@ -664,7 +679,7 @@ $(function () {
 		// Check data range
 		checkFilterRef(assert, 0, 0, 4, 0);
 
-		// Imitate choosing filter "В этом году"
+		// Imitate choosing filter "This year"
 		ws.autoFilters = createDynamicFilter(ws, Asc.c_oAscDynamicAutoFilter.thisYear, 0);
 
 		//Checking work of filter
@@ -722,7 +737,7 @@ $(function () {
 		// Check data range
 		checkFilterRef(assert, 0, 0, 4, 0);
 
-		// Imitate choosing filter "В прошлом году"
+		// Imitate choosing filter "Last year"
 		ws.autoFilters = createDynamicFilter(ws, Asc.c_oAscDynamicAutoFilter.lastYear, 0);
 
 		//Checking work of filter
@@ -2348,6 +2363,89 @@ $(function () {
 		clearData(8, 1, 12, 5);
 
 		wsView.af_setDialogProp = fOld_af_setDialogProp;
+	});
+
+	QUnit.module("Structured references after table columns are inserted");
+
+	// Table U101:W104 (Prio, Points, Total = this row's Points + Prio), U107 = SUM(table[Points]);
+	// then two table columns are inserted left of Points, as Insert > Table columns left does
+	const insertTableColumnsBeforePoints = function () {
+		ws.getRange2("U101").fillData([["Prio", "Points", "Total"], ["1", "10"], ["2", "20"], ["3", "30"]]);
+		ws.autoFilters.addAutoFilter("TableStyleLight9", getRange(20, 100, 22, 103));
+		const tableName = ws.autoFilters.getTablesIntersectionRange(getRange(20, 100, 20, 100))[0].DisplayName;
+		["W102", "W103", "W104"].forEach(function (ref) {
+			ws.getRange2(ref).setValue("=" + tableName + "[[#This Row],[Points]]+" + tableName + "[[#This Row],[Prio]]");
+		});
+		ws.getRange2("U107").setValue("=SUM(" + tableName + "[Points])");
+
+		AscCommon.History.Create_NewPoint();
+		ws.getRange3(100, 21, 103, 22).addCellsShiftRight();
+		return tableName;
+	};
+	const removeTable = function () {
+		ws.autoFilters.isEmptyAutoFilters(getRange(20, 100, 30, 110));
+		ws.getRange3(100, 20, 110, 30).cleanAll();
+	};
+
+	QUnit.test("Renaming a header after the insert keeps the references", function (assert) {
+		const tableName = insertTableColumnsBeforePoints();
+		assert.strictEqual(ws.getRange2("X101").getValue(), "Points", "Points moved to X");
+
+		ws.getRange2("V101").setValue("Extra");
+		ws.checkChangeTablesContent(getRange(21, 100, 21, 100));
+
+		assert.strictEqual(ws.getRange2("U107").getFormula(), "SUM(" + tableName + "[Points])", "Formula below the table keeps [Points]");
+		assert.strictEqual(ws.getRange2("U107").getValue(), "60", "SUM of Points");
+		assert.strictEqual(ws.getRange2("Y102").getFormula(), tableName + "[[#This Row],[Points]]+" + tableName + "[[#This Row],[Prio]]", "This-row formula keeps its columns");
+		assert.strictEqual(ws.getRange2("Y102").getValue(), "11", "This-row formula value");
+
+		removeTable();
+	});
+
+	// Insert 4 table columns left of the region columns; control sums sit below the table.
+	// Saving replays the recorded changes on the original file (redo path); the sums must still match.
+	QUnit.test("Inserted table columns keep the sums when the changes are applied again", function (assert) {
+		ws.getRange2("U121").fillData([
+			["Item", "Prio - North", "Points - North", "Prio - South", "Points - South", "Total"],
+			["a", "1", "10", "2", "5"], ["b", "2", "20", "1", "6"], ["c", "3", "30", "3", "7"]
+		]);
+		ws.autoFilters.addAutoFilter("TableStyleLight9", getRange(20, 120, 25, 123));
+		const tableName = ws.autoFilters.getTablesIntersectionRange(getRange(20, 120, 20, 120))[0].DisplayName;
+		["Z122", "Z123", "Z124"].forEach(function (ref) {
+			ws.getRange2(ref).setValue("=" + tableName + "[[#This Row],[Points - North]]+" + tableName + "[[#This Row],[Points - South]]");
+		});
+		const sums = {U127: "Points - North", U128: "Points - South", U129: "Total"};
+		const expected = ["60", "18", "78"];
+		Object.keys(sums).forEach(function (ref) {
+			ws.getRange2(ref).setValue("=SUM(" + tableName + "[" + sums[ref] + "])");
+		});
+		const sumValues = function () {
+			return Object.keys(sums).map(function (ref) { return ws.getRange2(ref).getValue(); });
+		};
+
+		// Insert > Table columns left on V:Y, recorded alone so only this step is applied again
+		AscCommon.History.Clear();
+		AscCommon.History.Create_NewPoint();
+		ws.getRange3(120, 21, 123, 24).addCellsShiftRight();
+		assert.strictEqual(ws.getRange2("Z121").getValue(), "Prio - North", "Prio - North moved to Z");
+		assert.deepEqual(sumValues(), expected, "Sums after the insert");
+
+		const changes = api.wbModel.SerializeHistory()[0];
+		const recalculateDrawingObjects = api.wb.recalculateDrawingObjects;
+		api.wb.recalculateDrawingObjects = function () {};
+		AscCommon.History.Undo();
+		assert.strictEqual(ws.getRange2("V121").getValue(), "Prio - North", "Undo restores the layout");
+		api.wbModel.DeserializeHistory(changes);
+		api.wb.recalculateDrawingObjects = recalculateDrawingObjects;
+
+		assert.strictEqual(ws.getRange2("Z121").getValue(), "Prio - North", "Applied changes move Prio - North to Z");
+		assert.strictEqual(ws.getRange2("U127").getFormula(), "SUM(" + tableName + "[Points - North])", "Sum keeps [Points - North]");
+		assert.deepEqual(sumValues(), expected, "Sums after the changes are applied");
+		ws.getRange2("AA122").setValue("15");
+		assert.deepEqual(sumValues(), ["65", "18", "83"], "Sums follow an edit in the moved column");
+
+		ws.autoFilters.isEmptyAutoFilters(getRange(20, 120, 35, 130));
+		ws.getRange3(120, 20, 130, 35).cleanAll();
 	});
 
 	QUnit.module("Filters");

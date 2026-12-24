@@ -27,8 +27,8 @@ bundles (`sdk-all.js` / `sdk-all-min.js`) that the sibling **web-apps** repo loa
 | `pdf/`      | PDF editor; `src/` is the implementation, `build/` a compiled wrapper, `test/` a harness. |
 | `visio/`    | Diagram editor with its own VSDX serialization (`model/`). |
 | `build/`    | Webpack build: `webpack.*.mjs`, `scripts/`, `lib/` (shared env/config helpers), `loaders/` (`sdk-concat.cjs`), `test/` (build-tooling unit/integration tests), `package.json`, `license.header`. Run npm from **here**. See `build/DEVELOPER-GUIDE.md` for the full workflow. |
-| `configs/`  | `<editor>.json` file-lists that drive the build (load order); `externs.json` for Closure. |
-| `tests/`    | QUnit suites per editor + `code-style/check.py` (the lint gate). |
+| `configs/`  | `<editor>.json` file-lists that drive the build (load order). |
+| `tests/`    | QUnit suites per editor + `code-style/check.py` (header/line-ending gate). |
 | `vendor/`   | Third-party libs (jQuery, etc.). Excluded from lint/build minification. |
 | `tools/`    | One-off Python maintenance scripts (color schemes, SVG cursors). |
 
@@ -116,7 +116,7 @@ whole suite via the aggregate runner (`npm test --prefix tests`) in its `unit-te
 that can't pass yet are listed with reasons in `skippedTests` at the top of `tests/runAll.js`,
 not silently dropped.
 
-Test dependencies are pinned in `tests/package.json` + `tests/npm-shrinkwrap.json`, kept out of
+Test dependencies are pinned in `tests/package.json` + `tests/package-lock.json`, kept out of
 `build/` so production `npm ci` there does not download Chromium. Test pages load QUnit and
 jQuery from `tests/node_modules`, never from a CDN
 (`build/test/test-pages-offline.test.cjs` enforces this). New pages: copy those relative
@@ -131,8 +131,19 @@ Heaviest coverage is in `tests/cell/spreadsheet-calculation/` (formula engine) a
 
 ## Code style — the build-breakers
 
-The **only** enforced lint gate is `python tests/code-style/check.py` (run from repo root).
-ESLint config (`.eslintrc.yaml`) exists but is **not** wired into CI. `check.py` checks every
+Two lint gates run in CI. **ESLint** (`eslint.config.mjs`, `npm run lint` in `build/`) runs
+correctness rules (`no-unreachable`, `no-dupe-else-if`, `no-duplicate-case`, ...) plus a ratchet
+on `complexity` (20), `max-lines-per-function` (300) and `max-lines` (10000). It fails only on new
+problems: existing errors are in `eslint-suppressions.json` (ESLint bulk suppressions), existing
+metric values per function/file in `eslint-metrics-baseline.json`. A function that gets more
+complex than its baseline fails too (line counts get 10% slack). An improvement fails until
+the baseline shrinks: run `npm run lint:update` and commit both files. `lint:update` refuses
+to add entries or raise values; for a renamed function or an accepted new problem run
+`npm run lint:update -- --accept`, and give the reason in the PR. Inline `eslint-disable` and
+`/* eslint */` comments are switched off (`noInlineConfig`) and fail the gate. Needs Node
+20.19, 22.13 or 24+ (ESLint 10).
+
+**`check.py`** is `python tests/code-style/check.py` (run from repo root). It checks every
 `.js`/`.cjs`/`.mjs` file (outside `vendor/`, `externs/`, `node_modules/`, `.webpack-cache/`) —
 the `.cjs`/`.mjs` extensions cover the build-tooling scripts added by the webpack migration
 (`build/scripts`, `build/lib`, `build/loaders`). `check.py` fails the build if such a file does
@@ -140,18 +151,36 @@ not:
 
 1. contain either the AGPL header string `Copyright Ascensio System` **or** an
    `SPDX-License-Identifier` header (the new build-tooling files use SPDX headers only),
-2. contain the literal `LV-1050`,
+2. contain the literal `LV-1050` (dormant, see below),
 3. use LF line endings (no CRLF), and
 4. end with a trailing newline.
 
-⚠️ **Known divergence:** the Euro-Office fork removed the `LV-1050` Latvian address from *every*
-header. `check.py`'s Latvian-address check (`check_file_without_latvian_address`) still exists
-in the script but its call in `main()` is commented out, so **`check.py` does not fail on a
-clean checkout** — the address requirement is dormant, not enforced. Don't "fix" this by
-re-adding `LV-1050` to files; match the existing header (which omits it), and don't
-uncomment the call either, since that would fail every file in the repo.
+The `LV-1050` check (`check_file_without_latvian_address`) is commented out in `check_code_style()`, so
+it is dormant: upstream's 9.4 headers carry the address, but our new files carry only the SPDX
+pair. Don't uncomment it.
 
-Every source file starts with the AGPL block (copy an existing file's header verbatim), then:
+Licence headers (the 9.4 additional terms require keeping upstream's notices):
+
+- **New files** get only the SPDX pair, never Ascensio's header:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * SPDX-License-Identifier: AGPL-3.0-only
+   */
+  ```
+
+- **Changed upstream files** keep upstream's header exactly as it is (don't remove, reword or
+  re-date it) and get our block right after it, once:
+
+  ```js
+  /*
+   * SPDX-FileCopyrightText: Euro-Office contributors
+   * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+   */
+  ```
+
+The module body then follows:
 
 ```js
 "use strict";
@@ -173,6 +202,9 @@ Conventions to follow:
 - **Indentation: tabs.**
 - Never hand-edit generated artifacts: `deploy/.../sdk-all*.js` and
   `develop/sdkjs/*/scripts.js` are build output.
+  `pdf/src/forms/sandbox/formScriptSandboxWorkerBlob.js` is generated and committed: after
+  changing `formScriptSandbox.js` or `formScriptSandbox.worker.js`, run
+  `npm run gen:form-sandbox` in `build/` (a build test fails if it is stale).
 
 ## Architecture notes
 
@@ -232,7 +264,7 @@ Each editor dir has the same set of API files:
   mangling is not actually applied. Keep using bracket access anyway; don't rely on this as
   license to switch to dot-access-only code.
 - `make` pulls in `../web-apps`; for SDK-only work use `npm run build` in `build/`.
-- Use `npm ci` (not `npm install`) in `build/` to respect the committed `npm-shrinkwrap.json`.
+- Use `npm ci` (not `npm install`) in `build/` to respect the committed `package-lock.json`.
 - No Java/Closure Compiler dependency anymore — `npm run build` and `npm run develop` both only
   need Node.js.
 
