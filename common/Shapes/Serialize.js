@@ -4484,7 +4484,7 @@ function BinaryPPTYLoader()
             }
             else if (2 == _at)
             {
-                _transition.TransitionDuration = s.GetULong();
+                _transition.put_TransitionDuration(s.GetULong());
                 _presentDuration = true;
             }
             else if (3 == _at)

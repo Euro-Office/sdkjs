@@ -59,7 +59,11 @@ CAscSlideTransition.prototype.put_TransitionType = function(v) { this.Transition
 CAscSlideTransition.prototype.get_TransitionType = function() { return this.TransitionType; };
 CAscSlideTransition.prototype.put_TransitionOption = function(v) { this.TransitionOption = v; };
 CAscSlideTransition.prototype.get_TransitionOption = function() { return this.TransitionOption; };
-CAscSlideTransition.prototype.put_TransitionDuration = function(v) { this.TransitionDuration = v; };
+CAscSlideTransition.prototype.put_TransitionDuration = function(v)
+{
+    // Match the editor's 300-second limit. Durations are stored in milliseconds.
+    this.TransitionDuration = v > 300000 ? 300000 : v;
+};
 CAscSlideTransition.prototype.get_TransitionDuration = function() { return this.TransitionDuration; };
 
 CAscSlideTransition.prototype.put_SlideAdvanceOnMouseClick = function(v) { this.SlideAdvanceOnMouseClick = v; };
@@ -77,7 +81,7 @@ CAscSlideTransition.prototype.applyProps = function(v)
     if (undefined !== v.TransitionOption && null !== v.TransitionOption)
         this.TransitionOption = v.TransitionOption;
     if (undefined !== v.TransitionDuration && null !== v.TransitionDuration)
-        this.TransitionDuration = v.TransitionDuration;
+        this.put_TransitionDuration(v.TransitionDuration);
 
     if (undefined !== v.SlideAdvanceOnMouseClick && null !== v.SlideAdvanceOnMouseClick)
         this.SlideAdvanceOnMouseClick = v.SlideAdvanceOnMouseClick;
@@ -381,7 +385,7 @@ CAscSlideTransition.prototype.Read_FromBinary = function(r)
 
 
     if(r.GetBool())
-        this.TransitionDuration = r.GetLong();
+        this.put_TransitionDuration(r.GetLong());
 
 
     if(r.GetBool())
