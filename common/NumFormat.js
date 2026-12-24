@@ -2832,14 +2832,22 @@ NumFormatCache.prototype =
 // cache of structures by the format string
 var oNumFormatCache = new NumFormatCache();
 
+// Characters that change the meaning of a format when they are not escaped
+var gc_oFormatCharRegExp = /[0#?%@.,*_;Ee+/[\]]/;
+
+function normalizeEscapedChar(c) {
+	return gc_oFormatCharRegExp.test(c) ? '\\' + c : c;
+}
+
 // Strip \x escaping and "text" quoting from a format string.
-// '#\ ?/?' and '#" "?/?' and '# ?/?' all normalize to '# ?/?'.
+// '#\ ?/?' and '#" "?/?' and '# ?/?' all normalize to '# ?/?'. '0\%' and '0"%"' stay different from '0%'.
 function stripFormatEscaping(s) {
 	var r = '';
 	for (var i = 0; i < s.length; i++) {
 		var c = s[i];
-		if (c === '\\' && i + 1 < s.length) { r += s[++i]; }
-		else if (c === '"') { for (++i; i < s.length && s[i] !== '"'; i++) { r += s[i]; } }
+		if ((c === '_' || c === '*') && i + 1 < s.length) { r += c + s[++i]; } // the next character is an argument, also when it is '\'
+		else if (c === '\\' && i + 1 < s.length) { r += normalizeEscapedChar(s[++i]); }
+		else if (c === '"') { for (++i; i < s.length && s[i] !== '"'; i++) { r += normalizeEscapedChar(s[i]); } }
 		else { r += c; }
 	}
 	return r;
