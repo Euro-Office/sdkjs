@@ -1258,6 +1258,15 @@ var editor;
     ws.applyAutoFilter(autoFilterObject);
   };
 
+  /**
+   * Whether the options of an open filter dropdown still match the active sheet
+   * @param {Asc.AutoFiltersOptions} autoFilterObject - as sent by asc_onSetAFDialog
+   * @return {boolean}
+   */
+  spreadsheet_api.prototype.asc_isAutoFilterOptionsActual = function(autoFilterObject) {
+    return this.wb.getWorksheet().af_isDialogPropActual(autoFilterObject);
+  };
+
   spreadsheet_api.prototype.asc_applyAutoFilterByType = function(autoFilterObject) {
     if (this.collaborativeEditing.getGlobalLock() || !this.canEdit()) {
       return false;
@@ -3868,10 +3877,13 @@ var editor;
       if(AscCommon.CollaborativeEditing.Is_Fast()) {
           AscCommon.CollaborativeEditing.Refresh_ForeignCursors();
       }
-      this.wb._onWSSelectionChanged();
-      History.TurnOff();
-      this.wb.drawWorksheet();
-      History.TurnOn();
+      const wb = this.wb;
+      wb.refreshAfterCoEditing(function() {
+        wb._onWSSelectionChanged();
+        History.TurnOff();
+        wb.drawWorksheet();
+        History.TurnOn();
+      });
     }
     if (this.isApplyChangesOnVersionHistory)
     {
@@ -7661,7 +7673,10 @@ var editor;
 				// Forward our changes (just erase others' locks, since there are no changes of our own)
 				this.collaborativeEditing.sendChanges();
 				// Send an update for the toolbar, since when the selection is in a locked cell the toolbar must be blocked
-				this.wb._onWSSelectionChanged();
+				const wb = this.wb;
+				wb.refreshAfterCoEditing(function () {
+					wb._onWSSelectionChanged();
+				});
 			}
             if (AscCommon.CollaborativeEditing.Is_Fast() /*&& !AscCommon.CollaborativeEditing.Is_SingleUser()*/) {
                 this.wb.sendCursor();
@@ -11067,6 +11082,7 @@ var editor;
   prot["asc_addAutoFilter"] = prot.asc_addAutoFilter;
   prot["asc_changeAutoFilter"] = prot.asc_changeAutoFilter;
   prot["asc_applyAutoFilter"] = prot.asc_applyAutoFilter;
+  prot["asc_isAutoFilterOptionsActual"] = prot.asc_isAutoFilterOptionsActual;
   prot["asc_applyAutoFilterByType"] = prot.asc_applyAutoFilterByType;
   prot["asc_reapplyAutoFilter"] = prot.asc_reapplyAutoFilter;
   prot["asc_sortColFilter"] = prot.asc_sortColFilter;

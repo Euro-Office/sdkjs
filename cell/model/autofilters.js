@@ -310,6 +310,9 @@
 			this.sheetColumnName = null;
 			this.namedSheetView = null;
 
+			// what the filter dropdown was opened with, see AutoFilters.rememberOptionsState
+			this.openState = null;
+
 			this.visibleDropDown = null;
 
 			//option for interface
@@ -6858,6 +6861,70 @@
 				autoFilterObject.asc_setTimeFormat(isTimeFormat);
 
 				return autoFilterObject;
+			},
+
+			/**
+			 * Call before the dropdown gets the options: it edits them.
+			 */
+			rememberOptionsState: function (options, colId) {
+				options.openState = {colId: colId, key: this._getOptionsStateKey(options)};
+			},
+
+			/**
+			 * Whether the dropdown would open with the same target and the same values now. The options address
+			 * the column by cell, so after a change to the filter they can apply to another column or miss rows.
+			 * @param {AutoFiltersOptions} options
+			 * @return {boolean}
+			 */
+			isOptionsActual: function (options) {
+				const openState = options.openState;
+				const displayName = options.displayName;
+				const id = displayName ? this.worksheet.TableParts.findIndex(function (table) {
+					return table.DisplayName === displayName;
+				}) : null;
+				const filter = id === null ? this.worksheet.AutoFilter : this.worksheet.TableParts[id];
+				const autoFilter = filter && filter.getAutoFilter();
+				if (!autoFilter || autoFilter.Ref.c1 + openState.colId > autoFilter.Ref.c2) {
+					return false;
+				}
+
+				const current = this.getAutoFiltersOptions(this.worksheet, {id: id, colId: openState.colId});
+				return openState.key === this._getOptionsStateKey(current);
+			},
+
+			_getOptionsStateKey: function (options) {
+				const getRgb = function (color) {
+					return color ? [color.asc_getR(), color.asc_getG(), color.asc_getB()] : null;
+				};
+				// CustomFilters, Top10, DynamicFilter or ColorFilter: each has some of these
+				const condition = options.filter.filter || {};
+				return JSON.stringify([
+					this.worksheet.getId(),
+					this.worksheet.getActiveNamedSheetViewId(),
+					options.displayName,
+					options.getFilterRef(this.worksheet).getName(),
+					options.automaticRowCount,
+					options.cellId,
+					options.columnName,
+					options.sortVal,
+					getRgb(options.sortColor),
+					options.colorsFill.map(getRgb),
+					options.colorsFont.map(getRgb),
+					options.filter.type,
+					condition.And,
+					condition.CustomFilters && condition.CustomFilters.map(function (custom) {
+						return [custom.Operator, custom.Val];
+					}),
+					condition.Top,
+					condition.Percent,
+					condition.Type,
+					condition.Val,
+					condition.CellColor,
+					condition.asc_getCColor && getRgb(condition.asc_getCColor()),
+					options.values.map(function (value) {
+						return [value.text, value.val, value.visible];
+					})
+				]);
 			}
 		};
 

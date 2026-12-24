@@ -55,6 +55,7 @@ const allTests = [
 	'cell/spreadsheet-calculation/DynamicArraysTests.html',
 	'cell/spreadsheet-calculation/PivotTests.html',
 	'cell/spreadsheet-calculation/copy-paste-tests.html',
+	'cell/spreadsheet-calculation/FilterDropdownCoEditTests.html',
 	'cell/spreadsheet-calculation/SheetStructureTests.html',
 	'cell/spreadsheet-calculation/autoFilterTests.html',
 	'cell/spreadsheet-calculation/UserProtectedRangesTest.html',
