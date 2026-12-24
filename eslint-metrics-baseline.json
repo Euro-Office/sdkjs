@@ -906,7 +906,7 @@
 		"common/Drawings/TrackObjects/ResizeTracks.js | this.trackEnd = function(bWord)": 52,
 		"common/Drawings/TrackObjects/Spline.js | this.getShape =  function(bWord, drawingDocument, drawingObjects)": 24,
 		"common/Drawings/gif-player.js | GIFAdapter.prototype.updateFrame = function(rawData) {": 25,
-		"common/HistoryCommon.js | function GetHistoryPointStringDescription(nDescription)": 452,
+		"common/HistoryCommon.js | function GetHistoryPointStringDescription(nDescription)": 453,
 		"common/NumFormat.js | _FormatNumber: function (number, exponent, format, nReadState, cultureInfo, opt_forceNull)": 43,
 		"common/NumFormat.js | _parseDateFromArray: function (match, oDataTypes, cultureInfo)": 96,
 		"common/NumFormat.js | _parseDateFromArrayPDF: function (match, oDataTypes, cultureInfo, oFormat)": 71,
