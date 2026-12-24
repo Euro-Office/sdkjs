@@ -123,4 +123,22 @@ $(function ()
 			assert.strictEqual(Api.FromJSON(json).GetStyle().GetName(), style.GetName(), style.GetName());
 		});
 	});
+
+	QUnit.test("ToJSON writes the numbering a style uses", function (assert)
+	{
+		const doc = Api.GetDocument();
+		const style = doc.CreateStyle("JSON numbered");
+		style.Style.SetNumPr(doc.CreateNumbering("numbered").Num.GetId(), 0);
+
+		const blockSdt = Api.CreateBlockLvlSdt();
+		doc.Push(blockSdt);
+		const paragraph = Api.CreateParagraph();
+		paragraph.SetStyle(style);
+		blockSdt.GetContent().AddElement(0, paragraph);
+
+		assert.ok(JSON.parse(paragraph.ToJSON(true, true))["numbering"], "Paragraph");
+		assert.ok(JSON.parse(blockSdt.ToJSON(true, true))["numbering"], "Block content control");
+		assert.ok(JSON.parse(blockSdt.GetContent().ToJSON(true, true))["numbering"], "Document content");
+		assert.ok(JSON.parse(doc.ToJSON(false, false, false, false, true, true))["numbering"], "Document");
+	});
 });
