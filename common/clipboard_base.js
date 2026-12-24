@@ -1781,7 +1781,11 @@
 				try
 				{
 					if (oThis.isSupportExecCommand("paste"))
-						_ret = document.execCommand("paste");
+					{
+						// Firefox returns false when our paste handler cancels the default action.
+						const previousEvent = oThis.ClosureParams._e;
+						_ret = document.execCommand("paste") || oThis.ClosureParams._e !== previousEvent;
+					}
 				}
 				catch (err)
 				{
