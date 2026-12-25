@@ -287,6 +287,21 @@ QUnit.config.autostart = false;
 			CloseCellEditor();
 		}
 	});
+	QUnit.test('Full column references do not trigger function suggestions', (assert) =>
+	{
+		Select(0, 1, 0, 1, 0, 1);
+		OpenCellEditor();
+		let menu;
+		const onMenu = items => { menu = items; };
+		editor.asc_registerCallback('asc_onFormulaCompleteMenu', onMenu);
+		EnterText('=A');
+		assert.ok(menu.some(item => item.asc_getName() === 'ABS'), 'Suggest ABS after =A');
+		EnterText(':');
+		EnterText('A');
+		editor.asc_unregisterCallback('asc_onFormulaCompleteMenu', onMenu);
+		assert.strictEqual(menu, null, 'Hide suggestions after =A:A');
+	});
+
 	QUnit.test('Check actions with text movements', (assert) =>
 	{
 		Select(0, 0, 0, 0, 0, 0);
