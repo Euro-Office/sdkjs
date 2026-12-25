@@ -400,6 +400,17 @@ $(function () {
 		
 	});
 
+	QUnit.test("Insert an equation from selected text", function (assert)
+	{
+		AscTest.ClearDocument();
+		let p = CreateParagraphWithText("a x+1 b");
+		logicDocument.AddToContent(0, p);
+		AscTest.SelectParagraphRange(p, 2, 5);
+		logicDocument.AddParaMath();
+
+		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "x+1", "Selected text becomes equation content");
+	});
+
 	function CreateParagraphWithText(text)
 	{
 		let p = AscTest.CreateParagraph();

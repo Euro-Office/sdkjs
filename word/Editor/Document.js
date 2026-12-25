@@ -20254,7 +20254,7 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 					}
 					else if (!oInfo.IsMixedSelection())
 					{
-						ParaItem.SetText(this.GetSelectedText({MathAdd : true}));
+						ParaItem.SetText(this.GetSelectedText(false, {MathAdd : true}));
 					}
 				}
 
