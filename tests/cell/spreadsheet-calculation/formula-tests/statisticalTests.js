@@ -10451,6 +10451,25 @@ $(function () {
 		// Need to fix: entire column tests
 	});
 
+	QUnit.test("Paired statistics with ranges on another sheet", function (assert) {
+		const sheet = getSecondSheet();
+		const units = [10, 25, 5, 0, 40, 15, 30, 12];
+		const values = [1, 2, 3, 5, 8, 13, 21, 34];
+		for (let i = 0; i < units.length; i++) {
+			sheet.getRange2("C" + (i + 2)).setValue(String(units[i]));
+			sheet.getRange2("G" + (i + 2)).setValue(String(values[i]));
+		}
+
+		const expected = {PEARSON: 0.127440648253, RSQ: 0.016241118827, STEYX: 14.446464884029, COVAR: 17.265625};
+		for (const name of Object.keys(expected)) {
+			const formula = name + "(Sheet2!C2:C9,Sheet2!G2:G9)";
+			const parser = new parserFormula(formula, "A1", ws);
+			assert.ok(parser.parse(), formula);
+			const actual = parser.calculate().getValue();
+			assert.ok(Math.abs(actual - expected[name]) < dif, formula + " returned " + actual);
+		}
+	});
+
 	QUnit.test("Test: \"COVAR\"", function (assert) {
 
 		ws.getRange2("A1:J210").cleanAll();
