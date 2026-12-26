@@ -78,4 +78,36 @@ $(function () {
 			assert.deepEqual(load(rows), [[]], JSON.stringify(rows));
 		});
 	});
+
+	QUnit.module('asc_StartMailMerge');
+
+	QUnit.test('a list the server refuses does not affect the next download', function (assert) {
+		const api = Object.create(Asc.asc_docs_api.prototype);
+		const events = [], loaded = [];
+		api.sendEvent = function (name, id) { events.push([name, id]); };
+		api.sync_StartAction = api.sync_EndAction = function () {};
+		const saveWithParts = AscCommon.saveWithParts, loadFileContent = AscCommon.loadFileContent;
+		AscCommon.saveWithParts = function () {};
+		AscCommon.loadFileContent = function (url) { loaded.push(url); };
+		const answer = function (status, data) {
+			const additional = {c : 'save'};
+			api._downloadAsUsingServer(null, {}, additional, {}, AscCommon.DownloadType.None);
+			api.fCurCallback({type : 'save', status : status, data : data}, 200);
+		};
+
+		try {
+			api.mailMergeFileData = {url : 'list.xlsx'};
+			answer('ok', 'list.json');
+			assert.deepEqual(loaded, ['list.json'], 'the converted list is fetched');
+
+			api.mailMergeFileData = {url : 'broken.xlsx'};
+			answer('err', '-80');
+			assert.strictEqual(events.length, 1, 'the user gets an error');
+			api.processSavedFile('letter.docx', AscCommon.DownloadType.None);
+			assert.deepEqual(loaded, ['list.json'], 'the next file is not read as recipients');
+		} finally {
+			AscCommon.saveWithParts = saveWithParts;
+			AscCommon.loadFileContent = loadFileContent;
+		}
+	});
 });
