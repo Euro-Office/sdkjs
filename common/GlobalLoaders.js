@@ -136,13 +136,22 @@
             if (this.IsLoadDocumentFonts2)
                 return this.LoadDocumentFonts2(fonts);
 
+            let used_fonts = {};
+            for (let i in fonts)
+            {
+                used_fonts[fonts[i].name] = true;
+            }
+
             let gui_fonts = [];
             let gui_count = 0;
             for (let i = 0; i < this.fontInfos.length; i++)
             {
                 let info = this.fontInfos[i];
                 if (info.Name !== "ASCW3")
-                    gui_fonts[gui_count++] = new AscFonts.CFont(info.Name, "", info.Thumbnail);
+                {
+                    gui_fonts[gui_count] = new AscFonts.CFont(info.Name, "", info.Thumbnail);
+                    gui_fonts[gui_count++].usedInDocument = !!used_fonts[info.Name];
+                }
             }
 
             // first we fill the this.fonts_loading array with fontinfo objects
