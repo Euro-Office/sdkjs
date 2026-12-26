@@ -744,7 +744,7 @@ $(function () {
 		ws.getRange2("H1:H3").cleanAll();
 		var formulas = [
 			"AVERAGE(H1:H3)", "AVERAGEA(H1:H3)", "STDEVPA(H1:H3)",
-			"VARA(5)", "STDEVA(5)", "KURT(1,2,3)", "CONFIDENCE.T(0.05,1,1)"
+			"STDEVA(H1:H3)", "KURT(H1:H3)", "VARA(5)", "STDEVA(5)", "KURT(1,2,3)", "CONFIDENCE.T(0.05,1,1)"
 		];
 
 		formulas.forEach(function (formula) {
@@ -752,6 +752,36 @@ $(function () {
 			assert.ok(oParser.parse(), formula);
 			assert.strictEqual(oParser.calculate().getValue(), "#DIV/0!", formula);
 		});
+
+		var controls = [
+			["STDEVA(SQRT(-1),10)", "#NUM!"],
+			["AVERAGE(10,20,30)", 20],
+			["CONFIDENCE.T(0.05,1,0)", "#NUM!"]
+		];
+		controls.forEach(function (test) {
+			var oParser = new parserFormula(test[0], "A2", ws);
+			assert.ok(oParser.parse(), test[0]);
+			assert.strictEqual(oParser.calculate().getValue(), test[1], test[0]);
+		});
+	});
+
+	QUnit.test("STDEVA with text and errors in references and ranges", function (assert) {
+		ws.getRange2("H1").setValue("5");
+		ws.getRange2("H2").setValue("x");
+		ws.getRange2("H3").setValue("#DIV/0!");
+
+		var cases = [
+			["STDEVA(H1,H2)", Math.sqrt(12.5)],
+			["STDEVA(H1:H2)", Math.sqrt(12.5)],
+			["STDEVA(H3,5,6)", "#DIV/0!"],
+			["STDEVA(H1:H3,6)", "#DIV/0!"]
+		];
+		cases.forEach(function (test) {
+			var oParser = new parserFormula(test[0], "A2", ws);
+			assert.ok(oParser.parse(), test[0]);
+			assert.strictEqual(oParser.calculate().getValue(), test[1], test[0]);
+		});
+		ws.getRange2("H1:H3").cleanAll();
 	});
 
 	QUnit.test("Test: \"AVERAGE\"", function (assert) {
@@ -21453,10 +21483,10 @@ $(function () {
 		oParser = new parserFormula('KURT(,)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(,) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Empty. Too few values. 0 of 254 args used.');
-		// Case #5: Number(3). #DIV/0! for zero standard deviation. 3 of 254 args used.
+		// Case #5: Number(3). Too few values. 3 of 254 args used.
 		oParser = new parserFormula('KURT(1,1,1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1,1,1) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Number(3). #DIV/0! for zero standard deviation. 3 of 254 args used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Number(3). Too few values. 3 of 254 args used.');
 
 		// Bounded cases:
 		// Case #1: Number(4). Max double-precision values. 4 of 254 args used.

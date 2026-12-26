@@ -10739,20 +10739,18 @@ function (window, undefined) {
 		var count = 0, sum = new cNumber(0), member = [], i;
 		for (i = 0; i < arg.length; i++) {
 			var _arg = arg[i];
-			if (_arg instanceof cRef || _arg instanceof cRef3D) {
-				var _argV = _arg.getValue().tocNumber();
-				if (_argV instanceof cNumber) {
-					member.push(_argV);
-					sum = _func[sum.type][_argV.type](sum, _argV, "+");
-					count++;
-				}
-			} else if (_arg instanceof cArea || _arg instanceof cArea3D) {
-				var _argAreaValue = _arg.getValue();
-				for (var j = 0; j < _argAreaValue.length; j++) {
-					var __arg = _argAreaValue[j].tocNumber();
-					if (__arg instanceof cNumber) {
-						member.push(__arg);
-						sum = _func[sum.type][__arg.type](sum, __arg, "+");
+			var isRef = _arg instanceof cRef || _arg instanceof cRef3D;
+			if (isRef || _arg instanceof cArea || _arg instanceof cArea3D) {
+				var values = isRef ? [_arg.getValue()] : _arg.getValue();
+				for (var j = 0; j < values.length; j++) {
+					var value = values[j];
+					if (value instanceof cError) {
+						return value;
+					}
+					value = value instanceof cString ? new cNumber(0) : value.tocNumber();
+					if (value instanceof cNumber) {
+						member.push(value);
+						sum = _func[sum.type][value.type](sum, value, "+");
 						count++;
 					}
 				}
