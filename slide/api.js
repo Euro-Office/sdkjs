@@ -450,11 +450,8 @@
 			{
 				editor.WordControl.m_oLogicDocument.Remove_ForeignCursor(e['id']);
 			}
-			else if (true === AscCommon.CollaborativeEditing.Is_Fast() && true === e['state'] && t.WordControl.m_oLogicDocument)
-			{
-				// A co-author who joins knows no cursor yet: send the own one again
-				t.WordControl.m_oLogicDocument.NeedUpdateTargetForCollaboration = true;
-			}
+			else if (true === e['state'])
+				t.resendOwnCursor();
 			t.sendEvent("asc_onConnectionStateChanged", e);
 		};
 		this.CoAuthoringApi.onLocksAcquired          = function(e)
@@ -6566,6 +6563,12 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.sync_HideForeignCursorLabel = function(UserId)
 	{
 		this.sendEvent("asc_onHideForeignCursorLabel", UserId);
+	};
+	// A co-author who joins knows no cursor yet: send the own one again
+	asc_docs_api.prototype.resendOwnCursor = function()
+	{
+		if (true === AscCommon.CollaborativeEditing.Is_Fast() && this.WordControl.m_oLogicDocument)
+			this.WordControl.m_oLogicDocument.NeedUpdateTargetForCollaboration = true;
 	};
 	asc_docs_api.prototype.asc_moveToUserCursor = function(UserId)
 	{
