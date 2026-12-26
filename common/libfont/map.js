@@ -2854,9 +2854,11 @@
 	const otherScriptRangeBits = cjkRangeBits.concat([
 		10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 53, 55, 58, 61, 63, 67,
 		70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 83, 84, 85, 86, 87, 93, 94, 95, 96, 97, 98, 100, 101,
-		103, 104, 105, 106, 107, 108, 109, 110, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
+		103, 104, 105, 106, 107, 108, 110, 112, 113, 114, 115, 116, 117, 118, 121
 	]);
 	const cjkCodePageBits = [17, 18, 19, 20, 21];
+	// Han characters. One of them is enough to set the bit, and some Latin families have a few
+	const hanRangeBit = 59;
 	// Armenian, Hebrew, Devanagari, Thai, Georgian and Arabic: scripts that Latin families are often extended with
 	const commonScriptRangeBits = [10, 11, 13, 15, 24, 26, 63, 67];
 	// Characters above U+FFFF, the only bit that fonts for ancient scripts such as Avestan set
@@ -2880,11 +2882,13 @@
 
 		if (/emoji|\bmath\b/i.test(name))
 			return true;
-		if (cjkCodePageBits.some(hasCodePage) || cjkRangeBits.some(hasRange))
-			return true;
 
 		const isBroadLatin = hasRange(0) && hasRange(1) && hasRange(2) && hasCodePage(0);
-		const scripts      = otherScriptRangeBits.filter(hasRange);
+		const hasScript    = function(bit) { return hasRange(bit) && !(isBroadLatin && bit === hanRangeBit); };
+		if (cjkCodePageBits.some(hasCodePage) || cjkRangeBits.some(hasScript))
+			return true;
+
+		const scripts = otherScriptRangeBits.filter(hasScript);
 		if (scripts.length)
 			return !isBroadLatin || (!hasRange(9) && scripts.some(function(bit) { return !commonScriptRangeBits.includes(bit); }));
 		if (hasCodePage(31)) // symbol font
