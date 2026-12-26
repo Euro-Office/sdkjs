@@ -4016,7 +4016,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -4083,7 +4083,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -5021,6 +5021,9 @@ function (window, undefined) {
 				return new cError(cErrorType.not_numeric);
 			}
 
+			if (size === 1) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			var aFunc = new TDISTFUNCTION(alpha, size - 1, 2);
 			var oVal = iterateInverse(aFunc, size * 0.5, size);
 			var bConvError = oVal.bError;
@@ -7624,6 +7627,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 4) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -10733,20 +10739,18 @@ function (window, undefined) {
 		var count = 0, sum = new cNumber(0), member = [], i;
 		for (i = 0; i < arg.length; i++) {
 			var _arg = arg[i];
-			if (_arg instanceof cRef || _arg instanceof cRef3D) {
-				var _argV = _arg.getValue().tocNumber();
-				if (_argV instanceof cNumber) {
-					member.push(_argV);
-					sum = _func[sum.type][_argV.type](sum, _argV, "+");
-					count++;
-				}
-			} else if (_arg instanceof cArea || _arg instanceof cArea3D) {
-				var _argAreaValue = _arg.getValue();
-				for (var j = 0; j < _argAreaValue.length; j++) {
-					var __arg = _argAreaValue[j].tocNumber();
-					if (__arg instanceof cNumber) {
-						member.push(__arg);
-						sum = _func[sum.type][__arg.type](sum, __arg, "+");
+			var isRef = _arg instanceof cRef || _arg instanceof cRef3D;
+			if (isRef || _arg instanceof cArea || _arg instanceof cArea3D) {
+				var values = isRef ? [_arg.getValue()] : _arg.getValue();
+				for (var j = 0; j < values.length; j++) {
+					var value = values[j];
+					if (value instanceof cError) {
+						return value;
+					}
+					value = value instanceof cString ? new cNumber(0) : value.tocNumber();
+					if (value instanceof cNumber) {
+						member.push(value);
+						sum = _func[sum.type][value.type](sum, value, "+");
 						count++;
 					}
 				}
@@ -10759,6 +10763,8 @@ function (window, undefined) {
 						count++;
 					}
 				})
+			} else if (_arg instanceof cError) {
+				return _arg;
 			} else {
 				_arg = _arg.tocNumber();
 				if (_arg instanceof cNumber) {
@@ -10767,6 +10773,9 @@ function (window, undefined) {
 					count++;
 				}
 			}
+		}
+		if (count < 2) {
+			return new cError(cErrorType.division_by_zero);
 		}
 		var average = sum.getValue() / count, res = 0, av;
 		for (i = 0; i < member.length; i++) {
@@ -10911,6 +10920,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength === 0) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -11669,10 +11681,6 @@ function (window, undefined) {
 
 		function _var(x) {
 
-			if (x.length < 1) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
 			var tA = [], sumSQRDeltaX = 0, _x = 0, xLength = 0, i;
 			for (i = 0; i < x.length; i++) {
 
@@ -11686,6 +11694,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 2) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {

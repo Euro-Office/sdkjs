@@ -740,6 +740,50 @@ $(function () {
 		testArrayFormula2(assert, "AVEDEV", 1, 8, null, true);
 	});
 
+	QUnit.test("Statistical functions with insufficient data", function (assert) {
+		ws.getRange2("H1:H3").cleanAll();
+		var formulas = [
+			"AVERAGE(H1:H3)", "AVERAGEA(H1:H3)", "STDEVPA(H1:H3)",
+			"STDEVA(H1:H3)", "KURT(H1:H3)", "VARA(5)", "STDEVA(5)", "KURT(1,2,3)", "CONFIDENCE.T(0.05,1,1)"
+		];
+
+		formulas.forEach(function (formula) {
+			var oParser = new parserFormula(formula, "A2", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), "#DIV/0!", formula);
+		});
+
+		var controls = [
+			["STDEVA(SQRT(-1),10)", "#NUM!"],
+			["AVERAGE(10,20,30)", 20],
+			["CONFIDENCE.T(0.05,1,0)", "#NUM!"]
+		];
+		controls.forEach(function (test) {
+			var oParser = new parserFormula(test[0], "A2", ws);
+			assert.ok(oParser.parse(), test[0]);
+			assert.strictEqual(oParser.calculate().getValue(), test[1], test[0]);
+		});
+	});
+
+	QUnit.test("STDEVA with text and errors in references and ranges", function (assert) {
+		ws.getRange2("H1").setValue("5");
+		ws.getRange2("H2").setValue("x");
+		ws.getRange2("H3").setValue("#DIV/0!");
+
+		var cases = [
+			["STDEVA(H1,H2)", Math.sqrt(12.5)],
+			["STDEVA(H1:H2)", Math.sqrt(12.5)],
+			["STDEVA(H3,5,6)", "#DIV/0!"],
+			["STDEVA(H1:H3,6)", "#DIV/0!"]
+		];
+		cases.forEach(function (test) {
+			var oParser = new parserFormula(test[0], "A2", ws);
+			assert.ok(oParser.parse(), test[0]);
+			assert.strictEqual(oParser.calculate().getValue(), test[1], test[0]);
+		});
+		ws.getRange2("H1:H3").cleanAll();
+	});
+
 	QUnit.test("Test: \"AVERAGE\"", function (assert) {
 
 		ws.getRange2("A1:J210").cleanAll();
@@ -21352,7 +21396,7 @@ $(function () {
 
 		oParser = new parserFormula("KURT(10.5,12.4,19.4)", "A1", ws);
 		assert.ok(oParser.parse());
-		assert.strictEqual(oParser.calculate().getValue(), "#NUM!");
+		assert.strictEqual(oParser.calculate().getValue(), "#DIV/0!");
 
 
 		// Data for reference link. Use A100-A111
@@ -21400,19 +21444,19 @@ $(function () {
 		// Case #5: Array(3). Array input. 1 of 254 args used.
 		oParser = new parserFormula('KURT({1,2,3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT({1,2,3}) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Array(3). Array input. 1 of 254 args used.');	//'#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Array(3). Array input. 1 of 254 args used.');
 		// Case #6: Formula(3). Formula arguments. 3 of 254 args used.
 		oParser = new parserFormula('KURT(SQRT(1),SQRT(4),SQRT(9))', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(SQRT(1),SQRT(4),SQRT(9)) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Formula(3). Formula arguments. 3 of 254 args used.');	// '#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Formula(3). Formula arguments. 3 of 254 args used.');
 		// Case #7: Number(3). Decimal numbers. 3 of 254 args used.
 		oParser = new parserFormula('KURT(1.1,2.2,3.3)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1.1,2.2,3.3) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Number(3). Decimal numbers. 3 of 254 args used.');	//'#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Number(3). Decimal numbers. 3 of 254 args used.');
 		// Case #8: Number(3). Negative numbers. 3 of 254 args used.
 		oParser = new parserFormula('KURT(-1,-2,-3)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(-1,-2,-3) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Number(3). Negative numbers. 3 of 254 args used.');	// '#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Number(3). Negative numbers. 3 of 254 args used.');
 		// Case #11: Array(1). Single value kurtosis calculation. Note: Excel requires minimum 4 values for proper kurtosis calculation, but accepts single value input.
 		oParser = new parserFormula('KURT({1;2;3;4;5;6})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT({1;2;3;4;5;6}) is parsed.');
@@ -21420,7 +21464,7 @@ $(function () {
 		// Case #12: Defname. Defname link kurtosis calculation.
 		oParser = new parserFormula('KURT(TestName1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(TestName1) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Defname(1). Defname link kurtosis calculation.');// '#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Defname(1). Defname link kurtosis calculation.');
 
 		// Negative cases:
 		// Case #1: String(3). #VALUE! for non-coercible text. 3 of 254 args used.
@@ -21431,18 +21475,18 @@ $(function () {
 		oParser = new parserFormula('KURT(1/0,2,3)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1/0,2,3) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Error(3). #DIV/0! error propagation. 3 of 254 args used.');
-		// Case #3: Boolean(3). #VALUE! for booleans. 3 of 254 args used.
+		// Case #3: Boolean(3). Too few values. 3 of 254 args used.
 		oParser = new parserFormula('KURT(TRUE,FALSE,TRUE)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(TRUE,FALSE,TRUE) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Boolean(3). #VALUE! for booleans. 3 of 254 args used.');	// '#DIV/0!'
-		// Case #4: Empty. #NUM! for insufficient data (needs ?4). 0 of 254 args used.
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Boolean(3). Too few values. 3 of 254 args used.');
+		// Case #4: Empty. Too few values. 0 of 254 args used.
 		oParser = new parserFormula('KURT(,)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(,) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Empty. #NUM! for insufficient data (needs ?4). 0 of 254 args used.'); //#DIV/0!
-		// Case #5: Number(3). #DIV/0! for zero standard deviation. 3 of 254 args used.
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Empty. Too few values. 0 of 254 args used.');
+		// Case #5: Number(3). Too few values. 3 of 254 args used.
 		oParser = new parserFormula('KURT(1,1,1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1,1,1) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Number(3). #DIV/0! for zero standard deviation. 3 of 254 args used.');//#DIV/0!
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Number(3). Too few values. 3 of 254 args used.');
 
 		// Bounded cases:
 		// Case #1: Number(4). Max double-precision values. 4 of 254 args used.
@@ -21456,7 +21500,7 @@ $(function () {
 		// Case #3: Number(3). Smallest positive numbers. 3 of 254 args used.
 		oParser = new parserFormula('KURT(2.22507E-308,2.22507E-308,2.22507E-308)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(2.22507E-308,2.22507E-308,2.22507E-308) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Bounded case: Number(3). Smallest positive numbers. 3 of 254 args used.');//#DIV/0!
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Bounded case: Number(3). Smallest positive numbers. 3 of 254 args used.');
 
 		// Need to fix:
 		// Different result with MS
