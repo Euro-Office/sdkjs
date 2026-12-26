@@ -5477,6 +5477,15 @@ function CThumbnailsManager(editorPage)
 		return this.getSlideId(index) === page.DrawnSlideId;
 	};
 
+	this.isRedrawNeeded = function(page, index, now)
+	{
+		if (this.isRemoteRedrawWaiting(page, index, now))
+			return false;
+		return null == page.cachedImage || page.IsRecalc ||
+			page.cachedImage.image.width != (page.right - page.left) ||
+			page.cachedImage.image.height != (page.bottom - page.top);
+	};
+
 	this.onCheckUpdate = function()
 	{
 		if (!this.isThumbnailsShown() || 0 == this.DigitWidths.length)
@@ -5510,14 +5519,7 @@ function CThumbnailsManager(editorPage)
 			for (var i = this.m_lDrawingFirst; i <= this.m_lDrawingEnd; i++)
 			{
 				var page = this.m_arrPages[i];
-				if (this.isRemoteRedrawWaiting(page, i, nNow))
-					continue;
-				if (null == page.cachedImage || page.IsRecalc)
-				{
-					this.m_bIsUpdate = true;
-					break;
-				}
-				if ((page.cachedImage.image.width != (page.right - page.left)) || (page.cachedImage.image.height != (page.bottom - page.top)))
+				if (this.isRedrawNeeded(page, i, nNow))
 				{
 					this.m_bIsUpdate = true;
 					break;

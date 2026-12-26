@@ -1200,7 +1200,7 @@
 		"slide/Drawing/DrawingDocument.js | this.OnPaint = function () {": 23,
 		"slide/Drawing/DrawingDocument.js | this.UpdateTarget = function(x, y, pageIndex)": 27,
 		"slide/Drawing/DrawingDocument.js | this.checkMouseDown = function (pos, word_control)": 58,
-		"slide/Drawing/DrawingDocument.js | this.onCheckUpdate = function()": 22,
+		"slide/Drawing/DrawingDocument.js | this.onCheckUpdate = function()": 21,
 		"slide/Drawing/DrawingDocument.js | this.onKeyDown = function(e)": 55,
 		"slide/Drawing/DrawingDocument.js | this.onMouseDown = function (e) {": 51,
 		"slide/Drawing/DrawingDocument.js | this.onMouseMove = function(e)": 26,
