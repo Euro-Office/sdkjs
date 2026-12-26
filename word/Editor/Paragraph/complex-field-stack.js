@@ -248,6 +248,21 @@
 		
 		return false;
 	};
+	/**
+	 * Whether we are in the result of a MERGEFIELD complex field
+	 * @returns {boolean}
+	 */
+	ParagraphComplexFieldStack.prototype.isMergeFieldResult = function()
+	{
+		for (let index = 0, count = this.CF.length; index < count; ++index)
+		{
+			let instruction = this.CF[index].ComplexField.GetInstruction();
+			if (!this.CF[index].IsFieldCode() && instruction && AscWord.fieldtype_MERGEFIELD === instruction.GetType())
+				return true;
+		}
+
+		return false;
+	};
 	ParagraphComplexFieldStack.prototype.isHyperlinkField = function()
 	{
 		let haveHyperlink  = false;

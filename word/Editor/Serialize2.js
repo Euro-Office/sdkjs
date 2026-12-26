@@ -5605,15 +5605,13 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 				case para_Field:
 					let Instr = item.GetInstructionLine();
 					var oFFData = AscWord.fieldtype_FORMTEXT === item.Get_FieldType() ? {} : null;
-					if (Instr) {
-						if(this.saveParams && this.saveParams.bMailMergeDocx)
-							oThis.WriteParagraphContent(item, bUseSelection, false);
-						else
-						{
-							this.bs.WriteItem(c_oSerParType.FldSimple, function () {
-								oThis.WriteFldSimple(Instr, oFFData, function(){oThis.WriteParagraphContent(item, bUseSelection, false);});
-							});
-						}
+					if (Instr && !(this.saveParams && this.saveParams.bMailMergeDocx)) {
+						this.bs.WriteItem(c_oSerParType.FldSimple, function () {
+							oThis.WriteFldSimple(Instr, oFFData, function(){oThis.WriteParagraphContent(item, bUseSelection, false);});
+						});
+					} else {
+						// A field without an instruction to write keeps at least its result
+						oThis.WriteParagraphContent(item, bUseSelection, false);
 					}
                     break;
 				case para_Hyperlink:

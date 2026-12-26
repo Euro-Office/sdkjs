@@ -5520,6 +5520,10 @@
 		oDocument.CopyNumberingMap = null;
 		oDocument.ForceCopySectPr  = false;
 
+		// The template's final section with its headers and footers, which ReplaceDocumentContent puts back
+		LogicDocument.SectPr.Copy(oDocument.SectPr, true);
+		LogicDocument.isMailMergeDocument = true;
+
 		for (var Index = 0, Count = LogicDocument.Content.length; Index < Count; Index++)
 		{
 			if (0 === Index)
@@ -5575,6 +5579,11 @@
 
 		oDocument.Remove_FromContent(0, 1);
 
+		// A mail merge template or result also brings its final section, with the headers and footers of the last
+		// page. Other contents replace only the content.
+		if (documentContent.Document.isMailMergeDocument)
+			oDocument.SectPr.Copy(documentContent.Document.SectPr, true);
+
 		return true;
 	};
 
@@ -5590,6 +5599,8 @@
 	Api.MailMerge = function(startIndex, endIndex)
 	{
 		var oDocument = editor.private_GetLogicDocument();
+		if (!oDocument.Get_MailMergeReceptionsCount())
+			return false;
 
 		var _nStartIndex = (undefined !== startIndex ? Math.max(0, startIndex) : 0);
 		var _nEndIndex   = (undefined !== endIndex   ? Math.min(endIndex, oDocument.MailMergeMap.length - 1) : oDocument.MailMergeMap.length - 1);
@@ -5599,6 +5610,9 @@
 		if (!mailMergeDoc)
 			return false;
 		
+		// The document ends with the last letter's section, its headers and footers filled with the last record,
+		// not with the template's
+		mailMergeDoc.isMailMergeDocument = true;
 		this.ReplaceDocumentContent(new ApiDocumentContent(mailMergeDoc));
 
 		return true;
