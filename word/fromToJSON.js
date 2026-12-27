@@ -2183,7 +2183,7 @@
 		else if (oEffect instanceof AscFormat.CAlphaInv)
 		{
 			oElm = {
-				"color": this.SerColor(oEffect.unicolor),
+				"color": this.SerColor(oEffect.color),
 				"type":  "alphaInv"
 			}
 		}
@@ -11969,7 +11969,7 @@
 				return oEffect;
 			case "alphaInv":
 				oEffect              = new AscFormat.CAlphaInv();
-				oEffect.unicolor     = this.ColorFromJSON(oParsedEff["color"]);
+				oEffect.color        = this.ColorFromJSON(oParsedEff["color"]);
 				return oEffect;
 			case "alphaMod":
 				oEffect              = new AscFormat.CAlphaMod();

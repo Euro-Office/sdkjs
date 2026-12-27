@@ -185,6 +185,7 @@ const allTests = [
 	'slide/animation/paragraph-build.html',
 	'slide/editor/charts.html',
 	'slide/editor/slide-fixes.html',
+	'slide/editor/picture-effects.html',
 	'slide/editor/slide-transitions.html',
 
 	//related ooxml tests
