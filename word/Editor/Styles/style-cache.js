@@ -89,6 +89,11 @@
 		memory.Seek(0);
 		data.WriteToBinary(memory);
 
+		// V8 hashes strings over 16383 characters by their length only, so long keys (huge font names) are hashed here.
+		// A raw key starting with "h" has a 0 or 1 at position 4, a hashed one has a hex digit there.
+		if (memory.pos > 1024)
+			return "h" + memory.sha256();
+
 		// The serialized bytes are already an exact key, hashing them for every run only added time.
 		let bytes = memory.data, length = memory.pos, key = "";
 		for (let pos = 0; pos < length; pos += 4096)

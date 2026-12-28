@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 
 $(function () {
 
@@ -81,5 +86,23 @@ $(function () {
 		assert.strictEqual(compiledPr.Ind.Right, 10, "Check Right indent");
 		assert.strictEqual(compiledPr.Ind.FirstLine, 0, "Check FirstLine");
 
+	});
+
+	QUnit.module("Text style cache");
+
+	QUnit.test("Long font names get a short key", function (assert)
+	{
+		function getKey(fontName)
+		{
+			let textPr = new AscWord.CTextPr();
+			textPr.RFonts.SetAll(fontName);
+			return AscWord.g_textPrCache.getKey(textPr);
+		}
+
+		let name = "a".repeat(10000);
+		let key  = getKey(name + "b");
+		assert.ok(key.length < 100, "The key does not grow with the font name");
+		assert.strictEqual(getKey(name + "b"), key, "Same properties, same key");
+		assert.notStrictEqual(getKey(name + "c"), key, "Different properties, different key");
 	});
 });
