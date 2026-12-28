@@ -107,14 +107,16 @@
 		Method  : 1
 	};
 
-	function CCommandTask(type, guid)
+	function CCommandTask(type, guid, runObject)
 	{
 		this.type = type;
 		this.guid = guid;
+		this.runObject = runObject; // tells whether the plugin was closed or started again since the call
 		this.value = null;
 
 		// only for Method
 		this.name = "";
+		this.isAsync = false;
 
 		// only for commands
 		this.closed = false;
@@ -133,7 +135,7 @@
 		this.pluginsMap = {};
 
 		// additional information about all running plugins.
-		this.runnedPluginsMap = {}; // guid => { iframeId: "", currentVariation: 0, currentInit: false, isSystem: false, startData: {}, closeAttackTimer: -1, methodReturnAsync: false }
+		this.runnedPluginsMap = {}; // guid => { iframeId: "", currentVariation: 0, currentInit: false, isSystem: false, startData: {}, closeAttackTimer: -1 }
 
 		this.path             = "../../../../sdkjs-plugins/";
 		this.systemPath 	  = "";
@@ -150,7 +152,6 @@
 
 		this.internalGuid = "onlyoffice_internal_guid";
 		this.internalCallbacks = [];
-		this.internalCommandAsync = false;
 		this._internalEvents = {};
 
 		// whether to send messages about the plugin to the interface
@@ -1096,7 +1097,6 @@
 				isSystem: isSystem,
 				startData: startData,
 				closeAttackTimer: -1,
-				methodReturnAsync: false,
 				isConnector: plugin.isConnector
 			};
 
@@ -1498,13 +1498,13 @@
 			}
 
 			let currentCommand = this.queueCommands.shift();
+			this.releaseClosedPlugin(currentCommand);
 
 			if (currentCommand.guid === this.internalGuid)
 			{
 				let handler = this.internalCallbacks.shift();
 				if (handler)
 					handler(returnValue);
-				this.internalCommandAsync = false;
 			}
 			else
 			{
@@ -1525,7 +1525,6 @@
 					{
 						pluginDataTmp.setAttribute("type", "onMethodReturn");
 						pluginDataTmp.setAttribute("methodReturnData", returnValue);
-						runObject.methodReturnAsync = false;
 					}
 
 					this.sendMessageToFrame(runObject.isConnector ? "" : runObject.frameId, pluginDataTmp);
@@ -1546,9 +1545,16 @@
 			}
 		},
 
+		// Every call ends here. If its plugin was closed meanwhile, nobody else ends the group actions the call started
+		releaseClosedPlugin : function(task)
+		{
+			if (task.runObject !== this.runnedPluginsMap[task.guid])
+				this.api.endPluginGroupActions(task.guid);
+		},
+
 		callCommand : function(guid, value, isClose, isInterface, isRecalculate, isResize)
 		{
-			let task = new CCommandTask(CommandTaskType.Command, guid);
+			let task = new CCommandTask(CommandTaskType.Command, guid, this.runnedPluginsMap[guid]);
 			task.closed = isClose;
 			task.interface = isInterface;
 			task.recalculate = isRecalculate;
@@ -1567,7 +1573,7 @@
 
 		callMethod : function(guid, name, value)
 		{
-			let task = new CCommandTask(CommandTaskType.Method, guid);
+			let task = new CCommandTask(CommandTaskType.Method, guid, this.runnedPluginsMap[guid]);
 
 			if (0 === this.queueCommands.length)
 			{
@@ -1648,18 +1654,8 @@
 
 		setPluginMethodReturnAsync : function()
 		{
-			let currentPlugin = this.getCurrentPluginGuid();
-			if (currentPlugin === "")
-				return;
-
-			if (currentPlugin === this.internalGuid)
-			{
-				this.internalCommandAsync = true;
-				return;
-			}
-
-			if (this.runnedPluginsMap[currentPlugin])
-				this.runnedPluginsMap[currentPlugin].methodReturnAsync = true;
+			if (this.queueCommands.length > 0)
+				this.queueCommands[0].isAsync = true;
 		},
 
 		onPluginMethodReturn : function(returnValue)
@@ -1677,36 +1673,37 @@
 				this.api.log(value);
 			}
 			
-			let methodName = "pluginMethod_" + name;
+			let task = this.queueCommands[0];
 			let methodRetValue = undefined;
-
-			if (this.api[methodName])
+			try
 			{
-				let api = this.api;
-				
-				if ("StartAction" === name || "EndAction" === name)
-				{
-					methodRetValue = api[methodName].apply(api, value);
-				}
-				else
-				{
-					methodRetValue = api.executeGroupActions(function(){
-						return api[methodName].apply(api, value);
-					});
-				}
+				methodRetValue = this.applyMethod("pluginMethod_" + name, value);
+			}
+			catch (err)
+			{
+				console.error(err);
+				task.isAsync = false;
+				if (task === this.queueCommands[0])
+					this.api.abortExecuteGroupActions();
 			}
 
-			if (guid === this.internalGuid)
-			{
-				if (!this.internalCommandAsync)
-					this.shiftCommand(methodRetValue);
-			}
-			else
-			{
-				let runObject = this.runnedPluginsMap[guid];
-				if (!runObject.methodReturnAsync)
-					this.shiftCommand(methodRetValue);
-			}
+			// A method can return its result before it ends, then the queue is at the next task already
+			if (task === this.queueCommands[0] && !task.isAsync)
+				this.shiftCommand(methodRetValue);
+		},
+
+		applyMethod : function(methodName, value)
+		{
+			let api = this.api;
+			if (!api[methodName])
+				return undefined;
+
+			if ("pluginMethod_StartAction" === methodName || "pluginMethod_EndAction" === methodName)
+				return api[methodName].apply(api, value);
+
+			return api.executeGroupActions(function(){
+				return api[methodName].apply(api, value);
+			});
 		}
 	};
 

@@ -1608,6 +1608,9 @@
 		if (streamObj["word"] && streamObj["word"]["removeSelection"])
 			logicDocument.RemoveSelection();
 
+		// The next group action goes on with the same stream: do not follow the cursor again if the user scrolled away
+		let isScrolledAway = this.isGroupActions() && true === this.groupActionsPr.userScroll;
+
 		if (streamObj["undo"])
 			this["pluginMethod_EndAction"]("GroupActions", "", "cancel");
 		
@@ -1634,6 +1637,8 @@
 			if (streamObj["tail"] !== "")
 			{
 				_t["pluginMethod_StartAction"]("GroupActions");
+				_t.groupActionsPr.userScroll            = isScrolledAway;
+				logicDocument.UpdateTargetOnRecalculate = !isScrolledAway;
 				_t._pluginMethod_PasteHtml(streamObj["tail"], endSilentMode);
 			}
 			else

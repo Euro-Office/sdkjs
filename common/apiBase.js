@@ -118,6 +118,7 @@
 		this.groupActionsCounter        = 0;
 		this.groupActionsPr             = {};
 		this.groupActionsExecuteCounter = 0;
+		this.pluginGroupActions         = {}; // guid => number of group actions the plugin has open
 
 		this.disabledPlugins = [];
 
@@ -793,7 +794,8 @@
 	};
 	baseEditorsApi.prototype.asc_LockScrollToTarget          = function(isLock)
 	{
-		this.isLockScrollToTarget = isLock;
+		// An inner lock that ends must not release the one of the group action around it
+		this.isLockScrollToTarget = isLock || !!this.groupActionsPr.lockScroll;
 	};
 	baseEditorsApi.prototype.scrollToTarget              = function()
 	{
@@ -5469,6 +5471,7 @@
 	{
 		this.onPluginCloseToolbarMenuItem(guid);
 		this.onPluginCloseContextMenuItem(guid);
+		this.endPluginGroupActions(guid);
 	};
 
 	// ---------------------------------------------------- wopi ---------------------------------------------
@@ -6149,11 +6152,20 @@
 		if (!this.isGroupActions())
 			return f.call();
 
+		let group = this.groupActionsPr;
 		this.executeGroupActionsStart();
-		let res = f.call();
-		this.updateSelection();
-		this.executeGroupActionsEnd();
-		return res;
+		try
+		{
+			let res = f.call();
+			this.updateSelection();
+			return res;
+		}
+		finally
+		{
+			// f can end this group and start a new one, which has its own calls
+			if (group === this.groupActionsPr)
+				this.executeGroupActionsEnd();
+		}
 	};
 	baseEditorsApi.prototype.executeGroupActionsStart = function()
 	{
@@ -6169,7 +6181,7 @@
 	};
 	baseEditorsApi.prototype.executeGroupActionsEnd = function()
 	{
-		if (!this.isGroupActions())
+		if (!this.isGroupActions() || this.groupActionsExecuteCounter <= 0)
 			return;
 		
 		--this.groupActionsExecuteCounter;
@@ -6178,6 +6190,12 @@
 		
 		AscCommon.CollaborativeEditing.Set_GlobalLock(true);
 		AscCommon.CollaborativeEditing.Set_GlobalLockSelection(true);
+	};
+	baseEditorsApi.prototype.abortExecuteGroupActions = function()
+	{
+		// A method that throws does not get to the ends of all its starts
+		this.groupActionsExecuteCounter = Math.min(1, this.groupActionsExecuteCounter);
+		this.executeGroupActionsEnd();
 	};
 	baseEditorsApi.prototype.cancelGroupActions = function(pr)
 	{
@@ -6188,22 +6206,8 @@
 
 		AscCommon.History.cancelGroupPoints();
 		
-		if (this.groupActionsCounter > 0)
-			return;
-		
-		AscCommon.CollaborativeEditing.Set_GlobalLock(false);
-		AscCommon.CollaborativeEditing.Set_GlobalLockSelection(false);
-		
-		this._onEndGroupActions(false);
-
-		if (this.groupActionsPr.selectionState)
-			this._restoreGroupActionsState();
-
-		if (this.groupActionsPr.lockScroll)
-			this.asc_LockScrollToTarget(false);
-
-		if (!pr || false !== pr["scrollToTarget"])
-			this.scrollToTarget();
+		if (0 === this.groupActionsCounter)
+			this._releaseGroupActions(pr, false);
 	};
 	baseEditorsApi.prototype.endGroupActions = function(pr)
 	{
@@ -6216,19 +6220,24 @@
 		--this.groupActionsCounter;
 		AscCommon.History.endGroupPoints();
 
-		if (this.groupActionsCounter > 0)
-			return;
-
+		if (0 === this.groupActionsCounter)
+			this._releaseGroupActions(pr, true);
+	};
+	baseEditorsApi.prototype._releaseGroupActions = function(pr, isFullEnd)
+	{
 		AscCommon.CollaborativeEditing.Set_GlobalLock(false);
 		AscCommon.CollaborativeEditing.Set_GlobalLockSelection(false);
 
-		this._onEndGroupActions(true);
+		this._onEndGroupActions(isFullEnd);
 
 		if (this.groupActionsPr.selectionState)
 			this._restoreGroupActionsState();
 
 		if (this.groupActionsPr.lockScroll)
+		{
+			this.groupActionsPr.lockScroll = false;
 			this.asc_LockScrollToTarget(false);
+		}
 
 		if (!pr || (false !== pr["scrollToTarget"] && true !== this.groupActionsPr.userScroll))
 			this.scrollToTarget();
@@ -6236,6 +6245,16 @@
 	baseEditorsApi.prototype.isGroupActions = function()
 	{
 		return this.groupActionsCounter > 0;
+	};
+	baseEditorsApi.prototype.countPluginGroupActions = function(change)
+	{
+		let guid = window.g_asc_plugins ? window.g_asc_plugins.getCurrentPluginGuid() : "";
+		this.pluginGroupActions[guid] = Math.max(0, (this.pluginGroupActions[guid] || 0) + change);
+	};
+	baseEditorsApi.prototype.endPluginGroupActions = function(guid)
+	{
+		for (; this.pluginGroupActions[guid] > 0; --this.pluginGroupActions[guid])
+			this.endGroupActions({});
 	};
 	baseEditorsApi.prototype._onStartGroupActions = function()
 	{

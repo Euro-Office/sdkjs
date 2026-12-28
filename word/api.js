@@ -15071,14 +15071,15 @@ background-repeat: no-repeat;\
 		if (groupChanges.length)
 			logicDocument.RecalculateByChanges(groupChanges);
 
+		logicDocument.UpdateTargetOnRecalculate = true;
+		logicDocument.GetSpellCheckManager().TurnOn();
+
 		if (isFullEnd)
 		{
 			logicDocument.FullRecalc.ScrollToTarget = false;
-			logicDocument.UpdateTargetOnRecalculate = true;
 			
 			logicDocument.UpdateInterface();
 			logicDocument.UpdateSelection();
-			logicDocument.GetSpellCheckManager().TurnOn();
 		}
 	};
 	asc_docs_api.prototype._saveGroupActionsState = function()
@@ -15087,7 +15088,7 @@ background-repeat: no-repeat;\
 		if (!logicDocument)
 			return;
 
-		this.groupActionsPr.selectionState = logicDocument.SaveDocumentState();
+		this.groupActionsPr.selectionState = logicDocument.SaveDocumentState(false);
 	};
 	asc_docs_api.prototype._restoreGroupActionsState = function()
 	{

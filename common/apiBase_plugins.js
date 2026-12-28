@@ -532,6 +532,7 @@
 		{
 			let pr = description && (typeof description === "object") ? description : {};
 			this.startGroupActions(pr);
+			this.countPluginGroupActions(1);
 		}
 		else
 		{
@@ -563,6 +564,7 @@
 				pr["cancel"] = true;
 			
 			this.endGroupActions(pr);
+			this.countPluginGroupActions(-1);
 			return;
 		}
 		
