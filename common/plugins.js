@@ -177,6 +177,7 @@
 		this.pluginsWindows = {};
 
 		this.disabledPlugins = {};
+		this.setPluginsDisabled(this.api.disabledPlugins);
 	}
 
 	CPluginsManager.prototype =
@@ -767,7 +768,16 @@
 		setPluginsDisabled : function(guids)
 		{
 			for (let i = 0, len = guids.length; i < len; i++)
+			{
 				this.disabledPlugins[guids[i]] = true;
+				this.close(guids[i]);
+			}
+
+			// Calls that still wait must not edit the document. The first one runs already
+			this.queueCommands = this.queueCommands.filter(function(task, index)
+			{
+				return 0 === index || !this.disabledPlugins[task.guid];
+			}, this);
 		},
 
 		buttonClick : function(id, guid, windowId)
@@ -1220,7 +1230,8 @@
 			if (runObject.startData && runObject.startData.getAttribute("resize") === true)
 				this.endLongAction();
 
-			if (this.pluginsMap[guid].isBackground())
+			// Closed by the configuration, not by the user
+			if (this.pluginsMap[guid].isBackground() && !this.disabledPlugins[guid])
 				this.removeUsedBackgroundPlugins(guid);
 
 			runObject.startData = null;

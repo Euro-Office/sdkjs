@@ -119,6 +119,8 @@
 		this.groupActionsPr             = {};
 		this.groupActionsExecuteCounter = 0;
 
+		this.disabledPlugins = [];
+
 		// AutoSave
 		this.autoSaveGap = 0;					// Autosave interval (0 - means there is no autosave) in milliseconds
 		this.lastSaveTime = null;				// Time of the last save
@@ -5876,6 +5878,12 @@
 
 	baseEditorsApi.prototype.setPluginsDisabled = function(guids)
 	{
+		if (!Array.isArray(guids))
+			return;
+
+		// Kept for a plugin manager that is created later
+		this.disabledPlugins = this.disabledPlugins.concat(guids);
+
 		if (window.g_asc_plugins)
 			window.g_asc_plugins.setPluginsDisabled(guids);
 	};
