@@ -386,6 +386,55 @@ $(function () {
 		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "x+1", "Selected text becomes equation content");
 	});
 
+	QUnit.test("Equation text excludes paragraph marks and list labels", function (assert)
+	{
+		AscTest.ClearDocument();
+		let p = CreateParagraphWithText("x+1");
+		logicDocument.AddToContent(0, p);
+		AscTest.MoveCursorToParagraph(p, true);
+		AscTest.AddNumbering(1, 1);
+		AscTest.SelectParagraph(p);
+		logicDocument.AddParaMath();
+		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "x+1");
+	});
+
+	QUnit.test("Equation text in a table cell normalizes soft breaks", function (assert)
+	{
+		AscTest.ClearDocument();
+		let table = AscTest.CreateTable(1, 1);
+		logicDocument.AddToContent(0, table);
+		let p = table.GetRow(0).GetCell(0).GetContent().GetElement(0);
+		AscTest.AddTextToParagraph(p, "a\nb");
+		AscTest.SelectParagraph(p);
+		logicDocument.AddParaMath();
+		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "a b");
+	});
+
+	QUnit.test("Equation text excludes tracked deletions", function (assert)
+	{
+		AscTest.ClearDocument();
+		let p = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, p);
+		AscTest.AddTextToParagraph(p, "x").SetReviewType(reviewtype_Remove);
+		AscTest.AddTextToParagraph(p, "+1");
+		AscTest.SelectParagraphRange(p, 0, 3);
+		logicDocument.AddParaMath();
+		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "+1");
+	});
+
+	QUnit.test("Equation text in a header keeps the selection", function (assert)
+	{
+		AscTest.ClearDocument();
+		logicDocument.AddToContent(0, CreateParagraphWithText("Body"));
+		let header = AscTest.CreateDefaultHeader(logicDocument.GetFinalSectPr());
+		let p = header.GetElement(0);
+		AscTest.AddTextToParagraph(p, "x+1");
+		AscTest.Recalculate();
+		AscTest.SelectParagraph(p);
+		logicDocument.AddParaMath();
+		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "x+1");
+	});
+
 	function CreateParagraphWithText(text)
 	{
 		let p = AscTest.CreateParagraph();

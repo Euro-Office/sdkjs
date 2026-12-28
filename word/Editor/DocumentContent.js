@@ -3507,7 +3507,7 @@ CDocumentContent.prototype.AddToParagraph = function(ParaItem, bRecalculate)
 						}
 						else if (!oInfo.IsMixedSelection())
 						{
-							ParaItem.SetText(this.GetSelectedText());
+							ParaItem.SetTextFromSelection(this);
 						}
 					}
 

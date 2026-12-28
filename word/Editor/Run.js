@@ -3223,6 +3223,9 @@ ParaRun.prototype.Get_AllFontNames = function(AllFonts)
 
 ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)
 {
+    if (oPr && oPr.MathAdd && this.GetReviewType() === reviewtype_Remove)
+        return "";
+
     var StartPos = 0;
     var EndPos   = 0;
 
@@ -3284,18 +3287,7 @@ ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)
 			}
 			case para_End:
 			{
-				var oParagraph = this.GetParagraph();
-				if (oParagraph && null === oParagraph.Get_DocumentNext() && oParagraph.IsTableCellContent())
-				{
-					if (!oParagraph.Parent.IsLastTableCellInRow(true))
-						Str += oPr && undefined !== oPr.TableCellSeparator ? oPr.TableCellSeparator : '\t';
-					else
-						Str += oPr && undefined !== oPr.TableRowSeparator ? oPr.TableRowSeparator : '\r\n';
-				}
-				else
-				{
-					Str += oPr && undefined !== oPr.ParaSeparator ? oPr.ParaSeparator : '\r\n';
-				}
+				Str += this.GetSelectedTextSeparator(oPr);
 
 				break;
 			}
@@ -3303,6 +3295,19 @@ ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)
     }
 
     return Str;
+};
+
+ParaRun.prototype.GetSelectedTextSeparator = function(oPr)
+{
+	var paragraph = this.GetParagraph();
+	if (paragraph && null === paragraph.Get_DocumentNext() && paragraph.IsTableCellContent())
+	{
+		if (!paragraph.Parent.IsLastTableCellInRow(true))
+			return oPr && undefined !== oPr.TableCellSeparator ? oPr.TableCellSeparator : '\t';
+
+		return oPr && undefined !== oPr.TableRowSeparator ? oPr.TableRowSeparator : '\r\n';
+	}
+	return oPr && undefined !== oPr.ParaSeparator ? oPr.ParaSeparator : '\r\n';
 };
 
 ParaRun.prototype.GetSelectDirection = function()
