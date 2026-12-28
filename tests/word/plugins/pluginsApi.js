@@ -211,6 +211,49 @@ $(function () {
 		assert.strictEqual(currentField, null, "Check cursor is outside the field after MoveCursorOutsideField after the field");
 	});
 
+	QUnit.test("Test the field cursor methods without a matching field", function(assert)
+	{
+		AscTest.ClearDocument();
+		const p = MoveToNewParagraph();
+		const cursor = () => JSON.stringify(logicDocument.GetContentPosition(false, false).map(item => item.Position));
+
+		// Plugins send their parameters as JSON, so undefined arrives as null
+		[undefined, null, "", "unknown", 5].forEach(function(fieldId)
+		{
+			PluginsApi.pluginMethod_MoveCursorToField(fieldId, true);
+			PluginsApi.pluginMethod_MoveCursorOutsideField(fieldId, true);
+		});
+		assert.strictEqual(logicDocument.GetCurrentParagraph(), p, "Nothing happens in a document without fields");
+
+		PluginsApi.pluginMethod_AddAddinField({"Value" : "first", "Content" : "one"});
+		const p2 = MoveToNewParagraph();
+		PluginsApi.pluginMethod_MoveCursorToField(null, true);
+		assert.strictEqual(logicDocument.GetCurrentParagraph(), p2, "No field ID and the cursor is in no field: stay");
+
+		const second = PluginsApi.pluginMethod_AddAddinField({"Value" : "second", "Content" : "two"});
+		PluginsApi.pluginMethod_MoveCursorToField(second.FieldId, false);
+		const before = cursor();
+		PluginsApi.pluginMethod_MoveCursorToField("unknown", true);
+		assert.strictEqual(cursor(), before, "An unknown field ID does not move the cursor in the current field");
+		PluginsApi.pluginMethod_MoveCursorToField(null, true);
+		assert.strictEqual(logicDocument.GetCurrentParagraph(), p2, "No field ID: the current field");
+		assert.notStrictEqual(cursor(), before, "The cursor moved to its beginning");
+
+		PluginsApi.pluginMethod_MoveCursorOutsideField(second.FieldId, null);
+		assert.true(p2.IsCursorAtBegin(), "The cursor goes before the field unless told otherwise");
+	});
+
+	QUnit.test("Test AddAddinField with invalid data", function(assert)
+	{
+		AscTest.ClearDocument();
+		MoveToNewParagraph();
+		[undefined, null, {}, {"Content" : "text"}, {"Value" : ""}].forEach(function(data)
+		{
+			assert.strictEqual(PluginsApi.pluginMethod_AddAddinField(data), null, "No field for " + JSON.stringify(data));
+		});
+		assert.strictEqual(logicDocument.GetAllFields().length, 0, "The document has no fields");
+	});
+
 	QUnit.test("Test SetEditingRestrictions", function(assert)
 	{
 		AscTest.ClearDocument();

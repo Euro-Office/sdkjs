@@ -1273,7 +1273,7 @@
 		if (!field)
 			return;
 		
-		field.MoveCursorOutsideElement(!!isBefore);
+		field.MoveCursorOutsideElement(false !== isBefore);
 		logicDocument.UpdateSelection();
 		logicDocument.UpdateInterface();
 		logicDocument.UpdateRulers();

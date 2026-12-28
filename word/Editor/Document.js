@@ -24338,19 +24338,10 @@ CDocument.prototype.ToggleComplexFieldCodes = function()
 };
 CDocument.prototype.GetComplexFieldById = function(fieldId)
 {
-	let field = null;
-	let allFields = this.GetAllFields();
-	for (let index = 0, count = allFields.length; index < count; ++index)
+	let field = !fieldId ? this.GetCurrentComplexField() : this.GetAllFields().find(function(item)
 	{
-		if (allFields[index] instanceof AscWord.CComplexField && allFields[index].GetFieldId() === fieldId)
-		{
-			field = allFields[index];
-			break;
-		}
-	}
-	
-	if (!field)
-		field = this.GetCurrentComplexField();
+		return item instanceof AscWord.CComplexField && item.GetFieldId() === fieldId;
+	});
 	
 	if (!field || !(field instanceof AscWord.CComplexField) || !field.IsValid())
 		return null;
