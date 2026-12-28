@@ -1606,7 +1606,7 @@
 		"word/Editor/Run.js | ParaRun.prototype.CalculateTextToTable = function(oEngine)": 21,
 		"word/Editor/Run.js | ParaRun.prototype.CollectDocumentStatistics = function(ParaStats, nStartPos, nEndPos)": 41,
 		"word/Editor/Run.js | ParaRun.prototype.Copy = function(Selected, oPr)": 67,
-		"word/Editor/Run.js | ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)": 32,
+		"word/Editor/Run.js | ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)": 25,
 		"word/Editor/Run.js | ParaRun.prototype.GetSimpleChangesRange = function(arrChanges, nStart, nEnd)": 29,
 		"word/Editor/Run.js | ParaRun.prototype.GetTextOfElement = function(oMathText, isSelectedText)": 30,
 		"word/Editor/Run.js | ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseContentPos, StepEnd)": 28,

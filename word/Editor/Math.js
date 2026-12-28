@@ -183,6 +183,17 @@ MathMenu.prototype.SetText = function(sText)
 {
 	this.Text = sText;
 };
+MathMenu.prototype.SetTextFromSelection = function(content)
+{
+	this.SetText(content.GetSelectedText(false, {
+		MathAdd            : true,
+		Numbering          : false,
+		ParaSeparator      : "",
+		TableCellSeparator : "",
+		TableRowSeparator  : "",
+		NewLineSeparator   : " "
+	}));
+};
 MathMenu.prototype.GetText = function()
 {
 	return this.Text;
