@@ -4030,7 +4030,18 @@
 		}
 
 		if (oThis.DemonstrationManager.Mode) {
-			oWordControl.DemonstrationManager.onKeyDown(e);
+			var nDemoRet = oWordControl.DemonstrationManager.onKeyDown(e);
+			// The DemonstrationManager returns keydownresult_* flags. A consumed Esc
+			// (ending the show or stopping the ink drawer) sets PreventPropagation,
+			// so the native event never bubbles to document-level handlers (Zen mode).
+			if (typeof nDemoRet === 'number') {
+				if (nDemoRet & keydownresult_PreventPropagation) {
+					e.stopPropagation();
+				}
+				if (nDemoRet & keydownresult_PreventDefault) {
+					e.preventDefault();
+				}
+			}
 			return;
 		}
 
@@ -4070,6 +4081,14 @@
 		}
 
 		oWordControl.EndUpdateOverlay();
+
+		// The PreventPropagation bit in the return value signals a consumed Esc;
+		// stop the native event so document-level handlers (Zen mode, menu
+		// closing, tooltips) never see an Esc the editor already spent.
+		if ((_ret_mouseDown & keydownresult_PreventPropagation) != 0)
+		{
+			e.stopPropagation();
+		}
 	};
 	CEditorPage.prototype.onKeyDownNoActiveControl = function (e) {
 		var bSendToEditor = false;

@@ -5104,7 +5104,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 
 	this.Api.sendEvent("asc_onBeforeKeyDown", e);
 	if (this.StopAnimationPreview()) {
-		return keydownresult_PreventAll;
+		return keydownresult_PreventBasic;
 	}
 	// Reset the current search element
 	if (this.SearchEngine.Count > 0)
@@ -5122,21 +5122,21 @@ CPresentation.prototype.OnKeyDown = function (e) {
 	switch (nShortcutAction) {
 		case Asc.c_oAscPresentationShortcutType.EditSelectAll: {
 			this.SelectAll();
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.EditUndo: {
 			if (this.CanEdit() || this.IsEditCommentsMode()) {
 				this.Document_Undo();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.EditRedo: {
 			if (this.CanEdit() || this.IsEditCommentsMode()) {
 				this.Document_Redo();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.Duplicate: {
@@ -5152,19 +5152,19 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					}
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.PrintPreviewAndPrint: {
 			this.Api.onPrint();
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.Save: {
 			if (!this.IsViewMode()) {
 				this.Api.asc_Save();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.OpenContextMenu: {
@@ -5181,7 +5181,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			}
 
 			bUpdateSelection = false;
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.ShowParaMarks: {
@@ -5193,7 +5193,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.DrawingDocument.Notes_OnRecalculate(this.CurPage, oSlide.NotesWidth, oSlide.getNotesHeight());
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.Bold: {
@@ -5204,13 +5204,13 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.AddToParagraph(new ParaTextPr({Bold: TextPr.Bold === true ? false : true}));
 					this.FinalizeAction();
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.CopyFormat: {
 			this.Document_Format_Copy();
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.CenterPara: {
@@ -5221,7 +5221,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				this.Document_UpdateInterfaceState();
 				this.FinalizeAction();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.EuroSign: {
@@ -5229,21 +5229,21 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				History.Create_NewPoint(AscDFH.historydescription_Presentation_ParagraphAdd);
 				this.AddToParagraph(new AscWord.CRunText("€".charCodeAt(0)), false, true);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.Group: {
 			if (this.CanEdit()) {
 				this.groupShapes();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.UnGroup: {
 			if (this.CanEdit()) {
 				this.unGroupShapes();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.Italic: {
@@ -5254,7 +5254,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.AddToParagraph(new ParaTextPr({Italic: TextPr.Italic === true ? false : true}));
 					this.FinalizeAction();
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5263,14 +5263,14 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			if (null != ParaPr && this.CanEdit() && ParaPr.Jc !== align_Justify) {
 				this.SetParagraphAlign(align_Justify);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.InsertHyperlink: {
 			if (this.CanEdit() && true === this.CanAddHyperlink(false))
 				editor.sync_DialogAddHyperlink();
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.BulletList: {
@@ -5292,7 +5292,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				}
 				this.SetParagraphNumbering(oBullet);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.LeftPara: {
@@ -5301,7 +5301,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				if (this.CanEdit() && ParaPr.Jc !== align_Left) {
 					this.SetParagraphAlign(align_Left);
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5311,7 +5311,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				if (this.CanEdit() && ParaPr.Jc !== AscCommon.align_Right) {
 					this.SetParagraphAlign(AscCommon.align_Right);
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5323,7 +5323,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.AddToParagraph(new ParaTextPr({Underline: TextPr.Underline === true ? false : true}));
 					this.FinalizeAction();
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5335,7 +5335,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.AddToParagraph(new ParaTextPr({Strikeout: TextPr.Strikeout !== true}));
 					this.FinalizeAction();
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5343,7 +5343,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 			if (this.CanEdit()) {
 				this.Document_Format_Paste();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.Superscript: {
@@ -5354,7 +5354,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.AddToParagraph(new ParaTextPr({VertAlign: TextPr.VertAlign === AscCommon.vertalign_SuperScript ? vertalign_Baseline : AscCommon.vertalign_SuperScript}));
 					this.FinalizeAction();
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5366,7 +5366,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.AddToParagraph(new ParaTextPr({VertAlign: TextPr.VertAlign === AscCommon.vertalign_SubScript ? vertalign_Baseline : AscCommon.vertalign_SubScript}));
 					this.FinalizeAction();
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5383,7 +5383,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 
 					this.AddToParagraph(Item, false, true);
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			break;
 		}
@@ -5392,7 +5392,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				editor.FontSizeOut();
 				this.Document_UpdateInterfaceState();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.IncreaseFontSize: {
@@ -5400,12 +5400,12 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				editor.FontSizeIn();
 				this.Document_UpdateInterfaceState();
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		case Asc.c_oAscPresentationShortcutType.SpeechWorker: {
 			AscCommon.EditorActionSpeaker.toggle();
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			break;
 		}
 		default: {
@@ -5428,7 +5428,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				const bIsWord = bIsMacOs ? e.AltKey : e.CtrlKey;
 				this.Remove(-1, true, undefined, undefined, bIsWord);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 9) {// Tab
 			if (this.CanEdit()) {
 				if (oController) {
@@ -5462,7 +5462,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.Document_UpdateInterfaceState();
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 13) // Enter
 		{
 			var Hyperlink = this.IsCursorInHyperlink(false);
@@ -5598,20 +5598,35 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				}
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 27) // Esc
 		{
+			// Track whether a sub-branch actually consumes the Esc. The PreventPropagation
+			// bit in the return value signals this to the DOM glue (HtmlPage.js), which
+			// stopPropagation()s the native event so document-level handlers (Zen mode,
+			// menu closing, tooltips) never see an Esc the editor already spent.
+			let bEscConsumed = false;
 			const bCancelEyedropper = this.CancelEyedropper();
 			const bCancelInkDrawer = this.CancelInkDrawer();
+			if (bCancelEyedropper || bCancelInkDrawer) {
+				bEscConsumed = true;
+			}
+			// Notes are deliberately left out: Esc does not touch the notes selection, so
+			// nothing is consumed there and the event must keep bubbling to document-level
+			// handlers. Only add a consumption flag here together with real Esc handling.
 			if (oController && !this.IsFocusOnNotes()) {
 				if(!bCancelEyedropper && !bCancelInkDrawer) {
 					var oDrawingObjects = oController;
 					if (oDrawingObjects.isTrackingDrawings()) {
+						bEscConsumed = true;
 						this.Api.sync_EndAddShape();
 						oDrawingObjects.endTrackNewShape();
 						this.UpdateCursorType(0, 0, new AscCommon.CMouseEventHandler());
 						this.UpdateInterface();
-						return;
+						// Early return: preserve existing behavior (no preventDefault,
+						// bIsUseKeyPress stays true) but set PreventPropagation so the
+						// glue stops the native event for this consumed Esc.
+						return keydownresult_PreventPropagation;
 					}
 					var oTargetTextObject = AscFormat.getTargetTextObject(oDrawingObjects);
 
@@ -5635,8 +5650,16 @@ CPresentation.prototype.OnKeyDown = function (e) {
 						}
 					}
 					if (e.ShiftKey || (!oDrawingObjects.selection.groupSelection && !oDrawingObjects.selection.textSelection && !oDrawingObjects.selection.chartSelection)) {
-						oDrawingObjects.resetSelection();
+						// resetSelection() reports whether it actually deselected something (any
+						// selection kind), so a bare Shift+Esc with nothing selected stays
+						// unconsumed and keeps bubbling to document-level handlers.
+						if (oDrawingObjects.resetSelection()) {
+							bEscConsumed = true;
+						}
 					} else {
+						// The drill-down below is only reached with a real sub-selection present,
+						// so it always consumes the Esc.
+						bEscConsumed = true;
 						if (oDrawingObjects.selection.groupSelection) {
 							var oGroupSelection = oDrawingObjects.selection.groupSelection.selection;
 							if (oGroupSelection.textSelection) {
@@ -5679,20 +5702,28 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				}
 			}
 			if (true === this.DrawingDocument.IsTrackText()) {
+				bEscConsumed = true;
 				this.DrawingDocument.CancelTrackText();
 			}
 			if(bCancelEyedropper || bCancelInkDrawer) {
 				this.OnMouseMove(global_mouseEvent, 0, 0, this.CurPage);
 			} else if (this.Api.isFormatPainterOn()) {
+				bEscConsumed = true;
 				this.Api.sync_PaintFormatCallback(AscCommon.c_oAscFormatPainterState.kOff);
 				this.OnMouseMove(global_mouseEvent, 0, 0, this.CurPage);
 			} else if (this.Api.isMarkerFormat) {
+				bEscConsumed = true;
 				this.Api.sync_MarkerFormatCallback(false);
 				this.OnMouseMove(global_mouseEvent, 0, 0, this.CurPage);
 			} else if (this.Api.isInkDrawerOn()) {
+				bEscConsumed = true;
 				this.Api.stopInkDrawer();
 			}
-			bRetValue = keydownresult_PreventAll;
+			// Consumed Esc: PreventAll includes PreventPropagation so the glue stops the
+			// native event. Plain Esc: preventDefault + preventKeyPress only, let it bubble.
+			bRetValue = bEscConsumed
+				? keydownresult_PreventAll
+				: keydownresult_PreventBasic;
 		} else if (e.KeyCode === 32) // Space
 		{
 			var oController = this.GetCurrentController();
@@ -5727,7 +5758,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.DrawingDocument.m_oWordControl.GoToPage(this.CurPage - 1);
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 34) // PgDn
 		{
 			if (e.AltKey) {
@@ -5736,7 +5767,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.DrawingDocument.m_oWordControl.GoToPage(this.CurPage + 1);
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 35) // End key
 		{
 			if (oController.getTargetDocContent()) {
@@ -5759,7 +5790,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				}
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 36) // Home key
 		{
 			if (oController.getTargetDocContent()) {
@@ -5781,7 +5812,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					}
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 37) // Left Arrow
 		{
 			if (this.Slides.length > 1 && !this.IsFocusOnNotes() && !e.CtrlKey && this.DrawingDocument.SlideCurrent > 0) {
@@ -5807,7 +5838,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				const bIsWord = bIsMacOs ? e.AltKey : e.CtrlKey;
 				this.MoveCursorLeft(e.ShiftKey, bIsWord);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 38) // Top Arrow
 		{
 			if (this.Slides.length > 1 && !this.IsFocusOnNotes() && !e.CtrlKey && this.DrawingDocument.SlideCurrent > 0) {
@@ -5815,7 +5846,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.DrawingDocument.m_oWordControl.GoToPage(this.DrawingDocument.SlideCurrent - 1);
 			}
 			this.MoveCursorUp(e.ShiftKey, e.CtrlKey);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 39) // Right Arrow
 		{
 			// So that the cursor does not disappear when the key is held down
@@ -5845,7 +5876,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 				const bIsWord = bIsMacOs ? e.AltKey : e.CtrlKey;
 				this.MoveCursorRight(e.ShiftKey, bIsWord);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 40) // Bottom Arrow
 		{
 			// So that the cursor does not disappear when the key is held down
@@ -5857,7 +5888,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					this.DrawingDocument.m_oWordControl.GoToPage(this.DrawingDocument.SlideCurrent + 1);
 			}
 			this.MoveCursorDown(e.ShiftKey, e.CtrlKey);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 46) // Delete
 		{
 			if (true != e.ShiftKey) {
@@ -5866,7 +5897,7 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					//this.Create_NewHistoryPoint();
 					this.Remove(1, true, undefined, undefined, bIsWord);
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 		} else if (e.KeyCode === 77 && e.CtrlKey) // Ctrl + M + ...
 		{
@@ -5900,20 +5931,20 @@ CPresentation.prototype.OnKeyDown = function (e) {
 					}
 				}
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 144) // Num Lock
 		{
 			// Do nothing
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 145) // Scroll Lock
 		{
 			// Do nothing
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		} else if (e.KeyCode === 187) // +
 		{
 			if (e.IsCtrl() && e.IsShift()) {
 				// Do nothing
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 		}
 	}

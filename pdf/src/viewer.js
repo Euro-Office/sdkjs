@@ -3648,7 +3648,7 @@
 			let shortcutType = this.Api.getShortcut(e);
 			if (oDoc.executeShortcut(shortcutType))
 			{
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			else if (e.KeyCode === 8) // BackSpace
 			{
@@ -3697,37 +3697,53 @@
 			}
 			else if (e.KeyCode === 27) // Esc
 			{
+				// Track whether a sub-branch actually consumes the Esc. Returning
+				// PreventAll (which includes PreventPropagation) signals the DOM glue
+				// to stopPropagation() the native event; returning true lets it bubble.
+				let bEscConsumed = false;
 				if (this.Api.isInkDrawerOn())
 				{
+					bEscConsumed = true;
 					this.Api.stopInkDrawer();
 				}
 				else if (this.Api.isMarkerFormat)
 				{
+					bEscConsumed = true;
 					this.Api.sendEvent("asc_onMarkerFormatChanged", this.Api.curMarkerType, false);
 					this.Api.SetMarkerFormat(this.Api.curMarkerType, false);
 				}
 				else if (this.Api.isStartAddShape)
 				{
+					bEscConsumed = true;
 					this.DrawingObjects.endTrackNewShape();
 					this.Api.sync_StartAddShapeCallback(false);
 					this.Api.sync_EndAddShape();
 				}
 				else if (Asc.editor.IsRedactTool()) {
+					bEscConsumed = true;
 					this.Api.SetRedactTool(false);
 				}
 				else if (Asc.editor.IsLinkTool()) {
+					bEscConsumed = true;
 					this.Api.SetLinkTool(false);
 				}
 				else {
 					const oController = oDoc.GetController();
-					oController.resetSelection();
+					// EscapeForm() is a no-op while the active form only needs its
+					// highlight redrawn, so that case does not consume the Esc; evaluated
+					// before EscapeForm() clears the active form.
+					const bEscapeForm = !!(oDoc.activeForm && !oDoc.activeForm.IsNeedDrawHighlight());
+					// resetSelection() returns true when it actually deselected something
+					// (any selection kind: shapes, group, chart, text, crop)
+					const bDeselected = oController.resetSelection();
 					this.onUpdateOverlay();
 					oDoc.EscapeForm();
-				
+
 					editor.sync_HideComment();
+					bEscConsumed = bDeselected || bEscapeForm;
 				}
 
-				bRetValue = true;
+				bRetValue = bEscConsumed ? keydownresult_PreventAll : true;
 			}
 			else if ( e.KeyCode == 33 ) // PgUp
 			{

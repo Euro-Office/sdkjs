@@ -3879,6 +3879,14 @@
 		}
 
 		oWordControl.EndUpdateOverlay();
+
+		// The PreventPropagation bit in the return value signals a consumed Esc;
+		// stop the native event so document-level handlers (Zen mode, menu
+		// closing, tooltips) never see an Esc the editor already spent.
+		if ((_ret_mouseDown & keydownresult_PreventPropagation) != 0)
+		{
+			e.stopPropagation();
+		}
 	};
 	CEditorPage.prototype.onKeyDownNoActiveControl = function (e) {
 		var bSendToEditor = false;

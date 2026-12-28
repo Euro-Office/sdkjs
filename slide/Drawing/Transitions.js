@@ -4021,8 +4021,17 @@ function CDemonstrationManager(htmlpage)
 
         var _t = this;
         this._funcWrapKeyboard = function(e) {
-            if (document.activeElement === document.body)
-                _t.onKeyDown(e);
+            if (document.activeElement === document.body) {
+                var nRet = _t.onKeyDown(e);
+                if (typeof nRet === 'number') {
+                    if (nRet & keydownresult_PreventPropagation) {
+                        e.stopPropagation();
+                    }
+                    if (nRet & keydownresult_PreventDefault) {
+                        e.preventDefault();
+                    }
+                }
+            }
         };
         window.addEventListener("keydown", this._funcWrapKeyboard, false);
     };
@@ -5020,6 +5029,7 @@ function CDemonstrationManager(htmlpage)
     this.onKeyDownCode = function(code)
     {
 			let bDropGoToSlideStack = !!this.GoToSlideShortcutStack.length;
+			let nRetValue = keydownresult_PreventNothing;
 		switch (code)
 		{
 			case 13:    // enter
@@ -5034,6 +5044,7 @@ function CDemonstrationManager(htmlpage)
 				{
 					oThis.OnNextSlide();
 				}
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			}
 			case 32:    // space
@@ -5042,6 +5053,7 @@ function CDemonstrationManager(htmlpage)
 			case 40:    // bottom arrow
 			{
 				oThis.OnNextSlide();
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			}
 			case 33:
@@ -5049,20 +5061,27 @@ function CDemonstrationManager(htmlpage)
 			case 38:
 			{
 				oThis.OnPrevSlide();
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			}
 			case 36:    // home
 			{
 			    oThis.GoToSlide(oThis.GetFirstVisibleSlide());
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			}
 			case 35:    // end
 			{
 				oThis.GoToSlide(oThis.GetLastVisibleSlide());
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			}
 			case 27:    // escape
 			{
+				// Esc is always consumed during a slideshow: it either stops the
+				// ink drawer or ends the demonstration. PreventAll includes
+				// PreventPropagation so the glue stopPropagation()s the native
+				// event — document-level handlers (Zen mode) never see it.
                 if(Asc.editor.isInkDrawerOn())
                 {
                     Asc.editor.stopInkDrawer();
@@ -5071,6 +5090,7 @@ function CDemonstrationManager(htmlpage)
                 {
                     Asc.editor.EndDemonstration();
                 }
+				nRetValue = keydownresult_PreventAll;
 				break;
 			}
 			case 48: // 0
@@ -5085,6 +5105,7 @@ function CDemonstrationManager(htmlpage)
 			case 57: // 9
 				bDropGoToSlideStack = false;
 				this.GoToSlideShortcutStack.push(code - 48);
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			case 96: // numpad0
 			case 97: // numpad1
@@ -5098,6 +5119,7 @@ function CDemonstrationManager(htmlpage)
 			case 105: // numpad9
 				bDropGoToSlideStack = false;
 				this.GoToSlideShortcutStack.push(code - 96);
+				nRetValue = keydownresult_PreventBasic;
 				break;
 			default:
 				break;
@@ -5106,6 +5128,7 @@ function CDemonstrationManager(htmlpage)
 		{
 			this.GoToSlideShortcutStack = [];
 		}
+		return nRetValue;
     };
 
     this.onKeyDown = function(e)
@@ -5124,10 +5147,10 @@ function CDemonstrationManager(htmlpage)
 			return false;
         }
 
-        this.onKeyDownCode(AscCommon.global_keyboardEvent.KeyCode);
+        const nRetValue = this.onKeyDownCode(AscCommon.global_keyboardEvent.KeyCode);
 
         oThis.HtmlPage.IsKeyDownButNoPress = true;
-        return false;
+        return nRetValue;
     };
 
     this.documentMouseInfo = function(e)

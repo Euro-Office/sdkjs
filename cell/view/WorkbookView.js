@@ -523,7 +523,7 @@
 			  }, "updateSelectionName": function () {
 				  self._onUpdateSelectionName.apply(self, arguments);
 			  }, "stopFormatPainter": function () {
-				  self._onStopFormatPainter.apply(self, arguments);
+				  return self._onStopFormatPainter.apply(self, arguments);
 			  }, "groupRowClick": function () {
 				  return self._onGroupRowClick.apply(self, arguments);
 			  }, "onChangeTableSelection": function () {
@@ -568,7 +568,7 @@
 			  }, "canReceiveKeyPress": function () {
 				  return self.getWorksheet().objectRender.controller.canReceiveKeyPress();
 			  }, "stopAddShape": function () {
-				  self.getWorksheet().objectRender.controller.checkEndAddShape();
+				  return self.getWorksheet().objectRender.controller.checkEndAddShape();
 			  },
 
 			  // Frozen anchor
@@ -630,11 +630,11 @@
 			  },
 
 			  "cleanCutData": function (bDrawSelection, bCleanBuffer) {
-				  self.cleanCutData(bDrawSelection, bCleanBuffer);
+				  return self.cleanCutData(bDrawSelection, bCleanBuffer);
 			  },
 
 			  "cleanCopyData": function (bDrawSelection, bCleanBuffer) {
-				  self.cleanCopyData(bDrawSelection, bCleanBuffer);
+				  return self.cleanCopyData(bDrawSelection, bCleanBuffer);
 			  }
 		  });
 
@@ -2069,14 +2069,16 @@
   };
 
   WorkbookView.prototype._onStopFormatPainter = function (bLockDraw) {
-    if (this.Api.getFormatPainterState() !== c_oAscFormatPainterState.kOff) {
-      this.Api.changeFormatPainterState(c_oAscFormatPainterState.kOff, bLockDraw);
-        //update cursor
-        const oTargetInfo = this.controller.targetInfo;
-        if (oTargetInfo) {
-           this._onUpdateWorksheet(oTargetInfo.coordX, oTargetInfo.coordY, false);
-        }
+    if (this.Api.getFormatPainterState() === c_oAscFormatPainterState.kOff) {
+      return false;
     }
+    this.Api.changeFormatPainterState(c_oAscFormatPainterState.kOff, bLockDraw);
+    //update cursor
+    const oTargetInfo = this.controller.targetInfo;
+    if (oTargetInfo) {
+      this._onUpdateWorksheet(oTargetInfo.coordX, oTargetInfo.coordY, false);
+    }
+    return true;
   };
 
   WorkbookView.prototype._onShowFormulas = function () {
@@ -5027,7 +5029,9 @@
 			if(bCleanBuffer) {
 				AscCommon.g_clipboardBase.ClearBuffer();
 			}
+			return true;
 		}
+		return false;
 	};
 
 	WorkbookView.prototype.cleanCopyData = function (bDrawSelection, bCleanBuffer) {
@@ -5057,7 +5061,9 @@
 			if(bCleanBuffer && isCopyHighlighted) {
 				AscCommon.g_clipboardBase.ClearBuffer();
 			}
+			return isCopyHighlighted;
 		}
+		return false;
 	};
 
 	WorkbookView.prototype.updateGroupData = function () {

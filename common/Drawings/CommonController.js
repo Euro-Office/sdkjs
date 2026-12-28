@@ -6252,15 +6252,25 @@
 						nRetValue = keydownresult_PreventDefault;
 					} else if (oEvent.KeyCode === 27) // Esc
 					{
+						// Report whether the Esc actually cleared something: the cell glue
+						// stopPropagation()s the native event on PreventPropagation only, so a
+						// bare Esc with nothing to deselect must still reach document-level
+						// handlers.
+						let bEscConsumed = false;
 						const oContent = this.getTargetDocContent();
 						if (oContent) {
+							if (oContent.Selection && oContent.Selection.Use) {
+								bEscConsumed = true;
+							}
 							oContent.RemoveSelection();
 						}
 
 						if (this.selection.textSelection) {
+							bEscConsumed = true;
 							this.selection.textSelection = null;
 							this.updateSelectionState();
 						} else if (this.selection.groupSelection) {
+							bEscConsumed = true;
 							if (this.selection.groupSelection.selection.textSelection) {
 								this.selection.groupSelection.selection.textSelection = null;
 							} else if (this.selection.groupSelection.selection.chartSelection) {
@@ -6276,6 +6286,7 @@
 							}
 							this.updateSelectionState();
 						} else if (this.selection.chartSelection) {
+							bEscConsumed = true;
 							if (this.selection.chartSelection.selection.textSelection) {
 								this.selection.chartSelection.selection.textSelection = null;
 							} else {
@@ -6284,17 +6295,27 @@
 							}
 							this.updateSelectionState();
 						} else {
+							// resetSelection() reports whether anything was actually deselected, and
+							// checkEndAddShape()/_endSelectionShape() report the add-shape and shape-focus
+							// modes they ended; a bare Esc that changed nothing stays unconsumed and keeps
+							// bubbling to document-level handlers.
 							if (!this.checkEndAddShape()) {
-								this.resetSelection();
+								bEscConsumed = this.resetSelection();
 								const oWS = this.drawingObjects.getWorksheet();
 								const bIsChangeSelectionShape = oWS._endSelectionShape();
 								if (bIsChangeSelectionShape) {
+									bEscConsumed = true;
 									oWS._drawSelection();
 									oWS._updateSelectionNameAndInfo();
 								}
+							} else {
+								bEscConsumed = true;
 							}
 						}
 						nRetValue = keydownresult_PreventDefault;
+						if (bEscConsumed) {
+							nRetValue |= keydownresult_PreventPropagation;
+						}
 					} else if (oEvent.KeyCode === 33) // PgUp
 					{
 					} else if (oEvent.KeyCode === 34) // PgDn
@@ -6836,6 +6857,15 @@
 				},
 
 				resetSelection: function (noResetContentSelect, bNoCheckChart, bDoNotRedraw, bNoCheckAnim) {
+					// Snapshot before checkChartTextSelection(), which can itself move selection
+					// state: any selection present before the reset means the reset below
+					// changes something. The return value lets Esc handling decide whether
+					// the keypress was consumed.
+					const oSelection = this.selection;
+					const bHadSelection = !!(this.selectedObjects && this.selectedObjects.length > 0) ||
+						!!(oSelection && (oSelection.selectedObjects && oSelection.selectedObjects.length > 0 ||
+							oSelection.groupSelection || oSelection.chartSelection || oSelection.textSelection ||
+							oSelection.cropSelection || oSelection.geometrySelection || oSelection.wrapPolygonSelection));
 					if (bNoCheckChart !== true) {
 						this.checkChartTextSelection();
 					}
@@ -6856,6 +6886,7 @@
 					if (bNoCheckAnim !== true) {
 						this.onChangeDrawingsSelection();
 					}
+					return bHadSelection;
 				},
 
 				clearPreTrackObjects: function () {

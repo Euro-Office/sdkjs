@@ -5563,7 +5563,7 @@
 	};
 	baseEditorsApi.prototype.cancelEyedropper = function()
 	{
-		this.eyedropper.cancel();
+		return this.eyedropper.cancel();
 	};
 	baseEditorsApi.prototype.asc_cancelEyedropper = function()
 	{

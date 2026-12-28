@@ -1194,13 +1194,31 @@
 						break;
 
 					case 27: // Esc
-						oThis.handlers.trigger("stopFormatPainter");
-						oThis.handlers.trigger("stopAddShape");
-						oThis.handlers.trigger("cleanCutData", true, true);
-						oThis.handlers.trigger("cleanCopyData", true, true);
-						oThis.view.Api.cancelEyedropper();
-						window['AscCommon'].g_specialPasteHelper.SpecialPasteButton_Hide();
-						break;
+						{
+							// Each handler reports whether it actually consumed the Esc; we OR the
+							// answers into PreventPropagation so the DOM glue (WorkbookView.js
+							// Api.onKeyDown) stopPropagation()s the native event and document-level
+							// handlers never see an Esc the editor spent.
+							const bFormatPainter = oThis.handlers.trigger("stopFormatPainter");
+							const bAddShape = oThis.handlers.trigger("stopAddShape");
+							const bCutData = oThis.handlers.trigger("cleanCutData", true, true);
+							const bCopyData = oThis.handlers.trigger("cleanCopyData", true, true);
+							const bEyedropper = oThis.view.Api.cancelEyedropper();
+							const bPasteButton = window['AscCommon'].g_specialPasteHelper.SpecialPasteButton_Hide();
+							// The ink drawer is the one special mode the spreadsheet Esc
+							// handler did not cancel; cancel it here, like the word and slide
+							// handlers do, so the Esc it spends counts as consumed.
+							let bInkDrawer = false;
+							if (oThis.view.Api.isInkDrawerOn()) {
+								oThis.view.Api.stopInkDrawer();
+								// turnOff() is a no-op in silent mode, so trust the state, not the call.
+								bInkDrawer = !oThis.view.Api.isInkDrawerOn();
+							}
+							if (bFormatPainter || bAddShape || bCutData || bCopyData || bEyedropper || bPasteButton || bInkDrawer) {
+								nRetValue |= keydownresult_PreventPropagation;
+							}
+							break;
+						}
 
 					case 144: //Num Lock
 					case 145: //Scroll Lock

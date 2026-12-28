@@ -2666,7 +2666,14 @@ function CEditorPage(api)
 		if (Asc.editor.isPdfEditor())
 		{
 			let ret = oWordControl.m_oDrawingDocument.m_oDocumentRenderer.OnKeyDown(global_keyboardEvent);
-			if (ret === keydownresult_PreventAll || ret === true)
+			// The PreventPropagation bit in the return value signals a consumed Esc;
+			// stop the native event so document-level handlers (Zen mode, menu
+			// closing) never see an Esc the editor already spent.
+			if ((ret & keydownresult_PreventPropagation) != 0)
+			{
+				e.stopPropagation();
+			}
+			if ((ret & keydownresult_PreventDefault) != 0)
 			{
 				e.preventDefault();
 			}
@@ -2695,6 +2702,14 @@ function CEditorPage(api)
 		oWordControl.bIsUseKeyPress      = ((_ret_mouseDown & keydownresult_PreventKeyPress) != 0) ? false : true;
 
 		oWordControl.EndUpdateOverlay();
+
+		// The PreventPropagation bit in the return value signals a consumed Esc;
+		// stop the native event so document-level handlers (Zen mode, menu
+		// closing, tooltips) never see an Esc the editor already spent.
+		if ((_ret_mouseDown & keydownresult_PreventPropagation) != 0)
+		{
+			e.stopPropagation();
+		}
 
 		if ((_ret_mouseDown & keydownresult_PreventDefault) != 0)// || (true === global_keyboardEvent.AltKey && !AscBrowser.isMacOs))
 		{
