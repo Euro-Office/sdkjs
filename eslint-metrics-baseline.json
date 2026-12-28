@@ -1,6 +1,7 @@
 {
 	"complexity": {
 		"cell/api.js | AscCommonExcel.executeInR1C1Mode(false, function () { #3": 45,
+		"cell/api.js | spreadsheet_api.prototype.SetCustomFunctions = function(jsonString) {": 61,
 		"cell/api.js | spreadsheet_api.prototype.SpellCheck_CallBack = function (e) {": 27,
 		"cell/api.js | spreadsheet_api.prototype._autoSaveInner = function () {": 24,
 		"cell/api.js | spreadsheet_api.prototype._openDocumentEndCallback = function () {": 28,
@@ -8,6 +9,7 @@
 		"cell/api.js | spreadsheet_api.prototype.asc_nextWord = function () {": 37,
 		"cell/api.js | spreadsheet_api.prototype.asc_setGraphicObjectProps = function(props) {": 29,
 		"cell/api.js | spreadsheet_api.prototype.asc_setLocalization = function (oLocalizedData, sLang) {": 24,
+		"cell/api.js | spreadsheet_api.prototype.updateCustomFunctionsShown = function(shown, updates, removed, documentArr) {": 31,
 		"cell/api.js | this.CoAuthoringApi.onLocksAcquired = function(e) {": 24,
 		"cell/api.js | wsParts.forEach(function (wbSheetXml) {": 24,
 		"cell/apiBuilder.js | ApiFont.prototype.GetUnderline = function () {": 21,
@@ -28,6 +30,7 @@
 		"cell/apiBuilder.js | function getIconSetCount(iconSetType) {": 21,
 		"cell/apiBuilder.js | let toDynamicConst = function (val) {": 35,
 		"cell/apiBuilder.js | return this.private_changeStyle(function(newRule) { #7": 24,
+		"cell/api_plugins.js | Api.prototype[\"pluginMethod_GetCustomFunctions\"] = function()": 26,
 		"cell/fromToJSON.js | ReaderFromJSON.prototype.CacheHierarchyFromJSON = function(oParsed)": 26,
 		"cell/fromToJSON.js | ReaderFromJSON.prototype.PivotCacheDefinitionFromJSON = function(oParsed)": 29,
 		"cell/fromToJSON.js | ReaderFromJSON.prototype.PivotFieldFromJSON = function(oParsed)": 52,
@@ -333,7 +336,7 @@
 		"cell/model/UndoRedo.js | UndoRedoWoorksheet.prototype.CommuteRelatedRange2 = function (r1, c1, r2, c2, oActionOther) {": 95,
 		"cell/model/UndoRedo.js | UndoRedoWoorksheet.prototype.CreateReverseChangeSpreadsheet = function (ToClass, Type, nSheetId, oRange, Data, LocalChange) {": 31,
 		"cell/model/UndoRedo.js | UndoRedoWoorksheet.prototype.UndoRedo = function (Type, Data, nSheetId, bUndo, opt_wb) {": 264,
-		"cell/model/UndoRedo.js | UndoRedoWorkbook.prototype.UndoRedo = function (Type, Data, nSheetId, bUndo, opt_wb) {": 81,
+		"cell/model/UndoRedo.js | UndoRedoWorkbook.prototype.UndoRedo = function (Type, Data, nSheetId, bUndo, opt_wb) {": 82,
 		"cell/model/UndoRedo.js | function fAction(row) {": 27,
 		"cell/model/UndoRedo.js | this.Create = function (nType) {": 92,
 		"cell/model/UndoRedo.js | ws._getCell(nRow, nCol, function (cell) {": 45,
