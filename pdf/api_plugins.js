@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined)
@@ -251,12 +256,17 @@
 			return false;
 		}
 
-		if (rect != null && !Array.isArray(rect)) {
+		rect = null == rect ? [] : rect;
+		if (!Array.isArray(rect) || !rect.every(Number.isFinite)) {
 			return false;
 		}
 
 		let nGoToType = AscPDF.GOTO_TYPES.xyz;
-		if (Array.isArray(rect) && rect.length == 4) {
+		if (rect.length == 4) {
+			// Zooming to an empty area has no result
+			if (rect[0] >= rect[2] || rect[1] >= rect[3]) {
+				return false;
+			}
 			nGoToType = AscPDF.GOTO_TYPES.fitR;
 		}
 

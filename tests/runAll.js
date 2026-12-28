@@ -174,6 +174,7 @@ const allTests = [
 	'pdf/viewer/autoScroll.html',
 
 	'pdf/place-image/placeImage.html',
+	'pdf/plugins/pluginsApi.html',
 
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
