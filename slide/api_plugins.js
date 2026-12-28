@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined)
@@ -328,30 +333,27 @@
 	 * @typeofeditors ["CPE"]
 	 * @alias ApplyTheme
 	 * @param {number | string} themeIndex - The theme index (number) or theme name (string, case-insensitive).
-	 * @returns {boolean} Returns false if the theme was not found. Returns asynchronously when the theme is fully applied.
+	 * @returns {boolean} Returns false if the theme was not found or the presentation cannot be edited now. Returns asynchronously when the theme is fully applied.
 	 * @since 9.4.0
 	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/ApplyTheme.js
 	 */
 	Api.prototype["pluginMethod_ApplyTheme"] = function(themeIndex) {
-		if (typeof themeIndex === "string") {
-			let themes = this.ThemeLoader.Themes.EditorThemes;
-			let nameLower = themeIndex.toLowerCase();
-			for (let i = 0; i < themes.length; i++) {
-				if (themes[i].get_Name().toLowerCase() === nameLower) {
-					themeIndex = themes[i].Index;
-					break;
-				}
-			}
-			if (typeof themeIndex === "string") {
-				window.g_asc_plugins.onPluginMethodReturn(false);
-				return;
-			}
+		let name = typeof themeIndex === "string" ? themeIndex.toLowerCase() : null;
+		let theme = this.ThemeLoader.Themes.EditorThemes.find(function(item) {
+			return null === name ? item.Index === themeIndex : item.get_Name().toLowerCase() === name;
+		});
+		if (!theme) {
+			return false;
 		}
-		window.g_asc_plugins.setPluginMethodReturnAsync();
+
 		this._pluginApplyThemeCallback = function() {
 			window.g_asc_plugins.onPluginMethodReturn(true);
 		};
-		this.ChangeTheme(themeIndex);
+		window.g_asc_plugins.setPluginMethodReturnAsync();
+		if (!this.ChangeTheme(theme.Index)) {
+			this._pluginApplyThemeCallback = null;
+			window.g_asc_plugins.onPluginMethodReturn(false);
+		}
 	};
 
 })(window);

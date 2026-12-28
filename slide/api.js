@@ -7344,10 +7344,13 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.asyncImageEndLoaded2 = null;
 
+	/**
+	 * @returns {boolean} false if the theme cannot be changed now, otherwise EndLoadTheme follows
+	 */
 	asc_docs_api.prototype.ChangeTheme = function(indexTheme, bSelectedSlides)
 	{
 		if (true === AscCommon.CollaborativeEditing.Get_GlobalLock())
-			return;
+			return false;
 
 		if (!this.isViewMode && this.WordControl.m_oLogicDocument.Document_Is_SelectionLocked(AscCommon.changestype_Theme) === false)
 		{
@@ -7358,7 +7361,9 @@ background-repeat: no-repeat;\
 			this.inkDrawer.endSilentMode();
 			this.bSelectedSlidesTheme = (bSelectedSlides === true);
 			this.ThemeLoader.StartLoadTheme(indexTheme);
+			return true;
 		}
+		return false;
 	};
 
 	asc_docs_api.prototype.StartLoadTheme = function()
@@ -7379,8 +7384,10 @@ background-repeat: no-repeat;\
 		this.sync_EndAction(c_oAscAsyncActionType.BlockInteraction, c_oAscAsyncAction.LoadTheme);
 
 		if (this._pluginApplyThemeCallback) {
-			this._pluginApplyThemeCallback();
+			// It starts the next plugin method, which can set its own callback
+			let callback = this._pluginApplyThemeCallback;
 			this._pluginApplyThemeCallback = null;
+			callback();
 		}
 	};
 
