@@ -897,10 +897,6 @@
             let oScrollSettings = Asc.editor.WordControl.CreateScrollSettings();
             oScrollSettings.isHorizontalScroll  = isLandscape;
 		    oScrollSettings.isVerticalScroll    = !isLandscape;
-            oScrollSettings.contentW            = isLandscape ? nContentH : 0;
-		    oScrollSettings.contentH            = isLandscape ? 0 : nContentH;
-            oScrollSettings.screenW             = isLandscape ? dFrmH : 0;
-            oScrollSettings.screenH             = isLandscape ? 0 : dFrmH;
             
             let nScrollCoeff = this._curShiftView.y / nMaxShift;
             
@@ -908,9 +904,13 @@
             let oCurParaHeight = oPara.Lines[0].Bottom - oPara.Lines[0].Top;
 
             if (isLandscape) {
+                oScrollSettings.contentW = nContentH;
+                oScrollSettings.screenW = dFrmH;
                 oScrollSettings.hscrollStep = oCurParaHeight;
             }
             else {
+                oScrollSettings.contentH = nContentH;
+                oScrollSettings.screenH = dFrmH;
                 oScrollSettings.vscrollStep = oCurParaHeight;
             }
             
