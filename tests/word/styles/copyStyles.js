@@ -28,6 +28,23 @@ $(function () {
 		assert.strictEqual(copy.GetDefaultParagraph(), styles.GetDefaultParagraph(), 'the default paragraph style is the copied Normal');
 	});
 
+	QUnit.test('a copied style keeps its linked style and whether it is custom', function (assert) {
+		const letter = AscTest.CreateParagraphStyle('Linked letter');
+		const letterChar = AscTest.CreateRunStyle('Linked letter Char');
+		letter.SetLink(letterChar.GetId());
+		letterChar.SetLink(letter.GetId());
+		letter.SetCustom(true);
+		const copy = styles.Copy();
+
+		assert.strictEqual(copy.Style[letter.GetId()].GetLink(), letterChar.GetId(), 'the paragraph style is linked to the character style');
+		assert.strictEqual(copy.Style[letterChar.GetId()].GetLink(), letter.GetId(), 'and the other way round');
+		assert.true(copy.Style[letter.GetId()].IsCustom(), 'a custom style stays custom');
+
+		const heading = copy.Style[copy.GetDefaultHeading(0)];
+		assert.strictEqual(copy.Style[heading.GetLink()]?.GetName(), 'Heading 1 Char', 'a default style is still linked');
+		assert.false(heading.IsCustom(), 'and does not become custom');
+	});
+
 	QUnit.test('a default style the source lacks refers to the copied styles', function (assert) {
 		const headingId = styles.GetDefaultHeading(0);
 		const copy = copyWithout([headingId]);
