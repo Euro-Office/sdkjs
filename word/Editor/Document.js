@@ -9841,6 +9841,12 @@ CDocument.prototype.executeShortcut = function(type)
 			}
 			break;
 		}
+		case Asc.c_oAscDocumentShortcutType.ChangeTextCase:
+		{
+			this.ChangeTextCase();
+			result = true;
+			break;
+		}
 		case Asc.c_oAscDocumentShortcutType.ShowAll:
 		{
 			var isShow = this.Api.get_ShowParaMarks();
@@ -27659,7 +27665,7 @@ CDocument.prototype.GetDecimalSymbol = function()
 };
 /**
  * Change the case of the selected text
- * @param {Asc.c_oAscChangeTextCaseType} nCaseType
+ * @param {Asc.c_oAscChangeTextCaseType} [nCaseType] without it, go to the next case: lower case, capitalized, upper case
  */
 CDocument.prototype.ChangeTextCase = function(nCaseType)
 {
@@ -27680,10 +27686,14 @@ CDocument.prototype.ChangeTextCase = function(nCaseType)
 
 	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content))
 	{
+		let arrParagraphs = this.GetSelectedParagraphs();
+		if (undefined === nCaseType)
+			nCaseType = AscCommonWord.GetNextTextCase(arrParagraphs);
+
 		this.StartAction(AscDFH.historydescription_Document_ChangeTextCase, null, null, nCaseType);
 
 		let oChangeEngine = new AscCommonWord.CChangeTextCaseEngine(nCaseType);
-		oChangeEngine.ProcessParagraphs(this.GetSelectedParagraphs());
+		oChangeEngine.ProcessParagraphs(arrParagraphs);
 
 		if (oState)
 			this.LoadDocumentState(oState);

@@ -82,7 +82,33 @@
 		this.GlobalSettings   = true;
 		this.CurrentParagraph = 0;
 		this.isAllinTable     = true;
+		this.IsCheckOnly      = false;
+		this.IsTextChanged    = false;
 	}
+	/**
+	 * Check whether the text would change, without changing it
+	 * @param {AscWord.Paragraph[]} arrParagraphs
+	 * @returns {boolean}
+	 */
+	CChangeTextCaseEngine.prototype.CheckParagraphs = function(arrParagraphs)
+	{
+		this.IsCheckOnly = true;
+		this.ProcessParagraphs(arrParagraphs);
+		return this.IsTextChanged;
+	};
+	CChangeTextCaseEngine.prototype.ReplaceLetter = function(oRun, nInRunPos, nNewCode)
+	{
+		// The capital form of some letters is two letters (ß -> SS), these letters stay as they are
+		if (String.fromCodePoint(oRun.GetElement(nInRunPos).GetCodePoint()).toUpperCase().length > 1)
+			return;
+
+		this.IsTextChanged = true;
+		if (this.IsCheckOnly)
+			return;
+
+		oRun.AddToContent(nInRunPos, new AscWord.CRunText(nNewCode), false);
+		oRun.RemoveFromContent(nInRunPos + 1, 1, false);
+	};
 	CChangeTextCaseEngine.prototype.ProcessParagraphs = function(arrParagraphs)
 	{
 		if (Asc.c_oAscChangeTextCaseType.SentenceCase === this.ChangeType || Asc.c_oAscChangeTextCaseType.CapitalizeWords === this.ChangeType)
@@ -196,8 +222,7 @@
 						|| Asc.c_oAscChangeTextCaseType.UpperCase === nCaseType
 						|| (Asc.c_oAscChangeTextCaseType.CapitalizeWords === nCaseType && 0 === nIndex)))
 					{
-						oRun.AddToContent(nInRunPos, new AscWord.CRunText(nUpperCode), false);
-						oRun.RemoveFromContent(nInRunPos + 1, 1, false);
+						this.ReplaceLetter(oRun, nInRunPos, nUpperCode);
 					}
 					else if (nUpperCode === nCharCode
 						&& (Asc.c_oAscChangeTextCaseType.ToggleCase === nCaseType
@@ -209,8 +234,7 @@
 							|| (Asc.c_oAscChangeTextCaseType.SentenceCase === nCaseType && bNeddToChange && !(this.StartSentence && 0 === nIndex))
 						))
 					{
-						oRun.AddToContent(nInRunPos, new AscWord.CRunText(nLowerCode), false);
-						oRun.RemoveFromContent(nInRunPos + 1, 1, false);
+						this.ReplaceLetter(oRun, nInRunPos, nLowerCode);
 					}
 				}
 			}
@@ -490,20 +514,69 @@
 			{
 				if (nLowerCode === nCharCode && (Asc.c_oAscChangeTextCaseType.ToggleCase === this.ChangeType || Asc.c_oAscChangeTextCaseType.UpperCase === this.ChangeType))
 				{
-					oRun.AddToContent(nPos, new AscWord.CRunText(nUpperCode), false);
-					oRun.RemoveFromContent(nPos + 1, 1, false);
+					this.ReplaceLetter(oRun, nPos, nUpperCode);
 				}
 				else if (nUpperCode === nCharCode && (Asc.c_oAscChangeTextCaseType.ToggleCase === this.ChangeType || Asc.c_oAscChangeTextCaseType.LowerCase === this.ChangeType))
 				{
-					oRun.AddToContent(nPos, new AscWord.CRunText(nLowerCode), false);
-					oRun.RemoveFromContent(nPos + 1, 1, false);
+					this.ReplaceLetter(oRun, nPos, nLowerCode);
 				}
 			}
 		}
 	};
 
+	/**
+	 * Get the selected text of the paragraphs
+	 * @param {AscWord.Paragraph[]} arrParagraphs
+	 * @returns {string}
+	 */
+	function GetSelectedText(arrParagraphs)
+	{
+		let sText = "";
+		arrParagraphs.forEach(function(oParagraph)
+		{
+			oParagraph.CheckRunContent(function(oRun)
+			{
+				if (!oRun.IsSelectionUse())
+					return;
+
+				let nEndPos = oRun.GetSelectionEndPos();
+				for (let nPos = oRun.GetSelectionStartPos(); nPos < nEndPos; ++nPos)
+				{
+					let oItem = oRun.GetElement(nPos);
+					sText += oItem.IsText() ? String.fromCodePoint(oItem.GetCodePoint()) : " ";
+				}
+			});
+		});
+		return sText;
+	}
+	/**
+	 * Get the case which follows the case of the selected text: lower case -> capitalized -> upper case -> lower case.
+	 * Capitalized means sentence case if the text ends like a sentence, otherwise each word is capitalized.
+	 * @param {AscWord.Paragraph[]} arrParagraphs
+	 * @returns {Asc.c_oAscChangeTextCaseType}
+	 */
+	function GetNextTextCase(arrParagraphs)
+	{
+		let sText    = GetSelectedText(arrParagraphs);
+		let arrChars = Array.from(sText);
+		let isUpper  = arrChars.some(function(sChar) { return sChar.toLowerCase() !== sChar; });
+		let isLower  = arrChars.some(function(sChar) { return sChar.toUpperCase() !== sChar && sChar.toUpperCase().length === sChar.length; });
+
+		if (isUpper)
+			return isLower ? Asc.c_oAscChangeTextCaseType.UpperCase : Asc.c_oAscChangeTextCaseType.LowerCase;
+
+		let nCaseType = /[.!?]\s*$/.test(sText) ? Asc.c_oAscChangeTextCaseType.SentenceCase : Asc.c_oAscChangeTextCaseType.CapitalizeWords;
+
+		// Nothing to capitalize, e.g. if only the end of a word is selected
+		if (!new CChangeTextCaseEngine(nCaseType).CheckParagraphs(arrParagraphs))
+			return Asc.c_oAscChangeTextCaseType.UpperCase;
+
+		return nCaseType;
+	}
+
 	//--------------------------------------------------------export----------------------------------------------------
 	window['AscCommonWord'] = window['AscCommonWord'] || {};
 	window['AscCommonWord'].CChangeTextCaseEngine = CChangeTextCaseEngine;
+	window['AscCommonWord'].GetNextTextCase = GetNextTextCase;
 
 })(window);

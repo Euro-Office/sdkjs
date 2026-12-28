@@ -371,7 +371,8 @@ var c_oAscDocumentShortcutType = {
 	EditChart                     : 144,
 	InsertLineBreakMultilineForm  : 145,
 	MoveToNextPage                : 146,
-	MoveToPreviousPage            : 147
+	MoveToPreviousPage            : 147,
+	ChangeTextCase                : 148
 };
 
 var c_oAscDocumentRefenceToType = {
@@ -671,6 +672,7 @@ prot['TrademarkSign']                 = prot.TrademarkSign;
 prot['HorizontalEllipsis']            = prot.HorizontalEllipsis;
 prot['ReplaceUnicodeToSymbol']        = prot.ReplaceUnicodeToSymbol;
 prot['SpeechWorker']                  = prot.SpeechWorker;
+prot['ChangeTextCase']                = prot.ChangeTextCase;
 
 prot = window['Asc']['c_oAscDocumentRefenceToType'] = window['Asc'].c_oAscDocumentRefenceToType = c_oAscDocumentRefenceToType;
 prot['Text']               = prot.Text;
