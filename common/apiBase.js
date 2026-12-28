@@ -540,7 +540,15 @@
 	};
 	baseEditorsApi.prototype.isLogPluginCommands = function()
 	{
-		return window.localStorage && window.localStorage.getItem("asc_plugin_commands_log") === "true";
+		// The browser can refuse access to the storage, e.g. for an editor embedded in another site
+		try
+		{
+			return window.localStorage.getItem("asc_plugin_commands_log") === "true";
+		}
+		catch (e)
+		{
+			return false;
+		}
 	};
 	baseEditorsApi.prototype.log = function(msg)
 	{

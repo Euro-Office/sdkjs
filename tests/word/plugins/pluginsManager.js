@@ -182,4 +182,31 @@ $(function ()
 		register(A);
 		assert.true(manager.isRunned(A), "nothing is disabled and nothing throws");
 	});
+
+	QUnit.test("Plugin command log", function (assert)
+	{
+		const lines = [];
+		const oldLog = api.log;
+		api.log = function (line) {lines.push(line);};
+		register(A);
+
+		call(A, "TestType", "secret");
+		assert.deepEqual(lines, [], "off by default");
+
+		window.localStorage.setItem("asc_plugin_commands_log", "true");
+		call(A, "TestType", "secret");
+		assert.true(lines.length > 0, "on when asked for");
+		api.log = oldLog;
+
+		const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+		Object.defineProperty(window, "localStorage", {configurable : true, get : function () {throw new Error("SecurityError");}});
+		sent = [];
+		try
+		{
+			call(A, "TestType", "x");
+		}
+		catch (e) {}
+		Object.defineProperty(window, "localStorage", descriptor);
+		assert.strictEqual(sent.length && sent[0][2], "typed", "methods work when the browser blocks the storage");
+	});
 });
