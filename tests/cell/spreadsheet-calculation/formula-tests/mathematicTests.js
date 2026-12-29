@@ -20912,7 +20912,7 @@ $(function () {
 	});
 
 	QUnit.test("SUMPRODUCT and SUMX use the declared range sizes", function (assert) {
-		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		let sheet = new AscCommonExcel.Worksheet(wb, -1);
 		function check(formula, expected) {
 			const parser = new parserFormula(formula, "A2", sheet);
 			assert.ok(parser.parse(), formula);
@@ -20923,12 +20923,50 @@ $(function () {
 			sheet.getRange2("B" + row).setValue(String(row));
 			sheet.getRange2("C" + row).setValue(String(2 * row));
 			sheet.getRange2("D" + row).setValue("3");
+			sheet.getRange2("G" + row).setValue(row === 1 ? "a" : "b");
+			sheet.getRange2("H" + row).setValue(row === 1 ? "45108" : "44927");
 		}
+		check('SUMPRODUCT(--(YEAR(H:H)&MONTH(H:H)="20237"),B:B)', 1);
+		check('SUMPRODUCT(--(UPPER(G1:G1000)&"-"="A-"),B1:B1000)', 1);
+		check('SUMPRODUCT(B1:B1000,--("-"&UPPER(G1:G1000)="-A"))', 1);
+		check('SUM(FILTER(B1:C1000*C1:D1000,UPPER(G1:G1000)&"-"="A-"))', 8);
+		check("SUM(CHOOSECOLS(B1:D1000,1)*TAKE(C1:D1000,,1))", 110);
+		check("SUMPRODUCT(TAKE(B1:D1000,,1),C1:C1000)", 110);
+		check("SUMPRODUCT(C1:C1000,DROP(B1:C1000,,-1))", 110);
+		check("SUMPRODUCT(HSTACK(B1:B1000,C1:C1000),B1:C1000)", 275);
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000)", 110);
+		check("SUMPRODUCT(MMULT(B1:C1000,{1;0}),C1:C1000)", 110);
+		check("SUMXMY2(TAKE(B1:D1000,,1),C1:C1000)", 55);
+		check("SUMXMY2(TOCOL(B1:B1000),C1:C1000)", 55);
+		check("SUMXMY2(C1:C1000,TOCOL(B1:B3))", "#N/A");
+		check("SUMX2PY2(C1:C1000,TAKE(B1:D1000,,1))", 275);
+		check("SUMX2MY2(C1:C1000,TAKE(B1:D1000,,1))", 165);
+		check("SUMPRODUCT(DROP(B1:B1000,1),C2:C1000)", 108);
+		check("SUMPRODUCT(DROP(B1:B1000,1),C2:C999)", "#VALUE!");
+
+		// A matching stored row count must not override a known size mismatch.
+		check("SUMPRODUCT(TAKE(B1:D1000,3,1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT({1;2;3;4;5},C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TAKE(B1:D1000,5,1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TAKE(B1:D1000,,1),C1:C999)", "#VALUE!");
+		check('SUMPRODUCT(--(UPPER(G1:G1000)&"-"="A-"),B1:B999)', "#VALUE!");
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,B1:B999)", "#VALUE!");
+
+		// Mix functions that keep the source dimensions with those that only store values.
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,CHOOSECOLS(B1:D1000,1))", 450);
+		check("SUM(CHOOSECOLS(B1:D1000,1)*TOCOL(C1:C1000))", 110);
+		check("SUM(CHOOSECOLS(B1:D1000,1)*MMULT(B1:C1000,{0;1}))", 110);
+		check("SUM((B1:C1000*C1:D1000)*HSTACK(B1:B1000,C1:C1000))", 1110);
+		check("SUMPRODUCT(CHOOSECOLS(B1:D1000,1),DROP(B1:C1000,,1))", 110);
+		check("SUMPRODUCT(ABS(B1:B1000),C1:C1000)", 110);
+		check("SUMPRODUCT(INDEX(B1:D1000,0,1),C1:C1000)", 110);
+
 		check("SUMPRODUCT((B1:C1000>1)*(C1:D1000>1),B1:C1000)", 44);
 		check("SUMPRODUCT(B1:C999,(B1:C1000>1)*(C1:D1000>1))", "#VALUE!");
 		check("SUMXMY2(CHOOSECOLS(B1:D1000,1),C1:C1000)", 55);
 		check("SUMXMY2(CHOOSECOLS(B1:D1000,1),C1:C999)", "#N/A");
 
+		sheet = new AscCommonExcel.Worksheet(wb, -1);
 		sheet.getRange2("B599").setValue("3");
 		sheet.getRange2("B600").setValue("5");
 		sheet.getRange2("G599").setValue("a");

@@ -2730,6 +2730,7 @@ function (window, undefined) {
 			return arg1;
 		}
 
+		const selectedRows = getSelectedRows(arg1, arg2, isDrop);
 		if (isDrop) {
 			let dimensions = array.getDimensions();
 
@@ -2757,7 +2758,16 @@ function (window, undefined) {
 		}
 
 		let res = array.crop(arg2, arg3);
-		return res ? res : new cError(cErrorType.wrong_value_type);
+		if (arg2) {
+			res.setRealArraySize(selectedRows, res.getCountElementInRow());
+			return res;
+		}
+		return finishSelection(arg1, res, true);
+	}
+
+	function getSelectedRows(source, count, isDrop) {
+		const rows = source.getDimensions(true).row;
+		return isDrop ? rows - Math.abs(count) : Math.min(Math.abs(count), rows);
 	}
 
 	/**

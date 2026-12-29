@@ -5390,7 +5390,7 @@ function (window, undefined) {
 
 		const sizeX = x.getDimensions(true);
 		const sizeY = y.getDimensions(true);
-		if (sizeX.row * sizeX.col !== sizeY.row * sizeY.col) {
+		if (!cArray.haveMatchingDimensions([x, y], true)) {
 			return new cError(cErrorType.not_available);
 		}
 
