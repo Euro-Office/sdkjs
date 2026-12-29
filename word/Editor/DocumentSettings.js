@@ -83,6 +83,7 @@
 		this.UlTrailSpace                     = false;
 		this.UseFELayout                      = false;
 		this.DoNotUseHTMLParagraphAutoSpacing = false;
+		this.DoNotSuppressIndentation         = false;
 	}
 	DocumentSettings.prototype.getCompatibilityMode = function()
 	{
