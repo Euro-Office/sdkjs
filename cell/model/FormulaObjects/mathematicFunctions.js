@@ -153,6 +153,15 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1];
 
+		// getMatrix() stops at the last used row, even for longer ranges.
+		if (arg.every(value => value instanceof cArea || value instanceof cArea3D || value instanceof cArray)) {
+			const size0 = arg0.getDimensions(true);
+			const size1 = arg1.getDimensions(true);
+			if (size0.row !== size1.row || size0.col !== size1.col) {
+				return new cError(cErrorType.not_available);
+			}
+		}
+
 		if (arg0 instanceof cArea3D && arg1 instanceof cArea3D) {
 			return sumX(arg0.getMatrix(), arg1.getMatrix(), true);
 		}
@@ -5660,9 +5669,11 @@ function (window, undefined) {
 	cSUMPRODUCT.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cSUMPRODUCT.prototype.enabledToSingle = {"*": true};
 	cSUMPRODUCT.prototype.Calculate = function (arg) {
-		let arg0 = new cNumber(0), resArr = [], col = 0, row = 0, res = 1, _res = [], i;
+		const size = arg[0].getDimensions(true);
+		const resArr = [];
+		let row = 0, col = 0, sum = 0;
 
-		for (i = 0; i < arg.length; i++) {
+		for (let i = 0; i < arg.length; i++) {
 			if (cElementType.cellsRange === arg[i].type || cElementType.array === arg[i].type) {
 				resArr[i] = arg[i].getMatrix();
 			} else if (cElementType.cellsRange3D === arg[i].type) {
@@ -5686,21 +5697,21 @@ function (window, undefined) {
 				return arg[i];
 			}
 
-			const matrixSize = arg[i].getDimensions();
-			if (i === 0) {
-				row = matrixSize.row;
-				col = matrixSize.col;
-			} else if (row !== matrixSize.row || col !== matrixSize.col) {
+			// Compare the original dimensions, but only iterate over materialized cells.
+			const matrixSize = arg[i].getDimensions(true);
+			if (size.row !== matrixSize.row || size.col !== matrixSize.col) {
 				return new cError(cErrorType.wrong_value_type);
 			}
+			row = Math.max(row, resArr[i].length);
+			col = Math.max(col, (resArr[i][0] || []).length);
 		}
 
 		let emptyVal = new cEmpty();
 		for (let iRow = 0; iRow < row; iRow++) {
 			for (let iCol = 0; iCol < col; iCol++) {
-				res = 1;
+				let res = 1;
 				for (let iRes = 0; iRes < resArr.length; iRes++) {
-					arg0 = resArr[iRes] && resArr[iRes][iRow] && resArr[iRes][iRow][iCol];
+					let arg0 = resArr[iRes] && resArr[iRes][iRow] && resArr[iRes][iRow][iCol];
 					if (!arg0) {
 						arg0 = emptyVal;
 					}
@@ -5718,15 +5729,10 @@ function (window, undefined) {
 						res *= arg0.tocNumber().getValue();
 					}
 				}
-				_res.push(res);
+				sum += res;
 			}
 		}
-		res = 0;
-		for (i = 0; i < _res.length; i++) {
-			res += _res[i]
-		}
-
-		return new cNumber(res);
+		return new cNumber(sum);
 	};
 
 	/**

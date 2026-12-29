@@ -10463,6 +10463,29 @@ $(function () {
 		// Need to fix: entire column tests
 	});
 
+	QUnit.test("COVAR pairs cells by position, including gaps", function (assert) {
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		for (let row = 1; row <= 4; row++) {
+			sheet.getRange2("K" + row).setValue(String(row));
+		}
+		sheet.getRange2("M1").setValue("2");
+		sheet.getRange2("M2").setValue("4");
+		sheet.getRange2("M3").setValue("6");
+
+		function covariance(formula) {
+			const parser = new parserFormula(formula, "A2", sheet);
+			assert.ok(parser.parse(), formula);
+			return parser.calculate().getValue();
+		}
+
+		assert.strictEqual(covariance("COVAR(K1:K4,M1:M4)"), 4 / 3, "Ignore the unpaired final value");
+		assert.strictEqual(covariance("COVAR(K1:K4,M1:M3)"), "#N/A", "Check sizes before dropping blanks");
+		assert.strictEqual(covariance("COVAR(M1:M4,K1:K4)"), 4 / 3, "A blank in the first range also skips a pair");
+		assert.strictEqual(covariance("COVAR({1,2,3},M1:M3)"), 4 / 3, "Equal-length row and column vectors");
+		sheet.getRange2("M2").cleanAll();
+		assert.strictEqual(covariance("COVAR(K1:K4,M1:M4)"), 2, "Pair K3 with M3 after a blank");
+	});
+
 	QUnit.test("Paired statistics with ranges on another sheet", function (assert) {
 		const sheet = getSecondSheet();
 		const units = [10, 25, 5, 0, 40, 15, 30, 12];
@@ -10479,6 +10502,17 @@ $(function () {
 			assert.ok(parser.parse(), formula);
 			const actual = parser.calculate().getValue();
 			assert.ok(Math.abs(actual - expected[name]) < dif, formula + " returned " + actual);
+		}
+
+		sheet.getRange2("AA20").setValue("2");
+		sheet.getRange2("AA22").setValue("6");
+		for (const [formula, expectedValue] of [
+			["COVAR({1,2,3},Sheet2!AA20:AA22)", 2],
+			["COVAR(Sheet2!AA20:AA23,{1,2,3})", "#N/A"]
+		]) {
+			const parser = new parserFormula(formula, "A1", ws);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expectedValue, formula);
 		}
 	});
 
