@@ -154,7 +154,7 @@
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | const compareFunc = function (_a, _b, _sortOrder) {": 21,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | function arrayHelper (arr, args) {": 26,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | function bidirectionalSearch (secondIteration, isDescending) {": 45,
-		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | function chooseRowsCols(arg, argument1, byCol) {": 26,
+		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | function chooseRowsCols(arg, argument1, byCol) {": 25,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | function takeDrop(arg, argument1, isDrop) {": 41,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | function wrapRowsCols(arg, argument1, toCol) {": 22,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | indexedArray.sort(function (a, b) {": 29,
