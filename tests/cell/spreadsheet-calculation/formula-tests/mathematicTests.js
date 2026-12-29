@@ -20911,6 +20911,32 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getValue(), 40, "SUMIFS with criteria selecting one row");
 	});
 
+	QUnit.test("SUMPRODUCT and SUMX use the declared range sizes", function (assert) {
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		sheet.getRange2("B599").setValue("3");
+		sheet.getRange2("B600").setValue("5");
+		sheet.getRange2("G599").setValue("a");
+		sheet.getRange2("G600").setValue("b");
+
+		function check(formula, expected) {
+			const parser = new parserFormula(formula, "A2", sheet);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expected, formula);
+		}
+
+		check('SUMPRODUCT(--(G:G="a"),B:B)', 3);
+		check('SUMPRODUCT(B1:B1000,--(G1:G1000="a"))', 3);
+		check('SUMPRODUCT(--(G1:G1000="a"),B1:B999)', "#VALUE!");
+
+		sheet.getRange2("G599").setValue("1");
+		sheet.getRange2("G600").setValue("2");
+		check("SUMXMY2(B599:B600,G599:G600)", 13);
+		for (const name of ["SUMXMY2", "SUMX2MY2", "SUMX2PY2"]) {
+			check(name + "(B599:B600,G599:G700)", "#N/A");
+			check(name + "(G599:G700,B599:B600)", "#N/A");
+		}
+	});
+
 	QUnit.test("Test: \"SUMPRODUCT\"", function (assert) {
 
 		oParser = new parserFormula("SUMPRODUCT({2,3})", "A2", ws);
