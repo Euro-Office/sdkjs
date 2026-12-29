@@ -600,6 +600,62 @@
 	PDFEditorApi.prototype.asc_getPdfProps = function() {
 		return  this.DocumentRenderer ? this.DocumentRenderer.getDocumentInfo() : null;
 	};
+	/**
+	 * Files embedded in the document
+	 * @returns {{index: number, size: number, name: string, isPdf: boolean}[]} size is -1 if the document doesn't tell it
+	 */
+	PDFEditorApi.prototype.asc_getAttachments = function() {
+		let file = this.DocumentRenderer && this.DocumentRenderer.file;
+		if (!file || !file.isValid())
+			return [];
+
+		return file.getAttachments().map(function(item) {
+			let name = getAttachmentFileName(item["name"]);
+			return {
+				"index" : item["index"],
+				"size"  : item["size"],
+				"name"  : name,
+				"isPdf" : /\.pdf$/i.test(name)
+			};
+		});
+	};
+	PDFEditorApi.prototype.private_getAttachment = function(index) {
+		let info = this.asc_getAttachments().find(function(item) {
+			return item["index"] === index;
+		});
+		let data = info ? this.DocumentRenderer.file.getAttachment(index) : null;
+		return data ? {name : info["name"], data : data} : null;
+	};
+	/**
+	 * Downloads an embedded file
+	 * @returns {boolean} false if the file can't be read
+	 */
+	PDFEditorApi.prototype.asc_saveAttachment = function(index) {
+		let file = this.private_getAttachment(index);
+		if (!file)
+			return false;
+
+		AscCommon.DownloadFileFromBytes(file.data, file.name, "application/octet-stream");
+		return true;
+	};
+	/**
+	 * Opens an embedded PDF in a new browser tab. Other files are not opened: a page or an image with a script
+	 * in it would run with the rights of the editor.
+	 * @returns {boolean} false if the file can't be read or isn't a PDF
+	 */
+	PDFEditorApi.prototype.asc_openAttachment = function(index) {
+		let file = this.private_getAttachment(index);
+		if (!file || !isPdfData(file.data))
+			return false;
+
+		let url = window.URL.createObjectURL(new Blob([file.data], {type : "application/pdf"}));
+		window.open(url, "_blank", "noopener");
+		// the new tab needs the address until it has loaded the file
+		setTimeout(function() {
+			window.URL.revokeObjectURL(url);
+		}, 60000);
+		return true;
+	};
 	PDFEditorApi.prototype.asc_enterText = function(codePoints, isFromPaste) {
 		if (!this.DocumentRenderer)
 			return false;
@@ -5123,6 +5179,9 @@
 		documentRenderer.registerEvent("onStructure", function(structure){
 			_t.sendEvent("asc_onViewerBookmarksUpdate", structure);
 		});
+		documentRenderer.registerEvent("onAttachments", function(){
+			_t.sendEvent("asc_onAttachmentsUpdate", _t.asc_getAttachments());
+		});
 		documentRenderer.registerEvent("onCurrentPageChanged", function(pageNum){
 			_t.sendEvent("asc_onCurrentPage", pageNum);
 		});
@@ -5512,6 +5571,19 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Export
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// The name comes from the document: no folders, and no characters that hide the real ending
+	function getAttachmentFileName(name) {
+		name = (name || "").replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
+		return name.split(/[\\\/]/).pop().trim() || "attachment";
+	}
+	// The header can have other bytes before it, readers look for it in the first 1024
+	function isPdfData(data) {
+		let start = "";
+		for (let i = 0, count = Math.min(data.length, 1024); i < count; ++i)
+			start += String.fromCharCode(data[i]);
+		return -1 !== start.indexOf("%PDF-");
+	}
+
 	window['Asc']['PDFEditorApi'] = PDFEditorApi;
 	AscCommon.PDFEditorApi        = PDFEditorApi;
 	
@@ -5550,6 +5622,9 @@
 	PDFEditorApi.prototype['scrollToXY']					= PDFEditorApi.prototype.scrollToXY;
 	PDFEditorApi.prototype['getSelectedPages']				= PDFEditorApi.prototype.getSelectedPages;
 	PDFEditorApi.prototype['asc_getPdfProps']				= PDFEditorApi.prototype.asc_getPdfProps;
+	PDFEditorApi.prototype['asc_getAttachments']			= PDFEditorApi.prototype.asc_getAttachments;
+	PDFEditorApi.prototype['asc_saveAttachment']			= PDFEditorApi.prototype.asc_saveAttachment;
+	PDFEditorApi.prototype['asc_openAttachment']			= PDFEditorApi.prototype.asc_openAttachment;
 	PDFEditorApi.prototype['asc_enterText']					= PDFEditorApi.prototype.asc_enterText;
 	PDFEditorApi.prototype['asc_correctEnterText']			= PDFEditorApi.prototype.asc_correctEnterText;
 	PDFEditorApi.prototype['asc_GetSelectedText']			= PDFEditorApi.prototype.asc_GetSelectedText;
