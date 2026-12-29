@@ -12014,9 +12014,7 @@
 				oEffect.color        = this.ColorFromJSON(oParsedEff["color"]);
 				return oEffect;
 			case "effCont":
-				oEffect              = new AscFormat.CEffectContainer();
-				oEffect.cont         = this.EffectContainerFromJSON(oParsedEff["cont"]);
-				return oEffect;
+				return this.EffectContainerFromJSON(oParsedEff["cont"]);
 			case "duotone":
 				oEffect              = new AscFormat.CDuotone();
 				for (var nColor = 0; nColor < oParsedEff["colors"].length; nColor++)
@@ -12198,7 +12196,11 @@
 		oEffectContainer.name = oParsedCont["name"];
 
 		for (var nEffect = 0; nEffect < oParsedCont["effectList"].length; nEffect++)
-			oEffectContainer.push(this.EffectFromJSON(oParsedCont["effectList"][nEffect]));
+		{
+			var oEffect = this.EffectFromJSON(oParsedCont["effectList"][nEffect]);
+			if (oEffect)
+				oEffectContainer.effectList.push(oEffect);
+		}
 
 		return oEffectContainer;
 	};
