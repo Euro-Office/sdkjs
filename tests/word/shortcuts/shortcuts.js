@@ -423,6 +423,34 @@
 			assert.strictEqual(AscTest.GetParagraphText(paragraph), String.fromCharCode(0x00A0, 0x00A9, 0x20AC, 0x00AE, 0x2122, 0x2013, 0x2014, 0x002D, 0x2026, 0x0020), 'Check add SJK space');
 		});
 
+		QUnit.test('Check keys of the German version of Word for bold, italic and underline', (assert) =>
+		{
+			const api = {Shortcuts: new AscCommon.CShortcuts()};
+			Asc.asc_docs_api.prototype.initDefaultShortcuts.call(api);
+
+			const keys = Asc.c_oAscKeyCodes;
+			const getType = function (keyCode, isShift)
+			{
+				const e = {KeyCode: keyCode, CtrlKey: true, ShiftKey: isShift, AltKey: false, MacCmdKey: false};
+				return Asc.asc_docs_api.prototype.getShortcut.call(api, e);
+			};
+
+			ClearDocumentAndAddParagraph('Hello world');
+			logicDocument.SelectAll();
+
+			ExecuteShortcut(getType(keys.KeyF, true));
+			assert.strictEqual(GetDirectTextPr().GetBold(), true, 'Check Ctrl+Shift+F');
+			ExecuteShortcut(getType(keys.KeyK, true));
+			assert.strictEqual(GetDirectTextPr().GetItalic(), true, 'Check Ctrl+Shift+K');
+			ExecuteShortcut(getType(keys.KeyU, true));
+			assert.strictEqual(GetDirectTextPr().GetUnderline(), true, 'Check Ctrl+Shift+U');
+
+			assert.strictEqual(getType(keys.KeyB, false), c_oAscDocumentShortcutType.Bold, 'Check Ctrl+B');
+			assert.strictEqual(getType(keys.KeyI, false), c_oAscDocumentShortcutType.Italic, 'Check Ctrl+I');
+			assert.strictEqual(getType(keys.KeyU, false), c_oAscDocumentShortcutType.Underline, 'Check Ctrl+U');
+			assert.strictEqual(getType(keys.KeyK, false), c_oAscDocumentShortcutType.InsertHyperlink, 'Check Ctrl+K');
+		});
+
 		QUnit.test('Check text property change', (assert) =>
 		{
 			ClearDocumentAndAddParagraph('Hello world');
