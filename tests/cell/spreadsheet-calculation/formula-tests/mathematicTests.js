@@ -20913,16 +20913,26 @@ $(function () {
 
 	QUnit.test("SUMPRODUCT and SUMX use the declared range sizes", function (assert) {
 		const sheet = new AscCommonExcel.Worksheet(wb, -1);
-		sheet.getRange2("B599").setValue("3");
-		sheet.getRange2("B600").setValue("5");
-		sheet.getRange2("G599").setValue("a");
-		sheet.getRange2("G600").setValue("b");
-
 		function check(formula, expected) {
 			const parser = new parserFormula(formula, "A2", sheet);
 			assert.ok(parser.parse(), formula);
 			assert.strictEqual(parser.calculate().getValue(), expected, formula);
 		}
+
+		for (let row = 1; row <= 5; row++) {
+			sheet.getRange2("B" + row).setValue(String(row));
+			sheet.getRange2("C" + row).setValue(String(2 * row));
+			sheet.getRange2("D" + row).setValue("3");
+		}
+		check("SUMPRODUCT((B1:C1000>1)*(C1:D1000>1),B1:C1000)", 44);
+		check("SUMPRODUCT(B1:C999,(B1:C1000>1)*(C1:D1000>1))", "#VALUE!");
+		check("SUMXMY2(CHOOSECOLS(B1:D1000,1),C1:C1000)", 55);
+		check("SUMXMY2(CHOOSECOLS(B1:D1000,1),C1:C999)", "#N/A");
+
+		sheet.getRange2("B599").setValue("3");
+		sheet.getRange2("B600").setValue("5");
+		sheet.getRange2("G599").setValue("a");
+		sheet.getRange2("G600").setValue("b");
 
 		check('SUMPRODUCT(--(G:G="a"),B:B)', 3);
 		check('SUMPRODUCT(B1:B1000,--(G1:G1000="a"))', 3);
