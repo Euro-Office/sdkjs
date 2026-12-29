@@ -859,7 +859,20 @@ function (window, undefined) {
 			}
 		}
 
-		return res ? res : new cError(cErrorType.wrong_value_type);
+		return finishSelection(arg1, res, byCol);
+	}
+
+	function finishSelection(source, result, byCol) {
+		if (!result) {
+			return new cError(cErrorType.wrong_value_type);
+		}
+		// Selecting columns preserves trailing rows omitted from the stored matrix.
+		const rows = source.getDimensions(true).row;
+		if (byCol && rows > result.getRowCount()) {
+			result.setRealArraySize(rows, result.getCountElementInRow());
+			result.missedValue = (source instanceof cArray && source.getMissedValue()) || new cEmpty();
+		}
+		return result;
 	}
 
 	/**

@@ -10482,8 +10482,17 @@ $(function () {
 		assert.strictEqual(covariance("COVAR(K1:K4,M1:M3)"), "#N/A", "Check sizes before dropping blanks");
 		assert.strictEqual(covariance("COVAR(M1:M4,K1:K4)"), 4 / 3, "A blank in the first range also skips a pair");
 		assert.strictEqual(covariance("COVAR({1,2,3},M1:M3)"), 4 / 3, "Equal-length row and column vectors");
-		sheet.getRange2("M2").cleanAll();
-		assert.strictEqual(covariance("COVAR(K1:K4,M1:M4)"), 2, "Pair K3 with M3 after a blank");
+		sheet.getRange2("N1").setValue("2");
+		sheet.getRange2("N3").setValue("6");
+		assert.strictEqual(covariance("COVAR(K1:K4,N1:N4)"), 2, "Pair K3 with N3 across an unset N2");
+
+		for (let row = 1; row <= 5; row++) {
+			sheet.getRange2("B" + row).setValue(String(row));
+			sheet.getRange2("C" + row).setValue(String(2 * row));
+			sheet.getRange2("D" + row).setValue("3");
+		}
+		assert.strictEqual(covariance("COVAR(CHOOSECOLS(B1:D1000,2),B1:B1000)"), 4);
+		assert.strictEqual(covariance("COVAR(CHOOSECOLS(B1:D1000,2),B1:B999)"), "#N/A");
 	});
 
 	QUnit.test("Paired statistics with ranges on another sheet", function (assert) {

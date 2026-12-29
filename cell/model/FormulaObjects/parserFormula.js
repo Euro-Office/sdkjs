@@ -5978,6 +5978,14 @@ _func[cElementType.array][cElementType.array] = function ( arg0, arg1, what, bbo
             retArr.addElement( _func[_arg0.type][_arg1.type]( _arg0, _arg1, what ) );
         }
     }
+	const leftSize = arg0.getRealArraySize();
+	const rightSize = arg1.getRealArraySize();
+	if (leftSize && rightSize && leftSize.row === rightSize.row && leftSize.col === rightSize.col) {
+		const left = arg0.getMissedValue() || new cEmpty();
+		const right = arg1.getMissedValue() || new cEmpty();
+		retArr.setRealArraySize(leftSize.row, leftSize.col);
+		retArr.missedValue = _func[left.type][right.type](left, right, what);
+	}
     return retArr;
 };
 
