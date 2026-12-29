@@ -173,7 +173,7 @@
 		"cell/model/FormulaObjects/mathematicFunctions.js | cSUBTOTAL.prototype.Calculate = function (arg) {": 42,
 		"cell/model/FormulaObjects/mathematicFunctions.js | cSUMIF.prototype.Calculate = function (arg) {": 26,
 		"cell/model/FormulaObjects/mathematicFunctions.js | cSUMIFS.prototype.Calculate = function (arg) {": 29,
-		"cell/model/FormulaObjects/mathematicFunctions.js | cSUMPRODUCT.prototype.Calculate = function (arg) {": 23,
+		"cell/model/FormulaObjects/mathematicFunctions.js | cSUMPRODUCT.prototype.Calculate = function (arg) {": 22,
 		"cell/model/FormulaObjects/mathematicFunctions.js | cTRUNC.prototype.Calculate = function (arg) {": 22,
 		"cell/model/FormulaObjects/mathematicFunctions.js | function decimal_calculate(argArray) {": 24,
 		"cell/model/FormulaObjects/mathematicFunctions.js | function mult(A, B) {": 28,

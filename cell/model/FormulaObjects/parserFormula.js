@@ -3298,6 +3298,42 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		return {col: realSize ? realSize.col : col, row: realSize ? realSize.row : row};
 	};
+	// A computed array can contain only the used rows, without the source range size.
+	// Compare all known sizes first so a short array cannot hide a range mismatch.
+	cArray.haveMatchingDimensions = function (args, byCount, matrices) {
+		function matches(a, b) {
+			return byCount ? a.row * a.col === b.row * b.col : a.row === b.row && a.col === b.col;
+		}
+
+		function storedSize(value, index) {
+			if (value instanceof cArray) {
+				return value.getDimensions();
+			}
+			if (!(value instanceof cArea || value instanceof cArea3D)) {
+				return value.getDimensions(true);
+			}
+			let matrix = matrices ? matrices[index] : value.getMatrix();
+			if (!matrices && value instanceof cArea3D) {
+				matrix = matrix[0];
+			}
+			return {row: matrix.length, col: matrix.length ? matrix[0].length : 0};
+		}
+
+		const known = args.findIndex(value => !(value instanceof cArray) || value.getRealArraySize());
+		const index = known < 0 ? 0 : known;
+		const size = args[index].getDimensions(true);
+		let stored;
+		return args.every(function (value) {
+			if (matches(size, value.getDimensions(true))) {
+				return true;
+			}
+			if (!(value instanceof cArray) || value.getRealArraySize()) {
+				return false;
+			}
+			stored = stored || storedSize(args[index], index);
+			return matches(stored, value.getDimensions());
+		});
+	};
 	cArray.prototype.fillMatrix = function (replace_empty) {
 		let maxColCount = 0;
 		for (let i = 0; i < this.countElementInRow.length; i++) {
@@ -3508,6 +3544,21 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		return res;
 	};
+	function preserveConcatSize(result, left, right, func, operand1, operand2) {
+		const a = left && left.getRealArraySize();
+		const b = right && right.getRealArraySize();
+		if (!a && !b) {
+			return;
+		}
+		if (left && right && (!a || !b || a.row !== b.row || a.col !== b.col)) {
+			return;
+		}
+		const size = a || b;
+		result.setRealArraySize(size.row, size.col);
+		result.missedValue = func(a ? left.getMissedValue() || new cEmpty() : operand1,
+			b ? right.getMissedValue() || new cEmpty() : operand2);
+	}
+
 	cBaseOperator.prototype.tryDoArraysOperation = function (operand1, operand2, func) {
 		// we apply it if one or both operands are area/array
 		// we return either null or an array
@@ -3544,6 +3595,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 						res.addElement(func(elem1, elem2));
 					}
 				}
+				preserveConcatSize(res, matrix1, matrix2, func, operand1, operand2);
 			}
 		}
 
@@ -5961,13 +6013,18 @@ _func[cElementType.cellsRange][cElementType.cellsRange] = function ( arg0, arg1,
 };
 
 _func[cElementType.array][cElementType.array] = function ( arg0, arg1, what, bbox, bIsSpecialFunction ) {
-	if (bIsSpecialFunction) {
+	// A computed operand without size metadata may contain only the stored rows.
+	// Use the ordinary element-wise path when both stored matrices already line up.
+	const sameStoredShape = arg0.getRowCount() === arg1.getRowCount() &&
+		arg0.getCountElementInRow() === arg1.getCountElementInRow();
+	const partialSize = Boolean(arg0.getRealArraySize()) !== Boolean(arg1.getRealArraySize());
+	if (bIsSpecialFunction && !(partialSize && sameStoredShape)) {
 		let specialArray = specialFuncArrayToArray(arg0, arg1, what);
 		if(null !== specialArray){
 			return specialArray;
 		}
 	}
-	if ( arg0.getRowCount() !== arg1.getRowCount() || arg0.getCountElementInRow() !== arg1.getCountElementInRow() ) {
+	if (!sameStoredShape) {
         return new cError( cErrorType.wrong_value_type );
     }
     var retArr = new cArray(), _arg0, _arg1;
@@ -8288,6 +8345,8 @@ function parserFormula( formula, parent, _ws ) {
 				parseResult.addAtOperator(atOperatorStack[atOperatorStack.length - 1], ph.pCurrPos, cElementType.array);
 				atOperatorStack.pop();
 			}
+			// An array literal always declares its complete shape.
+			arr.setRealArraySize(arr.getRowCount(), arr.getCountElementInRow());
 			t.outStack.push(arr);
 			parseResult.operand_expected = false;
 			return true;

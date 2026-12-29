@@ -155,9 +155,7 @@ function (window, undefined) {
 
 		// getMatrix() stops at the last used row, even for longer ranges.
 		if (arg.every(value => value instanceof cArea || value instanceof cArea3D || value instanceof cArray)) {
-			const size0 = arg0.getDimensions(true);
-			const size1 = arg1.getDimensions(true);
-			if (size0.row !== size1.row || size0.col !== size1.col) {
+			if (!cArray.haveMatchingDimensions(arg)) {
 				return new cError(cErrorType.not_available);
 			}
 		}
@@ -5669,7 +5667,6 @@ function (window, undefined) {
 	cSUMPRODUCT.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cSUMPRODUCT.prototype.enabledToSingle = {"*": true};
 	cSUMPRODUCT.prototype.Calculate = function (arg) {
-		const size = arg[0].getDimensions(true);
 		const resArr = [];
 		let row = 0, col = 0, sum = 0;
 
@@ -5697,13 +5694,12 @@ function (window, undefined) {
 				return arg[i];
 			}
 
-			// Compare the original dimensions, but only iterate over materialized cells.
-			const matrixSize = arg[i].getDimensions(true);
-			if (size.row !== matrixSize.row || size.col !== matrixSize.col) {
-				return new cError(cErrorType.wrong_value_type);
-			}
 			row = Math.max(row, resArr[i].length);
 			col = Math.max(col, (resArr[i][0] || []).length);
+		}
+
+		if (!cArray.haveMatchingDimensions(arg, false, resArr)) {
+			return new cError(cErrorType.wrong_value_type);
 		}
 
 		let emptyVal = new cEmpty();
