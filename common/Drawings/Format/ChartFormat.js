@@ -2396,6 +2396,12 @@
     CBaseChartObject.prototype.getScaleCoefficient = function() {
         return 1;
     };
+    CBaseChartObject.prototype.getHorizontalRule = function() {
+        return null;
+    };
+    CBaseChartObject.prototype.isControl = function() {
+        return false;
+    };
 
     function getMinMaxFromArrPoints(aPoints) {
         if(Array.isArray(aPoints) && aPoints.length > 0) {
@@ -2652,6 +2658,9 @@
         if(this.series && this.pt) {
             var oSeries = this.series;
             if(oSeries) {
+                if (oSeries.isChartEx && oSeries.isChartEx()) {
+                    return this;
+                }
                 var oDlbls;
                 if(!oSeries.dLbls) {
                     var oChart = oSeries.parent;
@@ -7509,11 +7518,11 @@
                 }
             }
         }
-        if(oNewChart) {
-            this.removeSeries(this.getSeriesArrayIdx(oSeries));
-            oPlotArea.addChart(oNewChart, null);
-            nResult = Asc.c_oAscError.ID.No;
-        }
+		if (oNewChart) {
+			oPlotArea.addChart(oNewChart, null);
+			this.removeSeries(this.getSeriesArrayIdx(oSeries));
+			nResult = Asc.c_oAscError.ID.No;
+		}
         return nResult;
     };
     CChartBase.prototype.tryChangeSeriesChartType = function(oSeries, nType) {
@@ -14571,7 +14580,7 @@
                 bDocument = true;
                 drawing_objects = editor.WordControl.m_oLogicDocument.DrawingObjects;
             }
-            else if(editor.WordControl.m_oLogicDocument instanceof AscPDF.CPDFDoc) {
+            else if(editor.isPdfEditor() && editor.WordControl.m_oLogicDocument instanceof AscPDF.CPDFDoc) {
                drawing_objects = editor.WordControl.m_oLogicDocument.DrawingObjects;
             }
             else if(editor.WordControl.m_oLogicDocument instanceof CPresentation) {
@@ -16911,6 +16920,12 @@
     CalcLegendEntry.prototype.getScaleCoefficient = function() {
         return 1;
     };
+    CalcLegendEntry.prototype.getHorizontalRule = function() {
+        return null;
+    };
+    CalcLegendEntry.prototype.isControl = function() {
+        return false;
+    };
 
     function CompiledMarker() {
         this.spPr = new AscFormat.CSpPr();
@@ -16948,6 +16963,13 @@
     CompiledMarker.prototype.getScaleCoefficient = function() {
         return 1;
     };
+    CompiledMarker.prototype.getHorizontalRule = function() {
+        return null;
+    };
+    CompiledMarker.prototype.isControl = function() {
+        return false;
+    };
+
     function CUnionMarker() {
         this.lineMarker = null;
         this.marker = null;
@@ -16960,6 +16982,13 @@
     CUnionMarker.prototype.getScaleCoefficient = function() {
         return 1;
     };
+    CUnionMarker.prototype.getHorizontalRule = function() {
+        return null;
+    };
+    CUnionMarker.prototype.isControl = function() {
+        return false;
+    };
+
     function CreateMarkerGeometryByType(type) {
         var ret = new AscFormat.Geometry();
         var w = 43200, h = 43200;
