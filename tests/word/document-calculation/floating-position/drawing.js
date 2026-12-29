@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function ()
@@ -172,6 +177,25 @@ $(function ()
 		assert.strictEqual(d1.Y, marginT + offsetY, "Check drawing1.y");
 		
 		AscTest.SetCompatibilityMode(AscCommon.document_compatibility_mode_Current);
+	});
+	
+	QUnit.test("Wrapped drawing anchored to a paragraph stays on the page", function (assert)
+	{
+		SetupDocumentSection();
+		let p = AscTest.CreateParagraph();
+		let drawing = CreateImageInParagraph(p, 50, 50);
+		logicDocument.PushToContent(p);
+		
+		drawing.Set_DrawingType(drawing_Anchor);
+		drawing.Set_WrappingType(WRAPPING_TYPE_SQUARE);
+		drawing.Set_PositionH(Asc.c_oAscRelativeFromH.Column, false, 0);
+		drawing.Set_PositionV(Asc.c_oAscRelativeFromV.Paragraph, false, pageH);
+		AscTest.Recalculate();
+		assert.ok(drawing.Y + 50 <= pageH, "Drawing relative to the paragraph is moved onto the page, y = " + drawing.Y);
+		
+		drawing.Set_PositionV(Asc.c_oAscRelativeFromV.Page, false, pageH);
+		AscTest.Recalculate();
+		assert.strictEqual(drawing.Y, pageH, "Drawing relative to the page keeps its position");
 	});
 	
 });

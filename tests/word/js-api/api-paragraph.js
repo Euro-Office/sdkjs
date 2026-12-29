@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function ()
 {
 	QUnit.module("ApiParagraph");
@@ -105,6 +110,113 @@ $(function ()
 		assert.strictEqual(partialRange.GetText(), "Hello", "Partial range text matches expected substring");
 	});
 	
+	QUnit.test('Search', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		const apiParagraph = AscTest.JsApi.CreateParagraph();
+		apiParagraph.AddText("one two three four");
+		doc.Push(apiParagraph);
+		apiParagraph.GetRange(4, 17).AddHyperlink("https://example.com");
+		apiParagraph.GetRange(8, 12).AddBookmark("third");
+		
+		["two", "three", "four"].forEach(function(text)
+		{
+			const found = apiParagraph.Search(text);
+			assert.strictEqual(found.length, 1, "Search finds '" + text + "' inside a hyperlink with a bookmark");
+			assert.strictEqual(found.length && found[0].GetText(), text, "Range of '" + text + "' has the found text");
+		});
+		
+		// The test editor has no search callbacks: clear the results quietly for the next tests
+		doc.Document.SearchEngine.Clear();
+	});
+	
+	QUnit.test('Search with equations', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		// An earlier test leaves it on, then Delete only marks the text
+		AscTest.SetTrackRevisions(false);
+
+		// Every part is a text or an array with the text of an equation
+		function createParagraph(parts)
+		{
+			const apiParagraph = AscTest.JsApi.CreateParagraph();
+			doc.Push(apiParagraph);
+			parts.forEach(function(part)
+			{
+				if (!Array.isArray(part))
+					return apiParagraph.AddText(part);
+
+				const math = new ParaMath();
+				apiParagraph.Paragraph.AddToContentToEnd(math);
+				math.Root.Correct_Content();
+				AscMath.CUnicodeConverter(part[0], math.Root);
+				math.Root.Correct_Content(true);
+			});
+			return apiParagraph;
+		}
+		function checkSearch(parts, text)
+		{
+			const found = createParagraph(parts).Search(text);
+			assert.strictEqual(found.length, 1, "Search finds '" + text + "' in " + JSON.stringify(parts));
+			assert.strictEqual(found.length && found[0].GetText(), text, "Range has the found text");
+		}
+
+		checkSearch(["price ", ["a/b"], " is DRAFT text"], "DRAFT");
+		checkSearch(["price ", ["a/b"], " is DRAFT text"], "price");
+		checkSearch(["one ", ["a/b"], " two ", ["x_1^2"], " three four"], "two");
+		checkSearch(["one ", ["a/b"], " two ", ["x_1^2"], " three four"], "three");
+		checkSearch([["a/b"], " first"], "first");
+		checkSearch(["price ", ["abc/xyz"], " text"], "bc");
+		checkSearch(["price ", ["abc/xyz"], " text"], "xyz");
+
+		const apiParagraph = createParagraph(["price ", ["a/b"], " is DRAFT text"]);
+		const before = apiParagraph.GetText();
+		apiParagraph.Search("DRAFT")[0].Delete();
+		assert.ok(before.includes("DRAFT"), "Paragraph has the text before the deletion");
+		assert.strictEqual(apiParagraph.GetText(), before.replace("DRAFT", ""), "Delete removes only the found text");
+
+		const mathParagraph = createParagraph(["price ", ["abc/xyz"], " text"]);
+		mathParagraph.Search("bc")[0].Delete();
+		assert.strictEqual(mathParagraph.GetText(), "price a/xyz text\r\n", "Delete removes the match inside the equation");
+
+		doc.Document.SearchEngine.Clear();
+	});
+	
+	QUnit.test('Delete', function (assert)
+	{
+		const detachedParagraph = createApiParagraph();
+		assert.strictEqual(detachedParagraph.Delete(), false, "Delete returns false for a detached paragraph");
+
+		const doc = AscTest.JsApi.GetDocument();
+		doc.Push(createApiParagraph());
+		const p = createApiParagraph();
+		p.AddText("To be deleted");
+		doc.Push(p);
+
+		assert.strictEqual(doc.GetElementsCount(), 2, "Document has 2 paragraphs before deletion");
+		assert.strictEqual(p.Delete(), true, "Delete returns true for an attached paragraph");
+		assert.strictEqual(doc.GetElementsCount(), 1, "Document has 1 paragraph after deletion");
+		assert.strictEqual(p.Delete(), false, "Delete returns false — paragraph is already detached");
+		assert.strictEqual(doc.GetElementsCount(), 1, "Document element count unchanged after deleting a detached paragraph");
+	});
+
+	QUnit.test('Delete with TrackRevisions', function (assert)
+	{
+		const doc = AscTest.JsApi.GetDocument();
+		const p = createApiParagraph();
+		const run = p.AddText("To be deleted");
+		doc.Push(p);
+		doc.Push(createApiParagraph());
+		doc.Push(createApiParagraph());
+		
+		AscTest.SetTrackRevisions(true);
+		assert.strictEqual(doc.GetElementsCount(), 3, "Document has 2 paragraphs before deletion");
+		assert.strictEqual(p.Delete(), true, "Delete returns true when TrackRevisions is on");
+		assert.strictEqual(doc.GetElementsCount(), 3, "Paragraph stays in the document as a pending deletion revision");
+		assert.strictEqual(p.Paragraph.GetReviewType(), reviewtype_Remove, "Paragraph is marked as removed in review");
+		assert.strictEqual(run.Run.GetReviewType(), reviewtype_Remove, "Text run inside the paragraph is marked as removed in review");
+	});
+
 	QUnit.test('SetColor, GetColor', function (assert) {
 		const hexColor = AscTest.JsApi.HexColor('#bada55');
 		const themeColor = AscTest.JsApi.ThemeColor('accent2');

@@ -11063,48 +11063,81 @@
 		this.ReadSheetDataExternal = function(bNoBuildDep)
 		{
 			//console.profile('ReadSheetDataExternal');
-			var oThis = this;
 			var res = c_oSerConstants.ReadOk;
-			var oldPos = this.stream.GetCurPos();
 			for (var i = 0; i < this.InitOpenManager.oReadResult.sheetData.length; ++i) {
 				var sheetDataElem = this.InitOpenManager.oReadResult.sheetData[i];
-				let sharedStringIndexMap = this.InitOpenManager.sharedStringIndexMap;
-				var ws = sheetDataElem.ws;
-				this.stream.Seek2(sheetDataElem.pos);
-
-				var tmp = {
-					pos: null, len: null, bNoBuildDep: bNoBuildDep, ws: ws, row: new AscCommonExcel.Row(ws),
-					cell: new AscCommonExcel.Cell(ws), formula: new OpenFormula(), sharedFormulas: {},
-					prevFormulas: {}, siFormulas: {}, prevRow: -1, prevCol: -1, formulaArray: [],
-					sharedStringIndexMap: sharedStringIndexMap
-				};
-
-
-                res = this.bcr.Read1(sheetDataElem.len, function(t, l) {
-                    return oThis.ReadSheetData(t, l, tmp);
-                });
-
-				if (!bNoBuildDep) {
-					this.InitOpenManager.setArrayFormulasOpen(tmp);
-					for (var nCol in tmp.prevFormulas) {
-						if (tmp.prevFormulas.hasOwnProperty(nCol)) {
-							var prevFormula = tmp.prevFormulas[nCol];
-							if (!tmp.siFormulas[prevFormula.parsed.getListenerId()]) {
-								prevFormula.parsed.buildDependencies();
-							}
-						}
-					}
-					for (var listenerId in tmp.siFormulas) {
-						if (tmp.siFormulas.hasOwnProperty(listenerId)) {
-							tmp.siFormulas[listenerId].buildDependencies();
-						}
-					}
-				}
+				res = this.ReadSheetDataPart(sheetDataElem, bNoBuildDep);
 				if(c_oSerConstants.ReadOk !== res)
 					break;
 			}
-			this.stream.Seek2(oldPos);
 			//console.profileEnd();
+			return res;
+		};
+		/**
+		 * Reads the cells of one sheet, all of them or, with opt_deadline, until about that time.
+		 * The reading state stays in sheetDataElem, so the next call goes on where this one stopped,
+		 * with the same shared-formula state as one uninterrupted read. Dependencies are built when
+		 * the sheet is complete. Afterwards sheetDataElem.state is true while rows remain, and
+		 * sheetDataElem.r1/r2 give the rows this call read.
+		 * @param {Object} sheetDataElem {ws, pos, len} from ReadWorksheet
+		 * @param {boolean} bNoBuildDep
+		 * @param {number} [opt_deadline] performance.now() value
+		 */
+		this.ReadSheetDataPart = function(sheetDataElem, bNoBuildDep, opt_deadline)
+		{
+			var oThis = this;
+			var res = c_oSerConstants.ReadOk;
+			var oldPos = this.stream.GetCurPos();
+			var ws = sheetDataElem.ws;
+			var tmp = sheetDataElem.tmp;
+			var firstRow;
+			if (!tmp) {
+				tmp = sheetDataElem.tmp = {
+					pos: null, len: null, bNoBuildDep: bNoBuildDep, ws: ws, row: new AscCommonExcel.Row(ws),
+					cell: new AscCommonExcel.Cell(ws), formula: new OpenFormula(), sharedFormulas: {},
+					prevFormulas: {}, siFormulas: {}, prevRow: -1, prevCol: -1, formulaArray: [],
+					sharedStringIndexMap: this.InitOpenManager.sharedStringIndexMap,
+					xlsbResumePos: -1, deadline: undefined
+				};
+				firstRow = 0;
+				tmp.deadline = opt_deadline;
+				this.stream.Seek2(sheetDataElem.pos);
+				res = this.bcr.Read1(sheetDataElem.len, function(t, l) {
+					return oThis.ReadSheetData(t, l, tmp);
+				});
+			} else {
+				firstRow = null !== tmp.row.index ? tmp.row.index + 1 : 0;
+				this.stream.Seek2(tmp.xlsbResumePos);
+				tmp.xlsbResumePos = ws.fromXLSBRows(this.stream, tmp, this.aCellXfs, function(tmp) {
+					oThis.InitOpenManager.initCellAfterRead(tmp);
+				}, opt_deadline);
+			}
+			this.stream.Seek2(oldPos);
+
+			sheetDataElem.state = c_oSerConstants.ReadOk === res && -1 !== tmp.xlsbResumePos;
+			sheetDataElem.r1 = firstRow;
+			sheetDataElem.r2 = sheetDataElem.state ? Math.max(firstRow, tmp.row.index) : AscCommon.gc_nMaxRow0;
+			if (sheetDataElem.state) {
+				return res;
+			}
+
+			if (!bNoBuildDep) {
+				this.InitOpenManager.setArrayFormulasOpen(tmp);
+				for (var nCol in tmp.prevFormulas) {
+					if (tmp.prevFormulas.hasOwnProperty(nCol)) {
+						var prevFormula = tmp.prevFormulas[nCol];
+						if (!tmp.siFormulas[prevFormula.parsed.getListenerId()]) {
+							prevFormula.parsed.buildDependencies();
+						}
+					}
+				}
+				for (var listenerId in tmp.siFormulas) {
+					if (tmp.siFormulas.hasOwnProperty(listenerId)) {
+						tmp.siFormulas[listenerId].buildDependencies();
+					}
+				}
+			}
+			sheetDataElem.tmp = null;
 			return res;
 		};
         this.ReadWorksheetsContent = function(type, length)
@@ -12274,10 +12307,10 @@
 				var oldPos = this.stream.GetCurPos();
 				this.stream.Seek2(this.stream.GetULongLE());
 
-				tmp.ws.fromXLSB(this.stream, this.stream.XlsbReadRecordType(), tmp, this.aCellXfs,
+				tmp.xlsbResumePos = tmp.ws.fromXLSB(this.stream, this.stream.XlsbReadRecordType(), tmp, this.aCellXfs,
 					function(tmp) {
 						oThis.InitOpenManager.initCellAfterRead(tmp);
-					});
+					}, tmp.deadline);
 
 				this.stream.Seek2(oldPos);
 				res = c_oSerConstants.ReadUnknown;
@@ -13771,11 +13804,150 @@
         };
     }
 
+    /**
+     * @constructor
+     * Background open of Editor.bin. readFirst (inside BinaryFileReader.Read) reads the cells of the
+     * active sheet only; readNext then reads the other sheets in sheet order, in time slices, after
+     * the first paint. The caller keeps recalculation locked until isDone().
+     * @param {Binary_WorksheetTableReader} bwtr
+     * @param {Array} sheetData {ws, pos, len} of every sheet, from ReadWorksheet
+     * @param {AscCommonExcel.Workbook} wb
+     */
+    function BinarySheetDataBackgroundReader(bwtr, sheetData, wb)
+    {
+        this.bwtr = bwtr;
+        this.wb = wb;
+        this.sheetData = sheetData;
+        this.pending = [];
+    }
+    /**
+     * Reads the active sheet's cells completely.
+     * @returns {boolean} false, having read nothing, when no other sheet has cells to read later
+     */
+    BinarySheetDataBackgroundReader.prototype.readFirst = function()
+    {
+        var wb = this.wb;
+        var nActive = Math.min(Math.max(wb.nActive, 0), wb.aWorksheets.length - 1);
+        var wsActive = wb.aWorksheets[nActive];
+        var first = [];
+        var rest = [];
+        for (var i = 0; i < this.sheetData.length; ++i) {
+            (this.sheetData[i].ws === wsActive ? first : rest).push(this.sheetData[i]);
+        }
+        if (0 === rest.length) {
+            return false;
+        }
+        for (i = 0; i < first.length; ++i) {
+            this.bwtr.ReadSheetDataPart(first[i], false);
+        }
+        this.pending = rest;
+        return true;
+    };
+    BinarySheetDataBackgroundReader.prototype.isDone = function()
+    {
+        return 0 === this.pending.length;
+    };
+    /**
+     * @param {AscCommonExcel.Worksheet} ws
+     * @param {Object} [opt_except] a sheet data element not to count
+     * @returns {boolean} true while some of ws's cells are still to be read
+     */
+    BinarySheetDataBackgroundReader.prototype.isPending = function(ws, opt_except)
+    {
+        for (var i = 0; i < this.pending.length; ++i) {
+            if (this.pending[i].ws === ws && this.pending[i] !== opt_except) {
+                return true;
+            }
+        }
+        return false;
+    };
+    /**
+     * After readFirst: a formula of the active sheet that has no saved value gets one only from the open-time
+     * calculation, and that needs every sheet read.
+     * @returns {boolean} true if the active sheet has such a formula
+     */
+    BinarySheetDataBackgroundReader.prototype.hasActiveFormulaWithoutValue = function()
+    {
+        var wb = this.wb;
+        var ws = wb.aWorksheets[Math.min(Math.max(wb.nActive, 0), wb.aWorksheets.length - 1)];
+        // setFormulaOpen adds the formulas without a value here, and the volatile ones (which have a value)
+        var changedCell = wb.dependencyFormulas.changedCell;
+        var changedSheet = changedCell && ws && changedCell[ws.getId()];
+        var res = false;
+        // the value fields, not isNullTextString: its _checkDirty could calculate the cell
+        var checkCell = function(cell) {
+            res = !!cell && null === cell.number && null === cell.text && null === cell.multiText;
+        };
+        for (var cellIndex in changedSheet) {
+            var pos = AscCommonExcel.getFromCellIndex(changedSheet[cellIndex], true);
+            ws._getCellNoEmpty(pos.row, pos.col, checkCell);
+            if (res) {
+                break;
+            }
+        }
+        return res;
+    };
+    /** Workbook.checkCorrectTables for the sheets whose cells are all read. */
+    BinarySheetDataBackgroundReader.prototype.checkCorrectTablesRead = function()
+    {
+        var aWorksheets = this.wb.aWorksheets;
+        for (var i = 0; i < aWorksheets.length; ++i) {
+            if (!this.isPending(aWorksheets[i])) {
+                aWorksheets[i].checkCorrectTables();
+            }
+        }
+    };
+    /**
+     * Reads the next pending sheet, until opt_deadline if given.
+     * @param {number} [opt_deadline] performance.now() value
+     * @returns {Object|null} the sheet data element read from ({ws, state, r1, r2}), null if none was pending
+     */
+    BinarySheetDataBackgroundReader.prototype.readNext = function(opt_deadline)
+    {
+        var elem = this.pending[0];
+        if (!elem) {
+            return null;
+        }
+        var bwtr = this.bwtr;
+        var isCheckSymbols = AscFonts.IsCheckSymbols;
+        AscFonts.IsCheckSymbols = true;
+        History.TurnOff();
+        try {
+            AscCommonExcel.executeInR1C1Mode(false, function () {
+                bwtr.ReadSheetDataPart(elem, false, opt_deadline);
+            });
+            if (!elem.state && !this.isPending(elem.ws, elem)) {
+                // the header cells are read now (see InitOpenManager.PostLoadPrepare)
+                elem.ws.checkCorrectTables();
+            }
+        } finally {
+            History.TurnOn();
+            AscFonts.IsCheckSymbols = isCheckSymbols;
+        }
+        if (!elem.state) {
+            this.pending.shift();
+            // Its rows came after Workbook.init: reset what they recorded as changed hidden rows, as init
+            // does for every sheet, or the closing calcTree recalculates the formulas over them.
+            elem.ws.hiddenManager.initPostOpen();
+        }
+        return elem;
+    };
+    /** Reads everything still pending at once. */
+    BinarySheetDataBackgroundReader.prototype.readAll = function()
+    {
+        while (this.readNext()) {
+        }
+    };
+
     /** @constructor */
     function BinaryFileReader(isCopyPaste)
     {
         this.stream = null;
         this.InitOpenManager = new InitOpenManager(isCopyPaste);
+        // Set by the caller before Read: read only the active sheet's cells in Read, keep the rest for
+        // this.backgroundReader (BinarySheetDataBackgroundReader), which the caller drives afterwards.
+        this.backgroundOpen = false;
+        this.backgroundReader = null;
 
         this.getbase64DecodedData = function(szSrc)
         {
@@ -14046,9 +14218,9 @@
             // todo initialization of formulas because of named ranges was moved to wb.init, it must be called in any case (Rev: 61959)
             if(!this.InitOpenManager.copyPasteObj.isCopyPaste || this.InitOpenManager.copyPasteObj.selectAllSheet)
             {
-				bwtr.ReadSheetDataExternal(false);
+				this.ReadSheetDataOnOpen(bwtr, wb);
 				if (!this.InitOpenManager.copyPasteObj.isCopyPaste) {
-					this.InitOpenManager.PostLoadPrepare(wb);
+					this.InitOpenManager.PostLoadPrepare(wb, this.backgroundReader);
 				}
                 wb.init(this.InitOpenManager.oReadResult, false, true);
             } else {
@@ -14059,6 +14231,26 @@
             }
             return res;
         };
+		// All cells, or with this.backgroundOpen only the active sheet's, leaving the rest to this.backgroundReader
+		this.ReadSheetDataOnOpen = function(bwtr, wb)
+		{
+			// fullCalcOnLoad asks for every formula to be calculated on open (Workbook.init): every sheet must be
+			// read by then
+			if (this.backgroundOpen && !this.InitOpenManager.copyPasteObj.isCopyPaste && !wb.calcPr.fullCalcOnLoad) {
+				var backgroundReader = new BinarySheetDataBackgroundReader(bwtr, this.InitOpenManager.oReadResult.sheetData, wb);
+				if (backgroundReader.readFirst()) {
+					if (!backgroundReader.hasActiveFormulaWithoutValue()) {
+						this.backgroundReader = backgroundReader;
+						return;
+					}
+					// Such a formula would show empty until every sheet is read: read them now, as without
+					// background open
+					backgroundReader.readAll();
+					return;
+				}
+			}
+			bwtr.ReadSheetDataExternal(false);
+		};
 		this.PostLoadPrepare = function(wb)
 		{
 			if (wb.workbookPr && null != wb.workbookPr.Date1904) {
@@ -14920,7 +15112,11 @@
         }
     };
 
-    InitOpenManager.prototype.PostLoadPrepare = function(wb)
+    /**
+     * @param {AscCommonExcel.Workbook} wb
+     * @param {BinarySheetDataBackgroundReader} [opt_backgroundReader] reads the cells of some sheets later
+     */
+    InitOpenManager.prototype.PostLoadPrepare = function(wb, opt_backgroundReader)
     {
         if (wb.workbookPr && null != wb.workbookPr.Date1904) {
             AscCommon.bDate1904 = wb.workbookPr.Date1904;
@@ -14946,7 +15142,14 @@
         }
         wb.preservedSheets = this.oReadResult.preservedSheets;
         this.PostLoadPrepareConditionalFormatting(wb);
-        wb.checkCorrectTables();
+
+        if (opt_backgroundReader) {
+            // A sheet still to be read has no header cells yet: writing them now would leave them as changed
+            // cells for the closing calcTree. The background reader checks each sheet once its cells are read.
+            opt_backgroundReader.checkCorrectTablesRead();
+        } else {
+            wb.checkCorrectTables();
+        }
     };
     InitOpenManager.prototype.PostLoadPrepareDefNames = function(wb)
     {

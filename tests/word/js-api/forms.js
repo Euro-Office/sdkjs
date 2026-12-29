@@ -33,7 +33,23 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function()
 {
-	AscTest.JsApi.CreateTextForm = AscBuilder.Word.Api.CreateTextForm.bind(AscTest.Editor);
+	AscTest.JsApi.CreateTextForm      = AscBuilder.Word.Api.CreateTextForm.bind(AscTest.Editor);
+	if (AscBuilder.Word.Api.CreateSignatureForm)
+		AscTest.JsApi.CreateSignatureForm = AscBuilder.Word.Api.CreateSignatureForm.bind(AscTest.Editor);
+	
+	// Use this method anytime we need to test roles
+	AscTest.InitFormRoles = function()
+	{
+		let logicDocument = AscTest.GetLogicDocument();
+		let oform = logicDocument.GetOFormDocument();
+		oform.removeAllRoles();
+		oform.onEndLoad();
+	};
 });
