@@ -9150,6 +9150,7 @@
 			var nFlags = r.GetLong();
 			if (nFlags & 1) {
 				this.EffectDag = new CEffectContainer();
+				r.GetLong();
 				this.EffectDag.Read_FromBinary(r);
 			}
 			if (nFlags & 2) {

@@ -249,4 +249,52 @@ $(function ()
 		const result = new AscJsonConverter.ReaderFromJSON().EffectFromJSON(json);
 		assert.deepEqual(GetRgb(result.color), RED);
 	});
+
+	QUnit.test("Changes sent to co-editors keep the effect container of a shape", function (assert)
+	{
+		[[null, null], [0, null], [1, "x"]].forEach(([type, name]) =>
+		{
+			const effectProps = new AscFormat.CEffectProperties();
+			effectProps.EffectDag = CreateContainer(new AscFormat.CAlphaFloor(), CreateAlphaModFix());
+			effectProps.EffectDag.type = type;
+			effectProps.EffectDag.name = name;
+			effectProps.EffectLst = new AscFormat.CEffectLst();
+
+			const writer = AscCommon.History.BinaryWriter;
+			const start = writer.GetCurPosition();
+			effectProps.Write_ToBinary(writer);
+			writer.WriteLong(12345);
+			const size = writer.GetCurPosition() - start;
+			const reader = new AscCommon.FT_Stream2(writer.data.slice(start, start + size), size);
+			const received = new AscFormat.CEffectProperties();
+			received.Read_FromBinary(reader);
+
+			const message = "type " + type + ", name " + name;
+			assert.deepEqual(GetContainerValues(received.EffectDag), GetContainerValues(effectProps.EffectDag), message);
+			assert.ok(received.EffectLst, message + ": effect list");
+			assert.strictEqual(reader.GetLong(), 12345, message + ": the next change is read from the right position");
+		});
+	});
+
+	QUnit.test("JSON keeps effect containers", function (assert)
+	{
+		const writer = new AscJsonConverter.WriterToJSON();
+		const reader = new AscJsonConverter.ReaderFromJSON();
+		const effects = CreateEffects();
+		["alphaMod", "blend"].forEach(name =>
+		{
+			const result = reader.EffectFromJSON(writer.SerEffect(effects[name]));
+			assert.deepEqual(GET_VALUES[name](result), EXPECTED_VALUES[name], name);
+		});
+
+		const container = effects.alphaMod.cont;
+		const nested = reader.EffectFromJSON(writer.SerEffect(Create("CAlphaMod", "cont", CreateContainer(container))));
+		assert.deepEqual(GetContainerValues(nested.cont.effectList[0]), CONTAINER_VALUES, "Nested container");
+
+		const effectProps = reader.EffectPropsFromJSON(writer.SerEffectDag(container));
+		assert.deepEqual(GetContainerValues(effectProps.EffectDag), CONTAINER_VALUES, "Effect container of a shape");
+
+		const unknown = reader.EffectContainerFromJSON({"effectList" : [{"type" : "unknown"}]});
+		assert.deepEqual(unknown.effectList, [], "An unknown effect is skipped");
+	});
 });
