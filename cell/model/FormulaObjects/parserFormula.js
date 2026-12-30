@@ -6015,7 +6015,14 @@ _func[cElementType.cellsRange][cElementType.cellsRange] = function ( arg0, arg1,
 _func[cElementType.array][cElementType.array] = function ( arg0, arg1, what, bbox, bIsSpecialFunction ) {
 	if (bIsSpecialFunction) {
 		let specialArray = specialFuncArrayToArray(arg0, arg1, what);
-		if(null !== specialArray){
+		if (specialArray !== null) {
+			// Broadcasting fills the whole result. Keep its known shape for the next
+			// operation, even when both inputs are single-column conditions.
+			if (specialArray instanceof cArray && !specialArray.getRealArraySize() &&
+				arg0.getRealArraySize() && arg1.getRealArraySize()) {
+				specialArray.setRealArraySize(specialArray.getRowCount(), specialArray.getCountElementInRow());
+				specialArray.missedValue = new cEmpty();
+			}
 			return specialArray;
 		}
 	}
@@ -13033,7 +13040,12 @@ function parserFormula( formula, parent, _ws ) {
 	// Keep column broadcasting when one computed operand lacks the original row count.
 	function useStoredDimensions(left, right) {
 		const partialSize = Boolean(left.getRealArraySize()) !== Boolean(right.getRealArraySize());
-		return partialSize && left.getRowCount() === right.getRowCount();
+		if (!partialSize || left.getRowCount() !== right.getRowCount()) {
+			return false;
+		}
+		// Matching dimensions take precedence over differently trimmed matrices.
+		return left.getRowCount(true) !== right.getRowCount(true) ||
+			left.getCountElementInRow(true) !== right.getCountElementInRow(true);
 	}
 
 	function specialFuncArrayToArray(arg0, arg1, what) {

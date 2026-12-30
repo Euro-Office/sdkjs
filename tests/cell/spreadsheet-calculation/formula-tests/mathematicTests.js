@@ -20911,6 +20911,32 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getValue(), 40, "SUMIFS with criteria selecting one row");
 	});
 
+	QUnit.test("SUMPRODUCT with row and column conditions and trailing empty columns", function (assert) {
+		// Keep E:M unused so the stored matrix ends at column D.
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		["Jan", "Feb", "Mar"].forEach(function (month, i) {
+			const col = "BCD"[i];
+			sheet.getRange2(col + "1").setValue(month);
+			for (let row = 2; row <= 5; row++) {
+				sheet.getRange2(col + row).setValue(String(3 * (row - 2) + i + 1));
+			}
+		});
+		for (let row = 2; row <= 5; row++) {
+			sheet.getRange2("A" + row).setValue(row % 2 ? "West" : "East");
+		}
+
+		function check(formula, expected) {
+			const parser = new parserFormula(formula, "A1", sheet);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expected, formula);
+		}
+
+		check('SUMPRODUCT((A2:A5="East")*(B1:M1="Feb")*B2:M5)', 10);
+		check('SUMPRODUCT((A2:A5="East")*(B2:M5>2)*B2:M5)', 27);
+		check('SUMPRODUCT((B1:M1="Feb")*(A2:A5="East")*B2:M5)', 10);
+		check('SUMPRODUCT((A2:A5="East")*(B1:M1="Feb")*B2:L5)', "#N/A");
+	});
+
 	QUnit.test("Declared ranges and computed arrays at the last used row", function (assert) {
 		const sheet = new AscCommonExcel.Worksheet(wb, -1);
 		function check(formula, expected) {
@@ -20929,6 +20955,10 @@ $(function () {
 		}
 
 		check('SUMPRODUCT((G1:G5="a")*B1:B1000)', "#N/A");
+		check('SUMPRODUCT((G1:G5="a")*(B1:B5>1)*B1:B1000)', "#N/A");
+		check('SUM(FILTER(B1:B1000,(G1:G5="a")*(B1:B5>1)))', "#VALUE!");
+		check('SUMPRODUCT((G1:G5="a")*(B1:B5>1)*B1:B5)', 8);
+		check('SUM(FILTER(B1:B5,(G1:G5="a")*(B1:B5>1)))', 8);
 		check('SUMPRODUCT(--(G1:G5="a"),B1:B1000)', "#VALUE!");
 		check('SUMPRODUCT(B1:B1000,--(G1:G5="a"))', "#VALUE!");
 		check('SUMPRODUCT(--(G1:G5="a"),B1:B5)', 9);
