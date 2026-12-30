@@ -434,13 +434,10 @@
 		
 		let para = this.Paragraph;
 		
-		var nReviewType  = para.GetReviewType();
-		var oReviewColor = para.GetReviewColor();
-		
 		// Euro-Office: no review colours or strike-outs on numbers in the editable final view
-		let isHideReviewMarkup = !!(para.LogicDocument && para.LogicDocument.IsHideMarkupInReview && para.LogicDocument.IsHideMarkupInReview());
-		if (isHideReviewMarkup)
-			nReviewType = reviewtype_Common;
+		let isHideReviewMarkup = para.IsReviewMarkupHidden();
+		var nReviewType  = isHideReviewMarkup ? reviewtype_Common : para.GetReviewType();
+		var oReviewColor = para.GetReviewColor();
 		
 		let numItem = para.Numbering;
 		if (para_Numbering === numItem.Type)
@@ -461,6 +458,7 @@
 				prevNumPr = null;
 			}
 			
+			let isNumberAdded   = !isHideReviewMarkup && isNumberingAdded(isHavePrChange, numPr, prevNumPr);
 			var isHaveNumbering = false;
 			if ((undefined === para.Get_SectionPr() || true !== para.IsEmpty())
 				&& (!para.Parent || !para.Parent.IsEmptyParagraphAfterTableInTableCell(para.GetIndex()))
@@ -559,7 +557,7 @@
 					else
 						graphics.b_color1(oReviewColor.r, oReviewColor.g, oReviewColor.b, 255);
 				}
-				else if (isHavePrChange && numPr && !prevNumPr && !isHideReviewMarkup)
+				else if (isNumberAdded)
 				{
 					var oPrReviewColor = para.GetPrReviewColor();
 					graphics.b_color1(oPrReviewColor.r, oPrReviewColor.g, oPrReviewColor.b, 255);
@@ -660,7 +658,7 @@
 						}
 					}
 				}
-				else if (isHavePrChange && numPr && !prevNumPr && !isHideReviewMarkup)
+				else if (isNumberAdded)
 				{
 					let prevColor = para.GetPrReviewColor();
 					graphics.p_color(prevColor.r, prevColor.g, prevColor.b, 255);
@@ -760,6 +758,13 @@
 	{
 		return this.Paragraph.isRtlDirection();
 	};
+	/**
+	 * The paragraph got its number with a tracked change
+	 */
+	function isNumberingAdded(isHavePrChange, numPr, prevNumPr)
+	{
+		return isHavePrChange && !!numPr && !prevNumPr;
+	}
 	//--------------------------------------------------------export----------------------------------------------------
 	AscWord.ParagraphContentDrawState = ParagraphContentDrawState;
 	

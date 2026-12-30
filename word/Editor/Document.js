@@ -6736,23 +6736,7 @@ CDocument.prototype.private_SkipHiddenParagraphs = function(isForward, addToSele
 
 	if (isSelect)
 	{
-		// a selection grows step by step: one step leaves a hidden paragraph (its text takes no steps), so there are
-		// at most as many steps as paragraphs
-		let parent = paragraph.GetParent();
-		let limit  = parent && parent.Content ? parent.Content.length + 1 : 1;
-		for (let count = 0; count < limit && paragraph && paragraph.IsHiddenInReview(); ++count)
-		{
-			if (isForward)
-				this.Controller.MoveCursorRight(addToSelect, isWord);
-			else
-				this.Controller.MoveCursorLeft(addToSelect, isWord);
-
-			let next = getParagraph();
-			if (next === paragraph)
-				break;
-
-			paragraph = next;
-		}
+		this.private_MoveSelectionOverHiddenParagraphs(paragraph, getParagraph, isForward, isWord);
 		return;
 	}
 
@@ -6765,32 +6749,70 @@ CDocument.prototype.private_SkipHiddenParagraphs = function(isForward, addToSele
 	// or text box), it goes the other way. Entering a table can land in a hidden paragraph of a cell: next pass.
 	for (let pass = 0; pass < 10 && paragraph && paragraph.IsHiddenInReview(); ++pass)
 	{
-		let forward = isForward;
-		let target  = this.private_GetVisibleSibling(paragraph, forward);
-		if (!target)
-		{
-			forward = !forward;
-			target  = this.private_GetVisibleSibling(paragraph, forward);
-		}
-
-		if (!target)
+		if (!this.private_MoveToVisibleSibling(paragraph, isForward))
 			return;
-
-		if (this.IsSelectionUse())
-			this.RemoveSelection();
-
-		if (forward)
-			target.MoveCursorToStartPos(false);
-		else
-			target.MoveCursorToEndPos(false, false);
-
-		if (target.Document_SetThisElementCurrent)
-			target.Document_SetThisElementCurrent(false);
-		else if (target.SetThisElementCurrent)
-			target.SetThisElementCurrent();
 
 		paragraph = this.GetCurrentParagraph(true);
 	}
+};
+/**
+ * A selection grows step by step: one step leaves a hidden paragraph (its text takes no steps), so there are at most as
+ * many steps as paragraphs
+ * @param {AscWord.Paragraph} paragraph - the hidden paragraph where the selection ends
+ * @param {function} getParagraph - returns the paragraph where the selection ends now
+ * @param {boolean} isForward
+ * @param {boolean} isWord
+ */
+CDocument.prototype.private_MoveSelectionOverHiddenParagraphs = function(paragraph, getParagraph, isForward, isWord)
+{
+	let parent = paragraph.GetParent();
+	let limit  = parent && parent.Content ? parent.Content.length + 1 : 1;
+	for (let count = 0; count < limit && paragraph && paragraph.IsHiddenInReview(); ++count)
+	{
+		if (isForward)
+			this.Controller.MoveCursorRight(true, isWord);
+		else
+			this.Controller.MoveCursorLeft(true, isWord);
+
+		let next = getParagraph();
+		if (next === paragraph)
+			break;
+
+		paragraph = next;
+	}
+};
+/**
+ * Put the cursor in the nearest visible element, first in the given direction, then in the other one
+ * @param {AscWord.Paragraph} paragraph
+ * @param {boolean} isForward
+ * @returns {boolean} false if there is no visible element
+ */
+CDocument.prototype.private_MoveToVisibleSibling = function(paragraph, isForward)
+{
+	let target = this.private_GetVisibleSibling(paragraph, isForward);
+	if (!target)
+	{
+		isForward = !isForward;
+		target    = this.private_GetVisibleSibling(paragraph, isForward);
+	}
+
+	if (!target)
+		return false;
+
+	if (this.IsSelectionUse())
+		this.RemoveSelection();
+
+	if (isForward)
+		target.MoveCursorToStartPos(false);
+	else
+		target.MoveCursorToEndPos(false, false);
+
+	if (target.Document_SetThisElementCurrent)
+		target.Document_SetThisElementCurrent(false);
+	else if (target.SetThisElementCurrent)
+		target.SetThisElementCurrent();
+
+	return true;
 };
 /**
  * The nearest element next to the paragraph in its parent that is not hidden in the editable final view

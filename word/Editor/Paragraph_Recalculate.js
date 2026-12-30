@@ -1365,17 +1365,24 @@ Paragraph.prototype.private_RecalculateLineMetrics     = function(CurLine, CurPa
 	if (true === PRS.End && true !== PRS.EmptyLine && true !== PRS.TextOnLine && Math.abs(this.Lines[CurLine].Metrics.Descent - this.Lines[CurLine].Metrics.TextDescent) < 0.001)
 		this.Lines[CurLine].Metrics.Descent = 0;
 
-	// hidden paragraph in the editable final view: the line takes no height
-	if (this.IsHiddenInReview())
-	{
-		let metrics = this.Lines[CurLine].Metrics;
-		metrics.Ascent      = 0;
-		metrics.Descent     = 0;
-		metrics.TextAscent  = 0;
-		metrics.TextAscent2 = 0;
-		metrics.TextDescent = 0;
-		metrics.LineGap     = 0;
-	}
+	this.private_HideLineInReview(CurLine);
+};
+/**
+ * Hidden paragraph in the editable final view: the line takes no height
+ * @param {number} curLine
+ */
+Paragraph.prototype.private_HideLineInReview = function(curLine)
+{
+	if (!this.IsHiddenInReview())
+		return;
+
+	let metrics = this.Lines[curLine].Metrics;
+	metrics.Ascent      = 0;
+	metrics.Descent     = 0;
+	metrics.TextAscent  = 0;
+	metrics.TextAscent2 = 0;
+	metrics.TextDescent = 0;
+	metrics.LineGap     = 0;
 };
 
 Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPage, PRS, ParaPr)
@@ -3745,6 +3752,20 @@ CParagraphRecalculateStateWrap.prototype.Restore_RunRecalcInfo = function()
 {
 	this.RunRecalcInfoLast = this.RunRecalcInfoBreak;
 };
+/**
+ * @param {?CNumPr} numPr
+ * @param {?CNumPr} prevNumPr - the numbering before a tracked change
+ * @param {number} reviewType - of the paragraph mark
+ * @param {boolean} isHideReviewMarkup - the editable final view, it shows the numbers of the final text only
+ * @returns {boolean}
+ */
+CParagraphRecalculateStateWrap.prototype.private_IsNumberingShown = function(numPr, prevNumPr, reviewType, isHideReviewMarkup)
+{
+	if (isHideReviewMarkup)
+		return !!numPr && reviewtype_Remove !== reviewType;
+
+	return !!numPr || (!!prevNumPr && reviewtype_Add !== reviewType);
+};
 CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, Run, ParaPr, _X)
 {
 	var CurPage = this.Page, CurLine = this.Line, CurRange = this.Range;
@@ -3787,12 +3808,9 @@ CParagraphRecalculateStateWrap.prototype.Recalculate_Numbering = function(Item, 
 		
 		// Euro-Office: the editable final view shows the numbers of the final text only
 		// (deleted list items are not counted, no struck-out old numbers)
-		let isHideReviewMarkup = !!(Para.LogicDocument && Para.LogicDocument.IsHideMarkupInReview && Para.LogicDocument.IsHideMarkupInReview());
+		let isHideReviewMarkup = Para.IsReviewMarkupHidden();
 		
-		if (!isHaveNumbering
-			|| (!NumPr && !oPrevNumPr)
-			|| (!NumPr && reviewtype_Add === nReviewType)
-			|| (isHideReviewMarkup && (!NumPr || reviewtype_Remove === nReviewType)))
+		if (!isHaveNumbering || !this.private_IsNumberingShown(NumPr, oPrevNumPr, nReviewType, isHideReviewMarkup))
 		{
 			// This way we reset all calculated widths of this element
 			NumberingItem.Measure(g_oTextMeasurer, undefined);

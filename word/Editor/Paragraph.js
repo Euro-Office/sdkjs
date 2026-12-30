@@ -15976,14 +15976,22 @@ Paragraph.prototype.GetReviewType = function()
 	return this.GetParaEndRun().GetReviewType();
 };
 /**
+ * Whether the editable final view is on (tracked changes are kept, but not marked)
+ * @returns {boolean}
+ */
+Paragraph.prototype.IsReviewMarkupHidden = function()
+{
+	let logicDocument = this.LogicDocument;
+	return !!(logicDocument && logicDocument.IsHideMarkupInReview && logicDocument.IsHideMarkupInReview());
+};
+/**
  * In the editable final view a paragraph is hidden completely when its paragraph mark is deleted and all its text
  * is hidden deleted text (as in Word). The last paragraph of a document, cell or text box always stays.
  * @returns {boolean}
  */
 Paragraph.prototype.IsHiddenInReview = function()
 {
-	let logicDocument = this.LogicDocument;
-	if (!logicDocument || !logicDocument.IsHideMarkupInReview || !logicDocument.IsHideMarkupInReview())
+	if (!this.IsReviewMarkupHidden())
 		return false;
 
 	if (reviewtype_Remove !== this.GetReviewType())
