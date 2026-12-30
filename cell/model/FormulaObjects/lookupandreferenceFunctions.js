@@ -866,10 +866,16 @@ function (window, undefined) {
 		if (!result) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		// Selecting columns preserves trailing rows omitted from the stored matrix.
-		const rows = source.getDimensions(true).row;
-		if (byCol && rows > result.getRowCount()) {
-			result.setRealArraySize(rows, result.getCountElementInRow());
+		if (byCol) {
+			return setSelectionSize(source, result, source.getDimensions(true).row, result.getCountElementInRow());
+		}
+		return result;
+	}
+
+	function setSelectionSize(source, result, rows, cols) {
+		// A computed source without dimensions may itself omit trailing cells.
+		if (!(source instanceof cArray) || source.getRealArraySize()) {
+			result.setRealArraySize(rows, cols);
 			result.missedValue = (source instanceof cArray && source.getMissedValue()) || new cEmpty();
 		}
 		return result;
@@ -1126,6 +1132,27 @@ function (window, undefined) {
 	cFILTER.prototype.arrayIndexes = {0: 1, 1: 1};
 	cFILTER.prototype.argumentsType = [argType.reference, argType.reference, argType.any];
 	cFILTER.prototype.enabledToSingle = {"0": true, "1": true};
+	function filterDimensions(data, mask) {
+		function matches(size, filter) {
+			return (filter.row === 1 && filter.col === size.col) ||
+				(filter.col === 1 && filter.row === size.row);
+		}
+
+		const size = data.getDimensions(true);
+		const filter = mask.getDimensions(true);
+		if (matches(size, filter)) {
+			return filter;
+		}
+		if ((data instanceof cArray && !data.getRealArraySize()) ||
+			(mask instanceof cArray && !mask.getRealArraySize())) {
+			const stored = cArray.getStoredDimensions(mask);
+			if (matches(cArray.getStoredDimensions(data), stored)) {
+				return stored;
+			}
+		}
+		return null;
+	}
+
 	cFILTER.prototype.Calculate = function (arg) {
 		function rangeModeLoop (rows, columns, isColumnMode) {
 			let resArr = new cArray();
@@ -1197,21 +1224,11 @@ function (window, undefined) {
 		}
 
 		if (rangeMode) {
-			const initialArrayDimensions = arg0.getDimensions(true),
-				initRows = initialArrayDimensions.row,
-				initColumns = initialArrayDimensions.col,
-				lookingArrayDimensions = arg1.getDimensions(true);
-
-			// check for matching array sizes
-			if (lookingArrayDimensions.row === 1 && lookingArrayDimensions.col === initColumns) {
-				resultArr = rangeModeLoop(lookingArrayDimensions.row, lookingArrayDimensions.col, true);
-			} else if (lookingArrayDimensions.row === initRows && lookingArrayDimensions.col === 1) {
-				resultArr = rangeModeLoop(lookingArrayDimensions.row, lookingArrayDimensions.col, false);
-			} else {
-				// the size of the desired array does not match the initial
+			const filter = filterDimensions(arg0, arg1);
+			if (!filter) {
 				return new cError(cErrorType.wrong_value_type);
 			}
-
+			resultArr = rangeModeLoop(filter.row, filter.col, filter.row === 1);
 			if (resultArr.type === cElementType.error) {
 				return resultArr;
 			} else {
@@ -2730,7 +2747,9 @@ function (window, undefined) {
 			return arg1;
 		}
 
-		const selectedRows = getSelectedRows(arg1, arg2, isDrop);
+		const size = arg1.getDimensions(true);
+		const selectedRows = selectedLength(size.row, arg2, isDrop);
+		const selectedCols = selectedLength(size.col, arg3, isDrop);
 		if (isDrop) {
 			let dimensions = array.getDimensions();
 
@@ -2757,17 +2776,14 @@ function (window, undefined) {
 			}
 		}
 
-		let res = array.crop(arg2, arg3);
-		if (arg2) {
-			res.setRealArraySize(selectedRows, res.getCountElementInRow());
-			return res;
-		}
-		return finishSelection(arg1, res, true);
+		return setSelectionSize(arg1, array.crop(arg2, arg3), selectedRows, selectedCols);
 	}
 
-	function getSelectedRows(source, count, isDrop) {
-		const rows = source.getDimensions(true).row;
-		return isDrop ? rows - Math.abs(count) : Math.min(Math.abs(count), rows);
+	function selectedLength(length, count, isDrop) {
+		if (!count) {
+			return length;
+		}
+		return isDrop ? length - Math.abs(count) : Math.min(Math.abs(count), length);
 	}
 
 	/**

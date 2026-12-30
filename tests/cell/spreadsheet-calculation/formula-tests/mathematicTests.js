@@ -20911,6 +20911,39 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getValue(), 40, "SUMIFS with criteria selecting one row");
 	});
 
+	QUnit.test("Declared ranges and computed arrays at the last used row", function (assert) {
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		function check(formula, expected) {
+			const parser = new parserFormula(formula, "A2", sheet);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expected, formula);
+		}
+
+		for (let row = 1; row <= 5; row++) {
+			sheet.getRange2("B" + row).setValue(String(row));
+			sheet.getRange2("C" + row).setValue(String(2 * row));
+			sheet.getRange2("D" + row).setValue("3");
+			sheet.getRange2("G" + row).setValue(row % 2 ? "a" : "b");
+			sheet.getRange2("T" + row).setValue(String(row));
+			sheet.getRange2("U" + row).setValue(String(2 * row));
+		}
+
+		check('SUMPRODUCT((G1:G5="a")*B1:B1000)', "#N/A");
+		check('SUMPRODUCT(--(G1:G5="a"),B1:B1000)', "#VALUE!");
+		check('SUMPRODUCT(B1:B1000,--(G1:G5="a"))', "#VALUE!");
+		check('SUMPRODUCT(--(G1:G5="a"),B1:B5)', 9);
+		check('SUM(FILTER(DROP(B1:D1000,1),DROP(G1:G1000,1)="a"))', 30);
+		check('SUMPRODUCT(--(CHOOSECOLS(G1:G5,1)="a"),B1:B1000)', "#VALUE!");
+		check('SUM(FILTER(B1:B1000,G1:G5="a"))', "#VALUE!");
+		check("SUMPRODUCT(TAKE(TOCOL(B1:B1000),,1),C1:C1000)", 110);
+		check("SUMPRODUCT(CHOOSECOLS(TOCOL(B1:B1000),1),C1:C1000)", 110);
+		check("SUMPRODUCT(TAKE(T1:Y5,3),T1:Y3)", 70);
+		check("SUMPRODUCT(TAKE(T1:Y5,3),T1:U3)", "#VALUE!");
+		check('SUM(FILTER(TOCOL(B1:B1000),UPPER(G1:G1000)&"-"="A-"))', 9);
+		check("SUM((B1:C1000*C1:D1000)*TOCOL(D1:D1000))", 600);
+		check("SUM(TOCOL(D1:D1000)*(B1:C1000*C1:D1000))", 600);
+	});
+
 	QUnit.test("SUMPRODUCT and SUMX use the declared range sizes", function (assert) {
 		let sheet = new AscCommonExcel.Worksheet(wb, -1);
 		function check(formula, expected) {
