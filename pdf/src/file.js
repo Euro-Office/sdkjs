@@ -144,6 +144,11 @@
         // an older engine does not have this function
         return this.nativeFile && this.nativeFile["getAttachments"] ? this.nativeFile["getAttachments"]() : [];
     };
+    // Whether changes of the embedded files can be saved
+    CFile.prototype.canEditAttachments = function()
+    {
+        return !!(this.nativeFile && this.nativeFile["canEditAttachments"] && this.nativeFile["canEditAttachments"]());
+    };
     // Content of an embedded file, null if it cannot be read
     CFile.prototype.getAttachment = function(index)
     {

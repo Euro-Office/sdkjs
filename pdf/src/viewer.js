@@ -5219,6 +5219,8 @@
 		}
 
 		if (oMemory) {
+			oDoc.attachments.WriteToBinary(oMemory, oDoc.HasAppliedRedact());
+
 			let nStartPos = oMemory.GetCurPosition();
 			oMemory.Skip(4);
 

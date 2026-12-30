@@ -200,6 +200,7 @@ var CPresentation = CPresentation || function(){};
         
         this.mergedPagesData = [];
         this.appliedRedactsData = [];
+        this.attachments = new AscPDF.CPdfAttachments(this);
 
 		this.fontLoader             = AscCommon.g_font_loader;
 		this.defaultFontsLoaded     = -1; // -1 not loaded and not being loaded, 0 - being loaded, 1 - loaded
@@ -5066,6 +5067,8 @@ var CPresentation = CPresentation || function(){};
 	// Work with interface
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	CPDFDoc.prototype.UpdateInterface = function(isOnRepaint) {
+        this.attachments.UpdateInterface();
+
         if (isOnRepaint !== true && false == this.Viewer.canInteract()) {
             return false;
         }
