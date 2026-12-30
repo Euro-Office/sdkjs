@@ -28,6 +28,22 @@ $(function () {
 		return drawing;
 	}
 
+	QUnit.test("Equation in a text box", function(assert)
+	{
+		AscTest.ClearDocument();
+		let p = AscTest.CreateParagraph();
+		logicDocument.PushToContent(p);
+		let box = CreateTextBox("Equation");
+		MakeFloating(box, false, 20);
+		AddToParagraph(p, box);
+		let inner = box.GraphicObj.textBoxContent.GetElement(0);
+		AscTest.AddTextToParagraph(inner, "x+1");
+		AscTest.Recalculate();
+		AscTest.SelectParagraph(inner);
+		logicDocument.AddParaMath();
+		assert.strictEqual(logicDocument.GetCurrentMath().GetTextOfElement(0).GetText(), "x+1");
+	});
+
 	function CreateImage(name)
 	{
 		let drawing = AscTest.CreateImage(50, 50);

@@ -1541,6 +1541,15 @@ function (window, undefined) {
 	asc_ChartSettings.prototype.getErrorBarsValueType = function () {
 		return this.errorBarsValueType;
 	};
+	asc_ChartSettings.prototype.getTrendlineType = function () {
+		return this.trendlineType;
+	};
+	asc_ChartSettings.prototype.getForecastForward = function () {
+		return this.forecastForward;
+	};
+	asc_ChartSettings.prototype.getForecastBackward = function () {
+		return this.forecastBackward;
+	};
 	asc_ChartSettings.prototype.getType = function () {
 		if (this.chartSpace) {
 			return this.chartSpace.getChartType();
@@ -2488,7 +2497,9 @@ function (window, undefined) {
 		return this.Space;
 	};
 	asc_CTextBorder.prototype.asc_putSpace = function (v) {
-		this.Space = v;
+		// v in range 0..31 pt, a value that is not a number (unset) is kept as it is
+		const maxVal = 639 / 20 / 72 * 25.4 - 0.001;
+		this.Space = "number" === typeof v ? Math.min(maxVal, Math.max(0, v)) : v;
 	};
 	asc_CTextBorder.prototype.asc_getForSelectedCells = function () {
 		return this.ForSelectedCells;
@@ -8445,6 +8456,9 @@ function (window, undefined) {
 	prot["getLegendPos"] = prot.getLegendPos;
 	prot["getDataLabelsPos"] = prot.getDataLabelsPos;
 	prot["getErrorBarsValueType"] = prot.getErrorBarsValueType;
+	prot["getTrendlineType"] = prot.getTrendlineType;
+	prot["getForecastForward"] = prot.getForecastForward;
+	prot["getForecastBackward"] = prot.getForecastBackward;
 	prot["getHorGridLines"] = prot.getHorGridLines;
 	prot["putHorGridLines"] = prot.putHorGridLines;
 	prot["getVertGridLines"] = prot.getVertGridLines;

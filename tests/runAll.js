@@ -68,6 +68,7 @@ const allTests = [
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
 	'cell/spreadsheet-calculation/OpenRecalcTests.html',
+	'cell/spreadsheet-calculation/BackgroundOpenTests.html',
 	'cell/js-api/js-api.html',
 	'cell/spreadsheet-calculation/CellSettingsTest.html',
 	'cell/spreadsheet-calculation/ProtectTests.html',
@@ -116,6 +117,8 @@ const allTests = [
 	'word/paragraph-borders/paragraph-borders.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
+	'word/table-gridlines/table-gridlines.html',
+	'word/indent-shift/indent-shift.html',
 	'word/content-control/block-level/cursorAndSelection.html',
 	'word/content-control/inline-level/checkbox.html',
 	'word/content-control/inline-level/cursorAndSelection.html',
@@ -135,6 +138,7 @@ const allTests = [
 	'word/drawings/groupShapeTables.html',
 	'word/forms/forms.html',
 	'word/forms/complexForm.html',
+	'word/mail-merge/merged-document.html',
 	'word/numbering/numberingApplicator.html',
 	'word/numbering/numberingCalculation.html',
 	'word/numbering/numberingAutocorrect.html',
@@ -142,6 +146,7 @@ const allTests = [
 	'word/api/cross-ref.html',
 	'word/api/textInput.html',
 	'word/pageless/pageless.html',
+	'word/header-footer-page/header-footer-page.html',
 	'word/styles/displayStyle.html',
 	'word/styles/paraPr.html',
 	'word/styles/styleApplicator.html',
@@ -151,6 +156,7 @@ const allTests = [
 	'word/plugins/pasteHtml.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
+	'word/revisions/revision-view.html',
 	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/rotated-text-keys/rotated-text-keys.html',
 	'word/statistics/word-count.html',
@@ -166,12 +172,17 @@ const allTests = [
 
 	'pdf/viewer/autoScroll.html',
 
+	'pdf/place-image/placeImage.html',
+
+	'pdf/pages/extractPages.html',
+
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
 
 	'slide/animation/paragraph-build.html',
+	'slide/editor/charts.html',
 	'slide/editor/slide-fixes.html',
 	'slide/editor/slide-transitions.html',
 

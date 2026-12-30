@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 $(function ()
@@ -147,6 +152,43 @@ $(function ()
 		
 		AscTest.SetTrackRevisions(false);
 		
+	});
+	
+	QUnit.test("Space toggles a plain checkbox only when the document can be edited", function (assert)
+	{
+		function addCheckBox()
+		{
+			AscTest.ClearDocument();
+			let p = AscTest.CreateParagraph();
+			logicDocument.AddToContent(0, p);
+			AscTest.MoveCursorToParagraph(p);
+			let checkboxPr = new AscWord.CSdtCheckBoxPr();
+			checkboxPr.SetCheckedSymbol("T".codePointAt(0));
+			checkboxPr.SetUncheckedSymbol("F".codePointAt(0));
+			return logicDocument.AddContentControlCheckBox(checkboxPr);
+		}
+		
+		let checkbox = addCheckBox();
+		AscTest.PressKey(AscTest.Key.space);
+		assert.strictEqual(checkbox.IsCheckBoxChecked(), true, "Space toggles the checkbox while editing");
+		
+		let restrictions = [Asc.c_oAscRestrictionType.OnlyComments, Asc.c_oAscRestrictionType.View];
+		for (let i = 0; i < restrictions.length; ++i)
+		{
+			checkbox = addCheckBox();
+			editor.restrictions = restrictions[i];
+			try
+			{
+				AscTest.PressKey(AscTest.Key.space);
+				assert.strictEqual(checkbox.IsCheckBoxChecked(), false, "The Space key doesn't toggle the checkbox with restriction " + restrictions[i]);
+				AscTest.EnterText(" ");
+				assert.strictEqual(checkbox.IsCheckBoxChecked(), false, "Entering a space doesn't toggle the checkbox with restriction " + restrictions[i]);
+			}
+			finally
+			{
+				editor.restrictions = Asc.c_oAscRestrictionType.None;
+			}
+		}
 	});
 	
 });

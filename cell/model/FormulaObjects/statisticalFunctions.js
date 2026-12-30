@@ -5385,62 +5385,51 @@ function (window, undefined) {
 	cCOVAR.prototype.enabledToSingle = {"0": true, "1": true};
 	cCOVAR.prototype.Calculate = function (arg) {
 
-		function covar(x, y) {
-
-			var s1 = 0, _x = 0, _y = 0, xLength = 0, i;
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				_x += x[i].getValue();
-				_y += y[i].getValue();
-				xLength++;
-			}
-
-			if (xLength == 0) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
-			_x /= xLength;
-			_y /= xLength;
-
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				s1 += (x[i].getValue() - _x) * (y[i].getValue() - _y);
-
-			}
-			return new cNumber(s1 / xLength);
-		}
-
-		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
-
-		if (arg0 instanceof cArea) {
-			arr0 = arg0.getValue();
-		} else if (arg0 instanceof cArray) {
-			arg0.foreach(function (elem) {
-				arr0.push(elem);
-			});
-		} else {
+		const x = arg[0] instanceof cArea3D ? arg[0].tocArea() : arg[0];
+		const y = arg[1] instanceof cArea3D ? arg[1].tocArea() : arg[1];
+		if (!(x instanceof cArea || x instanceof cArray) || !(y instanceof cArea || y instanceof cArray)) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
-			arr1 = arg1.getValue();
-		} else if (arg1 instanceof cArray) {
-			arg1.foreach(function (elem) {
-				arr1.push(elem);
-			});
-		} else {
-			return new cError(cErrorType.wrong_value_type);
+		const sizeX = x.getDimensions(true);
+		const sizeY = y.getDimensions(true);
+		if (!cArray.haveMatchingDimensions([x, y], true)) {
+			return new cError(cErrorType.not_available);
 		}
 
-		return covar(arr0, arr1);
+		// Keep the coordinates of non-empty cells so a blank skips only its own pair.
+		const xs = x instanceof cArea ? x.getMatrixNoEmpty() : x.getMatrix();
+		const ys = y instanceof cArea ? y.getMatrixNoEmpty() : y.getMatrix();
+		function forEachPair(callback) {
+			xs.forEach(function (row, i) {
+				row.forEach(function (a, j) {
+					const index = i * sizeX.col + j;
+					const yRow = ys[Math.floor(index / sizeY.col)];
+					const b = yRow && yRow[index % sizeY.col];
+					if (a instanceof cNumber && b instanceof cNumber) {
+						callback(a.getValue(), b.getValue());
+					}
+				});
+			});
+		}
+
+		let meanX = 0, meanY = 0, count = 0;
+		forEachPair(function (a, b) {
+			meanX += a;
+			meanY += b;
+			count++;
+		});
+		if (count === 0) {
+			return new cError(cErrorType.division_by_zero);
+		}
+
+		meanX /= count;
+		meanY /= count;
+		let sum = 0;
+		forEachPair(function (a, b) {
+			sum += (a - meanX) * (b - meanY);
+		});
+		return new cNumber(sum / count);
 
 	};
 
@@ -9413,7 +9402,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -9423,7 +9412,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -10121,7 +10110,6 @@ function (window, undefined) {
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK.prototype.enabledToSingle = {"1": true};
-	// ties get the average of their positions (RANK.AVG) instead of the first one
 	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
 		var bAverage = this.bAverage;
@@ -10255,7 +10243,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -10265,7 +10253,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -11042,7 +11030,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -11052,7 +11040,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -12626,6 +12614,9 @@ function (window, undefined) {
 		}
 		const t = this;
 		function calculateOne(rangeOrCell, condition) {
+			if (condition.type === cElementType.empty) {
+				condition = new cNumber(0);
+			}
 			if (cElementType.cell === rangeOrCell.type || cElementType.cell3D === rangeOrCell.type || cElementType.cellsRange === rangeOrCell.type || cElementType.cellsRange3D === rangeOrCell.type) {
 				return t._get(rangeOrCell, condition);
 			} else {
@@ -12664,9 +12655,6 @@ function (window, undefined) {
 			return result;
 		} else if (cElementType.cell === arg1.type || cElementType.cell3D === arg1.type) {
 			arg1 = arg1.getValue();
-			if (arg1.type === cElementType.empty) {
-				arg1 = new cNumber(0);
-			}
 		}
 		return calculateOne(arg0, arg1);
 	};
