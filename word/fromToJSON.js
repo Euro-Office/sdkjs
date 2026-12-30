@@ -11819,6 +11819,10 @@
 
 		return oPattFill;
 	};
+	ReaderFromJSON.prototype.OptionalColorFromJSON = function(oParsedColor)
+	{
+		return oParsedColor ? this.ColorFromJSON(oParsedColor) : null;
+	};
 	ReaderFromJSON.prototype.ColorFromJSON = function(oParsedColor)
 	{
 		var oRGBA = oParsedColor["rgba"] ? {
@@ -11969,7 +11973,7 @@
 				return oEffect;
 			case "alphaInv":
 				oEffect              = new AscFormat.CAlphaInv();
-				oEffect.color        = this.ColorFromJSON(oParsedEff["color"]);
+				oEffect.color        = this.OptionalColorFromJSON(oParsedEff["color"]);
 				return oEffect;
 			case "alphaMod":
 				oEffect              = new AscFormat.CAlphaMod();
