@@ -20911,6 +20911,161 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getValue(), 40, "SUMIFS with criteria selecting one row");
 	});
 
+	QUnit.test("SUMPRODUCT with row and column conditions and trailing empty columns", function (assert) {
+		// Keep E:M unused so the stored matrix ends at column D.
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		["Jan", "Feb", "Mar"].forEach(function (month, i) {
+			const col = "BCD"[i];
+			sheet.getRange2(col + "1").setValue(month);
+			for (let row = 2; row <= 5; row++) {
+				sheet.getRange2(col + row).setValue(String(3 * (row - 2) + i + 1));
+			}
+		});
+		for (let row = 2; row <= 5; row++) {
+			sheet.getRange2("A" + row).setValue(row % 2 ? "West" : "East");
+		}
+
+		function check(formula, expected) {
+			const parser = new parserFormula(formula, "A1", sheet);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expected, formula);
+		}
+
+		check("SUMPRODUCT(ROW(A2:A5)+B2:M5)", 246);
+		check('SUMPRODUCT((MOD(ROW(A2:A5),2)=0)*B2:M5*(B1:M1="Feb"))', 10);
+		check('SUMPRODUCT((A2:A5="East")*(B1:M1="Feb")*B2:M5)', 10);
+		check('SUMPRODUCT((A2:A5="East")*(B2:M5>2)*B2:M5)', 27);
+		check('SUMPRODUCT((B1:M1="Feb")*(A2:A5="East")*B2:M5)', 10);
+		check('SUMPRODUCT((A2:A5="East")*(B1:M1="Feb")*B2:L5)', "#N/A");
+	});
+
+	QUnit.test("Declared ranges and computed arrays at the last used row", function (assert) {
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		function check(formula, expected) {
+			const parser = new parserFormula(formula, "A2", sheet);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expected, formula);
+		}
+
+		for (let row = 1; row <= 5; row++) {
+			sheet.getRange2("B" + row).setValue(String(row));
+			sheet.getRange2("C" + row).setValue(String(2 * row));
+			sheet.getRange2("D" + row).setValue("3");
+			sheet.getRange2("G" + row).setValue(row % 2 ? "a" : "b");
+			sheet.getRange2("T" + row).setValue(String(row));
+			sheet.getRange2("U" + row).setValue(String(2 * row));
+		}
+
+		check("SUM(SORT(B1:B5)*B1:B1000)", "#N/A");
+		check("SUM(FILTER(B1:B1000,ROW(B1:B5)))", "#VALUE!");
+		check("SUMPRODUCT(B1:B1000,SORT(B1:B5))", "#VALUE!");
+		check("SUMPRODUCT(SORT(B1:B5),B1:B1000)", "#VALUE!");
+		check("SUMPRODUCT(B1:B5,SORT(B1:B5))", 55);
+		check('SUMPRODUCT(N(G1:G1000="a"),(B1:B1000>1)*C1:C1000)', 16);
+		check('SUMPRODUCT((B1:B1000>1)*C1:C1000,N(G1:G1000="a"))', 16);
+		check('SUMPRODUCT(N(G1:G5="a"),B1:B1000)', "#VALUE!");
+		check('SUM(N(G1:G8="")*{0;0;0;0;0;0;1;1})', 2);
+
+		check('SUMPRODUCT((G1:G5="a")*B1:B1000)', "#N/A");
+		check('SUMPRODUCT((G1:G5="a")*(B1:B5>1)*B1:B1000)', "#N/A");
+		check('SUM(FILTER(B1:B1000,(G1:G5="a")*(B1:B5>1)))', "#VALUE!");
+		check('SUMPRODUCT((G1:G5="a")*(B1:B5>1)*B1:B5)', 8);
+		check('SUM(FILTER(B1:B5,(G1:G5="a")*(B1:B5>1)))', 8);
+		check('SUMPRODUCT(--(G1:G5="a"),B1:B1000)', "#VALUE!");
+		check('SUMPRODUCT(B1:B1000,--(G1:G5="a"))', "#VALUE!");
+		check('SUMPRODUCT(--(G1:G5="a"),B1:B5)', 9);
+		check('SUM(FILTER(DROP(B1:D1000,1),DROP(G1:G1000,1)="a"))', 30);
+		check('SUMPRODUCT(--(CHOOSECOLS(G1:G5,1)="a"),B1:B1000)', "#VALUE!");
+		check('SUM(FILTER(B1:B1000,G1:G5="a"))', "#VALUE!");
+		// A trimmed TOCOL result cannot establish that the original range had 1000 rows.
+		check("SUMPRODUCT(TAKE(TOCOL(B1:B1000),,1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(CHOOSECOLS(TOCOL(B1:B1000),1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TAKE(T1:Y5,3),T1:Y3)", 70);
+		check("SUMPRODUCT(TAKE(T1:Y5,3),T1:U3)", "#VALUE!");
+		check('SUM(FILTER(TOCOL(B1:B1000),UPPER(G1:G1000)&"-"="A-"))', "#VALUE!");
+		check("SUM((B1:C1000*C1:D1000)*TOCOL(D1:D1000))", "#N/A");
+		check("SUM(TOCOL(D1:D1000)*(B1:C1000*C1:D1000))", "#N/A");
+	});
+
+	QUnit.test("SUMPRODUCT and SUMX use the declared range sizes", function (assert) {
+		let sheet = new AscCommonExcel.Worksheet(wb, -1);
+		function check(formula, expected) {
+			const parser = new parserFormula(formula, "A2", sheet);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expected, formula);
+		}
+
+		for (let row = 1; row <= 5; row++) {
+			sheet.getRange2("B" + row).setValue(String(row));
+			sheet.getRange2("C" + row).setValue(String(2 * row));
+			sheet.getRange2("D" + row).setValue("3");
+			sheet.getRange2("G" + row).setValue(row === 1 ? "a" : "b");
+			sheet.getRange2("H" + row).setValue(row === 1 ? "45108" : "44927");
+		}
+		check('SUMPRODUCT(--(YEAR(H:H)&MONTH(H:H)="20237"),B:B)', 1);
+		check('SUMPRODUCT(--(UPPER(G1:G1000)&"-"="A-"),B1:B1000)', 1);
+		check('SUMPRODUCT(B1:B1000,--("-"&UPPER(G1:G1000)="-A"))', 1);
+		check('SUM(FILTER(B1:C1000*C1:D1000,UPPER(G1:G1000)&"-"="A-"))', 8);
+		check("SUM(CHOOSECOLS(B1:D1000,1)*TAKE(C1:D1000,,1))", 110);
+		check("SUMPRODUCT(TAKE(B1:D1000,,1),C1:C1000)", 110);
+		check("SUMPRODUCT(C1:C1000,DROP(B1:C1000,,-1))", 110);
+		// Matching, fully populated inputs still work without inferred dimensions.
+		check("SUMPRODUCT(HSTACK(B1:B5,C1:C5),B1:C5)", 275);
+		check("SUMPRODUCT(TOCOL(B1:B5),C1:C5)", 110);
+		check("SUMPRODUCT(MMULT(B1:C5,{1;0}),C1:C5)", 110);
+		check("SUMXMY2(TOCOL(B1:B5),C1:C5)", 55);
+		check("SUMPRODUCT(HSTACK(B1:B1000,C1:C1000),B1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(MMULT(B1:C1000,{1;0}),C1:C1000)", "#VALUE!");
+		check("SUMXMY2(TAKE(B1:D1000,,1),C1:C1000)", 55);
+		check("SUMXMY2(TOCOL(B1:B1000),C1:C1000)", "#N/A");
+		check("SUMXMY2(C1:C1000,TOCOL(B1:B3))", "#N/A");
+		check("SUMX2PY2(C1:C1000,TAKE(B1:D1000,,1))", 275);
+		check("SUMX2MY2(C1:C1000,TAKE(B1:D1000,,1))", 165);
+		check("SUMPRODUCT(DROP(B1:B1000,1),C2:C1000)", 108);
+		check("SUMPRODUCT(DROP(B1:B1000,1),C2:C999)", "#VALUE!");
+
+		// A matching stored row count must not override a known size mismatch.
+		check("SUMPRODUCT(TAKE(B1:D1000,3,1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT({1;2;3;4;5},C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TAKE(B1:D1000,5,1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TAKE(B1:D1000,,1),C1:C999)", "#VALUE!");
+		check('SUMPRODUCT(--(UPPER(G1:G1000)&"-"="A-"),B1:B999)', "#VALUE!");
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,B1:B999)", "#VALUE!");
+
+		// Mix functions that keep the source dimensions with those that only store values.
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,CHOOSECOLS(B1:D1000,1))", "#VALUE!");
+		check("SUM(CHOOSECOLS(B1:D1000,1)*TOCOL(C1:C1000))", "#N/A");
+		check("SUM(CHOOSECOLS(B1:D1000,1)*MMULT(B1:C1000,{0;1}))", "#N/A");
+		check("SUM((B1:C1000*C1:D1000)*HSTACK(B1:B1000,C1:C1000))", "#N/A");
+		check("SUMPRODUCT(CHOOSECOLS(B1:D1000,1),DROP(B1:C1000,,1))", 110);
+		check("SUMPRODUCT(ABS(B1:B1000),C1:C1000)", 110);
+		check("SUMPRODUCT(INDEX(B1:D1000,0,1),C1:C1000)", 110);
+
+		check("SUMPRODUCT((B1:C1000>1)*(C1:D1000>1),B1:C1000)", 44);
+		check("SUMPRODUCT(B1:C999,(B1:C1000>1)*(C1:D1000>1))", "#VALUE!");
+		check("SUMXMY2(CHOOSECOLS(B1:D1000,1),C1:C1000)", 55);
+		check("SUMXMY2(CHOOSECOLS(B1:D1000,1),C1:C999)", "#N/A");
+
+		sheet = new AscCommonExcel.Worksheet(wb, -1);
+		sheet.getRange2("B599").setValue("3");
+		sheet.getRange2("B600").setValue("5");
+		sheet.getRange2("G599").setValue("a");
+		sheet.getRange2("G600").setValue("b");
+
+		check('SUMPRODUCT(--(G:G="a"),B:B)', 3);
+		check('SUMPRODUCT(B1:B1000,--(G1:G1000="a"))', 3);
+		check('SUMPRODUCT(--(G1:G1000="a"),B1:B999)', "#VALUE!");
+
+		sheet.getRange2("G599").setValue("1");
+		sheet.getRange2("G600").setValue("2");
+		check("SUMXMY2(B599:B600,G599:G600)", 13);
+		for (const name of ["SUMXMY2", "SUMX2MY2", "SUMX2PY2"]) {
+			check(name + "(B599:B600,G599:G700)", "#N/A");
+			check(name + "(G599:G700,B599:B600)", "#N/A");
+		}
+	});
+
 	QUnit.test("Test: \"SUMPRODUCT\"", function (assert) {
 
 		oParser = new parserFormula("SUMPRODUCT({2,3})", "A2", ws);
@@ -21308,7 +21463,7 @@ $(function () {
 		// Case #6: Area. Mismatched range sizes (3 vs 2 cells) returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(A100:A102,A103:A104)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(A100:A102,A103:A104) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area. Mismatched range sizes (3 vs 2 cells) returns #VALUE!.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area. Mismatched range sizes (3 vs 2 cells) returns #VALUE!.');
 		// Case #7: Reference link. Reference to empty range returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(A103:A104)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(A103:A104) is parsed.');
@@ -21348,15 +21503,15 @@ $(function () {
 		// Case #16: Number. Mismatched array sizes returns #VALUE!. 2 arguments used.
 		oParser = new parserFormula('SUMPRODUCT({1},{2,3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT({1},{2,3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Number. Mismatched array sizes returns #VALUE!. 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Number. Mismatched array sizes returns #VALUE!. 2 arguments used.');
 		// Case #17: Reference link. Mismatched range sizes (2 vs 1 cell) returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(A100:A101,A102)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(A100:A101,A102) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Reference link. Mismatched range sizes (2 vs 1 cell) returns #VALUE!.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Reference link. Mismatched range sizes (2 vs 1 cell) returns #VALUE!.');
 		// Case #18: Area3D. Mismatched 3D range sizes returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(Sheet2!A1:A2,Sheet2!A3:A5)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(Sheet2!A1:A2,Sheet2!A3:A5) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area3D. Mismatched 3D range sizes returns #VALUE!.');
+		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Area3D. Mismatched 3D range sizes returns #VALUE!.');
 		// Case #19: Name. Mismatched named range sizes returns #VALUE!.
 		oParser = new parserFormula('SUMPRODUCT(TestName1,TestName2)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMPRODUCT(TestName1,TestName2) is parsed.');
@@ -21831,7 +21986,7 @@ $(function () {
 		// Case #5: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2MY2({1,2},{3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2MY2({1,2},{3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
 		// Case #6: Array. Non-numeric array element returns #VALUE!. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2MY2({1,"abc"},{3,4})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2MY2({1,"abc"},{3,4}) is parsed.');
@@ -22093,7 +22248,7 @@ $(function () {
 		// Case #5: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2PY2({1,2},{3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2PY2({1,2},{3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
 		// Case #6: Array. Non-numeric array element returns #VALUE!. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMX2PY2({1,"abc"},{3,4})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMX2PY2({1,"abc"},{3,4}) is parsed.');
@@ -22354,7 +22509,7 @@ $(function () {
 		// Case #5: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMXMY2({1,2},{3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMXMY2({1,2},{3}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array. Mismatched array lengths return #N/A. 2 of 2 arguments used.');
 		// Case #6: Array. Non-numeric array element returns #VALUE!. 2 of 2 arguments used.
 		oParser = new parserFormula('SUMXMY2({1,"abc"},{3,4})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUMXMY2({1,"abc"},{3,4}) is parsed.');

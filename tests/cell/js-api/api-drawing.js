@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function (window)
@@ -220,6 +225,19 @@
 
 		result = shape.SetFlipV("invalid");
 		assert.strictEqual(result, false, 'Check SetFlipV returns false for invalid parameter');
+	});
+
+	QUnit.test("Delete a paragraph in shape text", function (assert) {
+		let worksheet = AscTest.JsApi.GetActiveSheet();
+		let fill = AscTest.JsApi.CreateNoFill();
+		let stroke = AscTest.JsApi.CreateStroke(0, AscTest.JsApi.CreateNoFill());
+		let content = worksheet.AddShape("rect", 50 * 36000, 50 * 36000, fill, stroke, 0, 0, 0, 0).GetContent();
+		content.GetElement(0).AddText("first");
+		content.GetElement(0).InsertParagraph("second", "after");
+
+		assert.strictEqual(content.GetElement(0).Delete(), true, 'Check Delete returns true');
+		assert.strictEqual(content.GetElementsCount(), 1, 'Check one paragraph is left');
+		assert.strictEqual(content.GetElement(0).GetText().trim(), "second", 'Check the other paragraph is kept');
 	});
 
 })(window);
