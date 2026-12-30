@@ -896,36 +896,34 @@ function (window, undefined) {
 	cN.prototype.argumentsType = [argType.any];
 	cN.prototype.enabledToSingle = {"0": true};
 	cN.prototype.Calculate = function (arg) {
-		var arg0 = arg[0];
+		function convert(value) {
+			if (value instanceof cNumber || value instanceof cError) {
+				return value;
+			}
+			return value instanceof cBool ? value.tocNumber() : new cNumber(0);
+		}
+
+		let arg0 = arg[0];
 		if (arg0 instanceof cArray) {
-			var res = new cArray();
-			arg0.foreach(function (elem, r, c) {
+			const res = new cArray();
+			arg0.foreach(function (elem, r) {
 				if (!res.array[r]) {
 					res.addRow();
 				}
-				if (elem instanceof cNumber || elem instanceof cError) {
-					res.addElement(elem);
-				} else if (elem instanceof cBool) {
-					res.addElement(elem.tocNumber());
-				} else {
-					res.addElement(new cNumber(0));
-				}
+				res.addElement(convert(elem));
 			});
+			const size = arg0.getRealArraySize();
+			if (size) {
+				res.setRealArraySize(size.row, size.col);
+				res.missedValue = convert(arg0.getMissedValue());
+			}
 			return res;
 		} else if (arg0 instanceof cArea || arg0 instanceof cArea3D) {
 			arg0 = arg0.cross(arguments[1]);
 		} else if (arg0 instanceof cRef || arg0 instanceof cRef3D) {
 			arg0 = arg0.getValue();
 		}
-
-		if (arg0 instanceof cNumber || arg0 instanceof cError) {
-			return arg0;
-		} else if (arg0 instanceof cBool) {
-			return arg0.tocNumber();
-		} else {
-			return new cNumber(0);
-		}
-
+		return convert(arg0);
 	};
 
 	/**

@@ -143,7 +143,7 @@
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cADDRESS.prototype.Calculate = function (arg) {": 45,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cCHOOSE.prototype.Calculate = function (arg) {": 50,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cEXPAND.prototype.Calculate = function (arg) {": 29,
-		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cFILTER.prototype.Calculate = function (arg) {": 44,
+		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cFILTER.prototype.Calculate = function (arg) {": 47,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cINDEX.prototype.Calculate = function (arg) {": 24,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cOFFSET.prototype.Calculate = function (arg) {": 26,
 		"cell/model/FormulaObjects/lookupandreferenceFunctions.js | cSORT.prototype.Calculate = function (arg) {": 59,

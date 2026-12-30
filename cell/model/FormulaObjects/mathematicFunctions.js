@@ -5698,7 +5698,7 @@ function (window, undefined) {
 			col = Math.max(col, (resArr[i][0] || []).length);
 		}
 
-		if (!cArray.haveMatchingDimensions(arg, false, resArr)) {
+		if (!cArray.haveMatchingDimensions(arg)) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 

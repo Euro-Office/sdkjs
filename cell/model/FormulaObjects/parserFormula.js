@@ -3298,41 +3298,17 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		return {col: realSize ? realSize.col : col, row: realSize ? realSize.row : row};
 	};
-	cArray.getStoredDimensions = function (value, storedMatrix) {
-		if (value instanceof cArray) {
-			return value.getDimensions();
-		}
-		if (!(value instanceof cArea || value instanceof cArea3D)) {
-			return value.getDimensions(true);
-		}
-		let matrix = storedMatrix || value.getMatrix();
-		if (!storedMatrix && value instanceof cArea3D) {
-			matrix = matrix[0];
-		}
-		return {row: matrix.length, col: matrix.length ? matrix[0].length : 0};
-	};
-
-	// A computed array can contain only the used rows, without the source range size.
-	// Compare all known sizes first so a short array cannot hide a range mismatch.
-	cArray.haveMatchingDimensions = function (args, byCount, matrices) {
-		function matches(a, b) {
-			return byCount ? a.row * a.col === b.row * b.col : a.row === b.row && a.col === b.col;
-		}
-
-		const known = args.findIndex(value => !(value instanceof cArray) || value.getRealArraySize());
-		const index = known < 0 ? 0 : known;
-		const size = args[index].getDimensions(true);
-		let stored;
-		return args.every(function (value) {
-			if (matches(size, value.getDimensions(true))) {
-				return true;
-			}
-			if (!(value instanceof cArray) || value.getRealArraySize()) {
+	// Equal stored lengths can hide different declared ranges when trailing cells are blank.
+	cArray.haveMatchingDimensions = function (args, byCount) {
+		const size = args[0].getDimensions(true);
+		for (let i = 1; i < args.length; i++) {
+			const other = args[i].getDimensions(true);
+			if (byCount ? size.row * size.col !== other.row * other.col :
+				size.row !== other.row || size.col !== other.col) {
 				return false;
 			}
-			stored = stored || cArray.getStoredDimensions(args[index], matrices && matrices[index]);
-			return matches(stored, value.getDimensions());
-		});
+		}
+		return true;
 	};
 	cArray.prototype.fillMatrix = function (replace_empty) {
 		let maxColCount = 0;
@@ -13037,26 +13013,14 @@ function parserFormula( formula, parent, _ws ) {
 		return retArr;
 	}
 
-	// Keep column broadcasting when one computed operand lacks the original row count.
-	function useStoredDimensions(left, right) {
-		const partialSize = Boolean(left.getRealArraySize()) !== Boolean(right.getRealArraySize());
-		if (!partialSize || left.getRowCount() !== right.getRowCount()) {
-			return false;
-		}
-		// Matching dimensions take precedence over differently trimmed matrices.
-		return left.getRowCount(true) !== right.getRowCount(true) ||
-			left.getCountElementInRow(true) !== right.getCountElementInRow(true);
-	}
-
 	function specialFuncArrayToArray(arg0, arg1, what) {
-		const useRealSize = !useStoredDimensions(arg0, arg1);
 		let retArr = null, _arg0, _arg1;
 		let iRow, iCol;
 
-		let arg0RowCount = arg0.getRowCount(useRealSize),
-			arg0ColCount = arg0.getCountElementInRow(useRealSize),
-			arg1RowCount = arg1.getRowCount(useRealSize),
-			arg1ColCount = arg1.getCountElementInRow(useRealSize);
+		let arg0RowCount = arg0.getRowCount(true),
+			arg0ColCount = arg0.getCountElementInRow(true),
+			arg1RowCount = arg1.getRowCount(true),
+			arg1ColCount = arg1.getCountElementInRow(true);
 
 		if (arg0RowCount === arg1RowCount && 1 === arg0ColCount) {
 			retArr = new cArray();
