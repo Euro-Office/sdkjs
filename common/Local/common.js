@@ -76,10 +76,12 @@
 	};
 
 	// owner: the name of the lock holder, if the app knows it
-	AscCommon.baseEditorsApi.prototype["asc_setLocalRestrictions"] = function(value, is_from_app, owner)
+	// lockFile: {host, date} if only a lock file is in the way, which the user may override
+	AscCommon.baseEditorsApi.prototype["asc_setLocalRestrictions"] = function(value, is_from_app, owner, lockFile)
 	{
 		this.localRestrictions = value;
 		this.localRestrictionsOwner = owner || "";
+		this.localRestrictionsLockFile = lockFile || null;
 		if (value !== Asc.c_oAscLocalRestrictionType.None)
 			this.asc_addRestriction(Asc.c_oAscRestrictionType.View);
 		else
@@ -99,6 +101,21 @@
 	AscCommon.baseEditorsApi.prototype["asc_getLocalRestrictionsOwner"] = function()
 	{
 		return this.localRestrictionsOwner || "";
+	};
+	AscCommon.baseEditorsApi.prototype["asc_getLocalRestrictionsLockFile"] = function()
+	{
+		return this.localRestrictionsLockFile || null;
+	};
+	// Takes the document over from the lock file asc_getLocalRestrictionsLockFile returns.
+	// callback(isTaken): false if the document was opened or changed by someone in the meantime.
+	AscCommon.baseEditorsApi.prototype["asc_overrideLocalLock"] = function(callback)
+	{
+		window["DesktopOfflineAppDocumentOverrideLockEnd"] = function(isTaken)
+		{
+			delete window["DesktopOfflineAppDocumentOverrideLockEnd"];
+			callback(isTaken);
+		};
+		window["AscDesktopEditor"]["LocalFileOverrideLock"]();
 	};
 
 	AscCommon.baseEditorsApi.prototype["startExternalConvertation"] = function(type)
