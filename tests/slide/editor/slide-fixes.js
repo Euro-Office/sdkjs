@@ -11,6 +11,7 @@ $(function ()
 	const builderApi = AscBuilder.Slide.Api;
 	if (AscBuilder.Slide.init)
 		AscBuilder.Slide.init();
+	AscFormat.CHART_STYLE_MANAGER.init();
 
 	function AddSlide()
 	{
@@ -132,6 +133,138 @@ $(function ()
 		const presentation = builderApi.GetPresentation();
 		assert.ok(presentation.GetSlide(slide.num), "GetSlide returns a slide");
 		assert.strictEqual(presentation.GetSlide(slide.num).Slide, presentation.GetSlideByIndex(slide.num).Slide, "Both return the same slide");
+	});
+
+	function AddChartWithTitles(slide)
+	{
+		const apiSlide = builderApi.GetPresentation().GetSlideByIndex(slide.num);
+		const apiChart = builderApi.CreateChart("bar", [[200, 240], [250, 260]], ["A", "B"], ["2014", "2015"], 4051300, 2347595, 24);
+		apiChart.SetTitle("Title", 13);
+		apiChart.SetHorAxisTitle("Axis", 10);
+		apiSlide.AddObject(apiChart);
+		// As in the editor: the recalculation links each title to its chart
+		apiChart.Chart.recalculate();
+		return apiChart.Chart;
+	}
+
+	// Like a click into the title text (DrawingObjectsHandlers): the chart and the title are selected
+	function PutCursorInChartTitle(slide, chartSpace, title)
+	{
+		const controller = slide.graphicObjects;
+		controller.resetSelection();
+		controller.selectObject(chartSpace, 0);
+		controller.selection.chartSelection = chartSpace;
+		chartSpace.selectTitle(title, 0);
+		chartSpace.selection.textSelection = title;
+		title.getDocContent().MoveCursorToEndPos(false);
+	}
+
+	function GetTitleText(title)
+	{
+		return AscTest.GetParagraphText(title.getDocContent().Content[0]);
+	}
+
+	function PasteText(assert, text, onPasted)
+	{
+		const done = assert.async();
+		AscCommon.PasteElementsId.g_bIsDocumentCopyPaste = false;
+		let isPasted = false;
+		editor.asc_PasteData(AscCommon.c_oAscClipboardDataFormat.Text, text, undefined, undefined, undefined, function ()
+		{
+			isPasted = true;
+		});
+		setTimeout(function ()
+		{
+			assert.ok(isPasted, "Paste finished");
+			onPasted();
+			done();
+		}, 100);
+	}
+
+	QUnit.test("Paste into a chart title", function (assert)
+	{
+		const slide = AddSlide();
+		const chartSpace = AddChartWithTitles(slide);
+		const title = chartSpace.chart.title;
+		PutCursorInChartTitle(slide, chartSpace, title);
+		PasteText(assert, "P", function ()
+		{
+			assert.strictEqual(GetTitleText(title), "TitleP", "Text is pasted at the cursor");
+		});
+	});
+
+	QUnit.test("Paste into a chart axis title", function (assert)
+	{
+		const slide = AddSlide();
+		const chartSpace = AddChartWithTitles(slide);
+		const title = chartSpace.chart.plotArea.axId.find(function (axis) {return !!axis.title;}).title;
+		PutCursorInChartTitle(slide, chartSpace, title);
+		PasteText(assert, "P", function ()
+		{
+			assert.strictEqual(GetTitleText(title), "AxisP", "Text is pasted at the cursor");
+		});
+	});
+
+	QUnit.test("Copy from a chart title", function (assert)
+	{
+		const slide = AddSlide();
+		const chartSpace = AddChartWithTitles(slide);
+		const title = chartSpace.chart.title;
+		PutCursorInChartTitle(slide, chartSpace, title);
+		title.getDocContent().SelectAll();
+		const content = logicDocument.GetSelectedContent2();
+		assert.ok(content, "Selected content is returned");
+	});
+
+	QUnit.test("ReplaceTextSmart in shape text", function (assert)
+	{
+		const slide = AddSlide();
+		const docContent = PutCursorAtStart(slide, AddTextShape(slide, "first")).GetParent();
+		const editorId = Asc.editor.editorId;
+		Asc.editor.editorId = AscCommon.c_oEditorId.Presentation;
+		try
+		{
+			const apiParagraph = new AscBuilder.ApiParagraph(docContent.Content[0]);
+			apiParagraph.InsertParagraph("last", "after");
+			const getTexts = function() {return docContent.Content.map(AscTest.GetParagraphText);};
+
+			assert.strictEqual(builderApi.ReplaceTextSmart(["x"]), false, "Nothing is selected");
+			assert.deepEqual(getTexts(), ["first", "last"], "Text without a selection");
+
+			docContent.Selection.Use = true;
+			docContent.Selection.StartPos = 0;
+			docContent.Selection.EndPos = 0;
+			docContent.Content[0].SelectAll(1);
+
+			logicDocument.StartAction(0);
+			assert.strictEqual(builderApi.ReplaceTextSmart(["one", "two", "three"]), true, "Text is selected");
+			logicDocument.FinalizeAction();
+			assert.deepEqual(getTexts(), ["one", "two", "three", "last"], "More strings than selected paragraphs");
+
+			AscCommon.History.Undo();
+			assert.deepEqual(getTexts(), ["first", "last"], "One undo step");
+		}
+		finally
+		{
+			Asc.editor.editorId = editorId;
+		}
+	});
+
+	QUnit.test("Builder paragraphs in shape text", function (assert)
+	{
+		const slide = AddSlide();
+		const docContent = PutCursorAtStart(slide, AddTextShape(slide, "first")).GetParent();
+		const apiParagraph = new AscBuilder.ApiParagraph(docContent.Content[0]);
+
+		const inserted = apiParagraph.InsertParagraph("second", "after", true);
+		assert.strictEqual(inserted.Paragraph.bFromDocument, false, "Inserted paragraph is a drawing paragraph");
+
+		const restored = builderApi.FromJSON(apiParagraph.ToJSON());
+		assert.strictEqual(restored.Paragraph.GetParent(), null, "Paragraph from JSON has no parent before it is added");
+		assert.strictEqual(JSON.parse(restored.ToJSON())["type"], "paragraph", "Paragraph without a parent can be written");
+
+		assert.strictEqual(apiParagraph.Delete(), true, "Delete");
+		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
 	});
 
 	// Keep last:the layout added here can't be recalculated by the test editor

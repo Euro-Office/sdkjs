@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -573,6 +578,19 @@
 		SelectTableCells(table, startCell, startRow, endCell, endRow);
 		table.MergeTableCells(true);
 	}
+	function StartAction()
+	{
+		let logicDocument = CreateLogicDocument();
+		logicDocument.StartAction();
+	}
+	function EndAction(clearHistory)
+	{
+		let logicDocument = CreateLogicDocument();
+		logicDocument.FinalizeAction();
+		
+		if (clearHistory)
+			AscCommon.History.Clear();
+	}
 	
 	//--------------------------------------------------------export----------------------------------------------------
 	AscTest.CreateLogicDocument              = CreateLogicDocument;
@@ -630,6 +648,8 @@
 	AscTest.StopTextSpeaker                  = StopTextSpeaker;
 	AscTest.SelectTableCells                 = SelectTableCells;
 	AscTest.MergeTableCells                  = MergeTableCells;
+	AscTest.StartAction                      = StartAction;
+	AscTest.EndAction                        = EndAction;
 
 })(window);
 
