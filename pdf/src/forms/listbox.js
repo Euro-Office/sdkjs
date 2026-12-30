@@ -897,12 +897,6 @@
             let oScrollSettings = Asc.editor.WordControl.CreateScrollSettings();
             oScrollSettings.isHorizontalScroll  = isLandscape;
 		    oScrollSettings.isVerticalScroll    = !isLandscape;
-            oScrollSettings.contentW            = isLandscape ? Math.abs(nMaxShift) : 0;
-		    oScrollSettings.contentH            = isLandscape ? 0 : Math.abs(nMaxShift);
-            oScrollSettings.screenH             = 0;
-            oScrollSettings.screenW             = 0;
-            oScrollSettings.scrollerMinHeight   = 5;
-            oScrollSettings.scrollerMinWidth    = 5;
             
             let nScrollCoeff = this._curShiftView.y / nMaxShift;
             
@@ -910,9 +904,13 @@
             let oCurParaHeight = oPara.Lines[0].Bottom - oPara.Lines[0].Top;
 
             if (isLandscape) {
+                oScrollSettings.contentW = nContentH;
+                oScrollSettings.screenW = dFrmH;
                 oScrollSettings.hscrollStep = oCurParaHeight;
             }
             else {
+                oScrollSettings.contentH = nContentH;
+                oScrollSettings.screenH = dFrmH;
                 oScrollSettings.vscrollStep = oCurParaHeight;
             }
             
@@ -925,6 +923,7 @@
             }
 
             let oThis = this;
+            oScroll.unbind("scrollhorizontal scrollvertical mouseup");
             if (isLandscape) {
                 oScroll.bind("scrollhorizontal", function (evt) {
                     if (false == bInvertScroll) {
