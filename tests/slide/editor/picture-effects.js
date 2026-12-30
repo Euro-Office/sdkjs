@@ -248,6 +248,9 @@ $(function ()
 		const json = new AscJsonConverter.WriterToJSON().SerEffect(effect);
 		const result = new AscJsonConverter.ReaderFromJSON().EffectFromJSON(json);
 		assert.deepEqual(GetRgb(result.color), RED);
+
+		const withoutColor = new AscJsonConverter.WriterToJSON().SerEffect(new AscFormat.CAlphaInv());
+		assert.strictEqual(new AscJsonConverter.ReaderFromJSON().EffectFromJSON(withoutColor).color, null, "The colour is optional");
 	});
 
 	QUnit.test("Changes sent to co-editors keep the effect container of a shape", function (assert)
