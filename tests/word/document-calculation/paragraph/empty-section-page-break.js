@@ -6,15 +6,15 @@
 "use strict";
 
 // An empty paragraph that ends a section is attached to the end of the previous element and adds no height. With
-// w:pageBreakBefore it starts a new page instead, like in Word: a page that holds only such a paragraph (for example a
-// page with its own page style and no text) must not be lost.
+// w:pageBreakBefore it starts a new page instead: a page that holds only such a paragraph (for example a page with its
+// own page style and no text) must not be lost.
 $(function ()
 {
 	let logicDocument = AscTest.CreateLogicDocument();
 
 	// Three paragraphs: the empty second one ends the first section, the third one is the only paragraph of the final
 	// continuous section. The page break before of the second paragraph is set directly or through its style.
-	function initDocument(pageBreakBefore, pageBreakBeforeByStyle, lastPageBreakBefore)
+	function initDocument(pageBreakBefore, pageBreakBeforeByStyle, lastPageBreakBefore, firstEndsWithPageBreak)
 	{
 		AscTest.ClearDocument();
 
@@ -29,7 +29,11 @@ $(function ()
 			let p = AscTest.CreateParagraph();
 			logicDocument.AddToContent(i, p);
 			if (1 !== i)
-				AscTest.AddTextToParagraph(p, "Paragraph " + i);
+			{
+				let run = AscTest.AddTextToParagraph(p, "Paragraph " + i);
+				if (0 === i && firstEndsWithPageBreak)
+					run.AddToContent(run.GetElementsCount(), new AscWord.CRunBreak(AscWord.break_Page));
+			}
 			paragraphs.push(p);
 		}
 
@@ -96,5 +100,14 @@ $(function ()
 		assert.strictEqual(getLastPage(p[1]), 1, "The empty paragraph is on the second page");
 		assert.strictEqual(getLastPage(p[2]), 2, "The next paragraph starts the third page");
 		assert.strictEqual(logicDocument.GetPagesCount(), 3, "The page of the empty paragraph is kept");
+	});
+
+	QUnit.test("Page break at the end of the previous paragraph", function (assert)
+	{
+		let p = initDocument(true, false, undefined, true);
+		assert.strictEqual(getLastPage(p[0]), 0, "The first paragraph ends with the page break on the first page");
+		assert.strictEqual(getLastPage(p[1]), 1, "The empty paragraph starts the second page");
+		assert.strictEqual(getLastPage(p[2]), 1, "The continuous section goes on on the second page");
+		assert.strictEqual(logicDocument.GetPagesCount(), 2, "Two pages, no blank page");
 	});
 });

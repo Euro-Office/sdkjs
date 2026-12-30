@@ -949,7 +949,12 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 				PrevElement = PrevElement.GetLastElement();
 
 			var oFootnotes = this.LogicDocument ? this.LogicDocument.Footnotes : null;
-			if (null !== PrevElement && type_Paragraph === PrevElement.Get_Type() && true === PrevElement.Is_Empty() && undefined !== PrevElement.Get_SectionPr())
+			// An empty paragraph with a section break is skipped, unless it starts its own page with a page break before
+			if (null !== PrevElement
+				&& type_Paragraph === PrevElement.Get_Type()
+				&& true === PrevElement.Is_Empty()
+				&& undefined !== PrevElement.Get_SectionPr()
+				&& true !== PrevElement.Get_CompiledPr2(false).ParaPr.PageBreakBefore)
 			{
 				let prevSectPr = PrevElement.Get_SectionPr();
 				let curSectPr  = logicDocument.GetSections().GetNextSectPr(prevSectPr);
