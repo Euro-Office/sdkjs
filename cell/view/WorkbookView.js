@@ -2553,6 +2553,17 @@
 	};
 
   /**
+   * A sheet whose cells are still read in the background (spreadsheet_api.binBackgroundReader) is read now.
+   * @param {number} index of the sheet to show
+   */
+  WorkbookView.prototype._completeBackgroundOpenBeforeShow = function (index) {
+    var backgroundReader = this.Api.binBackgroundReader;
+    var ws = backgroundReader && "number" === typeof index && index !== this.wsActive && this.model.getWorksheet(index);
+    if (ws && backgroundReader.isPending(ws)) {
+      this.Api._completeBinBackgroundOpen();
+    }
+  };
+  /**
    *
    * @param index
    * @param [bLockDraw]
@@ -2562,6 +2573,7 @@
   	if (AscCommon.isFileBuild()) {
 		return this;
 	}
+	this._completeBackgroundOpenBeforeShow(index);
     // ToDo disable method for assembly
 	var ws, wb = this.model;
 	if (asc_typeof(index) !== "number" || 0 > index) {
@@ -4206,7 +4218,8 @@
     if (printType === Asc.c_oAscPrintType.ActiveSheets || activeSheetsArray) {
 		if (activeSheetsArray) {
 			for (i = 0; i < activeSheetsArray.length; ++i) {
-				if(adjustPrint.isOnlyFirstPage && i !== 0) {
+				// the first sheet may be hidden or have nothing to print: go on until a page exists
+				if (adjustPrint.isOnlyFirstPage && printPagesData.arrPages.length) {
 					break;
 				}
 				this._calcPagesPrintSheet(activeSheetsArray[i], printPagesData, false, adjustPrint, skipEmptyPages);
@@ -4218,7 +4231,8 @@
       // Number of sheets
       var countWorksheets = this.model.getWorksheetCount();
       for (i = 0; i < countWorksheets; ++i) {
-      	if(adjustPrint.isOnlyFirstPage && i !== 0) {
+      	// the first sheet may be hidden or have nothing to print: go on until a page exists
+      	if (adjustPrint.isOnlyFirstPage && printPagesData.arrPages.length) {
       		break;
 		}
       	this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint, skipEmptyPages);

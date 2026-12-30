@@ -3241,6 +3241,9 @@ ParaRun.prototype.Get_AllFontNames = function(AllFonts)
 
 ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)
 {
+    if (oPr && oPr.MathAdd && this.GetReviewType() === reviewtype_Remove)
+        return "";
+
     var StartPos = 0;
     var EndPos   = 0;
 
@@ -3302,18 +3305,7 @@ ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)
 			}
 			case para_End:
 			{
-				var oParagraph = this.GetParagraph();
-				if (oParagraph && null === oParagraph.Get_DocumentNext() && oParagraph.IsTableCellContent())
-				{
-					if (!oParagraph.Parent.IsLastTableCellInRow(true))
-						Str += oPr && undefined !== oPr.TableCellSeparator ? oPr.TableCellSeparator : '\t';
-					else
-						Str += oPr && undefined !== oPr.TableRowSeparator ? oPr.TableRowSeparator : '\r\n';
-				}
-				else
-				{
-					Str += oPr && undefined !== oPr.ParaSeparator ? oPr.ParaSeparator : '\r\n';
-				}
+				Str += this.GetSelectedTextSeparator(oPr);
 
 				break;
 			}
@@ -3321,6 +3313,19 @@ ParaRun.prototype.GetSelectedText = function(bAll, bClearText, oPr)
     }
 
     return Str;
+};
+
+ParaRun.prototype.GetSelectedTextSeparator = function(oPr)
+{
+	var paragraph = this.GetParagraph();
+	if (paragraph && null === paragraph.Get_DocumentNext() && paragraph.IsTableCellContent())
+	{
+		if (!paragraph.Parent.IsLastTableCellInRow(true))
+			return oPr && undefined !== oPr.TableCellSeparator ? oPr.TableCellSeparator : '\t';
+
+		return oPr && undefined !== oPr.TableRowSeparator ? oPr.TableRowSeparator : '\r\n';
+	}
+	return oPr && undefined !== oPr.ParaSeparator ? oPr.ParaSeparator : '\r\n';
 };
 
 ParaRun.prototype.GetSelectDirection = function()
@@ -4229,7 +4234,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 {
                 	// TODO: Move the Balanced check to Measure (and get rid of WidthEn)
                 	if (PRS.IsBalanceSingleByteDoubleByteWidth(this, Pos))
-                		Item.BalanceSingleByteDoubleByteWidth();
+                		Item.BalanceSingleByteDoubleByteWidth(textPr);
 					else if (PRS.IsCondensedSpaces())
 						PRS.AddCondensedSpaceToRange(Item);
 					else
@@ -6426,7 +6431,7 @@ ParaRun.prototype.RecalculateMinMaxContentWidth = function(MinMax)
 					nMinWidth = Math.max(nMinWidth, Item.getExtX());
                 }
 
-                if ((true === Item.Is_Inline() || true === this.Paragraph.Parent.Is_DrawingShape()) && Item.getHeight() > nMaxHeight)
+                if ((true === Item.Is_Inline() || true === this.Paragraph.Parent.Is_DrawingShape() || Item.IsForm()) && Item.getHeight() > nMaxHeight)
                 {
                     nMaxHeight = Item.getHeight();
                 }
@@ -6936,24 +6941,6 @@ ParaRun.prototype.Set_ParaContentPos = function(ContentPos, Depth)
         Pos = 0;
 
     this.State.ContentPos = Pos;
-};
-/**
- * Function for converting a position inside the paragraph to a special position used in ApiRange
- * @param {AscWord.CParagraphContentPos} oContentPos - if null -> returns the number of characters in the element.
- * @param {number} nDepth
- * @return {number}
- */
-ParaRun.prototype.ConvertParaContentPosToRangePos = function(oContentPos, nDepth)
-{
-	var nRangePos = 0;
-
-	var nCurPos = oContentPos ? Math.max(0, Math.min(this.Content.length, oContentPos.Get(nDepth))) : this.Content.length;
-	for (var nPos = 0; nPos < nCurPos; ++nPos)
-	{
-		nRangePos++;
-    }
-
-	return nRangePos;
 };
 ParaRun.prototype.Get_PosByElement = function(Class, ContentPos, Depth, UseRange, Range, Line)
 {

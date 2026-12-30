@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function()
 {
 	AscTest.Editor.GetDocument = AscBuilder.Word.Api.GetDocument.bind(AscTest.Editor);
@@ -43,6 +48,7 @@ $(function()
 	AscTest.JsApi.CreateRun = AscBuilder.Word.Api.CreateRun.bind(AscTest.Editor);
 	AscTest.JsApi.CreateParagraph = AscBuilder.Word.Api.CreateParagraph.bind(AscTest.Editor);
 	AscTest.JsApi.CreateInlineLvlSdt = AscBuilder.Word.Api.CreateInlineLvlSdt.bind(AscTest.Editor);
+	AscTest.JsApi.CreateBlockLvlSdt  = AscBuilder.Word.Api.CreateBlockLvlSdt.bind(AscTest.Editor);
 	AscTest.JsApi.CreateTable = AscBuilder.Word.Api.CreateTable.bind(AscTest.Editor);
 	AscTest.JsApi.CreateShape = AscBuilder.Word.Api.CreateShape.bind(AscTest.Editor);
 	AscTest.JsApi.CreateSolidFill = AscBuilder.Word.Api.CreateSolidFill.bind(AscTest.Editor);
@@ -64,6 +70,7 @@ $(function()
 	QUnit.testStart(function()
 	{
 		AscTest.CreateLogicDocument();
+		AscTest.SetTrackRevisions(false);
 		AscCommon.History.Clear();
 		AscTest.ClearDocument();
 	});

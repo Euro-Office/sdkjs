@@ -7041,5 +7041,34 @@ $(function () {
 		}
 	});
 
+	QUnit.test("Escaped brackets in table column names", function (assert) {
+		const sheet = wb.createWorksheet(0, "BracketData");
+		try {
+			sheet.getRange2("A1").setValue("[Foo]");
+			sheet.getRange2("B1").setValue("Baz[x]");
+			sheet.getRange2("A2").setValue("10");
+			sheet.getRange2("A3").setValue("1");
+			sheet.getRange2("B2").setValue("30");
+			sheet.getRange2("B3").setValue("3");
+			const range = new Asc.Range(0, 0, 1, 2);
+			const options = sheet.autoFilters.getAddFormatTableOptions(range);
+			options.isTitle = true;
+			sheet.autoFilters.addAutoFilter("TableStyleMedium2", range, options);
+			const name = sheet.TableParts[0].DisplayName;
+
+			function check(column, expected) {
+				const formula = "SUM(" + name + column + ")";
+				const parser = new parserFormula(formula, "A1", ws);
+				assert.ok(parser.parse(), formula);
+				assert.strictEqual(parser.calculate().getValue(), expected, formula);
+			}
+			check("['[Foo']]", 11);
+			check("[Baz'[x']]", 33);
+			check("[['[Foo']]]", 11);
+		} finally {
+			wb.removeWorksheet(0);
+		}
+	});
+
 	wb.dependencyFormulas.unlockRecal();
 });

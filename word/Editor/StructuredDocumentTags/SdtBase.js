@@ -537,6 +537,14 @@ CSdtBase.prototype.IsCheckBoxChecked = function()
 	return false;
 };
 /**
+ * Check whether this class is a special container for a picture
+ * @returns {boolean}
+ */
+CSdtBase.prototype.IsPicture = function()
+{
+	return (!!this.Pr.Picture);
+};
+/**
  * Copy the placeholder
  * @return {string}
  */
@@ -1460,5 +1468,15 @@ CSdtBase.prototype.SetRepeatingSectionItem = function(isRepeatingSectionItem)
 CSdtBase.prototype.IsRepeatingSectionItem = function()
 {
 	return !!(this.Pr.RepeatingSectionItem);
+};
+CSdtBase.prototype.CheckFormType = function()
+{
+	if (!this.IsForm())
+		return;
+
+	if (this.IsCheckBox() || this.IsComboBox() || this.IsDropDownList() || this.IsDatePicker() || this.IsTextForm() || this.IsPicture() || this.IsComplexForm())
+		return;
+
+	this.Pr.TextForm = new AscWord.CSdtTextFormPr();
 };
 

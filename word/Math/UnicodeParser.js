@@ -51,6 +51,7 @@
 	const FunctionNames			= AscMath.functionNames;
 	const LimitNames			= AscMath.LimitFunctions;
 	const LRBracketType			= { open: 1, close: 0};
+	const PrimesRegExp			= /^['\u2032-\u2034\u2057]+$/;
 
 	function CUnicodeParser() {
 		this.oTokenizer			= new Tokenizer(false);
@@ -1928,22 +1929,43 @@
 		return this.oLookahead.data === "⁗" ||
 			this.oLookahead.data === "‴" ||
 			this.oLookahead.data === "″" ||
-			this.oLookahead.data === "′";
+			this.oLookahead.data === "′" || 
+			this.oLookahead.data === "'";
 	};
 	CUnicodeParser.prototype.GetPrimeLiteral = function (oBase)
 	{
 		let oSupStyle = this.oLookahead.style;
 		let strPrime = this.EatToken(this.oLookahead.class).data;
 
+		return this.AddPrimeToBase(this.GetContentOfLiteral(oBase), strPrime, oSupStyle);
+	};
+	/**
+	 * Fill the free superscript of the base, extend the primes it already has, or wrap the whole base
+	 */
+	CUnicodeParser.prototype.AddPrimeToBase = function (oBase, strPrime, oSupStyle)
+	{
+		const isScript = !!oBase && oBase.type === Struc.sub_sub;
+
+		if (isScript && oBase.up && PrimesRegExp.test(oBase.up.value))
+		{
+			oBase.up.value += strPrime;
+			return oBase;
+		}
+
+		const oUp = {type: Struc.char, value: strPrime};
+
+		if (isScript && oBase.down && !oBase.up)
+		{
+			oBase.up = oUp;
+			return oBase;
+		}
+
 		return {
 			type: Struc.sub_sub,
-			up: {
-				type: Struc.char,
-				value: strPrime,
-			},
+			up: oUp,
 			value: oBase,
 			style: {supStyle: oSupStyle, subStyle: undefined},
-		}
+		};
 	};
 	CUnicodeParser.prototype.GetFactorLiteral = function ()
 	{
@@ -2155,25 +2177,13 @@
 	}
 	CUnicodeParser.prototype.GetDoubleIteratorDegree = function (oBase)
 	{
-		let strIterator = this.oLookahead.data;
-		this.EatToken(this.oLookahead.class);
-
 		if (oBase && oBase.type === Literals.space.id)
 		{
 			oBase = {};
 		}
 
-		return {
-			type: Struc.sub_sub,
-			value: oBase,
-			down: undefined,
-			up: {
-				type: Struc.char,
-				value: strIterator,
-			},
-			//third: oThirdSoOperand,
-		};
-	}
+		return this.GetPrimeLiteral(oBase);
+	};
 	CUnicodeParser.prototype.IsOperandLiteral = function ()
 	{
 		return this.IsFactorLiteral();

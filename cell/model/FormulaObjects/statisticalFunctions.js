@@ -1296,58 +1296,25 @@ function (window, undefined) {
 		return (u < 0 && w > 0) || (u > 0 && w < 0);
 	}
 
-	function rank(fVal, aSortArray, bAscending, bAverage) {
-		//sort array
-		aSortArray.sort(function sortArr(a, b) {
-			return a - b;
-		});
-
-		var nSize = aSortArray.length;
-		var res;
-
-		if (nSize == 0 /*|| nGlobalError != FormulaError::NONE*/) {
-			res = null;
-		} else {
-			if (fVal < aSortArray[0] || fVal > aSortArray[nSize - 1]) {
-				res = null;
-			} else {
-				var fLastPos = 0;
-				var fFirstPos = -1.0;
-				var bFinished = false;
-				var i;
-				for (i = 0; i < nSize && !bFinished /*&& nGlobalError == FormulaError::NONE*/; i++) {
-					if (aSortArray[i] === fVal) {
-						if (fFirstPos < 0) {
-							fFirstPos = i + 1.0;
-						}
-					} else {
-						if (aSortArray[i] > fVal) {
-							fLastPos = i;
-							bFinished = true;
-						}
-					}
-				}
-
-				if (!bFinished) {
-					fLastPos = i;
-				}
-				if (!bAverage) {
-					if (bAscending) {
-						res = fFirstPos;
-					} else {
-						res = nSize + 1.0 - fLastPos;
-					}
-				} else {
-					if (bAscending) {
-						res = (fFirstPos + fLastPos) / 2.0;
-					} else {
-						res = nSize + 1.0 - (fFirstPos + fLastPos) / 2.0;
-					}
-				}
+	// Returns the 1-based rank of fVal in aValues, or null if fVal is not in aValues.
+	// Ties get the first tied position, or the average of the tied positions if bAverage is set.
+	function rank(fVal, aValues, bAscending, bAverage) {
+		var nLess = 0, nEqual = 0;
+		for (var i = 0; i < aValues.length; i++) {
+			if (aValues[i] < fVal) {
+				nLess++;
+			} else if (aValues[i] === fVal) {
+				nEqual++;
 			}
 		}
 
-		return res;
+		if (nEqual === 0) {
+			return null;
+		}
+
+		// how many values come before fVal in the requested order
+		var nBefore = bAscending ? nLess : aValues.length - nLess - nEqual;
+		return bAverage ? nBefore + (nEqual + 1) / 2 : nBefore + 1;
 	}
 
 	function skew(x, bSkewp) {
@@ -4049,7 +4016,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -4116,7 +4083,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -5054,6 +5021,9 @@ function (window, undefined) {
 				return new cError(cErrorType.not_numeric);
 			}
 
+			if (size === 1) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			var aFunc = new TDISTFUNCTION(alpha, size - 1, 2);
 			var oVal = iterateInverse(aFunc, size * 0.5, size);
 			var bConvError = oVal.bError;
@@ -5415,62 +5385,51 @@ function (window, undefined) {
 	cCOVAR.prototype.enabledToSingle = {"0": true, "1": true};
 	cCOVAR.prototype.Calculate = function (arg) {
 
-		function covar(x, y) {
-
-			var s1 = 0, _x = 0, _y = 0, xLength = 0, i;
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				_x += x[i].getValue();
-				_y += y[i].getValue();
-				xLength++;
-			}
-
-			if (xLength == 0) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
-			_x /= xLength;
-			_y /= xLength;
-
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				s1 += (x[i].getValue() - _x) * (y[i].getValue() - _y);
-
-			}
-			return new cNumber(s1 / xLength);
-		}
-
-		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
-
-		if (arg0 instanceof cArea) {
-			arr0 = arg0.getValue();
-		} else if (arg0 instanceof cArray) {
-			arg0.foreach(function (elem) {
-				arr0.push(elem);
-			});
-		} else {
+		const x = arg[0] instanceof cArea3D ? arg[0].tocArea() : arg[0];
+		const y = arg[1] instanceof cArea3D ? arg[1].tocArea() : arg[1];
+		if (!(x instanceof cArea || x instanceof cArray) || !(y instanceof cArea || y instanceof cArray)) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
-			arr1 = arg1.getValue();
-		} else if (arg1 instanceof cArray) {
-			arg1.foreach(function (elem) {
-				arr1.push(elem);
-			});
-		} else {
-			return new cError(cErrorType.wrong_value_type);
+		const sizeX = x.getDimensions(true);
+		const sizeY = y.getDimensions(true);
+		if (!cArray.haveMatchingDimensions([x, y], true)) {
+			return new cError(cErrorType.not_available);
 		}
 
-		return covar(arr0, arr1);
+		// Keep the coordinates of non-empty cells so a blank skips only its own pair.
+		const xs = x instanceof cArea ? x.getMatrixNoEmpty() : x.getMatrix();
+		const ys = y instanceof cArea ? y.getMatrixNoEmpty() : y.getMatrix();
+		function forEachPair(callback) {
+			xs.forEach(function (row, i) {
+				row.forEach(function (a, j) {
+					const index = i * sizeX.col + j;
+					const yRow = ys[Math.floor(index / sizeY.col)];
+					const b = yRow && yRow[index % sizeY.col];
+					if (a instanceof cNumber && b instanceof cNumber) {
+						callback(a.getValue(), b.getValue());
+					}
+				});
+			});
+		}
+
+		let meanX = 0, meanY = 0, count = 0;
+		forEachPair(function (a, b) {
+			meanX += a;
+			meanY += b;
+			count++;
+		});
+		if (count === 0) {
+			return new cError(cErrorType.division_by_zero);
+		}
+
+		meanX /= count;
+		meanY /= count;
+		let sum = 0;
+		forEachPair(function (a, b) {
+			sum += (a - meanX) * (b - meanY);
+		});
+		return new cNumber(sum / count);
 
 	};
 
@@ -7657,6 +7616,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 4) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -9440,7 +9402,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -9450,7 +9412,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -10148,7 +10110,9 @@ function (window, undefined) {
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK.prototype.enabledToSingle = {"1": true};
+	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
+		var bAverage = this.bAverage;
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
 		var argClone = oArguments.args;
 
@@ -10183,8 +10147,8 @@ function (window, undefined) {
 				return new cError(cErrorType.wrong_value_type);
 			}
 
-			var res = rank(number, changedRef, order);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
+			var res = rank(number, changedRef, order, bAverage);
+			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.not_available);
 		};
 
 		return this._findArrayInNumberArguments(oArguments, calcRank);
@@ -10192,61 +10156,18 @@ function (window, undefined) {
 
 	/**
 	 * @constructor
-	 * @extends {AscCommonExcel.cBaseFunction}
+	 * @extends {cRANK}
 	 */
 	function cRANK_AVG() {
 	}
 
-	cRANK_AVG.prototype = Object.create(cBaseFunction.prototype);
+	cRANK_AVG.prototype = Object.create(cRANK.prototype);
 	cRANK_AVG.prototype.constructor = cRANK_AVG;
 	cRANK_AVG.prototype.name = 'RANK.AVG';
-	cRANK_AVG.prototype.argumentsMin = 2;
-	cRANK_AVG.prototype.argumentsMax = 3;
 	cRANK_AVG.prototype.isXLFN = true;
-	cRANK_AVG.prototype.arrayIndexes = {1: 1};
 	cRANK_AVG.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK_AVG.prototype.enabledToSingle = {"1": true};
-	cRANK_AVG.prototype.Calculate = function (arg) {
-		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
-		var argClone = oArguments.args;
-
-		//1 argument - array
-		argClone[0] = argClone[0].tocNumber();
-		argClone[2] = undefined !== argClone[2] ? argClone[2].tocNumber() : new cNumber(0);
-
-		var argError;
-		if (argError = this._checkErrorArg(argClone)) {
-			return argError;
-		}
-
-		var calcRank = function (argArray) {
-			var number = argArray[0];
-			var ref = argArray[1];
-			var order = argArray[2];
-
-			var changedRef = [];
-			for (var i = 0; i < ref.length; i++) {
-				for (var j = 0; j < ref[i].length; j++) {
-					if (ref[i][j] instanceof cError) {
-						return ref[i][j];
-					} else if (ref[i][j] instanceof cNumber) {
-						changedRef.push(ref[i][j].getValue());
-					} else if (ref[i][j] instanceof cBool) {
-						changedRef.push(ref[i][j].tocNumber().getValue());
-					}
-				}
-			}
-
-			if (!changedRef.length) {
-				return new cError(cErrorType.wrong_value_type);
-			}
-
-			var res = rank(number, changedRef, order, true);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
-		};
-
-		return this._findArrayInNumberArguments(oArguments, calcRank);
-	};
+	cRANK_AVG.prototype.bAverage = true;
 
 	/**
 	 * @constructor
@@ -10322,7 +10243,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -10332,7 +10253,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -10806,20 +10727,18 @@ function (window, undefined) {
 		var count = 0, sum = new cNumber(0), member = [], i;
 		for (i = 0; i < arg.length; i++) {
 			var _arg = arg[i];
-			if (_arg instanceof cRef || _arg instanceof cRef3D) {
-				var _argV = _arg.getValue().tocNumber();
-				if (_argV instanceof cNumber) {
-					member.push(_argV);
-					sum = _func[sum.type][_argV.type](sum, _argV, "+");
-					count++;
-				}
-			} else if (_arg instanceof cArea || _arg instanceof cArea3D) {
-				var _argAreaValue = _arg.getValue();
-				for (var j = 0; j < _argAreaValue.length; j++) {
-					var __arg = _argAreaValue[j].tocNumber();
-					if (__arg instanceof cNumber) {
-						member.push(__arg);
-						sum = _func[sum.type][__arg.type](sum, __arg, "+");
+			var isRef = _arg instanceof cRef || _arg instanceof cRef3D;
+			if (isRef || _arg instanceof cArea || _arg instanceof cArea3D) {
+				var values = isRef ? [_arg.getValue()] : _arg.getValue();
+				for (var j = 0; j < values.length; j++) {
+					var value = values[j];
+					if (value instanceof cError) {
+						return value;
+					}
+					value = value instanceof cString ? new cNumber(0) : value.tocNumber();
+					if (value instanceof cNumber) {
+						member.push(value);
+						sum = _func[sum.type][value.type](sum, value, "+");
 						count++;
 					}
 				}
@@ -10832,6 +10751,8 @@ function (window, undefined) {
 						count++;
 					}
 				})
+			} else if (_arg instanceof cError) {
+				return _arg;
 			} else {
 				_arg = _arg.tocNumber();
 				if (_arg instanceof cNumber) {
@@ -10840,6 +10761,9 @@ function (window, undefined) {
 					count++;
 				}
 			}
+		}
+		if (count < 2) {
+			return new cError(cErrorType.division_by_zero);
 		}
 		var average = sum.getValue() / count, res = 0, av;
 		for (i = 0; i < member.length; i++) {
@@ -10984,6 +10908,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength === 0) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -11103,7 +11030,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -11113,7 +11040,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -11742,10 +11669,6 @@ function (window, undefined) {
 
 		function _var(x) {
 
-			if (x.length < 1) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
 			var tA = [], sumSQRDeltaX = 0, _x = 0, xLength = 0, i;
 			for (i = 0; i < x.length; i++) {
 
@@ -11759,6 +11682,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 2) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -12688,6 +12614,9 @@ function (window, undefined) {
 		}
 		const t = this;
 		function calculateOne(rangeOrCell, condition) {
+			if (condition.type === cElementType.empty) {
+				condition = new cNumber(0);
+			}
 			if (cElementType.cell === rangeOrCell.type || cElementType.cell3D === rangeOrCell.type || cElementType.cellsRange === rangeOrCell.type || cElementType.cellsRange3D === rangeOrCell.type) {
 				return t._get(rangeOrCell, condition);
 			} else {
