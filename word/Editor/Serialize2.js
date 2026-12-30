@@ -1461,7 +1461,7 @@ function CreateThemeUnifill(color, tint, shade){
 			case EThemeColor.themecolorHyperlink: id = 11;break;
 			case EThemeColor.themecolorLight1: id = 12;break;
 			case EThemeColor.themecolorLight2: id = 13;break;
-			case EThemeColor.themecolorNone: return null;break;
+			case EThemeColor.themecolorNone: return null;
 			case EThemeColor.themecolorText1: id = 15;break;
 			case EThemeColor.themecolorText2: id = 16;break;
 		}
@@ -5441,33 +5441,6 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
 				// TODO the general fix is being made specifically for the plugin to work. This fix is only for copying (copy-paste)
 				// so as not to affect the general copy-paste, this function will not work for now
 				return;
-
-				var logicDocument = editor && editor.WordControl && editor.WordControl.m_oLogicDocument;
-				var oStyles = logicDocument && logicDocument.GetStyles();
-				var style = oStyles && oStyles.Get(id);
-				var _Numbering = logicDocument && logicDocument.Get_Numbering();
-
-				if (style && style.ParaPr && style.ParaPr.NumPr && style.ParaPr.NumPr.NumId && _Numbering) {
-					var _Num = _Numbering.GetNum(style.ParaPr.NumPr.NumId);
-					if (null != oNum) {
-						var oAbstractNum = _Numbering.AbstractNum && _Numbering.AbstractNum[_Num.AbstractNumId];
-						if (oAbstractNum && oAbstractNum.GetNumStyleLink()) {
-
-							var oNumStyle = oStyles && oStyles.Get(oAbstractNum.GetNumStyleLink());
-
-							if (oNumStyle && oNumStyle.ParaPr && oNumStyle.ParaPr.NumPr && undefined !== oNumStyle.ParaPr.NumPr.NumId) {
-								oThis.copyParams.oUsedNumIdMap[oNumStyle.ParaPr.NumPr.NumId] = oThis.copyParams.nNumIdIndex;
-								oThis.copyParams.nNumIdIndex++;
-							} else {
-								oThis.copyParams.oUsedNumIdMap[oNum.Get_Id()] = oThis.copyParams.nNumIdIndex;
-								oThis.copyParams.nNumIdIndex++;
-							}
-						} else {
-							oThis.copyParams.oUsedNumIdMap[oNum.Get_Id()] = oThis.copyParams.nNumIdIndex;
-							oThis.copyParams.nNumIdIndex++;
-						}
-					}
-				}
 			};
 
 			// analyze the lists and styles in use

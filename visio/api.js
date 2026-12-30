@@ -715,12 +715,6 @@
 	VisioEditorApi.prototype.isDocumentModified = function()
 	{
 		return false;
-		if (!this.canSave)
-		{
-			// While saving is in progress, we do not close the document
-			return true;
-		}
-		return this.isDocumentModify;
 	};
 	VisioEditorApi.prototype.SetDrawingFreeze = function(bIsFreeze)
 	{

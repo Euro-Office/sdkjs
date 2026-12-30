@@ -154,7 +154,6 @@ CSdtBase.prototype.IsContentControlText = function()
 	// Temporarily turn off writing of this flag, since we do not handle it in the editor at all yet
 	// and could create an incorrect file for other editors. See bug #51589
 	return false;
-	return this.Pr.Text;
 };
 /**
  * Set the parameter that this control is special for inserting formulas
