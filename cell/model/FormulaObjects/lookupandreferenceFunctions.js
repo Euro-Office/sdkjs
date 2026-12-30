@@ -859,7 +859,26 @@ function (window, undefined) {
 			}
 		}
 
-		return res ? res : new cError(cErrorType.wrong_value_type);
+		return finishSelection(arg1, res, byCol);
+	}
+
+	function finishSelection(source, result, byCol) {
+		if (!result) {
+			return new cError(cErrorType.wrong_value_type);
+		}
+		if (byCol) {
+			return setSelectionSize(source, result, source.getDimensions(true).row, result.getCountElementInRow());
+		}
+		return result;
+	}
+
+	function setSelectionSize(source, result, rows, cols) {
+		// A computed source without dimensions may itself omit trailing cells.
+		if (!(source instanceof cArray) || source.getRealArraySize()) {
+			result.setRealArraySize(rows, cols);
+			result.missedValue = (source instanceof cArray && source.getMissedValue()) || new cEmpty();
+		}
+		return result;
 	}
 
 	/**
@@ -2717,6 +2736,9 @@ function (window, undefined) {
 			return arg1;
 		}
 
+		const size = arg1.getDimensions(true);
+		const selectedRows = selectedLength(size.row, arg2, isDrop);
+		const selectedCols = selectedLength(size.col, arg3, isDrop);
 		if (isDrop) {
 			let dimensions = array.getDimensions();
 
@@ -2743,8 +2765,14 @@ function (window, undefined) {
 			}
 		}
 
-		let res = array.crop(arg2, arg3);
-		return res ? res : new cError(cErrorType.wrong_value_type);
+		return setSelectionSize(arg1, array.crop(arg2, arg3), selectedRows, selectedCols);
+	}
+
+	function selectedLength(length, count, isDrop) {
+		if (!count) {
+			return length;
+		}
+		return isDrop ? length - Math.abs(count) : Math.min(Math.abs(count), length);
 	}
 
 	/**

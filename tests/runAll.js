@@ -147,6 +147,7 @@ const allTests = [
 	'word/api/textInput.html',
 	'word/pageless/pageless.html',
 	'word/header-footer-page/header-footer-page.html',
+	'word/styles/copyStyles.html',
 	'word/styles/displayStyle.html',
 	'word/styles/paraPr.html',
 	'word/styles/styleApplicator.html',
@@ -154,9 +155,10 @@ const allTests = [
 	'word/text-autocorrection/as-you-type.html',
 	'word/plugins/pluginsApi.html',
 	'word/plugins/pasteHtml.html',
+	'word/revisions/changes-list.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
-	'word/revisions/changes-list.html',
+	'word/revisions/revision-view.html',
 	'word/convert-table-to-text/convert-table-to-text.html',
 	'word/rotated-text-keys/rotated-text-keys.html',
 	'word/statistics/word-count.html',
@@ -174,12 +176,15 @@ const allTests = [
 
 	'pdf/place-image/placeImage.html',
 
+	'pdf/pages/extractPages.html',
+
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
 	'slide/shortcuts/shortcuts.html',
 	'word/shortcuts/shortcuts.html',
 
 	'slide/animation/paragraph-build.html',
+	'slide/editor/charts.html',
 	'slide/editor/slide-fixes.html',
 	'slide/editor/slide-transitions.html',
 
