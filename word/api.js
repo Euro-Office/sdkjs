@@ -13472,7 +13472,7 @@ background-repeat: no-repeat;\
 		const oThis = this;
 		this._ConvertDocuments([document], !!document.url, function (stream, imageMap) {
 			oThis.insertDocumentUrlsData.imageMap = imageMap;
-			AscCommonWord.CompareBinary(oThis, stream, oOptions);
+			AscCommonWord.CompareBinary(stream, oOptions);
 		});
 	};
 
@@ -13480,7 +13480,7 @@ background-repeat: no-repeat;\
 		const oThis = this;
 		this._ConvertDocuments([document], !!document.url, function (stream, imageMap) {
 			oThis.insertDocumentUrlsData.imageMap = imageMap;
-			AscCommonWord.mergeBinary(oThis, stream, oOptions);
+			AscCommonWord.mergeBinary(stream, oOptions);
 		});
 	};
 	
@@ -13498,7 +13498,7 @@ background-repeat: no-repeat;\
 		file["GetBinary"] = function() { return AscCommon.getBinaryArray(file_content, file_content_len); };
 		file["GetImageMap"] = function() { return image_map; };
 
-		AscCommonWord["CompareDocuments"](api, file);
+		AscCommonWord["CompareDocuments"](file);
 	};
 
 	window["onDocumentMerge"] = function(folder, file_content, file_content_len, image_map, options) {
@@ -13514,7 +13514,7 @@ background-repeat: no-repeat;\
 		file["GetBinary"] = function() { return AscCommon.getBinaryArray(file_content, file_content_len); };
 		file["GetImageMap"] = function() { return image_map; };
 
-		AscCommonWord["mergeDocuments"](api, file);
+		AscCommonWord["mergeDocuments"](file);
 	};
 
 	window["asc_docs_api"]                                      = asc_docs_api;
@@ -13603,6 +13603,17 @@ background-repeat: no-repeat;\
 				return;
 			}
 		}
+
+		// A document saved with the markup of its tracked insertions and deletions hidden
+		// (w:revisionView w:insDel="0", ODF ShowRedlineChanges false) is rendered as Final when it is
+		// converted (PDF, image, HTML, EPUB, FB2), as Word and LibreOffice show it. Only in the
+		// conversion engine (NATIVE_EDITOR_ENJINE, set by common/Native/native.js), and there not in the
+		// mobile editor and not in docbuilder (builderJS): in the browser editor, the mobile editor and
+		// docbuilder the same document stays open, is edited and saved again, so its changes must not be
+		// accepted.
+		if (window['NATIVE_EDITOR_ENJINE'] === true && !window['IS_NATIVE_EDITOR'] && !window['builderJS']
+			&& Document.Settings && false === Document.Settings.RevisionViewInsDel)
+			Document.AcceptAllRevisionChanges(true, false);
 
 		Document.MoveCursorToStartPos();
 

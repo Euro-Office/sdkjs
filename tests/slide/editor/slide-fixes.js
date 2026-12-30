@@ -216,6 +216,57 @@ $(function ()
 		assert.ok(content, "Selected content is returned");
 	});
 
+	QUnit.test("ReplaceTextSmart in shape text", function (assert)
+	{
+		const slide = AddSlide();
+		const docContent = PutCursorAtStart(slide, AddTextShape(slide, "first")).GetParent();
+		const editorId = Asc.editor.editorId;
+		Asc.editor.editorId = AscCommon.c_oEditorId.Presentation;
+		try
+		{
+			const apiParagraph = new AscBuilder.ApiParagraph(docContent.Content[0]);
+			apiParagraph.InsertParagraph("last", "after");
+			const getTexts = function() {return docContent.Content.map(AscTest.GetParagraphText);};
+
+			assert.strictEqual(builderApi.ReplaceTextSmart(["x"]), false, "Nothing is selected");
+			assert.deepEqual(getTexts(), ["first", "last"], "Text without a selection");
+
+			docContent.Selection.Use = true;
+			docContent.Selection.StartPos = 0;
+			docContent.Selection.EndPos = 0;
+			docContent.Content[0].SelectAll(1);
+
+			logicDocument.StartAction(0);
+			assert.strictEqual(builderApi.ReplaceTextSmart(["one", "two", "three"]), true, "Text is selected");
+			logicDocument.FinalizeAction();
+			assert.deepEqual(getTexts(), ["one", "two", "three", "last"], "More strings than selected paragraphs");
+
+			AscCommon.History.Undo();
+			assert.deepEqual(getTexts(), ["first", "last"], "One undo step");
+		}
+		finally
+		{
+			Asc.editor.editorId = editorId;
+		}
+	});
+
+	QUnit.test("Builder paragraphs in shape text", function (assert)
+	{
+		const slide = AddSlide();
+		const docContent = PutCursorAtStart(slide, AddTextShape(slide, "first")).GetParent();
+		const apiParagraph = new AscBuilder.ApiParagraph(docContent.Content[0]);
+
+		const inserted = apiParagraph.InsertParagraph("second", "after", true);
+		assert.strictEqual(inserted.Paragraph.bFromDocument, false, "Inserted paragraph is a drawing paragraph");
+
+		const restored = builderApi.FromJSON(apiParagraph.ToJSON());
+		assert.strictEqual(restored.Paragraph.GetParent(), null, "Paragraph from JSON has no parent before it is added");
+		assert.strictEqual(JSON.parse(restored.ToJSON())["type"], "paragraph", "Paragraph without a parent can be written");
+
+		assert.strictEqual(apiParagraph.Delete(), true, "Delete");
+		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{

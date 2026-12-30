@@ -5990,6 +5990,67 @@ CStyle.prototype =
 
         return true;
     },
+
+	Is_Similar : function(oStyle, oVisited)
+    {
+		if (this === oStyle)
+			return true;
+
+		if (this.Name !== oStyle.Name || this.Type !== oStyle.Type)
+			return false;
+
+		// Styles can refer to each other or to themselves: a pair that is being compared doesn't decide the result
+		oVisited = oVisited || {};
+		let sPair = this.Id + "/" + oStyle.Id;
+		if (oVisited[sPair])
+			return true;
+
+		oVisited[sPair] = true;
+
+		return this.private_IsSimilarReference(this.BasedOn, oStyle.BasedOn, oVisited)
+			&& this.private_IsSimilarReference(this.Next, oStyle.Next, oVisited)
+			&& this.private_IsSimilarReference(this.Link, oStyle.Link, oVisited)
+			&& this.private_IsSameFormatting(oStyle);
+	},
+
+	private_IsSameFormatting : function(oStyle)
+	{
+        if (true !== this.TextPr.Is_Equal(oStyle.TextPr)
+            || true !== this.ParaPr.Is_Equal(oStyle.ParaPr)
+            || (styletype_Table === this.Type
+                	&& (true !== this.TablePr.Is_Equal(oStyle.TablePr)
+                    || true !== this.TableRowPr.Is_Equal(oStyle.TableRowPr)
+                    || true !== this.TableCellPr.Is_Equal(oStyle.TableCellPr)
+                    || true !== IsEqualStyleObjects(this.TableBand1Horz , oStyle.TableBand1Horz )
+                    || true !== IsEqualStyleObjects(this.TableBand1Vert , oStyle.TableBand1Vert )
+                    || true !== IsEqualStyleObjects(this.TableBand2Horz , oStyle.TableBand2Horz )
+                    || true !== IsEqualStyleObjects(this.TableBand2Vert , oStyle.TableBand2Vert )
+                    || true !== IsEqualStyleObjects(this.TableFirstCol  , oStyle.TableFirstCol  )
+                    || true !== IsEqualStyleObjects(this.TableFirstRow  , oStyle.TableFirstRow  )
+                    || true !== IsEqualStyleObjects(this.TableLastCol   , oStyle.TableLastCol   )
+                    || true !== IsEqualStyleObjects(this.TableLastRow   , oStyle.TableLastRow   )
+                    || true !== IsEqualStyleObjects(this.TableTLCell    , oStyle.TableTLCell    )
+                    || true !== IsEqualStyleObjects(this.TableTRCell    , oStyle.TableTRCell    )
+                    || true !== IsEqualStyleObjects(this.TableBLCell    , oStyle.TableBLCell    )
+                    || true !== IsEqualStyleObjects(this.TableBRCell    , oStyle.TableBRCell    )
+                    || true !== IsEqualStyleObjects(this.TableWholeTable, oStyle.TableWholeTable)
+                    )
+                )
+            )
+            return false;
+
+        return true;
+    },
+
+	private_IsSimilarReference : function(sId1, sId2, oVisited)
+	{
+		let oStyle1 = sId1 ? this.Parent.Get(sId1) : null;
+		let oStyle2 = sId2 ? this.Parent.Get(sId2) : null;
+		if (!oStyle1 || !oStyle2)
+			return oStyle1 === oStyle2;
+
+		return oStyle1.Is_Similar(oStyle2, oVisited);
+	},
 //-----------------------------------------------------------------------------------
 // Undo/Redo functions
 //-----------------------------------------------------------------------------------
@@ -7976,6 +8037,23 @@ CStyles.prototype =
         for (var StyleId in this.Style)
         {
             Styles.Style[StyleId] = this.Style[StyleId].Copy();
+        }
+
+        // new CStyles() comes with its own default styles: keep only those this one lacks. Names are
+        // compared as UpdateDefaultStyleLinks does, without case and spaces.
+        let nameToId = new Map();
+        for (let styleId in this.Style)
+        {
+            nameToId.set(this.Style[styleId].GetName(true), styleId);
+        }
+        for (let styleId in Styles.Style)
+        {
+            let ownId = nameToId.get(Styles.Style[styleId].GetName(true));
+            if (this.Style[styleId] || !ownId)
+                continue;
+
+            delete Styles.Style[styleId];
+            Styles.RemapIdReferences(styleId, ownId);
         }
 
         Styles.OnChangeDefaultTextPr();
