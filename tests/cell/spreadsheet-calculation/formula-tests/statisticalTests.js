@@ -10492,7 +10492,8 @@ $(function () {
 			sheet.getRange2("D" + row).setValue("3");
 		}
 		assert.strictEqual(covariance("COVAR(TAKE(B1:D1000,,1),C1:C1000)"), 4);
-		assert.strictEqual(covariance("COVAR(C1:C1000,TOCOL(B1:B1000))"), 4);
+		assert.strictEqual(covariance("COVAR(C1:C5,TOCOL(B1:B5))"), 4);
+		assert.strictEqual(covariance("COVAR(C1:C1000,TOCOL(B1:B1000))"), "#N/A");
 		assert.strictEqual(covariance("COVAR(TOCOL(B1:B3),C1:C1000)"), "#N/A");
 		assert.strictEqual(covariance("COVAR(C1:C1000,TAKE(B1:D1000,3,1))"), "#N/A");
 		assert.strictEqual(covariance("COVAR(CHOOSECOLS(B1:D1000,2),B1:B1000)"), 4);

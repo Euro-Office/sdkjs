@@ -20931,6 +20931,8 @@ $(function () {
 			assert.strictEqual(parser.calculate().getValue(), expected, formula);
 		}
 
+		check("SUMPRODUCT(ROW(A2:A5)+B2:M5)", 246);
+		check('SUMPRODUCT((MOD(ROW(A2:A5),2)=0)*B2:M5*(B1:M1="Feb"))', 10);
 		check('SUMPRODUCT((A2:A5="East")*(B1:M1="Feb")*B2:M5)', 10);
 		check('SUMPRODUCT((A2:A5="East")*(B2:M5>2)*B2:M5)', 27);
 		check('SUMPRODUCT((B1:M1="Feb")*(A2:A5="East")*B2:M5)', 10);
@@ -20954,6 +20956,16 @@ $(function () {
 			sheet.getRange2("U" + row).setValue(String(2 * row));
 		}
 
+		check("SUM(SORT(B1:B5)*B1:B1000)", "#N/A");
+		check("SUM(FILTER(B1:B1000,ROW(B1:B5)))", "#VALUE!");
+		check("SUMPRODUCT(B1:B1000,SORT(B1:B5))", "#VALUE!");
+		check("SUMPRODUCT(SORT(B1:B5),B1:B1000)", "#VALUE!");
+		check("SUMPRODUCT(B1:B5,SORT(B1:B5))", 55);
+		check('SUMPRODUCT(N(G1:G1000="a"),(B1:B1000>1)*C1:C1000)', 16);
+		check('SUMPRODUCT((B1:B1000>1)*C1:C1000,N(G1:G1000="a"))', 16);
+		check('SUMPRODUCT(N(G1:G5="a"),B1:B1000)', "#VALUE!");
+		check('SUM(N(G1:G8="")*{0;0;0;0;0;0;1;1})', 2);
+
 		check('SUMPRODUCT((G1:G5="a")*B1:B1000)', "#N/A");
 		check('SUMPRODUCT((G1:G5="a")*(B1:B5>1)*B1:B1000)', "#N/A");
 		check('SUM(FILTER(B1:B1000,(G1:G5="a")*(B1:B5>1)))', "#VALUE!");
@@ -20965,13 +20977,14 @@ $(function () {
 		check('SUM(FILTER(DROP(B1:D1000,1),DROP(G1:G1000,1)="a"))', 30);
 		check('SUMPRODUCT(--(CHOOSECOLS(G1:G5,1)="a"),B1:B1000)', "#VALUE!");
 		check('SUM(FILTER(B1:B1000,G1:G5="a"))', "#VALUE!");
-		check("SUMPRODUCT(TAKE(TOCOL(B1:B1000),,1),C1:C1000)", 110);
-		check("SUMPRODUCT(CHOOSECOLS(TOCOL(B1:B1000),1),C1:C1000)", 110);
+		// A trimmed TOCOL result cannot establish that the original range had 1000 rows.
+		check("SUMPRODUCT(TAKE(TOCOL(B1:B1000),,1),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(CHOOSECOLS(TOCOL(B1:B1000),1),C1:C1000)", "#VALUE!");
 		check("SUMPRODUCT(TAKE(T1:Y5,3),T1:Y3)", 70);
 		check("SUMPRODUCT(TAKE(T1:Y5,3),T1:U3)", "#VALUE!");
-		check('SUM(FILTER(TOCOL(B1:B1000),UPPER(G1:G1000)&"-"="A-"))', 9);
-		check("SUM((B1:C1000*C1:D1000)*TOCOL(D1:D1000))", 600);
-		check("SUM(TOCOL(D1:D1000)*(B1:C1000*C1:D1000))", 600);
+		check('SUM(FILTER(TOCOL(B1:B1000),UPPER(G1:G1000)&"-"="A-"))', "#VALUE!");
+		check("SUM((B1:C1000*C1:D1000)*TOCOL(D1:D1000))", "#N/A");
+		check("SUM(TOCOL(D1:D1000)*(B1:C1000*C1:D1000))", "#N/A");
 	});
 
 	QUnit.test("SUMPRODUCT and SUMX use the declared range sizes", function (assert) {
@@ -20996,11 +21009,16 @@ $(function () {
 		check("SUM(CHOOSECOLS(B1:D1000,1)*TAKE(C1:D1000,,1))", 110);
 		check("SUMPRODUCT(TAKE(B1:D1000,,1),C1:C1000)", 110);
 		check("SUMPRODUCT(C1:C1000,DROP(B1:C1000,,-1))", 110);
-		check("SUMPRODUCT(HSTACK(B1:B1000,C1:C1000),B1:C1000)", 275);
-		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000)", 110);
-		check("SUMPRODUCT(MMULT(B1:C1000,{1;0}),C1:C1000)", 110);
+		// Matching, fully populated inputs still work without inferred dimensions.
+		check("SUMPRODUCT(HSTACK(B1:B5,C1:C5),B1:C5)", 275);
+		check("SUMPRODUCT(TOCOL(B1:B5),C1:C5)", 110);
+		check("SUMPRODUCT(MMULT(B1:C5,{1;0}),C1:C5)", 110);
+		check("SUMXMY2(TOCOL(B1:B5),C1:C5)", 55);
+		check("SUMPRODUCT(HSTACK(B1:B1000,C1:C1000),B1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000)", "#VALUE!");
+		check("SUMPRODUCT(MMULT(B1:C1000,{1;0}),C1:C1000)", "#VALUE!");
 		check("SUMXMY2(TAKE(B1:D1000,,1),C1:C1000)", 55);
-		check("SUMXMY2(TOCOL(B1:B1000),C1:C1000)", 55);
+		check("SUMXMY2(TOCOL(B1:B1000),C1:C1000)", "#N/A");
 		check("SUMXMY2(C1:C1000,TOCOL(B1:B3))", "#N/A");
 		check("SUMX2PY2(C1:C1000,TAKE(B1:D1000,,1))", 275);
 		check("SUMX2MY2(C1:C1000,TAKE(B1:D1000,,1))", 165);
@@ -21016,10 +21034,10 @@ $(function () {
 		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,B1:B999)", "#VALUE!");
 
 		// Mix functions that keep the source dimensions with those that only store values.
-		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,CHOOSECOLS(B1:D1000,1))", 450);
-		check("SUM(CHOOSECOLS(B1:D1000,1)*TOCOL(C1:C1000))", 110);
-		check("SUM(CHOOSECOLS(B1:D1000,1)*MMULT(B1:C1000,{0;1}))", 110);
-		check("SUM((B1:C1000*C1:D1000)*HSTACK(B1:B1000,C1:C1000))", 1110);
+		check("SUMPRODUCT(TOCOL(B1:B1000),C1:C1000,CHOOSECOLS(B1:D1000,1))", "#VALUE!");
+		check("SUM(CHOOSECOLS(B1:D1000,1)*TOCOL(C1:C1000))", "#N/A");
+		check("SUM(CHOOSECOLS(B1:D1000,1)*MMULT(B1:C1000,{0;1}))", "#N/A");
+		check("SUM((B1:C1000*C1:D1000)*HSTACK(B1:B1000,C1:C1000))", "#N/A");
 		check("SUMPRODUCT(CHOOSECOLS(B1:D1000,1),DROP(B1:C1000,,1))", 110);
 		check("SUMPRODUCT(ABS(B1:B1000),C1:C1000)", 110);
 		check("SUMPRODUCT(INDEX(B1:D1000,0,1),C1:C1000)", 110);
