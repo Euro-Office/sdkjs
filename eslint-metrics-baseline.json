@@ -276,7 +276,6 @@
 		"cell/model/PivotTables.js | CT_RangePr.prototype.generateGroupItems  = function (containsInteger, containsBlank, hasPar) {": 30,
 		"cell/model/PivotTables.js | CT_pivotTableDefinition.prototype._updateRowColItemsRecursively = function(options) {": 29,
 		"cell/model/PivotTables.js | CT_pivotTableDefinition.prototype._updateRowColItemsRecursivelyElem = function(options) {": 26,
-		"cell/model/PivotTables.js | CT_pivotTableDefinition.prototype.getCellByGetPivotDataParams = function(params) {": 22,
 		"cell/model/PivotTables.js | CT_pivotTableDefinition.prototype.getFilterMaps = function(cacheFieldsWithData) {": 22,
 		"cell/model/PivotTables.js | CT_pivotTableDefinition.prototype.getItemsIndexesByItemFieldsMap = function(rowItemMap, colItemMap, maxRowR, maxColR) {": 29,
 		"cell/model/PivotTables.js | CT_pivotTableDefinition.prototype.getLayoutByCellData = function(row, col, rowFieldsOffset) {": 21,
