@@ -267,6 +267,61 @@ $(function ()
 		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
 	});
 
+	QUnit.test("Comments stay on moved slides and are removed on deletion", function (assert)
+	{
+		const slide = AddSlide();
+		AddSlide();
+		const index = logicDocument.Slides.indexOf(slide);
+		const comments = ["Review A", "Review B"].map(function (text)
+		{
+			const data = new AscCommon.CCommentData();
+			data.m_sText = text;
+			const comment = new AscCommon.CComment(slide.slideComments, data);
+			comment.setPosition(10, 10);
+			slide.slideComments.addComment(comment);
+			return comment;
+		});
+		const ids = comments.map(comment => comment.Id);
+		// The comment objects themselves are too large for a readable failure message
+		const hasSameComments = () => slide.slideComments.comments.length === comments.length
+			&& comments.every((comment, i) => slide.slideComments.comments[i] === comment);
+
+		const events = [];
+		const add = editor.sync_AddComment;
+		const remove = editor.sync_RemoveComment;
+		editor.sync_AddComment = function (id) { events.push(["add", id]); };
+		editor.sync_RemoveComment = function (id) { events.push(["remove", id]); };
+		try
+		{
+			logicDocument.shiftSlides(index + 2, [index]);
+			assert.strictEqual(logicDocument.Slides[index + 1], slide, "Dragged past the next slide");
+			assert.true(hasSameComments(), "Same comments in the same order after dragging");
+			const refresh = [["remove", ids[1]], ["remove", ids[0]], ["add", ids[0]], ["add", ids[1]]];
+			assert.deepEqual(events, refresh, "Refresh each comment once");
+			logicDocument.CalculateComments();
+			assert.deepEqual(slide.writecomments.map(item => item.Data.m_sText), ["Review A", "Review B"], "Ready to save");
+
+			logicDocument.Document_Undo();
+			assert.strictEqual(logicDocument.Slides[index], slide, "Undo restores the original position");
+			assert.true(hasSameComments(), "Undo keeps the comments");
+			logicDocument.Document_Redo();
+			assert.strictEqual(logicDocument.Slides[index + 1], slide, "Redo moves the slide again");
+			assert.true(hasSameComments(), "Redo keeps the comments");
+			assert.deepEqual(events, refresh, "Undo and redo leave the comments in the interface alone");
+
+			logicDocument.moveSelectedSlidesToStart();
+			assert.strictEqual(logicDocument.Slides[0], slide, "Moved to the start");
+			assert.true(hasSameComments(), "Move command keeps the comments");
+			logicDocument.deleteSlides([slide]);
+			assert.strictEqual(slide.slideComments.comments.length, 0, "Deletion removes the comments");
+		}
+		finally
+		{
+			editor.sync_AddComment = add;
+			editor.sync_RemoveComment = remove;
+		}
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{
