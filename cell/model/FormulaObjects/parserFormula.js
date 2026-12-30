@@ -3298,25 +3298,25 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		return {col: realSize ? realSize.col : col, row: realSize ? realSize.row : row};
 	};
+	cArray.getStoredDimensions = function (value, storedMatrix) {
+		if (value instanceof cArray) {
+			return value.getDimensions();
+		}
+		if (!(value instanceof cArea || value instanceof cArea3D)) {
+			return value.getDimensions(true);
+		}
+		let matrix = storedMatrix || value.getMatrix();
+		if (!storedMatrix && value instanceof cArea3D) {
+			matrix = matrix[0];
+		}
+		return {row: matrix.length, col: matrix.length ? matrix[0].length : 0};
+	};
+
 	// A computed array can contain only the used rows, without the source range size.
 	// Compare all known sizes first so a short array cannot hide a range mismatch.
 	cArray.haveMatchingDimensions = function (args, byCount, matrices) {
 		function matches(a, b) {
 			return byCount ? a.row * a.col === b.row * b.col : a.row === b.row && a.col === b.col;
-		}
-
-		function storedSize(value, index) {
-			if (value instanceof cArray) {
-				return value.getDimensions();
-			}
-			if (!(value instanceof cArea || value instanceof cArea3D)) {
-				return value.getDimensions(true);
-			}
-			let matrix = matrices ? matrices[index] : value.getMatrix();
-			if (!matrices && value instanceof cArea3D) {
-				matrix = matrix[0];
-			}
-			return {row: matrix.length, col: matrix.length ? matrix[0].length : 0};
 		}
 
 		const known = args.findIndex(value => !(value instanceof cArray) || value.getRealArraySize());
@@ -3330,7 +3330,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 			if (!(value instanceof cArray) || value.getRealArraySize()) {
 				return false;
 			}
-			stored = stored || storedSize(args[index], index);
+			stored = stored || cArray.getStoredDimensions(args[index], matrices && matrices[index]);
 			return matches(stored, value.getDimensions());
 		});
 	};
@@ -6013,18 +6013,13 @@ _func[cElementType.cellsRange][cElementType.cellsRange] = function ( arg0, arg1,
 };
 
 _func[cElementType.array][cElementType.array] = function ( arg0, arg1, what, bbox, bIsSpecialFunction ) {
-	// A computed operand without size metadata may contain only the stored rows.
-	// Use the ordinary element-wise path when both stored matrices already line up.
-	const sameStoredShape = arg0.getRowCount() === arg1.getRowCount() &&
-		arg0.getCountElementInRow() === arg1.getCountElementInRow();
-	const partialSize = Boolean(arg0.getRealArraySize()) !== Boolean(arg1.getRealArraySize());
-	if (bIsSpecialFunction && !(partialSize && sameStoredShape)) {
+	if (bIsSpecialFunction) {
 		let specialArray = specialFuncArrayToArray(arg0, arg1, what);
 		if(null !== specialArray){
 			return specialArray;
 		}
 	}
-	if (!sameStoredShape) {
+	if (arg0.getRowCount() !== arg1.getRowCount() || arg0.getCountElementInRow() !== arg1.getCountElementInRow()) {
         return new cError( cErrorType.wrong_value_type );
     }
     var retArr = new cArray(), _arg0, _arg1;
@@ -12953,7 +12948,9 @@ function parserFormula( formula, parent, _ws ) {
 		let retArr = new cArray(), _arg0;
 		let dimension = area.getDimensions();
 
-		retArr.realSize = {row: dimension.row, col: dimension.col}
+		// A fully populated range still has a declared size, unlike a computed array of unknown size.
+		retArr.setRealArraySize(dimension.row, dimension.col);
+		retArr.missedValue = new cEmpty();
 
 		let ws;
 		if(cElementType.cellsRange3D === area.type) {
@@ -12971,18 +12968,7 @@ function parserFormula( formula, parent, _ws ) {
 				rowCount = (minR - oBBox.r1) >= 0 ? minR - oBBox.r1 + 1 : 0,
 				colCount = (minC - oBBox.c1) >= 0 ? minC - oBBox.c1 + 1 : 0;
 
-			if (rowCount < dimension.row || colCount < dimension.col) {
-				retArr.missedValue = new cEmpty();
-			} else {
-				retArr.realSize = null;
-			}
-
 			if (area && area.length < 1) {
-				// let emptyElem = new cEmpty();
-				// if array is empty - add info about range size and set missedValue
-				retArr.setRealArraySize(dimension.row, dimension.col);
-				retArr.missedValue = new cEmpty();
-
 				/* we add one element to the array so as not to return a completely empty array to the formula */
 				if (!retArr.countElement) {
 					retArr.addRow();
@@ -13044,14 +13030,21 @@ function parserFormula( formula, parent, _ws ) {
 		return retArr;
 	}
 
+	// Keep column broadcasting when one computed operand lacks the original row count.
+	function useStoredDimensions(left, right) {
+		const partialSize = Boolean(left.getRealArraySize()) !== Boolean(right.getRealArraySize());
+		return partialSize && left.getRowCount() === right.getRowCount();
+	}
+
 	function specialFuncArrayToArray(arg0, arg1, what) {
+		const useRealSize = !useStoredDimensions(arg0, arg1);
 		let retArr = null, _arg0, _arg1;
 		let iRow, iCol;
 
-		let arg0RowCount = arg0.getRowCount(true),
-			arg0ColCount = arg0.getCountElementInRow(true),
-			arg1RowCount = arg1.getRowCount(true),
-			arg1ColCount = arg1.getCountElementInRow(true);
+		let arg0RowCount = arg0.getRowCount(useRealSize),
+			arg0ColCount = arg0.getCountElementInRow(useRealSize),
+			arg1RowCount = arg1.getRowCount(useRealSize),
+			arg1ColCount = arg1.getCountElementInRow(useRealSize);
 
 		if (arg0RowCount === arg1RowCount && 1 === arg0ColCount) {
 			retArr = new cArray();
