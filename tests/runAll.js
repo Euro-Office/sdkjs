@@ -67,6 +67,7 @@ const allTests = [
 	'cell/spreadsheet-calculation/ExternalReference.html',
 	'cell/spreadsheet-calculation/SheetMemoryTest.html',
 	'cell/spreadsheet-calculation/PrintJsonParamsTests.html',
+	'cell/spreadsheet-calculation/WordShapeCacheTests.html',
 	'cell/spreadsheet-calculation/OpenRecalcTests.html',
 	'cell/spreadsheet-calculation/BackgroundOpenTests.html',
 	'cell/js-api/js-api.html',

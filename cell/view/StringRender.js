@@ -154,8 +154,10 @@
 		function FragmentShaper() {
 			AscFonts.CTextShaper.call(this);
 			
-			this.font           = null;
-			this.stringRenderer = null;
+			this.font            = null;
+			this.stringRenderer  = null;
+			this.shapedWord      = null;
+			this.shapedWordStart = 0;
 		}
 		FragmentShaper.prototype = Object.create(AscFonts.CTextShaper.prototype);
 		FragmentShaper.prototype.constructor = FragmentShaper;
@@ -170,28 +172,84 @@
 
 			return AscFonts.hb_get_script_by_unicode(nUnicode);
 		};
+		// Shaped words, shared by all cell text measuring. Cells repeat the same words a lot, and
+		// HarfBuzz shaping is the main cost of measuring them. An entry costs its code points plus
+		// entryOverhead against maxSize, so short words cannot grow it past about 17 MB.
+		const wordShapeCache = {
+			map: new Map(),
+			size: 0,
+			maxSize: 500000,
+			entryOverhead: 8,
+			clear: function() {
+				this.map.clear();
+				this.size = 0;
+			}
+		};
+
 		FragmentShaper.prototype.shapeFragment = function(chars, font, stringRenderer, beginIndex) {
 			this.font           = font;
 			this.stringRenderer = stringRenderer;
 
+			let keyPrefix = font.getName() + "|" + ((font.getBold() ? 1 : 0) | (font.getItalic() ? 2 : 0))
+				+ "|" + font.getSize() + "|" + stringRenderer.drawingCtx.getPPIY() + "|";
+
+			// A word is a non-space run with its leading space: the same pieces FlushWord shaped one by one
 			this.StartString();
+			let wordStart = 0;
 			for (let i = 0; i < chars.length; ++i) {
 				let char = chars[i];
-				let isNL = stringRenderer.codesHypNL[char];
-				let isSP = !isNL ? stringRenderer.codesHypSp[char] : false;
-
-				if (isNL) {
-					this.FlushWord();
+				if (stringRenderer.codesHypNL[char]) {
+					this.shapeWord(chars, wordStart, i, beginIndex, keyPrefix);
 					this.private_HandleItem({idx: beginIndex + i, char: char}, AscFonts.NO_GRAPHEME, 0);
-				} else if (isSP) {
-					this.FlushWord();
-					this.AppendToString({idx: beginIndex + i, char: char});
-				} else {
-					this.AppendToString({idx: beginIndex + i, char: char});
+					wordStart = i + 1;
+				} else if (stringRenderer.codesHypSp[char] && i > wordStart) {
+					this.shapeWord(chars, wordStart, i, beginIndex, keyPrefix);
+					wordStart = i;
+				}
+			}
+			this.shapeWord(chars, wordStart, chars.length, beginIndex, keyPrefix);
+		};
+		FragmentShaper.prototype.shapeWord = function(chars, start, end, beginIndex, keyPrefix) {
+			if (start >= end) {
+				return;
+			}
+			let entrySize = end - start + wordShapeCache.entryOverhead;
+			// A leading combining mark is shaped with the font substitution of the previous word
+			let key = null;
+			if (entrySize <= wordShapeCache.maxSize && AscFonts.HB_SCRIPT.HB_SCRIPT_INHERITED !== this.GetTextScript(chars[start])) {
+				key = keyPrefix;
+				for (let i = start; i < end; ++i) {
+					key += String.fromCodePoint(chars[i]);
+				}
+				// Flat [offset, grapheme, width, ...] of the private_HandleItem calls, then FontSubst
+				let shaped = wordShapeCache.map.get(key);
+				if (shaped) {
+					let last = shaped.length - 1;
+					for (let j = 0; j < last; j += 3) {
+						let idx = start + shaped[j];
+						this.private_HandleItem({idx: beginIndex + idx, char: chars[idx]}, shaped[j + 1], shaped[j + 2]);
+					}
+					this.FontSubst = 1 === shaped[last];
+					return;
 				}
 			}
 
+			this.shapedWord = key ? [] : null;
+			this.shapedWordStart = beginIndex + start;
+			for (let i = start; i < end; ++i) {
+				this.AppendToString({idx: beginIndex + i, char: chars[i]});
+			}
 			this.FlushWord();
+
+			if (key) {
+				this.shapedWord.push(this.FontSubst ? 1 : 0);
+				if (wordShapeCache.size + entrySize > wordShapeCache.maxSize) {
+					wordShapeCache.clear();
+				}
+				wordShapeCache.map.set(key, this.shapedWord);
+				wordShapeCache.size += entrySize;
+				this.shapedWord = null;
+			}
 		};
 		FragmentShaper.prototype.GetFontSlot = function() {
 			return AscWord.fontslot_ASCII;
@@ -263,6 +321,9 @@
 		};
 		FragmentShaper.prototype.private_HandleItem = function(oItem, grapheme, w) {
 
+			if (this.shapedWord) {
+				this.shapedWord.push(oItem.idx - this.shapedWordStart, grapheme, w);
+			}
 			let st = this.stringRenderer;
 			let pr = st._getCharPropAt(oItem.idx);
 			pr.grapheme = grapheme;
@@ -1422,6 +1483,7 @@
 		//------------------------------------------------------------export---------------------------------------------------
 		window['AscCommonExcel'] = window['AscCommonExcel'] || {};
 		window["AscCommonExcel"].StringRender = StringRender;
+		window["AscCommonExcel"].wordShapeCache = wordShapeCache;
 
 
 		function TableCellDrawState(stringRender) {
