@@ -120,6 +120,7 @@ const allTests = [
 	'word/section-margins/section-margins.html',
 	'word/ruler-table-cells/ruler-table-cells.html',
 	'word/comments/navigation.html',
+	'word/drawings/behindTextClick.html',
 	'word/table-gridlines/table-gridlines.html',
 	'word/indent-shift/indent-shift.html',
 	'word/table-border-move/table-border-move.html',
