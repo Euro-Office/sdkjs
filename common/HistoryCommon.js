@@ -1405,6 +1405,9 @@
 			case AscDFH.historydescription_Document_AddCheckBoxLabel:
 				sString = "Document_AddCheckBoxLabel";
 				break;
+			case AscDFH.historydescription_Document_RemovePersonalInformation:
+				sString = "Document_RemovePersonalInformation";
+				break;
 			case AscDFH.historydescription_Document_SplitTable:
 				sString = "Document_SplitTable";
 				break;
@@ -4303,6 +4306,8 @@
 	window['AscDFH'].historyitem_Pdf_Document_Part_Redact		= window['AscDFH'].historyitem_type_PDF_Document | 16;
 	window['AscDFH'].historyitem_Pdf_Document_End_Redact		= window['AscDFH'].historyitem_type_PDF_Document | 17;
 	window['AscDFH'].historyitem_Pdf_Embed_Fonts_Map			= window['AscDFH'].historyitem_type_PDF_Document | 18;
+	// Euro-Office only: a high offset, so that later ONLYOFFICE syncs (which add ids at the end) can't clash
+	window['AscDFH'].historyitem_Pdf_Document_Full_Rewrite	= window['AscDFH'].historyitem_type_PDF_Document | 0x8001;
 
 
 	AscDFH.historyitem_CustomPropertiesAddProperty = AscDFH.historyitem_type_CustomProperties | 0;
@@ -4824,6 +4829,9 @@
 	window['AscDFH'].historydescription_Spreadsheet_SetCellFormula					= 0x01fb;
 	window['AscDFH'].historydescription_Document_AddCheckBoxLabel                   = 0x01fc;
 	window['AscDFH'].historydescription_Document_StretchFormToCell                  = 0x01fd;
+	// Euro-Office only: far above the ONLYOFFICE range (0x01fe is InsertHorizontalRule upstream); the same value as
+	// in the document editor
+	window['AscDFH'].historydescription_Document_RemovePersonalInformation          = 0xF001;
 	window['AscDFH'].historydescription_Document_SplitTable                         = 0x0200;
 
 	// pdf
