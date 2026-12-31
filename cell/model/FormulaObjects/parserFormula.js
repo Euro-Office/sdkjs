@@ -2479,13 +2479,8 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 				this.isDynamic = true;
 			}
 
-			let openBracketIndex = startCol.indexOf("[");
-			if (openBracketIndex !== -1) {
-				let closeBracketIndex = startCol.lastIndexOf("]");
-				if (closeBracketIndex !== -1) {
-					startCol = startCol.slice(openBracketIndex + 1, closeBracketIndex);
-				} 
-			}
+			// Strip only the outer brackets of Table[[Column]], not escaped brackets in the name.
+			startCol = startCol.replace(/^\s*\[([\s\S]*)\]\s*$/, "$1");
 
 			this.oneColumnIndex = this.wb.getTableIndexColumnByName(this.tableName, this.isDynamic ? startCol.slice(1) : startCol);
 			bRes = !!this.oneColumnIndex;
@@ -3303,6 +3298,18 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		return {col: realSize ? realSize.col : col, row: realSize ? realSize.row : row};
 	};
+	// Equal stored lengths can hide different declared ranges when trailing cells are blank.
+	cArray.haveMatchingDimensions = function (args, byCount) {
+		const size = args[0].getDimensions(true);
+		for (let i = 1; i < args.length; i++) {
+			const other = args[i].getDimensions(true);
+			if (byCount ? size.row * size.col !== other.row * other.col :
+				size.row !== other.row || size.col !== other.col) {
+				return false;
+			}
+		}
+		return true;
+	};
 	cArray.prototype.fillMatrix = function (replace_empty) {
 		let maxColCount = 0;
 		for (let i = 0; i < this.countElementInRow.length; i++) {
@@ -3513,6 +3520,21 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 
 		return res;
 	};
+	function preserveConcatSize(result, left, right, func, operand1, operand2) {
+		const a = left && left.getRealArraySize();
+		const b = right && right.getRealArraySize();
+		if (!a && !b) {
+			return;
+		}
+		if (left && right && (!a || !b || a.row !== b.row || a.col !== b.col)) {
+			return;
+		}
+		const size = a || b;
+		result.setRealArraySize(size.row, size.col);
+		result.missedValue = func(a ? left.getMissedValue() || new cEmpty() : operand1,
+			b ? right.getMissedValue() || new cEmpty() : operand2);
+	}
+
 	cBaseOperator.prototype.tryDoArraysOperation = function (operand1, operand2, func) {
 		// we apply it if one or both operands are area/array
 		// we return either null or an array
@@ -3549,6 +3571,7 @@ parserHelp.setDigitSeparator(AscCommon.g_oDefaultCultureInfo.NumberDecimalSepara
 						res.addElement(func(elem1, elem2));
 					}
 				}
+				preserveConcatSize(res, matrix1, matrix2, func, operand1, operand2);
 			}
 		}
 
@@ -5968,11 +5991,18 @@ _func[cElementType.cellsRange][cElementType.cellsRange] = function ( arg0, arg1,
 _func[cElementType.array][cElementType.array] = function ( arg0, arg1, what, bbox, bIsSpecialFunction ) {
 	if (bIsSpecialFunction) {
 		let specialArray = specialFuncArrayToArray(arg0, arg1, what);
-		if(null !== specialArray){
+		if (specialArray !== null) {
+			// Broadcasting fills the whole result. Keep its known shape for the next
+			// operation, even when both inputs are single-column conditions.
+			if (specialArray instanceof cArray && !specialArray.getRealArraySize() &&
+				arg0.getRealArraySize() && arg1.getRealArraySize()) {
+				specialArray.setRealArraySize(specialArray.getRowCount(), specialArray.getCountElementInRow());
+				specialArray.missedValue = new cEmpty();
+			}
 			return specialArray;
 		}
 	}
-	if ( arg0.getRowCount() !== arg1.getRowCount() || arg0.getCountElementInRow() !== arg1.getCountElementInRow() ) {
+	if (arg0.getRowCount() !== arg1.getRowCount() || arg0.getCountElementInRow() !== arg1.getCountElementInRow()) {
         return new cError( cErrorType.wrong_value_type );
     }
     var retArr = new cArray(), _arg0, _arg1;
@@ -5983,6 +6013,14 @@ _func[cElementType.array][cElementType.array] = function ( arg0, arg1, what, bbo
             retArr.addElement( _func[_arg0.type][_arg1.type]( _arg0, _arg1, what ) );
         }
     }
+	const leftSize = arg0.getRealArraySize();
+	const rightSize = arg1.getRealArraySize();
+	if (leftSize && rightSize && leftSize.row === rightSize.row && leftSize.col === rightSize.col) {
+		const left = arg0.getMissedValue() || new cEmpty();
+		const right = arg1.getMissedValue() || new cEmpty();
+		retArr.setRealArraySize(leftSize.row, leftSize.col);
+		retArr.missedValue = _func[left.type][right.type](left, right, what);
+	}
     return retArr;
 };
 
@@ -8285,6 +8323,8 @@ function parserFormula( formula, parent, _ws ) {
 				parseResult.addAtOperator(atOperatorStack[atOperatorStack.length - 1], ph.pCurrPos, cElementType.array);
 				atOperatorStack.pop();
 			}
+			// An array literal always declares its complete shape.
+			arr.setRealArraySize(arr.getRowCount(), arr.getCountElementInRow());
 			t.outStack.push(arr);
 			parseResult.operand_expected = false;
 			return true;
@@ -12891,7 +12931,9 @@ function parserFormula( formula, parent, _ws ) {
 		let retArr = new cArray(), _arg0;
 		let dimension = area.getDimensions();
 
-		retArr.realSize = {row: dimension.row, col: dimension.col}
+		// A fully populated range still has a declared size, unlike a computed array of unknown size.
+		retArr.setRealArraySize(dimension.row, dimension.col);
+		retArr.missedValue = new cEmpty();
 
 		let ws;
 		if(cElementType.cellsRange3D === area.type) {
@@ -12909,18 +12951,7 @@ function parserFormula( formula, parent, _ws ) {
 				rowCount = (minR - oBBox.r1) >= 0 ? minR - oBBox.r1 + 1 : 0,
 				colCount = (minC - oBBox.c1) >= 0 ? minC - oBBox.c1 + 1 : 0;
 
-			if (rowCount < dimension.row || colCount < dimension.col) {
-				retArr.missedValue = new cEmpty();
-			} else {
-				retArr.realSize = null;
-			}
-
 			if (area && area.length < 1) {
-				// let emptyElem = new cEmpty();
-				// if array is empty - add info about range size and set missedValue
-				retArr.setRealArraySize(dimension.row, dimension.col);
-				retArr.missedValue = new cEmpty();
-
 				/* we add one element to the array so as not to return a completely empty array to the formula */
 				if (!retArr.countElement) {
 					retArr.addRow();

@@ -2826,6 +2826,7 @@ CTable.prototype.Shift = function(CurPage, Dx, Dy)
 		this.YLimit += Dy;
 	}
 
+	// Shift the same cells that the drawing draws on this page (see private_DrawCellsContent)
 	var StartRow = this.Pages[CurPage].FirstRow;
 	var LastRow  = this.Pages[CurPage].LastRow;
 	for (var CurRow = StartRow; CurRow <= LastRow; CurRow++)
@@ -2834,23 +2835,66 @@ CTable.prototype.Shift = function(CurPage, Dx, Dy)
 		var CellsCount = Row.Get_CellsCount();
 		for (var CurCell = 0; CurCell < CellsCount; CurCell++)
 		{
-			var Cell          = Row.Get_Cell(CurCell);
-			var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
-			if (vmerge_Restart === Cell.GetVMerge())
+			var Cell = Row.Get_Cell(CurCell);
+
+			// A vertical merge that began on an earlier page goes on in the first row of this page
+			if (vmerge_Continue === Cell.GetVMerge())
 			{
-				Cell.ShiftCell(CellPageIndex, Dx, Dy);
+				if (CurRow !== StartRow)
+					continue;
+
+				Cell = this.Internal_Get_StartMergedCell(CurRow, Row.Get_CellInfo(CurCell).StartGridCol, Cell.Get_GridSpan());
+				if (!Cell)
+					continue;
 			}
+
+			var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
+
+			// In a row split across pages, some cells may have no content on this page
+			if (CellPageIndex >= Cell.PagesCount)
+				continue;
+
+			Cell.ShiftCell(CellPageIndex, Dx, Dy);
 		}
 
 		this.RowsInfo[CurRow].Y[CurPage] += Dy;
 		this.TableRowsBottom[CurRow][CurPage] += Dy;
 	}
 
+	this.private_ShiftHeaderOnPage(CurPage, Dx, Dy);
+
 	if (!this.bPresentation && !this.IsInline() && this.GetLogicDocument())
 	{
 		var oLogicDocument  = this.GetLogicDocument();
 		var oDrawingObjects = oLogicDocument.GetDrawingObjects();
 		oDrawingObjects.updateFloatTable(new CFlowTable(this, this.PageNum + CurPage));
+	}
+};
+/**
+ * Shifts the copy of the repeated header rows drawn on the given page
+ * @param {number} curPage
+ * @param {number} dx
+ * @param {number} dy
+ */
+CTable.prototype.private_ShiftHeaderOnPage = function(curPage, dx, dy)
+{
+	let headerPage = this.HeaderInfo.Pages[curPage];
+	if (!headerPage || true !== headerPage.Draw || !headerPage.Rows)
+		return;
+
+	for (let rowIndex = 0, rowsCount = headerPage.Rows.length; rowIndex < rowsCount; ++rowIndex)
+	{
+		let row = headerPage.Rows[rowIndex];
+		for (let cellIndex = 0, cellsCount = row.Get_CellsCount(); cellIndex < cellsCount; ++cellIndex)
+		{
+			// The header copy is laid out on this page only, its content starts here
+			let cell = row.Get_Cell(cellIndex);
+			if (vmerge_Restart === cell.GetVMerge())
+				cell.ShiftCell(0, dx, dy);
+		}
+
+		headerPage.RowsInfo[rowIndex].Y               += dy;
+		headerPage.RowsInfo[rowIndex].TableRowsBottom += dy;
 	}
 };
 CTable.prototype.IsMoveWithTextVertically = function()
@@ -3921,6 +3965,9 @@ CTable.prototype.Document_UpdateRulersState = function(CurPage)
 };
 CTable.prototype.Document_SetThisElementCurrent = function(bUpdateStates)
 {
+	if (!this.Parent)
+		return;
+	
 	this.Parent.Update_ContentIndexing();
 	this.Parent.Set_CurrentElement(this.Index, bUpdateStates);
 };
@@ -9258,6 +9305,10 @@ CTable.prototype.Split = function()
 	NewTable.SetPr(this.Pr.Copy());
 	NewTable.Set_TableStyle2(this.TableStyle);
 	NewTable.Set_TableLook(this.TableLook.Copy());
+
+	// If the split row is in the middle of a vertically merged cell, the new table would start with a continued
+	// merge: start the merge again in its first row.
+	NewTable.CorrectVMerge();
 
 	// Reset the selection and the current position in tables
 	this.MoveCursorToStartPos(false);
@@ -17322,6 +17373,10 @@ CTable.prototype.private_StartTrackTable = function(CurPage)
 {
     if (CurPage < 0 || CurPage >= this.Pages.length)
         return;
+	
+	let logicDocument = this.GetLogicDocument();
+	if (!logicDocument || !logicDocument.IsShowTableAdjustments || !logicDocument.IsShowTableAdjustments())
+		return;
 
     var Bounds     = this.Get_PageBounds(CurPage);
     var NewOutline = new AscCommon.CTableOutline(this, this.GetAbsolutePage(CurPage), Bounds.Left, Bounds.Top, Bounds.Right - Bounds.Left, Bounds.Bottom - Bounds.Top);
@@ -18440,6 +18495,32 @@ CTable.prototype.Resize = function(nWidth, nHeight)
 				this.SetTableW(tblwidth_Auto, 0);
 		}
 	}
+};
+/**
+ * Fits the table between the margins like Word's AutoFit Window: the preferred table width becomes 100% of the width
+ * between the margins, the indent 0 and the layout autofit. The columns are scaled by the recalculation, so the table
+ * keeps fitting when the margins or the orientation change.
+ * @returns {boolean}
+ */
+CTable.prototype.FitToMargins = function()
+{
+	this.Set_TableW(tblwidth_Pct, 100);
+	this.Set_TableInd(0);
+	this.SetTableLayout(tbllayout_AutoFit);
+	return true;
+};
+/**
+ * Is the table already fitted between the margins, so that FitToMargins would change nothing?
+ * @returns {boolean}
+ */
+CTable.prototype.IsFittedToMargins = function()
+{
+	let tableW = this.GetTableW();
+	return (tableW
+		&& tblwidth_Pct === tableW.Type
+		&& Math.abs(tableW.W - 100) < 0.001
+		&& Math.abs(this.Get_TableInd()) < 0.001
+		&& tbllayout_AutoFit === this.GetTableLayout());
 };
 /**
  * Change the width and height of the table in the document (a history point is created and a recalculation is started)

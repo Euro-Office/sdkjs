@@ -388,13 +388,15 @@
 		return bCanUndo;
 	};
 	PDFEditorApi.prototype.asc_PasteData = function(_format, data1, data2, text_data, useCurrentPoint, callback, checkLocks) {
+		let _t = this, args = arguments;
+		if (!this.isClipboardPasteElement(data1, data2)
+			&& this.deferPasteWhileLoading(function() { _t.asc_PasteData.apply(_t, args); }))
+			return;
+
 		if (!this.DocumentRenderer)
 			return;
 		
 		if (!this.DocumentRenderer.canInteract()) {
-			let _t = this;
-			let args = arguments;
-			
 			this.DocumentRenderer.paint(null, function() {
 				_t.asc_PasteData.apply(_t, args);
 			});
@@ -942,6 +944,166 @@
 			});
 		}
 	}
+	/**
+	 * Lets the user place a picture (e.g. a signature) with the mouse: a see-through copy follows the mouse, the mouse
+	 * wheel or + / - change its size, and a left click on a page drops it there. Esc, a right click or a click outside
+	 * the pages cancels.
+	 * @param {string} sUrl
+	 * @param {number} nWidthMM the start width of the placed picture
+	 * @param {function(number)} [fOnPlaced] gets the width (mm) the picture was placed with
+	 * @param {string} [sHint] a short help text shown under the picture
+	 */
+	PDFEditorApi.prototype.asc_StartPlaceImage = function(sUrl, nWidthMM, fOnPlaced, sHint) {
+		let t = this;
+		let oViewer = this.getDocumentRenderer();
+		this.asc_StopPlaceImage();
+
+		// the placement starts now: a stop or a new start before the picture has loaded replaces this state,
+		// and the onload of this picture must not start it any more
+		let oState = {ghost: null, listeners: []};
+		this.placeImageState = oState;
+
+		let oImg = new Image();
+		oImg.onerror = function() {
+			if (t.placeImageState === oState)
+				t.placeImageState = null;
+		};
+		oImg.onload = function() {
+			if (t.placeImageState !== oState)
+				return;
+
+			let fRatio = oImg.height / Math.max(1, oImg.width);
+			let fPx = 96 / 25.4 * (oViewer.zoom || 1);
+			let nWidth = Math.max(15, Math.min(200, nWidthMM));
+			let nLastX = 0, nLastY = 0, isShown = false;
+
+			let oBox = document.createElement("div");
+			oBox.style.cssText = "position:fixed;pointer-events:none;z-index:10000;display:none;text-align:center;";
+			let oGhost = document.createElement("img");
+			oGhost.src = sUrl;
+			oGhost.style.cssText = "display:block;opacity:0.75;";
+			oBox.appendChild(oGhost);
+			if (sHint) {
+				let oHint = document.createElement("div");
+				oHint.textContent = sHint;
+				oHint.style.cssText = "display:inline-block;margin-top:4px;padding:2px 6px;font:12px Arial,sans-serif;color:#fff;background:rgba(0,0,0,0.65);border-radius:3px;white-space:nowrap;";
+				oBox.appendChild(oHint);
+			}
+			document.body.appendChild(oBox);
+
+			let update = function() {
+				let nW = nWidth * fPx, nH = nWidth * fRatio * fPx;
+				oGhost.style.width = nW + "px";
+				oGhost.style.height = nH + "px";
+				oBox.style.left = (nLastX - nW / 2) + "px";
+				oBox.style.top = (nLastY - nH / 2) + "px";
+				oBox.style.display = isShown ? "block" : "none";
+			};
+			let resize = function(fFactor) {
+				nWidth = Math.max(15, Math.min(200, nWidth * fFactor));
+				update();
+			};
+
+			oState.ghost = oBox;
+			let listen = function(sType, fHandler) {
+				document.addEventListener(sType, fHandler, {capture: true, passive: false});
+				oState.listeners.push([sType, fHandler]);
+			};
+			let isOnPages = function(e) {
+				return oViewer.canvas && (e.target === oViewer.canvas || e.target === oViewer.canvasForms || oViewer.parent.contains(e.target));
+			};
+			let swallowUp = function(e) {
+				e.preventDefault();
+				e.stopPropagation();
+			};
+
+			["pointermove", "mousemove"].forEach(function(sType) {
+				listen(sType, function(e) {
+					nLastX = e.clientX;
+					nLastY = e.clientY;
+					isShown = true;
+					update();
+				});
+			});
+			listen("wheel", function(e) {
+				e.preventDefault();
+				e.stopPropagation();
+				resize(e.deltaY < 0 ? 1.1 : 1 / 1.1);
+			});
+			["pointerdown", "mousedown"].forEach(function(sType) {
+				listen(sType, function(e) {
+					if (t.placeImageState !== oState)
+						return;
+					let isPlace = (0 === e.button && isOnPages(e));
+					let oPos = isPlace ? oViewer.getPageByCoords2(e.clientX, e.clientY) : null;
+					if (isPlace) {
+						e.preventDefault();
+						e.stopPropagation();
+					}
+					t.asc_StopPlaceImage();
+					// the release of this click must not reach the viewer
+					if (isPlace) {
+						document.addEventListener("pointerup", swallowUp, true);
+						document.addEventListener("mouseup", swallowUp, true);
+						setTimeout(function() {
+							document.removeEventListener("pointerup", swallowUp, true);
+							document.removeEventListener("mouseup", swallowUp, true);
+						}, 500);
+					}
+					if (oPos) {
+						t.AddImageUrl([sUrl], undefined, undefined, {placeAt: {page: oPos.index, x: oPos.x, y: oPos.y, w: nWidth}});
+						fOnPlaced && fOnPlaced(nWidth);
+					}
+				});
+			});
+			listen("keydown", function(e) {
+				if (27 === e.keyCode) {
+					t.asc_StopPlaceImage();
+				} else if (187 === e.keyCode || 107 === e.keyCode || "+" === e.key) {
+					e.preventDefault();
+					e.stopPropagation();
+					resize(1.1);
+				} else if (189 === e.keyCode || 109 === e.keyCode || "-" === e.key) {
+					e.preventDefault();
+					e.stopPropagation();
+					resize(1 / 1.1);
+				}
+			});
+		};
+		oImg.src = sUrl;
+	};
+	PDFEditorApi.prototype.asc_StopPlaceImage = function() {
+		let oState = this.placeImageState;
+		if (!oState)
+			return;
+		this.placeImageState = null;
+		oState.listeners.forEach(function(aItem) {document.removeEventListener(aItem[0], aItem[1], {capture: true});});
+		oState.ghost && oState.ghost.parentNode && oState.ghost.parentNode.removeChild(oState.ghost);
+	};
+	/**
+	 * Puts a loaded picture on a page, centred on a point, as one undo step (used by asc_StartPlaceImage)
+	 * @param {AscFonts.CImage} oImage the loaded picture (src and Image)
+	 * @param {{page: number, x: number, y: number, w: number}} oPlace page index, centre in mm, width in mm
+	 * @returns {?AscPDF.CPdfImage}
+	 */
+	PDFEditorApi.prototype.placeImageAt = function(oImage, oPlace) {
+		let oDoc = this.getPDFDoc();
+		let oPicture = null;
+		oDoc.BlurActiveObject();
+		oDoc.DoAction(function() {
+			let nW = oPlace.w;
+			let nH = nW * oImage.Image.height / Math.max(1, oImage.Image.width);
+			oPicture = new AscPDF.CPdfImage();
+			AscFormat.fillImage(oPicture, oImage.src, 0, 0, nW, nH);
+			let oXfrm = oPicture.getXfrm();
+			oXfrm.setOffX(oPlace.x - nW / 2);
+			oXfrm.setOffY(oPlace.y - nH / 2);
+			oDoc.AddDrawing(oPicture, oPlace.page);
+			oDoc.SetMouseDownObject(oPicture);
+			oPicture.select(oDoc.GetController(), oPlace.page);
+		}, AscDFH.historydescription_Presentation_AddFlowImage, this);
+		return oPicture;
+	};
 	PDFEditorApi.prototype.asc_CanRemovePages = function(aPages) {
 		let oViewer = this.getDocumentRenderer();
 		let oDoc = this.getPDFDoc();
@@ -1009,6 +1171,175 @@
 	PDFEditorApi.prototype.asc_CanPastePage = function() {
 		const oDoc = this.getPDFDoc();
 		return !oDoc.IsMergeLock();
+	};
+	// bit 5 of the /P entry of an encrypted PDF (ISO 32000-1, table 22): copy or otherwise extract text and graphics.
+	// The numbers given to CheckPerm are these bit positions (AscPDF.USER_PERMISSIONS: print 3, edit 4).
+	const PDF_PERM_COPY = 5;
+	/**
+	 * Why the pages can't be written into a new PDF file (asc_GetPagesAsPdfBlock).
+	 * @enum {number}
+	 */
+	const c_oAscPdfPagesAsPdfBlock = {
+		None        : 0,
+		Invalid     : 1, // not a PDF file, or not pages of the document
+		Changes     : 2, // changes the engine can't write yet: save the file and open it again
+		Permissions : 3, // the file does not allow copying or extracting its content
+		Password    : 4  // the file needs a password to open, the new file would not have one
+	};
+	window['Asc']['c_oAscPdfPagesAsPdfBlock'] = window['Asc'].c_oAscPdfPagesAsPdfBlock = c_oAscPdfPagesAsPdfBlock;
+	c_oAscPdfPagesAsPdfBlock['None']        = c_oAscPdfPagesAsPdfBlock.None;
+	c_oAscPdfPagesAsPdfBlock['Invalid']     = c_oAscPdfPagesAsPdfBlock.Invalid;
+	c_oAscPdfPagesAsPdfBlock['Changes']     = c_oAscPdfPagesAsPdfBlock.Changes;
+	c_oAscPdfPagesAsPdfBlock['Permissions'] = c_oAscPdfPagesAsPdfBlock.Permissions;
+	c_oAscPdfPagesAsPdfBlock['Password']    = c_oAscPdfPagesAsPdfBlock.Password;
+	/**
+	 * The page indexes sorted and without duplicates, or null if one of them is not a page of the document.
+	 * @param {CPDFDoc} oDoc
+	 * @param {number[]} aPages
+	 * @returns {?number[]}
+	 */
+	function GetValidPageIndexes(oDoc, aPages) {
+		if (!Array.isArray(aPages) || !aPages.length)
+			return null;
+
+		let nPagesCount = oDoc.GetPagesCount();
+		let aResult = [];
+		for (let i = 0; i < aPages.length; i++) {
+			let nPage = aPages[i];
+			if (typeof nPage !== "number" || nPage % 1 !== 0 || nPage < 0 || nPage >= nPagesCount)
+				return null;
+			if (aResult.indexOf(nPage) === -1)
+				aResult.push(nPage);
+		}
+		return aResult.sort(function(a, b) {
+			return a - b;
+		});
+	}
+	/**
+	 * Whether the pages can be written into a new PDF file with asc_GetPagesAsPdf.
+	 * Internal, not exported: the public API is asc_GetPagesAsPdfBlock and asc_SavePagesAsPdf.
+	 * The new file is made by the PDF engine from the pages of the opened file, with their annotations and form fields.
+	 * The engine can't write what was added in the editor as drawings (text boxes, shapes, pictures, edited page
+	 * text), applied redactions, drawn annotations changed since opening, new blank pages or a changed page order.
+	 * Such pages give false: they can be extracted after the file was saved and opened again.
+	 * @param {number[]} aPages page indexes
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_CanGetPagesAsPdf = function(aPages) {
+		return this.asc_GetPagesAsPdfBlock(aPages) === c_oAscPdfPagesAsPdfBlock.None;
+	};
+	/**
+	 * Why asc_GetPagesAsPdf can't write the given pages, see Asc.c_oAscPdfPagesAsPdfBlock.
+	 * The engine writes the new file without encryption, so it can't keep the restrictions or the open password
+	 * of a protected file. Such files are refused unless the owner password was entered in this session
+	 * (asc_CheckEditPassword or asc_CheckPrintPassword with the password).
+	 * @param {number[]} aPages page indexes
+	 * @returns {number}
+	 */
+	PDFEditorApi.prototype.asc_GetPagesAsPdfBlock = function(aPages) {
+		let oDoc = this.getPDFDoc();
+		let oFile = oDoc && oDoc.Viewer && oDoc.Viewer.file;
+		if (!oFile || oFile.type !== 0)
+			return c_oAscPdfPagesAsPdfBlock.Invalid;
+
+		let aIndexes = GetValidPageIndexes(oDoc, aPages);
+		if (!aIndexes)
+			return c_oAscPdfPagesAsPdfBlock.Invalid;
+
+		if (!this.isPdfOwnerPasswordChecked) {
+			if (this.currentPassword || oDoc.Viewer.savedPassword)
+				return c_oAscPdfPagesAsPdfBlock.Password;
+
+			let oNativeFile = oFile.nativeFile;
+			if (!oNativeFile || !oNativeFile["CheckPerm"] || !oNativeFile["CheckPerm"](PDF_PERM_COPY))
+				return c_oAscPdfPagesAsPdfBlock.Permissions;
+		}
+
+		if (!CanEngineWritePages(oDoc, aIndexes))
+			return c_oAscPdfPagesAsPdfBlock.Changes;
+
+		return c_oAscPdfPagesAsPdfBlock.None;
+	};
+	/**
+	 * Whether the engine can write the pages as they are now (see asc_CanGetPagesAsPdf).
+	 * @param {CPDFDoc} oDoc
+	 * @param {number[]} aIndexes valid page indexes, sorted
+	 * @returns {boolean}
+	 */
+	function CanEngineWritePages(oDoc, aIndexes) {
+		let oFile = oDoc.Viewer.file;
+
+		let nPrevOriginIndex = -1;
+		for (let i = 0; i < aIndexes.length; i++) {
+			let oFilePage = oFile.pages[aIndexes[i]];
+			let oPageInfo = oDoc.GetPageInfo(aIndexes[i]);
+			if (!oFilePage || !oPageInfo || undefined == oFilePage.originIndex || oFilePage.isRecognized)
+				return false;
+
+			// the engine writes the pages in the order of the opened file
+			if (oFilePage.originIndex < nPrevOriginIndex)
+				return false;
+			nPrevOriginIndex = oFilePage.originIndex;
+
+			if (oPageInfo.drawings && oPageInfo.drawings.length)
+				return false;
+
+			let aAnnots = oPageInfo.annots || [];
+			for (let j = 0; j < aAnnots.length; j++) {
+				let oAnnot = aAnnots[j];
+				if (oAnnot.IsRedact() && oAnnot.GetRedactId())
+					return false;
+				// the engine writes drawn annotations without their appearance
+				if (oAnnot.IsShapeBased() && oAnnot.IsChanged())
+					return false;
+			}
+		}
+
+		let aPageIds = aIndexes.map(function(nPage) {
+			return oDoc.GetPageInfo(nPage).GetId();
+		});
+		let aRedacts = oDoc.appliedRedactsData || [];
+		for (let i = 0; i < aRedacts.length; i++) {
+			if (aPageIds.indexOf(aRedacts[i].pageId) !== -1)
+				return false;
+		}
+
+		return true;
+	}
+	/**
+	 * The given pages as a new PDF file (the same as "copy page" writes for paste), for saving it under a new name.
+	 * Internal, not exported: the public API is asc_GetPagesAsPdfBlock and asc_SavePagesAsPdf.
+	 * The opened document is not changed.
+	 * @param {number[]} aPages page indexes
+	 * @returns {?Uint8Array} the bytes of the PDF file, null if asc_CanGetPagesAsPdf is false or the engine fails
+	 */
+	PDFEditorApi.prototype.asc_GetPagesAsPdf = function(aPages) {
+		if (!this.asc_CanGetPagesAsPdf(aPages))
+			return null;
+
+		let oDoc = this.getPDFDoc();
+		let aBytes = null;
+		try {
+			aBytes = oDoc.GetPagesBinary(GetValidPageIndexes(oDoc, aPages), false);
+		}
+		catch (e) {
+			aBytes = null;
+		}
+		return aBytes && aBytes.length ? aBytes : null;
+	};
+	/**
+	 * Saves the given pages as a new PDF file: the browser downloads it, the desktop app asks where to save it.
+	 * @param {number[]} aPages page indexes
+	 * @param {string} sFileName
+	 * @returns {boolean} false if nothing was saved (see asc_CanGetPagesAsPdf)
+	 */
+	PDFEditorApi.prototype.asc_SavePagesAsPdf = function(aPages, sFileName) {
+		let aBytes = this.asc_GetPagesAsPdf(aPages);
+		if (!aBytes)
+			return false;
+
+		AscCommon.DownloadFileFromBytes(aBytes, sFileName || "pages.pdf", "application/pdf");
+		return true;
 	};
 	PDFEditorApi.prototype.asc_GetSelectedText = function(bClearText, select_Pr) {
 		if (!this.DocumentRenderer)
@@ -4077,6 +4408,11 @@
 						}, AscDFH.historydescription_Pdf_AddAnnot, oApi);
 						return;
 					}
+					else if (oOptionObject.placeAt) {
+						// a picture placed where the user clicked (e.g. a signature), centred on that point
+						oApi.placeImageAt(oImage, oOptionObject.placeAt);
+						return;
+					}
 				}
 
 				const arrImages = [];
@@ -4493,6 +4829,9 @@
 		return oDoc.History.Have_Changes();
 	};
 	PDFEditorApi.prototype.pre_Save = function(_images) {
+		if (this.deferSaveWhilePasteLoads(_images))
+			return;
+
 		this.isSaveFonts_Images = true;
 		this.saveImageMap       = _images;
 
@@ -5177,11 +5516,7 @@
 		}
 		else {
 			if (this.isPasteFonts_Images) {
-				this.isPasteFonts_Images = false;
-				this.pasteImageMap       = null;
-				this.pasteCallback();
-				this.pasteCallback            = null;
-				this.decrementCounterLongAction();
+				this.pre_PasteCallback();
 			}
 			else if (this.isSaveFonts_Images) {
 				this.isSaveFonts_Images = false;
@@ -5193,6 +5528,7 @@
 					this.bInit_word_control = true;
 					this.onDocumentContentReady();
 				}
+				this.runDeferredPastes();
 			}
 			else if (this.isLoadImagesCustom) {
 				this.isLoadImagesCustom = false;
@@ -5200,6 +5536,7 @@
 
 				if (!this.ImageLoader.bIsAsyncLoadDocumentImages)
 					this.SyncLoadImages_callback();
+				this.runDeferredPastes();
 			}
 		}
 	};
@@ -5366,7 +5703,10 @@
 			return oDoc.Viewer.file.nativeFile['CheckPerm'](AscPDF.USER_PERMISSIONS.edit);
 		}
 
-		return oDoc.Viewer.file.nativeFile['CheckOwnerPassword'](password);
+		let isOwner = oDoc.Viewer.file.nativeFile['CheckOwnerPassword'](password);
+		if (isOwner)
+			this.isPdfOwnerPasswordChecked = true;
+		return isOwner;
 	};
 	PDFEditorApi.prototype.asc_CheckPrintPassword = function(password) {
 		let oDoc = this.getPDFDoc();
@@ -5375,7 +5715,10 @@
 			return oDoc.Viewer.file.nativeFile['CheckPerm'](AscPDF.USER_PERMISSIONS.print);
 		}
 
-		return oDoc.Viewer.file.nativeFile['CheckOwnerPassword'](password);
+		let isOwner = oDoc.Viewer.file.nativeFile['CheckOwnerPassword'](password);
+		if (isOwner)
+			this.isPdfOwnerPasswordChecked = true;
+		return isOwner;
 	};
 
 	function CPdfContextMenuData(obj) {
@@ -5493,6 +5836,10 @@
 	PDFEditorApi.prototype['asc_HasWatermark']             = PDFEditorApi.prototype.asc_HasWatermark;
 	PDFEditorApi.prototype['asc_CanRotatePages']           = PDFEditorApi.prototype.asc_CanRotatePages;
 	PDFEditorApi.prototype['asc_CanPastePage']             = PDFEditorApi.prototype.asc_CanPastePage;
+	PDFEditorApi.prototype['asc_StartPlaceImage']          = PDFEditorApi.prototype.asc_StartPlaceImage;
+	PDFEditorApi.prototype['asc_StopPlaceImage']           = PDFEditorApi.prototype.asc_StopPlaceImage;
+	PDFEditorApi.prototype['asc_GetPagesAsPdfBlock']       = PDFEditorApi.prototype.asc_GetPagesAsPdfBlock;
+	PDFEditorApi.prototype['asc_SavePagesAsPdf']           = PDFEditorApi.prototype.asc_SavePagesAsPdf;
 	PDFEditorApi.prototype['asc_createSmartArt']		   = PDFEditorApi.prototype.asc_createSmartArt;
 	PDFEditorApi.prototype['asc_undoAllChanges']		   = PDFEditorApi.prototype.asc_undoAllChanges;
 	PDFEditorApi.prototype['asc_addChartDrawingObject']	   = PDFEditorApi.prototype.asc_addChartDrawingObject;

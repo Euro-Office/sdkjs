@@ -1558,12 +1558,14 @@
 				b_table_id = true;
 			}
 
-			var ret = f.apply(oThis, args);
-			AscCommon.History.TurnOn && AscCommon.History.TurnOn();
-			if (b_table_id) {
-				g_oTableId.m_bTurnOff = false;
+			try {
+				return f.apply(oThis, args);
+			} finally {
+				AscCommon.History.TurnOn && AscCommon.History.TurnOn();
+				if (b_table_id) {
+					g_oTableId.m_bTurnOff = false;
+				}
 			}
-			return ret;
 		}
 
 
@@ -4306,30 +4308,30 @@
 		};
 		function CAlphaInv() {
 			CBaseNoIdObject.call(this);
-			this.unicolor = null;
+			this.color = null;
 		}
 
 		InitClass(CAlphaInv, CBaseNoIdObject, 0);
 		CAlphaInv.prototype.Type = EFFECT_TYPE_ALPHAINV;
 		CAlphaInv.prototype.Write_ToBinary = function (w) {
 			w.WriteLong(EFFECT_TYPE_ALPHAINV);
-			if (this.unicolor) {
+			if (this.color) {
 				w.WriteBool(true);
-				this.unicolor.Write_ToBinary(w);
+				this.color.Write_ToBinary(w);
 			} else {
 				w.WriteBool(false);
 			}
 		};
 		CAlphaInv.prototype.Read_FromBinary = function (r) {
 			if (r.GetBool()) {
-				this.unicolor = new CUniColor();
-				this.unicolor.Read_FromBinary(r);
+				this.color = new CUniColor();
+				this.color.Read_FromBinary(r);
 			}
 		};
 		CAlphaInv.prototype.createDuplicate = function () {
 			var oCopy = new CAlphaInv();
-			if (this.unicolor) {
-				oCopy.unicolor = this.unicolor.createDuplicate();
+			if (this.color) {
+				oCopy.color = this.color.createDuplicate();
 			}
 			return oCopy;
 		};
@@ -4337,7 +4339,7 @@
 			if (this.Type !== oEffect.Type) {
 				return false;
 			}
-			if (!(this.unicolor && oEffect.unicolor && this.unicolor.IsIdentical(oEffect.unicolor) || !this.unicolor && !oEffect.unicolor)) {
+			if (!(this.color && oEffect.color && this.color.IsIdentical(oEffect.color) || !this.color && !oEffect.color)) {
 				return false;
 			}
 			return true;
@@ -4419,6 +4421,7 @@
 			this.cont.Write_ToBinary(w);
 		};
 		CAlphaMod.prototype.Read_FromBinary = function (r) {
+			r.GetLong(); // type of the container, written by its Write_ToBinary
 			this.cont.Read_FromBinary(r);
 		};
 		CAlphaMod.prototype.createDuplicate = function () {
@@ -4577,6 +4580,7 @@
 		};
 		CBlend.prototype.Read_FromBinary = function (r) {
 			this.blend = readLong(r);
+			r.GetLong(); // type of the container, written by its Write_ToBinary
 			this.cont.Read_FromBinary(r);
 		};
 		CBlend.prototype.createDuplicate = function () {
@@ -9146,6 +9150,7 @@
 			var nFlags = r.GetLong();
 			if (nFlags & 1) {
 				this.EffectDag = new CEffectContainer();
+				r.GetLong();
 				this.EffectDag.Read_FromBinary(r);
 			}
 			if (nFlags & 2) {
@@ -17420,11 +17425,17 @@
 			oChartSpace.setBDeleted(false);
 			oChartSpace.extX = nW;
 			oChartSpace.extY = nH;
-			if (AscFormat.isRealNumber(nStyleIndex)) {
-				oChartSpace.setStyle(nStyleIndex);
-			}
+			AscFormat.applyChartStyle(oChartSpace, nStyleIndex);
 			AscFormat.CheckSpPrXfrm(oChartSpace);
 			return oChartSpace;
+		}
+
+		function applyChartStyle(oChartSpace, nStyleIndex) {
+			if (Number.isInteger(nStyleIndex) && nStyleIndex >= 1 && nStyleIndex <= 48) {
+				oChartSpace.setStyle(nStyleIndex);
+			} else {
+				oChartSpace.setStyle(2);
+			}
 		}
 
 		function builder_CreateGroup(aDrawings, oController) {
@@ -17581,44 +17592,61 @@
 			return oLn;
 		}
 
-		function builder_CreateChartTitle(sTitle, nFontSize, bIsBold, oDrawingDocument) {
+		function builder_CreateChartTitle(sTitle, oDrawingDocument) {
 			if (typeof sTitle === "string" && sTitle.length > 0) {
 				var oTitle = new AscFormat.CTitle();
 				oTitle.setOverlay(false);
 				oTitle.setTx(new AscFormat.CChartText());
-				var oTextBody = AscFormat.CreateTextBodyFromString(sTitle, oDrawingDocument, oTitle.tx);
-				if (AscFormat.isRealNumber(nFontSize)) {
-					oTextBody.content.SetApplyToAll(true);
-					oTextBody.content.AddToParagraph(new ParaTextPr({FontSize: nFontSize, Bold: bIsBold}));
-					oTextBody.content.SetApplyToAll(false);
-				}
-				oTitle.tx.setRich(oTextBody);
+				oTitle.tx.setRich(AscFormat.CreateTextBodyFromString(sTitle, oDrawingDocument, oTitle.tx));
 				return oTitle;
 			}
 			return null;
 		}
 
 
-		function builder_CreateTitle(sTitle, nFontSize, bIsBold, oChartSpace) {
+		function builder_CreateTitle(sTitle, oChartSpace) {
 			if (typeof sTitle === "string" && sTitle.length > 0) {
 				var oTitle = new AscFormat.CTitle();
 				oTitle.setOverlay(false);
 				oTitle.setTx(new AscFormat.CChartText());
-				var oTextBody = AscFormat.CreateTextBodyFromString(sTitle, oChartSpace.getDrawingDocument(), oTitle.tx);
-				if (AscFormat.isRealNumber(nFontSize)) {
-					oTextBody.content.SetApplyToAll(true);
-					oTextBody.content.AddToParagraph(new ParaTextPr({FontSize: nFontSize, Bold: bIsBold}));
-					oTextBody.content.SetApplyToAll(false);
-				}
-				oTitle.tx.setRich(oTextBody);
+				oTitle.tx.setRich(AscFormat.CreateTextBodyFromString(sTitle, oChartSpace.getDrawingDocument(), oTitle.tx));
 				return oTitle;
 			}
 			return null;
+		}
+
+		function builder_SetTitleTextPr(oTitle, nFontSize, bIsBold) {
+			const hasFontSize = AscFormat.isRealNumber(nFontSize);
+			const hasBold = AscFormat.isRealBool(bIsBold);
+			if (!oTitle || !hasFontSize && !hasBold) {
+				return;
+			}
+			const textPr = {};
+			if (hasFontSize) {
+				textPr.FontSize = nFontSize;
+			}
+			if (hasBold) {
+				textPr.Bold = bIsBold;
+			}
+			const content = oTitle.tx.rich.content;
+			content.SetApplyToAll(true);
+			content.AddToParagraph(new ParaTextPr(textPr));
+			content.SetApplyToAll(false);
+		}
+
+		function builder_ApplyChartStyleToElement(oChartSpace, oElement) {
+			if (!oElement || !oChartSpace || !oChartSpace.chartStyle || !oChartSpace.chartColors) return;
+			if (typeof oElement.applyChartStyle !== "function") return;
+			var oCache = AscFormat.g_oChartStyleCache;
+			var oAdditional = oCache && oCache.getAdditionalData(oChartSpace.getChartType(), oChartSpace.chartStyle.id);
+			oElement.applyChartStyle(oChartSpace.chartStyle, oChartSpace.chartColors, oAdditional, true);
 		}
 
 		function builder_SetChartTitle(oChartSpace, sTitle, nFontSize, bIsBold) {
 			if (oChartSpace) {
-				oChartSpace.chart.setTitle(builder_CreateChartTitle(sTitle, nFontSize, bIsBold, oChartSpace.getDrawingDocument()));
+				oChartSpace.chart.setTitle(builder_CreateChartTitle(sTitle, oChartSpace.getDrawingDocument()));
+				builder_ApplyChartStyleToElement(oChartSpace, oChartSpace.chart.title);
+				builder_SetTitleTextPr(oChartSpace.chart.title, nFontSize, bIsBold);
 			}
 		}
 
@@ -17637,7 +17665,9 @@
 			if (oChartSpace) {
 				var horAxis = oChartSpace.chart.plotArea.getHorizontalAxis();
 				if (horAxis) {
-					horAxis.setTitle(builder_CreateTitle(sTitle, nFontSize, bIsBold, oChartSpace));
+					horAxis.setTitle(builder_CreateTitle(sTitle, oChartSpace));
+					builder_ApplyChartStyleToElement(oChartSpace, horAxis.title);
+					builder_SetTitleTextPr(horAxis.title, nFontSize, bIsBold);
 				}
 			}
 		}
@@ -17647,7 +17677,7 @@
 				var verAxis = oChartSpace.chart.plotArea.getVerticalAxis();
 				if (verAxis) {
 					if (typeof sTitle === "string" && sTitle.length > 0) {
-						verAxis.setTitle(builder_CreateTitle(sTitle, nFontSize, bIsBold, oChartSpace));
+						verAxis.setTitle(builder_CreateTitle(sTitle, oChartSpace));
 						if (verAxis.title) {
 							var _body_pr = new AscFormat.CBodyPr();
 							_body_pr.reset();
@@ -17657,6 +17687,8 @@
 							var _text_body = verAxis.title.txPr;
 							_text_body.setBodyPr(_body_pr);
 							verAxis.title.setOverlay(false);
+							builder_ApplyChartStyleToElement(oChartSpace, verAxis.title);
+							builder_SetTitleTextPr(verAxis.title, nFontSize, bIsBold);
 						}
 					} else {
 						verAxis.setTitle(null);
@@ -17725,13 +17757,18 @@
 						}
 					}
 					if (null !== nLegendPos) {
+						var bNewLegend = false;
 						if (!oChartSpace.chart.legend) {
 							oChartSpace.chart.setLegend(new AscFormat.CLegend());
+							bNewLegend = true;
 						}
 						if (oChartSpace.chart.legend.legendPos !== nLegendPos)
 							oChartSpace.chart.legend.setLegendPos(nLegendPos);
 						if (oChartSpace.chart.legend.overlay !== false) {
 							oChartSpace.chart.legend.setOverlay(false);
+						}
+						if (bNewLegend) {
+							builder_ApplyChartStyleToElement(oChartSpace, oChartSpace.chart.legend);
 						}
 					}
 				}
@@ -17779,6 +17816,7 @@
 				var ser = oChart.series[nSeriesIndex];
 				if (ser) {
 					{
+						var bNewSerDLbls = false;
 						if (!ser.dLbls) {
 							if (oChart.dLbls) {
 								ser.setDLbls(oChart.dLbls.createDuplicate());
@@ -17793,9 +17831,14 @@
 									ser.dLbls.setShowPercent(false);
 								}
 								ser.dLbls.setShowBubbleSize(false);
+								bNewSerDLbls = true;
 							}
 						}
+						if (bNewSerDLbls) {
+							builder_ApplyChartStyleToElement(oChartSpace, ser.dLbls);
+						}
 						var dLbl = ser.dLbls && ser.dLbls.findDLblByIdx(nPointIndex);
+						var bNewDLbl = false;
 						if (!dLbl) {
 							dLbl = new AscFormat.CDLbl();
 							dLbl.setIdx(nPointIndex);
@@ -17803,6 +17846,7 @@
 								dLbl.merge(ser.dLbls);
 							}
 							ser.dLbls.addDLbl(dLbl);
+							bNewDLbl = true;
 						}
 						dLbl.setSeparator(",");
 						dLbl.setShowSerName(true == bShowSerName);
@@ -17813,6 +17857,9 @@
 							dLbl.setShowPercent(true === bShowPerecent);
 						}
 						dLbl.setShowBubbleSize(false);
+						if (bNewDLbl) {
+							builder_ApplyChartStyleToElement(oChartSpace, dLbl);
+						}
 					}
 				}
 			}
@@ -17827,8 +17874,10 @@
 						oChart.setDLbls(null);
 					}
 				}
+				var bNewDLbls = false;
 				if (!oChart.dLbls) {
 					oChart.setDLbls(new AscFormat.CDLbls());
+					bNewDLbls = true;
 				}
 				oChart.dLbls.setSeparator(",");
 				oChart.dLbls.setShowSerName(true == bShowSerName);
@@ -17840,6 +17889,9 @@
 				}
 
 				oChart.dLbls.setShowBubbleSize(false);
+				if (bNewDLbls) {
+					builder_ApplyChartStyleToElement(oChartSpace, oChart.dLbls);
+				}
 			}
 		}
 
@@ -20620,6 +20672,7 @@
 
 		window['AscFormat'].builder_CreateShape = builder_CreateShape;
 		window['AscFormat'].builder_CreateChart = builder_CreateChart;
+		window['AscFormat'].applyChartStyle = applyChartStyle;
 		window['AscFormat'].builder_CreateGroup = builder_CreateGroup;
 		window['AscFormat'].builder_CreateSchemeColor = builder_CreateSchemeColor;
 		window['AscFormat'].builder_CreatePresetColor = builder_CreatePresetColor;

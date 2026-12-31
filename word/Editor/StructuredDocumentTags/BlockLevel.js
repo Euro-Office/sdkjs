@@ -2172,14 +2172,6 @@ CBlockLevelSdt.prototype.private_UpdateCheckBoxContent = function()
 	}
 };
 /**
- * Check whether this class is a special container for a picture
- * @returns {boolean}
- */
-CBlockLevelSdt.prototype.IsPicture = function()
-{
-	return (!!this.Pr.Picture);
-};
-/**
  * Set the setting that this is a content control with a picture
  * @param isPicture {boolean}
  */

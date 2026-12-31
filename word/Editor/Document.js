@@ -704,6 +704,10 @@ CDocumentFieldsManager.prototype.Replace_MailMergeFields = function(Map)
             oField.Replace_MailMerge(Map[FieldName]);
         }
     }
+
+    // The fields are gone from the document now. Keeping them here would replace them again
+    // for each following record.
+    this.m_oMailMergeFields = {};
 };
 CDocumentFieldsManager.prototype.Restore_MailMergeTemplate = function()
 {
@@ -6866,6 +6870,141 @@ CDocument.prototype.SetParagraphTabs = function(Tabs)
 	this.UpdateInterface();
 	this.Api.Update_ParaTab(AscCommonWord.Default_Tab_Stop, Tabs);
 };
+/**
+ * Moves the indents of all selected paragraphs by the same distance, so their differences stay (e.g. the levels of a
+ * multilevel list), instead of giving them all the same indent. Used by the ruler when several paragraphs are selected,
+ * like Word does. The paragraphs are kept inside the page edges and the text area, with the same limits the ruler uses
+ * for the current paragraph. The limit applies to the group: the paragraph that reaches it first stops all of them, so
+ * the differences stay at the limit too. Paragraphs whose direction (RTL/LTR) differs from the ruler's are left as they are.
+ * Does not recalculate; the caller (inside an action) does that.
+ * @param {number} dLeft  change of the left indent (mm)
+ * @param {number} dRight change of the right indent (mm)
+ * @param {number} dFirst change of the position of the first line (mm)
+ * @param {boolean} [isRtl] direction the changes are given in (the ruler's); by default that of the current paragraph
+ * @returns {boolean} false when fewer than two paragraphs are selected (then the usual way applies)
+ */
+CDocument.prototype.ShiftParagraphIndents = function(dLeft, dRight, dFirst, isRtl)
+{
+	let paragraphs = this.GetSelectedParagraphs();
+	if (!paragraphs || paragraphs.length < 2)
+		return false;
+
+	if (undefined === isRtl)
+	{
+		let current = this.GetCurrentParagraph(false, false);
+		isRtl = !!(current && current.isRtlDirection());
+	}
+
+	// Moves value by delta, but not beyond [min, max]. Returns null for a paragraph that is already outside in the
+	// direction of the move: it is not pulled back and does not stop the others.
+	function limitShift(delta, value, min, max)
+	{
+		if (delta > 0)
+			return value > max + 0.001 ? null : Math.max(0, Math.min(delta, max - value));
+		else if (delta < 0)
+			return value < min - 0.001 ? null : Math.min(0, Math.max(delta, min - value));
+		return 0;
+	}
+
+	// The largest shift (up to delta) that every paragraph allows, so the first one to reach its limit stops the group
+	function groupShift(delta, getLimit)
+	{
+		let shift = delta;
+		items.forEach(function(item)
+		{
+			let limit = getLimit(item);
+			if (limit)
+			{
+				let allowed = limitShift(shift, limit.value, limit.min, limit.max);
+				if (null !== allowed)
+					shift = allowed;
+			}
+		});
+		return shift;
+	}
+
+	// The shift for one paragraph: the group's, or none if it is already outside
+	function itemShift(shift, limit)
+	{
+		if (!limit)
+			return shift;
+		let allowed = limitShift(shift, limit.value, limit.min, limit.max);
+		return null === allowed ? 0 : allowed;
+	}
+
+	let logicDocument = this;
+	let items = [];
+	paragraphs.forEach(function(paragraph)
+	{
+		let paraRtl = paragraph.isRtlDirection();
+		if (paraRtl !== isRtl)
+			return;
+
+		let ind  = paragraph.Get_CompiledPr2(false).ParaPr.Ind;
+		let item = {
+			paragraph : paragraph,
+			left      : ind.Left,
+			right     : ind.Right,
+			first     : ind.Left + ind.FirstLine,
+			textWidth : paragraph.XLimit - paragraph.X
+		};
+
+		if (item.textWidth > 0)
+		{
+			// Space between the text area and the page edge, on the start and the end side of the paragraph
+			let pageWidth = logicDocument.Get_PageLimits(paragraph.GetAbsolutePage(0)).XLimit;
+			item.startGap = paraRtl ? pageWidth - paragraph.XLimit : paragraph.X;
+			item.endGap   = paraRtl ? paragraph.X : pageWidth - paragraph.XLimit;
+		}
+		items.push(item);
+	});
+
+	// The right indent: not past the page edge, and at least 20 mm of text left (as the ruler does)
+	function rightLimit(item)
+	{
+		if (!(item.textWidth > 0))
+			return null;
+		return {value : item.right, min : -item.endGap, max : item.textWidth - 20 - Math.max(0, item.left, item.first)};
+	}
+	let sRight = groupShift(dRight, rightLimit);
+
+	// Left and first line: not past the page edge, and at least 20 mm before the right indent
+	let moveTogether = Math.abs(dLeft - dFirst) < 0.001;
+	function startLimit(item, value)
+	{
+		if (!(item.textWidth > 0))
+			return null;
+		let right = item.right + itemShift(sRight, rightLimit(item));
+		return {value : value, min : -item.startGap, max : item.textWidth - 20 - Math.max(0, right)};
+	}
+	function leftLimit(item)
+	{
+		// When left and first line move together the distance between them stays, so the outer one of the two limits
+		if (moveTogether)
+			return startLimit(item, dLeft > 0 ? Math.max(item.left, item.first) : Math.min(item.left, item.first));
+		return startLimit(item, item.left);
+	}
+	function firstLimit(item)
+	{
+		return startLimit(item, item.first);
+	}
+	let sLeft  = groupShift(dLeft, leftLimit);
+	let sFirst = moveTogether ? sLeft : groupShift(dFirst, firstLimit);
+
+	items.forEach(function(item)
+	{
+		let right = item.right + itemShift(sRight, rightLimit(item));
+		let left  = item.left + itemShift(sLeft, leftLimit(item));
+		let first = item.first + (moveTogether ? left - item.left : itemShift(sFirst, firstLimit(item)));
+		item.paragraph.Set_Ind({
+			Left      : left,
+			Right     : right,
+			FirstLine : first - left
+		}, false);
+	});
+
+	return true;
+};
 CDocument.prototype.SetParagraphIndent = function(Ind)
 {
 	this.Controller.SetParagraphIndent(Ind);
@@ -7216,12 +7355,28 @@ CDocument.prototype.SetDocumentMargin = function(oMargins, isFromRuler)
 	this.UpdateInterface();
 	this.UpdateRulers();
 };
-CDocument.prototype.Set_DocumentPageSize = function(W, H, bNoRecalc)
+/**
+ * @param W {number}
+ * @param H {number}
+ * @param [bNoRecalc=false] {boolean}
+ * @param [isCurrentSectionOnly=false] {boolean} only the current section, whatever is selected (plugin path)
+ */
+CDocument.prototype.Set_DocumentPageSize = function(W, H, bNoRecalc, isCurrentSectionOnly)
 {
-	// TODO: Document.Set_DocumentOrientation Make it depend on the selection
+	// Like Word: all sections touched by the selection get the new size, every one keeps its own orientation
+	let sectPrs = this.GetSectPrsForPageSetup(isCurrentSectionOnly);
+	if (!sectPrs.length)
+		return;
 	
-	let sectPr = this.GetCurrentSectPr();
-	sectPr.SetPageSize(W, H);
+	let orientation = sectPrs[0].GetOrientation();
+	sectPrs[0].SetPageSize(W, H);
+	for (let index = 1; index < sectPrs.length; ++index)
+	{
+		if (sectPrs[index].GetOrientation() === orientation)
+			sectPrs[index].SetPageSize(W, H);
+		else
+			sectPrs[index].SetPageSize(H, W);
+	}
 
 	this.DrawingObjects.CheckAutoFit();
 	if (true != bNoRecalc)
@@ -7241,11 +7396,19 @@ CDocument.prototype.Get_DocumentPageSize = function()
 		H : sectPr.GetPageHeight()
 	};
 };
-CDocument.prototype.Set_DocumentOrientation = function(Orientation, bNoRecalc)
+/**
+ * @param Orientation {number}
+ * @param [bNoRecalc=false] {boolean}
+ * @param [isCurrentSectionOnly=false] {boolean} only the current section, whatever is selected (plugin path)
+ */
+CDocument.prototype.Set_DocumentOrientation = function(Orientation, bNoRecalc, isCurrentSectionOnly)
 {
-	// TODO: Document.Set_DocumentOrientation Make it depend on the selection
-	let sectPr = this.GetCurrentSectPr();
-	sectPr.SetOrientation(Orientation, true);
+	// Like Word: all sections touched by the selection get the new orientation
+	let sectPrs = this.GetSectPrsForPageSetup(isCurrentSectionOnly);
+	for (let index = 0; index < sectPrs.length; ++index)
+	{
+		sectPrs[index].SetOrientation(Orientation, true);
+	}
 
 	this.DrawingObjects.CheckAutoFit();
 	if (true != bNoRecalc)
@@ -10089,12 +10252,15 @@ CDocument.prototype.OnKeyPress = function(e)
 CDocument.prototype.CheckEnterSpaceAction = function()
 {
 	let checkBox = this.GetSelectedElementsInfo().GetCheckBox();
-	if (!checkBox || !this.IsFormFieldEditing())
+	if (!checkBox)
+		return false;
+	
+	if (checkBox.IsForm() && !this.IsFormFieldEditing())
 		return false;
 	
 	let result = false;
 	checkBox.SkipSpecialContentControlLock(true);
-	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, true))
+	if (!this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true, this.IsFormFieldEditing()))
 	{
 		this.StartAction(AscDFH.historydescription_Document_SpaceButton);
 		checkBox.ToggleCheckBox();
@@ -10937,6 +11103,9 @@ CDocument.prototype.private_CheckForbiddenPlaceOnTextAdd = function(codePoints)
 		}
 		else
 		{
+			if (!oCheckBox.IsForm() && ((Array.isArray(codePoints) && 1 === codePoints.length && AscCommon.IsSpace(codePoints[0])) || AscCommon.IsSpace(codePoints)))
+				return true;
+			
 			this.RemoveSelection();
 			oCheckBox.MoveCursorOutsideForm(!oCheckBox.IsForm() && oCheckBox.IsCursorAtBegin());
 		}
@@ -11679,6 +11848,8 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 
 		this.HdrFtr.Set_CurHdrFtr(CurHdrFtr);
 		this.HdrFtr.CurHdrFtr.MoveCursorToStartPos(false);
+		// This header/footer was calculated for the pages of another section, stay on the page where it was linked
+		this.HdrFtr.CurHdrFtr.RequestPage(PageIndex);
 	}
 	else
 	{
@@ -11690,6 +11861,9 @@ CDocument.prototype.Document_SetHdrFtrLink = function(bLinkToPrevious)
 		SectPr.Set_HdrFtr(bHeader, bFirst, bEven, NewHdrFtr);
 		this.HdrFtr.Set_CurHdrFtr(NewHdrFtr);
 		this.HdrFtr.CurHdrFtr.MoveCursorToStartPos(false);
+		// The new header/footer is not calculated yet, stay on the page where it was unlinked (and not on the first
+		// page of the section)
+		this.HdrFtr.CurHdrFtr.RequestPage(PageIndex);
 	}
 
 	this.Recalculate();
@@ -12159,6 +12333,94 @@ CDocument.prototype.SplitTableCells = function(Cols, Rows)
 	this.Recalculate();
 	this.UpdateSelection();
 	this.UpdateInterface();
+};
+/**
+ * Can the table at the cursor be split into two tables (like Word's Layout > Split Table)?
+ * Only a table directly in the main text, not a nested table or one in a header, footnote or text box.
+ * @returns {boolean}
+ */
+CDocument.prototype.CanSplitTable = function()
+{
+	let tables = this.GetCurrentTablesStack();
+	return (1 === tables.length && tables[0].GetParent() === this && -1 !== tables[0].GetIndex());
+};
+/**
+ * Splits the table at the cursor above the current row, with an empty paragraph between the two parts
+ * (the same result as Ctrl+Shift+Enter in a table). A selection is collapsed to its start first.
+ * In the first row nothing is split, an empty paragraph is added above the table.
+ * The cursor goes to the new paragraph.
+ * @returns {boolean}
+ */
+CDocument.prototype.SplitTable = function()
+{
+	if (!this.CanSplitTable() || this.IsSelectionLocked(AscCommon.changestype_Table_Properties, null, false, false))
+		return false;
+
+	this.StartAction(AscDFH.historydescription_Document_SplitTable);
+	if (this.IsSelectionUse())
+		this.MoveCursorLeft(false, false);
+
+	let table    = this.GetCurrentTablesStack()[0];
+	let tablePos = table.GetIndex();
+	let newPara  = new AscWord.Paragraph();
+	let newTable = table.Split();
+	if (newTable)
+	{
+		this.AddToContent(tablePos + 1, newPara);
+		this.AddToContent(tablePos + 2, newTable);
+		this.CurPos.ContentPos = tablePos + 1;
+	}
+	else
+	{
+		this.AddToContent(tablePos, newPara);
+		this.CurPos.ContentPos = tablePos;
+	}
+	newPara.MoveCursorToStartPos(false);
+
+	this.Recalculate();
+	this.UpdateSelection();
+	this.UpdateInterface();
+	this.FinalizeAction();
+	return true;
+};
+/**
+ * Can the table at the cursor be fitted to the margins (like Word's AutoFit Window)? The same tables as for splitting,
+ * and only a table in the text flow (not a floating one).
+ * @returns {boolean}
+ */
+CDocument.prototype.CanFitTableToMargins = function()
+{
+	return this.CanSplitTable() && this.GetCurrentTablesStack()[0].IsInline();
+};
+/**
+ * Is the table at the cursor already fitted between the margins (Fit table to margins would change nothing)?
+ * @returns {boolean}
+ */
+CDocument.prototype.IsTableFittedToMargins = function()
+{
+	return this.CanFitTableToMargins() && this.GetCurrentTablesStack()[0].IsFittedToMargins();
+};
+/**
+ * Fits the table at the cursor between the margins, like Word's AutoFit Window: preferred width 100%, indent 0,
+ * autofit layout. The columns keep their proportions. For tables from Word files that stick out of the page.
+ * A table that is already fitted is left as it is, without an undo step.
+ * @returns {boolean}
+ */
+CDocument.prototype.FitTableToMargins = function()
+{
+	if (!this.CanFitTableToMargins()
+		|| this.IsTableFittedToMargins()
+		|| this.IsSelectionLocked(AscCommon.changestype_Table_Properties, null, true, false))
+		return false;
+
+	let table = this.GetCurrentTablesStack()[0];
+	this.StartAction(AscDFH.historydescription_Document_ResizeTable);
+	let result = table.FitToMargins();
+	this.Recalculate();
+	this.UpdateSelection();
+	this.UpdateInterface();
+	this.FinalizeAction();
+	return result;
 };
 CDocument.prototype.RemoveTableCells = function()
 {
@@ -14259,7 +14521,7 @@ CDocument.prototype.CanAddComment = function()
 	return this.Controller.CanAddComment();
 };
 /**
- * Returns the comment after (or before) the cursor in document order, wrapping round at the end
+ * Returns the comment after (or before) the cursor in the comments panel order, wrapping round at the end
  * @param {boolean} isNext
  * @returns {?string} the comment id, or null if comments are hidden or the document has no visible comments
  */
@@ -14278,20 +14540,19 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 		if (!oComment || !oComment.IsQuoted() || (!isUseSolved && oComment.IsSolved()))
 			continue;
 
-		let oDocPos = oComment.GetDocumentPosition();
+		let oDocPos = this.private_GetCommentStartPosition(oComment);
 		if (oDocPos)
-			arrComments.push({Id : sId, Pos : oDocPos, Order : oComment.GetPosition()});
+			arrComments.push({Id : sId, Start : oDocPos, End : oComment.GetDocumentPosition(), Order : oComment.GetPosition()});
 	}
 
 	let nCount = arrComments.length;
 	if (!nCount)
 		return null;
 
-	// same order as the comments panel sorted by position: CComments keeps that order with the same compare,
-	// its index only decides between comments that start at the same place
+	// same order as the comments panel: CComments sorts by where the comments end, its index decides ties
 	arrComments.sort(function(oItem1, oItem2)
 	{
-		return AscWord.CompareDocumentPositions(oItem1.Pos, oItem2.Pos) || (oItem1.Order - oItem2.Order);
+		return AscWord.CompareDocumentPositions(oItem1.End, oItem2.End) || (oItem1.Order - oItem2.Order);
 	});
 
 	let oCursorPos = this.private_GetCommentNavigationPosition();
@@ -14310,22 +14571,25 @@ CDocument.prototype.GetNextCommentId = function(isNext)
 	if (!oCursorPos)
 		return arrComments[isNext ? 0 : nCount - 1].Id;
 
-	if (isNext)
-	{
-		for (let nIndex = 0; nIndex < nCount; ++nIndex)
-		{
-			if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) > 0)
-				return arrComments[nIndex].Id;
-		}
-		return arrComments[0].Id;
-	}
+	let oCursor = this.private_GetCommentPanelPlace(arrComments, oCursorPos);
+	let nIndex  = isNext ? oCursor.Index + (oCursor.IsInside ? 1 : 0) : oCursor.Index - (oCursor.IsInside ? 0 : 1);
+	return arrComments[(nIndex + nCount) % nCount].Id;
+};
+/**
+ * Where the cursor is in the panel order: before the first comment that does not end before the cursor, or inside
+ * it. Previous then goes to the comment around the cursor or the one before, next to the one after
+ * @param {Array} arrComments sorted in panel order
+ * @param {Array} oCursorPos
+ * @returns {{Index : number, IsInside : boolean}}
+ */
+CDocument.prototype.private_GetCommentPanelPlace = function(arrComments, oCursorPos)
+{
+	let nIndex = 0;
+	while (nIndex < arrComments.length && AscWord.CompareDocumentPositions(arrComments[nIndex].End, oCursorPos) <= 0)
+		++nIndex;
 
-	for (let nIndex = nCount - 1; nIndex >= 0; --nIndex)
-	{
-		if (AscWord.CompareDocumentPositions(arrComments[nIndex].Pos, oCursorPos) < 0)
-			return arrComments[nIndex].Id;
-	}
-	return arrComments[nCount - 1].Id;
+	let isInside = nIndex < arrComments.length && AscWord.CompareDocumentPositions(arrComments[nIndex].Start, oCursorPos) < 0;
+	return {Index : nIndex, IsInside : isInside};
 };
 /**
  * Moves the cursor to the next (or previous) comment and makes it the current one
@@ -14347,6 +14611,11 @@ CDocument.prototype.private_GetCommentNavigationPosition = function()
 	let oParagraph   = this.GetCurrentParagraph();
 	let oTopDocument = oParagraph ? oParagraph.GetTopDocumentContent() : null;
 	return (oTopDocument && oTopDocument.GetContentPosition) ? oTopDocument.GetContentPosition(false) : null;
+};
+CDocument.prototype.private_GetCommentStartPosition = function(oComment)
+{
+	let oStartMark = AscCommon.g_oTableId.Get_ById(oComment.GetRangeStart());
+	return oStartMark && oStartMark.IsUseInDocument() ? oStartMark.GetDocumentPositionFromObject() : null;
 };
 CDocument.prototype.SelectComment = function(sId, isScrollToComment)
 {
@@ -14995,6 +15264,52 @@ CDocument.prototype.GetCurrentSectionPr = function()
 CDocument.prototype.GetCurrentSectPr = function()
 {
 	return this.SectionsInfo.GetSectPrByElement(this.GetCurrentParagraph());
+};
+/**
+ * The sections a page setup command (margins, orientation, page size) changes. Like Word ("Apply to: Selected
+ * sections"): with a selection in the main text all sections touched by the selection (select all = the whole
+ * document), otherwise only the current section.
+ * @param [isCurrentSectionOnly=false] {boolean} only the current section, whatever is selected
+ * @returns {AscWord.SectPr[]} the current section always comes first
+ */
+CDocument.prototype.GetSectPrsForPageSetup = function(isCurrentSectionOnly)
+{
+	let currentSectPr = this.GetCurrentSectPr();
+	if (!currentSectPr)
+		return [];
+	
+	let result = [currentSectPr];
+	if (isCurrentSectionOnly || docpostype_Content !== this.GetDocPosType() || !this.IsSelectionUse() || this.IsSelectionEmpty())
+		return result;
+	
+	let startParagraph = this.GetFirstParagraphInSelection();
+	let endParagraph   = this.GetLastParagraphInSelection();
+	if (!startParagraph
+		|| !endParagraph
+		|| startParagraph.GetTopDocumentContent() !== this
+		|| endParagraph.GetTopDocumentContent() !== this)
+		return result;
+	
+	let startIndex = this.SectionsInfo.Find(this.SectionsInfo.GetSectPrByElement(startParagraph));
+	let endIndex   = this.SectionsInfo.Find(this.SectionsInfo.GetSectPrByElement(endParagraph));
+	if (-1 === startIndex || -1 === endIndex)
+		return result;
+	
+	if (startIndex > endIndex)
+	{
+		let temp   = startIndex;
+		startIndex = endIndex;
+		endIndex   = temp;
+	}
+	
+	for (let index = startIndex; index <= endIndex; ++index)
+	{
+		let sectPr = this.SectionsInfo.GetSectPrByIndex(index);
+		if (sectPr !== currentSectPr)
+			result.push(sectPr);
+	}
+	
+	return result;
 };
 CDocument.prototype.GetSectionsCount = function()
 {
@@ -17033,10 +17348,25 @@ CDocument.prototype.GetTopDocumentContent = function(isOneLevel)
 };
 CDocument.prototype.Set_SectionProps = function(Props)
 {
-	let SectPr = this.GetCurrentSectPr();
+	// Like Word ("Apply to: Selected sections"): all sections touched by the selection, the current one first
+	let sectPrs = this.GetSectPrsForPageSetup();
+	let SectPr  = sectPrs[0];
 	if (SectPr && false === this.Document_Is_SelectionLocked(AscCommon.changestype_Document_SectPr))
 	{
 		this.StartAction(AscDFH.historydescription_Document_SetSectionProps);
+
+		// The "Custom margins" dialog sends all values of the current section, so only what differs from the current
+		// section goes to the other selected sections, field by field (like Word, which keeps untouched fields of
+		// each section): e.g. only Top changed -> every section keeps its own left margin and orientation.
+		// A margins preset from the Margins menu sends only the four margins; it sets all four in every section.
+		if (sectPrs.length > 1)
+		{
+			let changes = this.private_GetPageSetupChanges(SectPr, Props);
+			for (let index = 1; index < sectPrs.length; ++index)
+			{
+				this.private_SetOtherSectionProps(sectPrs[index], Props, changes);
+			}
+		}
 
 		if (undefined !== Props.get_W() || undefined !== Props.get_H())
 		{
@@ -17082,6 +17412,134 @@ CDocument.prototype.Set_SectionProps = function(Props)
 		this.UpdateRulers();
 		this.FinalizeAction();
 	}
+};
+/**
+ * @param newValue {?number|undefined} undefined or null: not given
+ * @param oldValue {number}
+ * @returns {boolean}
+ * @private
+ */
+CDocument.prototype.private_IsPageSetupValueChanged = function(newValue, oldValue)
+{
+	return (undefined !== newValue && null !== newValue && Math.abs(newValue - oldValue) > 0.01);
+};
+/**
+ * The margins a page setup changes compared with the current section (see private_GetPageSetupChanges)
+ * @param sectPr {AscWord.SectPr}
+ * @param props {Asc.CDocumentSectionProps}
+ * @returns {?{L : (number|undefined), T : (number|undefined), R : (number|undefined), B : (number|undefined)}}
+ * @private
+ */
+CDocument.prototype.private_GetPageSetupMargins = function(sectPr, props)
+{
+	let isDifferent = this.private_IsPageSetupValueChanged;
+
+	// A preset (no orientation, no size) sets all four margins, the dialog only the margins the user changed
+	let isPreset = (undefined === props.get_Orientation() && undefined === props.get_W() && undefined === props.get_H());
+	let margins  = {
+		L : props.get_LeftMargin(),
+		T : props.get_TopMargin(),
+		R : props.get_RightMargin(),
+		B : props.get_BottomMargin()
+	};
+	if (!isPreset)
+	{
+		if (!isDifferent(margins.L, sectPr.GetPageMarginLeft()))
+			margins.L = undefined;
+		if (!isDifferent(margins.T, sectPr.GetPageMarginTop()))
+			margins.T = undefined;
+		if (!isDifferent(margins.R, sectPr.GetPageMarginRight()))
+			margins.R = undefined;
+		if (!isDifferent(margins.B, sectPr.GetPageMarginBottom()))
+			margins.B = undefined;
+	}
+
+	let isChanged = (undefined !== margins.L || undefined !== margins.T || undefined !== margins.R || undefined !== margins.B);
+	return isChanged ? margins : null;
+};
+/**
+ * What a page setup (Asc.CDocumentSectionProps) changes compared with the current section
+ * @param sectPr {AscWord.SectPr} the current section, before the change
+ * @param props {Asc.CDocumentSectionProps}
+ * @returns {{Size : ?{W : number, H : number}, Orientation : ?number, Gutter : ?number, GutterRTL : ?boolean, Header : ?number, Footer : ?number, Margins : ?{L : (number|undefined), T : (number|undefined), R : (number|undefined), B : (number|undefined)}}}
+ * @private
+ */
+CDocument.prototype.private_GetPageSetupChanges = function(sectPr, props)
+{
+	let isDifferent = this.private_IsPageSetupValueChanged;
+
+	let changes = {Size : null, Orientation : null, Gutter : null, GutterRTL : null, Header : null, Footer : null, Margins : this.private_GetPageSetupMargins(sectPr, props)};
+
+	let oldW = sectPr.GetPageWidth();
+	let oldH = sectPr.GetPageHeight();
+	let newW = undefined !== props.get_W() ? props.get_W() : oldW;
+	let newH = undefined !== props.get_H() ? props.get_H() : oldH;
+
+	// Only a really new size counts here, the turned size of a new orientation is handled by the orientation
+	if (isDifferent(Math.min(newW, newH), Math.min(oldW, oldH)) || isDifferent(Math.max(newW, newH), Math.max(oldW, oldH)))
+		changes.Size = {W : newW, H : newH};
+
+	let orientation = props.get_Orientation();
+	if (undefined === orientation && changes.Size)
+		orientation = newW > newH ? Asc.c_oAscPageOrientation.PageLandscape : Asc.c_oAscPageOrientation.PagePortrait;
+
+	if (undefined !== orientation && null !== orientation && (orientation !== sectPr.GetOrientation() || changes.Size))
+		changes.Orientation = orientation;
+
+	if (isDifferent(props.get_Gutter(), sectPr.GetGutter()))
+		changes.Gutter = props.get_Gutter();
+
+	if (undefined !== props.get_GutterRTL() && props.get_GutterRTL() !== sectPr.IsGutterRTL())
+		changes.GutterRTL = props.get_GutterRTL();
+
+	if (isDifferent(props.get_HeaderDistance(), sectPr.GetPageMarginHeader()))
+		changes.Header = props.get_HeaderDistance();
+
+	if (isDifferent(props.get_FooterDistance(), sectPr.GetPageMarginFooter()))
+		changes.Footer = props.get_FooterDistance();
+
+	return changes;
+};
+/**
+ * Page setup of a further selected section (see Set_SectionProps)
+ * @param sectPr {AscWord.SectPr}
+ * @param props {Asc.CDocumentSectionProps}
+ * @param changes {object} the result of private_GetPageSetupChanges
+ * @private
+ */
+CDocument.prototype.private_SetOtherSectionProps = function(sectPr, props, changes)
+{
+	if (changes.Size)
+	{
+		let W = changes.Size.W;
+		let H = changes.Size.H;
+		if ((Asc.c_oAscPageOrientation.PageLandscape === changes.Orientation) !== (W > H))
+			sectPr.SetPageSize(H, W);
+		else
+			sectPr.SetPageSize(W, H);
+
+		sectPr.SetOrientation(changes.Orientation, false);
+	}
+	else if (null !== changes.Orientation)
+	{
+		// Turn the page of this section, its own size stays
+		sectPr.SetOrientation(changes.Orientation, true);
+	}
+
+	if (changes.Margins)
+		sectPr.SetPageMargins(changes.Margins.L, changes.Margins.T, changes.Margins.R, changes.Margins.B);
+
+	if (null !== changes.Header)
+		sectPr.SetPageMarginHeader(changes.Header);
+
+	if (null !== changes.Footer)
+		sectPr.SetPageMarginFooter(changes.Footer);
+
+	if (null !== changes.Gutter)
+		sectPr.SetGutter(changes.Gutter);
+
+	if (null !== changes.GutterRTL)
+		sectPr.SetGutterRTL(changes.GutterRTL);
 };
 CDocument.prototype.Get_SectionProps = function()
 {
@@ -20097,7 +20555,7 @@ CDocument.prototype.controller_AddToParagraph = function(ParaItem, bRecalculate)
 					}
 					else if (!oInfo.IsMixedSelection())
 					{
-						ParaItem.SetText(this.GetSelectedText({MathAdd : true}));
+						ParaItem.SetTextFromSelection(this);
 					}
 				}
 
@@ -24969,6 +25427,9 @@ CDocument.prototype.AddTableOfFigures = function(oPr)
         {
             if (oPr)
             {
+				if (undefined !== oPr.TabLeader && oComplexField.GetInstruction())
+					oComplexField.GetInstruction().ForceTabLeader = oPr.TabLeader;
+				
                 if (isNeedChangeStyles)
                     oStyles.SetTOFStyleType(nStylesType);
                 oComplexField.Update();

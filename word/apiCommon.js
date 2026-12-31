@@ -2680,6 +2680,7 @@
 		this.RemoveBackground = false;
 		this.PreviewImgId = null;
 		this.ProcessedCanvas = null;
+		this.ImageVersion = 0;       // changes with every new or cleared image, so a late restore does not overwrite it
 
 		// Draw state
 		this.PreviewDrawId = null;
@@ -2764,9 +2765,7 @@
 				{
 					if (urls.length > 0)
 					{
-						_this.ImageUrl = urls[0];
-						_this.ProcessedCanvas = null;
-						t.sendEvent("asc_onSignatureImageLoaded");
+						_this._setImageUrl(urls[0]);
 					}
 				});
 			});
@@ -2797,9 +2796,7 @@
 							{
 								if (urls.length > 0)
 								{
-									_this.ImageUrl = urls[0];
-									_this.ProcessedCanvas = null;
-									t.sendEvent("asc_onSignatureImageLoaded");
+									_this._setImageUrl(urls[0]);
 								}
 								t.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction, Asc.c_oAscAsyncAction.UploadImage);
 							});
@@ -2824,12 +2821,19 @@
 				const url = AscCommon.g_oDocumentUrls.imagePath2Local(data[0].path);
 				t.ImageLoader.LoadImagesWithCallback([AscCommon.getFullImageSrc2(url)], function()
 				{
-					_this.ImageUrl = url;
-					_this.ProcessedCanvas = null;
-					t.sendEvent("asc_onSignatureImageLoaded");
+					_this._setImageUrl(url);
 				});
 			}
 		}, undefined, token);
+	};
+
+	CSignatureFormProps.prototype._setImageUrl = function(url)
+	{
+		++this.ImageVersion;
+		this.ImageUrl = url;
+		this.ProcessedCanvas = null;
+		if (this.Api)
+			this.Api.sendEvent("asc_onSignatureImageLoaded");
 	};
 
 	CSignatureFormProps.prototype.put_RemoveBackground = function(val)
@@ -2841,6 +2845,7 @@
 
 	CSignatureFormProps.prototype.clearImg = function()
 	{
+		++this.ImageVersion;
 		this.ImageUrl = null;
 		this.ProcessedCanvas = null;
 		if (this.PreviewImgId)
@@ -3410,6 +3415,218 @@
 		graphics.restore();
 	};
 
+	CSignatureFormProps.prototype.getSignatureImage = function()
+	{
+		switch (this.Mode)
+		{
+			case 0:
+				return this._getUploadImageData(Infinity, Infinity, false);
+			case 1:
+				return this._getDrawImageData();
+			case 2:
+				return this._getTypeImageData();
+		}
+		return null;
+	};
+
+	CSignatureFormProps.prototype.get_Mode = function()
+	{
+		return this.Mode;
+	};
+
+	CSignatureFormProps.prototype.getText = function()
+	{
+		return this.TypeText;
+	};
+
+	CSignatureFormProps.prototype.get_TypeFont = function()
+	{
+		return this.TypeFont;
+	};
+
+	CSignatureFormProps.prototype.get_TypeFontSize = function()
+	{
+		return this.TypeFontSize;
+	};
+
+	CSignatureFormProps.prototype.get_TypeBold = function()
+	{
+		return this.TypeBold;
+	};
+
+	CSignatureFormProps.prototype.get_TypeItalic = function()
+	{
+		return this.TypeItalic;
+	};
+
+	/**
+	 * The uploaded image as a PNG data URL, scaled down to fit maxW x maxH px
+	 * @param {boolean} isOriginal the image as uploaded, else with the background removed if that is set
+	 * @returns {?string}
+	 */
+	CSignatureFormProps.prototype._getUploadImageData = function(maxW, maxH, isOriginal)
+	{
+		let source = isOriginal ? null : this.ProcessedCanvas;
+		if (!source && this.ImageUrl && this.Api)
+		{
+			let _img = this.Api.ImageLoader.map_image_index[AscCommon.getFullImageSrc2(this.ImageUrl)];
+			source = _img ? _img.Image : null;
+		}
+
+		let nW = source ? source.naturalWidth || source.width : 0;
+		let nH = source ? source.naturalHeight || source.height : 0;
+		if (!nW || !nH)
+			return null;
+
+		const dScale = Math.min(1, maxW / nW, maxH / nH);
+		const oCanvas = document.createElement('canvas');
+		oCanvas.width = Math.max(1, Math.round(nW * dScale));
+		oCanvas.height = Math.max(1, Math.round(nH * dScale));
+		oCanvas.getContext('2d').drawImage(source, 0, 0, oCanvas.width, oCanvas.height);
+		return oCanvas.toDataURL("image/png");
+	};
+
+	CSignatureFormProps.prototype._getFormControl = function()
+	{
+		return this.FormObj ? (this.FormObj.get_Obj ? this.FormObj.get_Obj() : this.FormObj["obj"]) : null;
+	};
+
+	/**
+	 * Size in px of the signature box at print resolution (300 dpi): the form picture, or the default 50 mm
+	 * picture form when the form is unknown
+	 * @returns {{w: number, h: number}}
+	 */
+	CSignatureFormProps.prototype._getBoxSizePx = function()
+	{
+		const dPxPerMM = 300 / 25.4;
+		const oControl = this._getFormControl();
+		const oDrawing = oControl && oControl.GetAllDrawingObjects ? oControl.GetAllDrawingObjects()[0] : null;
+		const oExtent = oDrawing ? oDrawing.Extent : {W : 50, H : 50};
+		return {w : Math.ceil(oExtent.W * dPxPerMM), h : Math.ceil(oExtent.H * dPxPerMM)};
+	};
+
+	CSignatureFormProps.prototype.serialize = function()
+	{
+		let result = {
+			'mode': this.Mode
+		};
+
+		switch (this.Mode)
+		{
+			case 0:
+			{
+				// only the uploaded image is restored from the stored data, draw and type restore from their settings;
+				// it is stored as uploaded, the background is removed again on restore if removeBackground is set
+				const box = this._getBoxSizePx();
+				result['signatureImage'] = this._getUploadImageData(box.w, box.h, true);
+				result['removeBackground'] = this.RemoveBackground;
+				break;
+			}
+			case 1:
+			{
+				result['paths'] = this.DrawPaths;
+				result['lineSize'] = this.LineSize;
+				result['lineColor'] = this.LineColor;
+				break;
+			}
+			case 2:
+			{
+				result['text'] = this.TypeText;
+				result['font'] = this.TypeFont;
+				result['fontSize'] = this.TypeFontSize;
+				result['bold'] = this.TypeBold;
+				result['italic'] = this.TypeItalic;
+				break;
+			}
+		}
+
+		return result;
+	};
+
+	CSignatureFormProps.prototype.deserialize = function(data)
+	{
+		if (!data)
+			return;
+
+		this.Mode = data['mode'] || 0;
+
+		switch (this.Mode)
+		{
+			case 0:
+			{
+				this.RemoveBackground = !!data['removeBackground'];
+				this.ImageUrl = null;
+				this.ProcessedCanvas = null;
+				++this.ImageVersion;
+
+				if (data['signatureImage'] && this.Api)
+					this._restoreImage(data['signatureImage']);
+				break;
+			}
+			case 1:
+			{
+				if (data['paths'])
+					this.DrawPaths = data['paths'];
+				if (data['lineSize'] !== undefined)
+					this.LineSize = data['lineSize'];
+				if (data['lineColor'] !== undefined)
+					this.LineColor = data['lineColor'];
+				this.UndoStack = [];
+				this.RedoStack = [];
+				break;
+			}
+			case 2:
+			{
+				if (data['text'] !== undefined)
+					this.TypeText = data['text'];
+				if (data['font'] !== undefined)
+					this.TypeFont = data['font'];
+				if (data['fontSize'] !== undefined)
+					this.TypeFontSize = data['fontSize'];
+				if (data['bold'] !== undefined)
+					this.TypeBold = data['bold'];
+				if (data['italic'] !== undefined)
+					this.TypeItalic = data['italic'];
+				break;
+			}
+		}
+	};
+
+	/**
+	 * Uploads the stored image again. It only becomes the current image if no other image was picked or cleared and
+	 * the mode was not changed meanwhile
+	 * @param {string} imageData
+	 */
+	CSignatureFormProps.prototype._restoreImage = function(imageData)
+	{
+		const _this = this;
+		const t = this.Api;
+		const nVersion = this.ImageVersion;
+		const isCurrent = function()
+		{
+			return nVersion === _this.ImageVersion && 0 === _this.Mode;
+		};
+
+		AscCommon.sendImgUrls(t, [imageData], function(imgData)
+		{
+			if (!isCurrent())
+				return;
+
+			if (!imgData || !imgData[0] || imgData[0].url === "error")
+			{
+				t.sendEvent("asc_onError", Asc.c_oAscError.ID.UplImageUrl, Asc.c_oAscError.Level.NoCritical);
+				return;
+			}
+
+			const url = AscCommon.g_oDocumentUrls.imagePath2Local(imgData[0].path);
+			t.ImageLoader.LoadImagesWithCallback([AscCommon.getFullImageSrc2(url)], function()
+			{
+				if (isCurrent())
+					_this._setImageUrl(url);
+			});
+		}, true);
+	};
+
 	CSignatureFormProps.prototype.getResult = function()
 	{
 		let imageData = null;
@@ -3418,9 +3635,9 @@
 		switch (mode)
 		{
 			case 0:
-				if (this.RemoveBackground && this.ProcessedCanvas)
+				if (this.ProcessedCanvas && this.RemoveBackground)
 					imageData = this.ProcessedCanvas.toDataURL("image/png");
-				else
+				else if (this.ImageUrl)
 					imageData = AscCommon.getFullImageSrc2(this.ImageUrl);
 				break;
 			case 1:
@@ -3431,7 +3648,7 @@
 				break;
 		}
 
-		const oControl = this.FormObj ? (this.FormObj.get_Obj ? this.FormObj.get_Obj() : this.FormObj["obj"]) : null;
+		const oControl = this._getFormControl();
 		return {
 			imageData: imageData,
 			internalId: oControl ? oControl.Get_Id() : null
@@ -3544,6 +3761,15 @@
 	prot['put_TypeItalic']      = prot.put_TypeItalic;
 	prot['setText']             = prot.setText;
 	prot['clearType']           = prot.clearType;
+	prot['getSignatureImage']   = prot.getSignatureImage;
+	prot['get_Mode']            = prot.get_Mode;
+	prot['getText']             = prot.getText;
+	prot['get_TypeFont']        = prot.get_TypeFont;
+	prot['get_TypeFontSize']    = prot.get_TypeFontSize;
+	prot['get_TypeBold']        = prot.get_TypeBold;
+	prot['get_TypeItalic']      = prot.get_TypeItalic;
+	prot['serialize']           = prot.serialize;
+	prot['deserialize']         = prot.deserialize;
 	prot['getResult']           = prot.getResult;
 
 	window['Asc']['CAscTextToTableProperties']				 = window['Asc'].CAscTextToTableProperties = CAscTextToTableProperties;

@@ -359,6 +359,82 @@ $(function () {
 		}
 	});
 
+	QUnit.test("Only the first page of a workbook skips sheets that have no page", function (assert) {
+		let first = api.wbModel.getWorksheet(0);
+		let second = api.wbModel.createWorksheet(undefined, "Second sheet");
+		let views = [api.wb.getWorksheet(0), api.wb.getWorksheet(second.getIndex())];
+		// every column 64 px and every row 20 px: this view has no fonts
+		let stubs = {
+			_getRowHeight: function () {
+				return 20;
+			},
+			_getHeightForPrint: function () {
+				return 20;
+			},
+			_getColumnWidth: function () {
+				return 64;
+			},
+			_getWidthForPrint: function () {
+				return 64;
+			},
+			_prepareCellTextMetricsCache: function () {
+			},
+			_addCellTextToCache: function () {
+				return null;
+			},
+			getZoom: function () {
+				return 1;
+			}
+		};
+		// the sheets the pages of the print come from
+		let printedSheets = function (activeSheets) {
+			let adjustPrint = new Asc.asc_CAdjustPrint();
+			adjustPrint.isOnlyFirstPage = true;
+			if (activeSheets) {
+				adjustPrint.asc_setActiveSheetsArray(activeSheets);
+			} else {
+				adjustPrint.asc_setPrintType(Asc.c_oAscPrintType.EntireWorkbook);
+			}
+			return api.wb.calcPagesPrint(adjustPrint).arrPages.map(function (page) {
+				return page.indexWorksheet;
+			});
+		};
+		try {
+			// this workbook view has no canvas to zoom: it stays at 100%
+			api.wb.getZoom = function () {
+				return 1;
+			};
+			views.forEach(function (wsView) {
+				for (let name in stubs) {
+					wsView[name] = stubs[name];
+				}
+			});
+			second.getRange3(0, 0, 0, 0).setValue("x");
+
+			assert.deepEqual(printedSheets(), [1], "an empty first sheet: the first page of the second sheet");
+			assert.deepEqual(printedSheets([0, 1]), [1], "the same with the sheets to print listed");
+
+			first.getRange3(0, 0, 0, 0).setValue("x");
+			assert.deepEqual(printedSheets(), [0], "a first sheet with content: its first page only");
+			assert.deepEqual(printedSheets([0, 1]), [0], "the same with the sheets to print listed");
+
+			first.bHidden = true;
+			assert.deepEqual(printedSheets(), [1], "a hidden first sheet: the first page of the second sheet");
+			assert.deepEqual(printedSheets([0, 1]), [1], "the same with the sheets to print listed");
+		} finally {
+			delete api.wb.getZoom;
+			first.bHidden = false;
+			first.getRange3(0, 0, 0, 0).cleanAll();
+			views.forEach(function (wsView) {
+				for (let name in stubs) {
+					delete wsView[name];
+				}
+			});
+			api.wbModel.removeWorksheet(second.getIndex());
+			api.wb.wsViews.splice(1, 1);
+		}
+	});
+
 	QUnit.module("Print pages of a workbook from an ODS file");
 
 	QUnit.test("Empty pages are left out only for a workbook from an ODS file", function (assert) {

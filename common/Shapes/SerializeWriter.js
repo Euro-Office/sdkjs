@@ -2557,19 +2557,18 @@ function CBinaryFileWriter()
         oThis.StartRecord(oEffect.Type);
 
         oThis.WriteUChar(g_nodeAttributeStart);
-        oThis.WriteString2(0, oEffect.name);
+        oThis._WriteString2(0, oEffect.name);
         oThis._WriteLimit2(1, oEffect.type);
         oThis.WriteUChar(g_nodeAttributeEnd);
 
-        oThis.StartRecord(0);
+        // core reads the count right after the id, not a nested record
         var len__ = oEffect.effectList.length;
-        oThis._WriteInt2(0, len__);
+        oThis._WriteInt1(0, len__);
 
         for (var i = 0; i < len__; ++i)
         {
             oThis.WriteRecord1(1, oEffect.effectList[i], oThis.WriteEffect); // id does not matter
         }
-        oThis.EndRecord();
 
         oThis.EndRecord();
     };
@@ -2851,7 +2850,10 @@ function CBinaryFileWriter()
                 {
                     oThis.StartRecord(type);
 
-                    oThis.WriteRecord1(0, oEffect.Fill, oThis.WriteUniFill);
+                    oThis.WriteUChar(g_nodeAttributeStart);
+                    oThis.WriteUChar(g_nodeAttributeEnd);
+
+                    oThis.WriteRecord1(0, oEffect.fill, oThis.WriteUniFill);
 
                     oThis.EndRecord();
                     break;
@@ -2859,6 +2861,9 @@ function CBinaryFileWriter()
                 case 26:/*EFFECT_TYPE_CLRREPL		    =*/
                 {
                     oThis.StartRecord(type);
+
+                    oThis.WriteUChar(g_nodeAttributeStart);
+                    oThis.WriteUChar(g_nodeAttributeEnd);
 
                     oThis.WriteRecord1(0, oEffect.color, oThis.WriteUniColor);
 
@@ -2883,6 +2888,9 @@ function CBinaryFileWriter()
                 {
                     oThis.StartRecord(type);
 
+                    oThis.WriteUChar(g_nodeAttributeStart);
+                    oThis.WriteUChar(g_nodeAttributeEnd);
+
                     oThis.WriteRecord1(0, oEffect.color, oThis.WriteUniColor);
 
                     oThis.EndRecord();
@@ -2891,6 +2899,9 @@ function CBinaryFileWriter()
                 case 29:/*EFFECT_TYPE_ALPHAMOD		=*/
                 {
                     oThis.StartRecord(type);
+
+                    oThis.WriteUChar(g_nodeAttributeStart);
+                    oThis.WriteUChar(g_nodeAttributeEnd);
 
                     oThis.WriteRecord1(0, oEffect.cont, oThis.WriteEffectDag);
 
