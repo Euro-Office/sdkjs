@@ -2531,9 +2531,17 @@ CSparklineView.prototype.setMinMaxValAx = function(minVal, maxVal, oSparklineGro
 		Asc.editor.wbModel.mathTrackHandler.Update();
     };
 
+    // Chart bounds leave out the outline, so keep drawings that end this close to the printed area
+    const PRINT_AREA_MARGIN_MM = 10;
     _this.print = function(oOptions) {
+        const oArea = oOptions.printArea;
         for(var nObject = 0; nObject < aObjects.length; ++nObject) {
             var oDrawing = aObjects[nObject];
+            const oBounds = oArea && oDrawing.graphicObject && oDrawing.graphicObject.bounds;
+            if (oBounds && !oArea.isIntersect(oBounds.l - PRINT_AREA_MARGIN_MM, oBounds.t - PRINT_AREA_MARGIN_MM,
+                oBounds.r + PRINT_AREA_MARGIN_MM, oBounds.b + PRINT_AREA_MARGIN_MM)) {
+                continue;
+            }
             oDrawing.draw(oOptions.ctx.DocumentRenderer);
         }
     };
