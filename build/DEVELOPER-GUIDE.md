@@ -44,14 +44,14 @@ Use the existing `develop/scripts.js` mode. The HTML pages load each source file
 individually — no build required, changes appear on the next browser refresh.
 
 ```bash
-# One-time setup (from sdkjs/build/):
-npm run develop
-# → writes develop/sdkjs/{word,cell,slide,visio}/scripts.js
-
-# Switch nginx to source mode (from DocumentServer/develop/):
-make front-dev           # static source mode
-make front-dev-live      # source mode + livereload on port 35729
+# From DocumentServer/develop/, with the `eo` container running:
+docker compose exec -T eo make web-apps    # needed once, for generated files
+docker compose exec -T eo make front-dev   # switch nginx to source mode
 ```
+
+`make front-dev` runs `npm run develop`, which writes
+`develop/sdkjs/{word,cell,slide,visio}/scripts.js`. Run it again after adding or removing
+a source file.
 
 **How it works:** `develop/scripts.js` sets `window.sdk_scripts` to an array of URLs
 pointing at every raw source file. The HTML page's inline script calls `document.write`
@@ -60,7 +60,7 @@ tree directly at `/sdkjs/` and `/web-apps/`.
 
 **Switch back to production bundles:**
 ```bash
-make front-prod
+docker compose exec -T eo make front-prod
 ```
 
 ### Workflow 2 — Bundle Verification / Integration Testing
@@ -79,8 +79,11 @@ npm run watch:visio
 - Development mode disables minification → **8× faster** per-rebuild vs production
 - The concat loader already calls `addContextDependency()` for glob directories, so
   adding a new source file triggers a rebuild automatically without restarting watch
-- Pair with `make front-dev` (nginx serving from the deploy directory) for browser
-  auto-refresh via livereload
+- Output goes to `deploy/sdkjs/` in this repo, or to `$BUILD_ROOT/sdkjs/` if set. The dev
+  container serves neither, use `make sdkjs` there to test a bundle in the editors
+- Don't use development bundles for conversions: x2t fails on them with
+  `Identifier '__webpack_exports__' has already been declared`. For readable stack traces
+  use a production build with `SDK_SOURCE_MAPS=1`
 
 ### Workflow 3 — Production Build (CI / release)
 
@@ -276,7 +279,7 @@ npm run build:word
 ```bash
 # From DocumentServer/develop/
 
-make front-dev         # nginx → source trees (no build needed after npm run develop)
-make front-dev-live    # + livereload on port 35729
-make front-prod        # nginx → compiled deploy bundles
+docker compose exec -T eo make front-dev    # nginx → source trees, reload to see an edit
+docker compose exec -T eo make front-prod   # nginx → built bundles
+docker compose exec -T eo make sdkjs        # build and deploy the bundles
 ```
