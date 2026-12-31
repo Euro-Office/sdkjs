@@ -600,6 +600,214 @@
 	PDFEditorApi.prototype.asc_getPdfProps = function() {
 		return  this.DocumentRenderer ? this.DocumentRenderer.getDocumentInfo() : null;
 	};
+	PDFEditorApi.prototype.private_getAttachments = function() {
+		let file = this.DocumentRenderer && this.DocumentRenderer.file;
+		let doc  = file && file.isValid() ? this.getPDFDoc() : null;
+		return doc ? doc.attachments : null;
+	};
+	/**
+	 * Files embedded in the document, with the changes that are not saved yet
+	 * @returns {{index: (number|string), size: number, name: string, description: string, isPdf: boolean, isEditable: boolean}[]}
+	 * size is -1 if the document doesn't tell it, a file that belongs to an annotation is not editable
+	 */
+	PDFEditorApi.prototype.asc_getAttachments = function() {
+		let attachments = this.private_getAttachments();
+		if (!attachments)
+			return [];
+
+		return attachments.GetList().map(function(item) {
+			let name = getAttachmentFileName(item.name);
+			return {
+				"index"       : item.index,
+				"size"        : item.size,
+				"name"        : name,
+				"description" : item.description,
+				"isPdf"       : /\.pdf$/i.test(name),
+				"isEditable"  : item.editable
+			};
+		});
+	};
+	PDFEditorApi.prototype.private_getAttachment = function(index) {
+		let info = this.asc_getAttachments().find(function(item) {
+			return item["index"] === index;
+		});
+		let data = info ? this.private_getAttachments().GetData(index) : null;
+		return data ? {name : info["name"], data : data} : null;
+	};
+	/**
+	 * Whether files can be added, deleted and changed: an older engine can't write that
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_canEditAttachments = function() {
+		return !!this.private_getAttachments() && !this.isRestrictionView() && this.DocumentRenderer.file.canEditAttachments();
+	};
+	/**
+	 * The largest file that can be added, in bytes. It is sent to the co-authors as a change, so a lower limit of the
+	 * server for changes counts too.
+	 * @returns {number}
+	 */
+	PDFEditorApi.prototype.asc_getAttachmentMaxSize = function() {
+		return this.maxChangesSize > 0 ? Math.min(this.maxChangesSize, ATTACHMENT_MAX_SIZE) : ATTACHMENT_MAX_SIZE;
+	};
+	PDFEditorApi.prototype.private_changeAttachments = function(index, change) {
+		let attachments = this.private_getAttachments();
+		if (!this.asc_canEditAttachments())
+			return false;
+		if (null !== index) {
+			let item = attachments.GetItem(index);
+			if (!item || !item.editable)
+				return false;
+		}
+		let isDone = false;
+		this.getPDFDoc().DoAction(function() {
+			change(attachments);
+			isDone = true;
+		}, AscDFH.historydescription_Pdf_ChangeAttachments, this);
+		return isDone;
+	};
+	/**
+	 * Adds files to the document, as one undo step
+	 * @param {{name: string, data: Uint8Array}[]} files
+	 * @returns {boolean} false if nothing was added
+	 */
+	PDFEditorApi.prototype.asc_addAttachments = function(files) {
+		let maxSize = this.asc_getAttachmentMaxSize();
+		if (!files.length || files.some(function(item) {return !item["data"] || item["data"].length > maxSize;}))
+			return false;
+
+		return this.private_changeAttachments(null, function(attachments) {
+			files.forEach(function(item) {
+				attachments.Add(getAttachmentFileName(item["name"]), item["data"]);
+			});
+		});
+	};
+	PDFEditorApi.prototype.asc_removeAttachment = function(index) {
+		return this.private_changeAttachments(index, function(attachments) {
+			attachments.Remove(index);
+		});
+	};
+	PDFEditorApi.prototype.asc_setAttachmentDescription = function(index, description) {
+		return this.private_changeAttachments(index, function(attachments) {
+			attachments.SetDescription(index, ("" + description).slice(0, ATTACHMENT_MAX_DESCRIPTION));
+		});
+	};
+	/**
+	 * Asks for files and adds them
+	 * @param {function(boolean, ?string)} callback called after files were chosen: whether they were added, and the
+	 * name of the first file that is too large
+	 */
+	PDFEditorApi.prototype.asc_addAttachmentsFromFile = function(callback) {
+		let t       = this;
+		let maxSize = this.asc_getAttachmentMaxSize();
+		// items: {name, size, read(function(?Uint8Array))}
+		let add = function(items) {
+			let tooLarge = items.find(function(item) {return item.size > maxSize;});
+			if (tooLarge)
+				return callback(false, tooLarge.name);
+			let files = [];
+			let next = function() {
+				if (files.length === items.length)
+					return callback(t.asc_addAttachments(files), null);
+				let item = items[files.length];
+				item.read(function(data) {
+					if (!data)
+						return callback(false, null);
+					files.push({"name" : item.name, "data" : data});
+					next();
+				});
+			};
+			next();
+		};
+
+		let desktop = window["AscDesktopEditor"];
+		if (desktop && desktop["OpenFilenameDialog"] && desktop["loadLocalFile"]) {
+			desktop["OpenFilenameDialog"]("any", true, function(paths) {
+				paths = (Array.isArray(paths) ? paths : [paths]).filter(function(path) {return !!path;});
+				paths.length && add(paths.map(function(path) {
+					return {
+						name : getAttachmentFileName(path),
+						size : desktop["getLocalFileSize"] ? desktop["getLocalFileSize"](path) : 0,
+						read : function(done) {
+							desktop["loadLocalFile"](path, function(data) {
+								done(data ? new Uint8Array(data) : null);
+							});
+						}
+					};
+				}));
+			});
+			return;
+		}
+
+		let input = document.createElement("input");
+		input.type     = "file";
+		input.multiple = true;
+		input.onchange = function() {
+			input.files.length && add(Array.from(input.files).map(function(file) {
+				return {
+					name : file.name,
+					size : file.size,
+					read : function(done) {
+						let reader = new FileReader();
+						reader.onload  = function() {done(new Uint8Array(reader.result));};
+						reader.onerror = function() {done(null);};
+						reader.readAsArrayBuffer(file);
+					}
+				};
+			}));
+		};
+		input.click();
+	};
+	/**
+	 * Downloads an embedded file
+	 * @returns {boolean} false if the file can't be read
+	 */
+	PDFEditorApi.prototype.asc_saveAttachment = function(index) {
+		let file = this.private_getAttachment(index);
+		if (!file)
+			return false;
+
+		AscCommon.DownloadFileFromBytes(file.data, file.name, "application/octet-stream");
+		return true;
+	};
+	/**
+	 * Opens an embedded PDF in a new tab. Other files are not opened: a page or an image with a script
+	 * in it would run with the rights of the editor.
+	 * @returns {boolean} false if the file can't be read or isn't a PDF
+	 */
+	PDFEditorApi.prototype.asc_openAttachment = function(index) {
+		let file = this.private_getAttachment(index);
+		if (!file || !isPdfData(file.data))
+			return false;
+
+		if (AscPDF.CDesktopAttachments.isSupported()) {
+			if (!this.desktopAttachments)
+				this.desktopAttachments = new AscPDF.CDesktopAttachments(this);
+			this.desktopAttachments.Open(index, file.name, file.data);
+			return true;
+		}
+
+		let url = window.URL.createObjectURL(new Blob([file.data], {type : "application/pdf"}));
+		window.open(url, "_blank", "noopener");
+		// the new tab needs the address until it has loaded the file
+		setTimeout(function() {
+			window.URL.revokeObjectURL(url);
+		}, 60000);
+		return true;
+	};
+	/**
+	 * Puts an embedded file that was changed and saved in its own tab into this document, see asc_onAttachmentFileChanged
+	 * @returns {boolean}
+	 */
+	PDFEditorApi.prototype.asc_updateAttachment = function(index) {
+		let data = this.desktopAttachments ? this.desktopAttachments.GetChangedData(index) : null;
+		if (!data || data.length > this.asc_getAttachmentMaxSize())
+			return false;
+		let isDone = this.private_changeAttachments(index, function(attachments) {
+			attachments.SetData(index, data);
+		});
+		isDone && this.desktopAttachments.SetUpdated(index);
+		return isDone;
+	};
 	PDFEditorApi.prototype.asc_enterText = function(codePoints, isFromPaste) {
 		if (!this.DocumentRenderer)
 			return false;
@@ -5292,6 +5500,9 @@
 		documentRenderer.registerEvent("onStructure", function(structure){
 			_t.sendEvent("asc_onViewerBookmarksUpdate", structure);
 		});
+		documentRenderer.registerEvent("onAttachments", function(){
+			_t.sendEvent("asc_onAttachmentsUpdate", _t.asc_getAttachments());
+		});
 		documentRenderer.registerEvent("onCurrentPageChanged", function(pageNum){
 			_t.sendEvent("asc_onCurrentPage", pageNum);
 		});
@@ -5687,6 +5898,21 @@
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Export
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// The name comes from the document: no folders, and no characters that hide the real ending
+	function getAttachmentFileName(name) {
+		name = (name || "").replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
+		return name.split(/[\\\/]/).pop().trim() || "attachment";
+	}
+	const ATTACHMENT_MAX_SIZE        = 52428800; // 50 MB
+	const ATTACHMENT_MAX_DESCRIPTION = 1000;
+	// The header can have other bytes before it, readers look for it in the first 1024
+	function isPdfData(data) {
+		let start = "";
+		for (let i = 0, count = Math.min(data.length, 1024); i < count; ++i)
+			start += String.fromCharCode(data[i]);
+		return -1 !== start.indexOf("%PDF-");
+	}
+
 	window['Asc']['PDFEditorApi'] = PDFEditorApi;
 	AscCommon.PDFEditorApi        = PDFEditorApi;
 	
@@ -5725,6 +5951,16 @@
 	PDFEditorApi.prototype['scrollToXY']					= PDFEditorApi.prototype.scrollToXY;
 	PDFEditorApi.prototype['getSelectedPages']				= PDFEditorApi.prototype.getSelectedPages;
 	PDFEditorApi.prototype['asc_getPdfProps']				= PDFEditorApi.prototype.asc_getPdfProps;
+	PDFEditorApi.prototype['asc_getAttachments']			= PDFEditorApi.prototype.asc_getAttachments;
+	PDFEditorApi.prototype['asc_saveAttachment']			= PDFEditorApi.prototype.asc_saveAttachment;
+	PDFEditorApi.prototype['asc_openAttachment']			= PDFEditorApi.prototype.asc_openAttachment;
+	PDFEditorApi.prototype['asc_updateAttachment']			= PDFEditorApi.prototype.asc_updateAttachment;
+	PDFEditorApi.prototype['asc_canEditAttachments']		= PDFEditorApi.prototype.asc_canEditAttachments;
+	PDFEditorApi.prototype['asc_getAttachmentMaxSize']		= PDFEditorApi.prototype.asc_getAttachmentMaxSize;
+	PDFEditorApi.prototype['asc_addAttachments']			= PDFEditorApi.prototype.asc_addAttachments;
+	PDFEditorApi.prototype['asc_addAttachmentsFromFile']	= PDFEditorApi.prototype.asc_addAttachmentsFromFile;
+	PDFEditorApi.prototype['asc_removeAttachment']			= PDFEditorApi.prototype.asc_removeAttachment;
+	PDFEditorApi.prototype['asc_setAttachmentDescription']	= PDFEditorApi.prototype.asc_setAttachmentDescription;
 	PDFEditorApi.prototype['asc_enterText']					= PDFEditorApi.prototype.asc_enterText;
 	PDFEditorApi.prototype['asc_correctEnterText']			= PDFEditorApi.prototype.asc_correctEnterText;
 	PDFEditorApi.prototype['asc_GetSelectedText']			= PDFEditorApi.prototype.asc_GetSelectedText;

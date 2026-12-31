@@ -4300,6 +4300,9 @@
 	window['AscDFH'].historyitem_Pdf_Document_Part_Redact		= window['AscDFH'].historyitem_type_PDF_Document | 16;
 	window['AscDFH'].historyitem_Pdf_Document_End_Redact		= window['AscDFH'].historyitem_type_PDF_Document | 17;
 	window['AscDFH'].historyitem_Pdf_Embed_Fonts_Map			= window['AscDFH'].historyitem_type_PDF_Document | 18;
+	// Euro-Office only: a high offset, so that later ONLYOFFICE syncs (which add ids at the end) can't clash
+	window['AscDFH'].historyitem_Pdf_Document_Attachment	= window['AscDFH'].historyitem_type_PDF_Document | 0x8002;
+	window['AscDFH'].historyitem_Pdf_Document_Attachment_Content	= window['AscDFH'].historyitem_type_PDF_Document | 0x8003;
 
 
 	AscDFH.historyitem_CustomPropertiesAddProperty = AscDFH.historyitem_type_CustomProperties | 0;
@@ -4848,6 +4851,7 @@
 	window['AscDFH'].historydescription_Pdf_ChangeField			= 0x2b6;
 	window['AscDFH'].historydescription_Pdf_ChangeAnnot			= 0x2b7;
 	window['AscDFH'].historydescription_Pdf_Apply_Redact		= 0x2b8;
+	window['AscDFH'].historydescription_Pdf_ChangeAttachments	= 0x8002;
 	// reserved
 	window['AscDFH'].historydescription_GroupPoints     = 0xFF01;
 	window['AscDFH'].historydescription_GroupPointsOpen = 0xFF02;

@@ -1746,6 +1746,7 @@
 
 		this.ctHeadings         = 169;
 		this.ctRedact			= 170;
+		this.ctAttachments		= 171;
 
 		this.ctPageWidth  = 200;
 		this.ctPageHeight = 201;

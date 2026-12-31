@@ -1336,6 +1336,7 @@
 					_t.sendEvent("onCurrentPageChanged", 0);
 
 					_t.sendEvent("onStructure", _t.structure);
+					_t.sendEvent("onAttachments", _t.file.getAttachments());
 					_t.id_main.style.display = "";
 				}
 				else {
@@ -5218,6 +5219,8 @@
 		}
 
 		if (oMemory) {
+			oDoc.attachments.WriteToBinary(oMemory, oDoc.HasAppliedRedact());
+
 			let nStartPos = oMemory.GetCurPosition();
 			oMemory.Skip(4);
 
