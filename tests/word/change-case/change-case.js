@@ -450,12 +450,12 @@ $(function () {
 
 	QUnit.test("Letters without a single capital letter stay", function (assert)
 	{
-		let p = createTextParagraph("Groﬂe Straﬂe");
+		let p = createTextParagraph("Gro\u00DFe Stra\u00DFe");
 		AscTest.MoveCursorRight(true, false, 12);
-		checkCycle(assert, p, ["GROﬂE STRAﬂE", "groﬂe straﬂe", "Groﬂe Straﬂe"]);
+		checkCycle(assert, p, ["GRO\u00DFE STRA\u00DFE", "gro\u00DFe stra\u00DFe", "Gro\u00DFe Stra\u00DFe"]);
 
 		logicDocument.ChangeTextCase(Asc.c_oAscChangeTextCaseType.ToggleCase);
-		assert.strictEqual(p.GetText().trim(), "gROﬂE sTRAﬂE", "Check toggle case");
+		assert.strictEqual(p.GetText().trim(), "gRO\u00DFE sTRA\u00DFE", "Check toggle case");
 	});
 
 	QUnit.test("Several paragraphs", function (assert)
