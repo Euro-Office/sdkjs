@@ -3821,7 +3821,12 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
 
 				var PrevElement = Element.Get_DocumentPrev();
 
-				if (null !== PrevElement && type_Paragraph === PrevElement.Get_Type() && true === PrevElement.Is_Empty() && undefined !== PrevElement.Get_SectionPr())
+				// An empty paragraph with a section break is skipped, unless it starts its own page with a page break before
+				if (null !== PrevElement
+					&& type_Paragraph === PrevElement.Get_Type()
+					&& true === PrevElement.Is_Empty()
+					&& undefined !== PrevElement.Get_SectionPr()
+					&& true !== PrevElement.Get_CompiledPr2(false).ParaPr.PageBreakBefore)
 					PrevElement = PrevElement.Get_DocumentPrev();
 
 				if (null !== PrevElement && type_Paragraph === PrevElement.Get_Type())

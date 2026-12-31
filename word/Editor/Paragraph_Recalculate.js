@@ -842,8 +842,8 @@ Paragraph.prototype.private_RecalculatePageXY          = function(CurLine, CurPa
 
 Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPage, PRS, ParaPr)
 {
-	// For empty paragraphs with a section break we do not do a page break
-	if (undefined !== this.Get_SectionPr() && true === this.IsEmpty())
+	// For empty paragraphs with a section break we do not do a page break, unless the paragraph has a page break before
+	if (undefined !== this.Get_SectionPr() && true === this.IsEmpty() && true !== ParaPr.PageBreakBefore)
 		return true;
 
 	let logicDocument = this.GetLogicDocument();
@@ -861,8 +861,7 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
         if (0 === PageRelative && true === ParaPr.PageBreakBefore)
         {
             // If this is the first element of the document or section, then it need not be started on a new page.
-            // Except for the case when we have a section break on the current page. Also we do not add a page break for
-            // the special empty paragraph with a section break.
+            // Except for the case when we have a section break on the current page.
 
             var bNeedPageBreak = true;
 
@@ -886,7 +885,7 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 			while (Prev && (Prev instanceof CBlockLevelSdt))
 				Prev = Prev.GetLastElement();
 
-            if ((true === this.IsEmpty() && undefined !== this.Get_SectionPr()) || null === Prev)
+            if (null === Prev)
             {
                 bNeedPageBreak = false;
             }
@@ -950,7 +949,12 @@ Paragraph.prototype.private_RecalculatePageBreak       = function(CurLine, CurPa
 				PrevElement = PrevElement.GetLastElement();
 
 			var oFootnotes = this.LogicDocument ? this.LogicDocument.Footnotes : null;
-			if (null !== PrevElement && type_Paragraph === PrevElement.Get_Type() && true === PrevElement.Is_Empty() && undefined !== PrevElement.Get_SectionPr())
+			// An empty paragraph with a section break is skipped, unless it starts its own page with a page break before
+			if (null !== PrevElement
+				&& type_Paragraph === PrevElement.Get_Type()
+				&& true === PrevElement.Is_Empty()
+				&& undefined !== PrevElement.Get_SectionPr()
+				&& true !== PrevElement.Get_CompiledPr2(false).ParaPr.PageBreakBefore)
 			{
 				let prevSectPr = PrevElement.Get_SectionPr();
 				let curSectPr  = logicDocument.GetSections().GetNextSectPr(prevSectPr);

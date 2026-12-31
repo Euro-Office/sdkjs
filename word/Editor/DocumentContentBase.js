@@ -3040,6 +3040,11 @@ CDocumentContentBase.prototype.IsEmptySectionFlowParagraph = function(index)
 	if (!element.IsParagraph() || !element.IsEmpty() || !element.Get_SectionPr())
 		return false;
 	
+	// With a page break before, the paragraph starts a new page, so it is laid out as usual and is not attached to the
+	// end of the previous element
+	if (true === element.Get_CompiledPr2(false).ParaPr.PageBreakBefore)
+		return false;
+	
 	let prevElement = this.Content[index - 1];
 	return (!prevElement.IsParagraph() || !prevElement.Get_SectionPr());
 };
