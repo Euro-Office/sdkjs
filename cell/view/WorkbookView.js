@@ -228,6 +228,8 @@
 	this.DrawingDocument = model.DrawingDocument;
     this.lastSendInfoRange = null;
     this.oSelectionInfo = null;
+    this.isCoEditingRefresh = false;
+    this.coEditingUpdateCount = 0;
     this.canUpdateAfterShiftUp = false;	// Whether the information needs to be updated after Shift is released
     this.keepType = false;
     this.timerId = null;
@@ -1299,10 +1301,30 @@
 
     return true;
   };
+
+  /**
+   * Marks every asc_onSelectionChanged sent during the callback as a co-editing refresh. A redraw sends them too.
+   */
+  WorkbookView.prototype.refreshAfterCoEditing = function(callback) {
+    const wasRefresh = this.isCoEditingRefresh;
+    this.coEditingUpdateCount++;
+    this.isCoEditingRefresh = true;
+    try {
+      callback();
+    } finally {
+      this.isCoEditingRefresh = wasRefresh;
+    }
+  };
+
+  /**
+   * @param {boolean} [isSaving] - sent by a lock or a save, the spelling results stay valid
+   */
   WorkbookView.prototype._onWSSelectionChanged = function(isSaving) {
     if (!this._updateSelectionInfo()) {
       return;
     }
+    const selectionInfo = this.oSelectionInfo;
+    selectionInfo.isCoEditingRefresh = !!(isSaving || this.isCoEditingRefresh || this.model.bCollaborativeChanges);
 
     // When editing a cell the changes do not need to be forwarded
     if (this.input && !this.getCellEditMode()) {
@@ -1318,9 +1340,11 @@
     }
 	//TODO need review -> it may be enough to add a condition to _setEditorFocus
 	if (!(window["NATIVE_EDITOR_ENJINE"] && this.SearchEngine && this.SearchEngine.changingSelection)) {
-		this.handlers.trigger("asc_onSelectionChanged", this.oSelectionInfo);
+		this.handlers.trigger("asc_onSelectionChanged", selectionInfo);
 		this.handlers.trigger("asc_onSelectionEnd");
 	}
+    // asc_getCellInfo returns this object until the next event
+    selectionInfo.isCoEditingRefresh = false;
     // if the selected range changes
     this.SearchEngine && this.SearchEngine.ResetCurrent(true);
 

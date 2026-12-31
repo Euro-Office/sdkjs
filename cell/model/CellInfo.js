@@ -221,6 +221,9 @@
 
 		this.checkbox = false;
 
+		// sent because co-editing changed something, the user didn't move the selection
+		this.isCoEditingRefresh = false;
+
 		// ToDo not used
 		this.border = null;
 	}
@@ -257,6 +260,9 @@
 			return null;
 		}
 		return this.comment ? [this.comment] : [];
+	};
+	asc_CCellInfo.prototype.asc_getIsCoEditingRefresh = function () {
+		return this.isCoEditingRefresh;
 	};
 	asc_CCellInfo.prototype.asc_getCheckbox = function () {
 		return !!this.checkbox;
@@ -412,6 +418,7 @@
 	prot["asc_getSelectionType"] = prot.asc_getSelectionType;
 	prot["asc_getMultiselect"] = prot.asc_getMultiselect;
 	prot["asc_getLockText"] = prot.asc_getLockText;
+	prot["asc_getIsCoEditingRefresh"] = prot.asc_getIsCoEditingRefresh;
 	prot["asc_getBorders"] = prot.asc_getBorders;
 	prot["asc_getInnerText"] = prot.asc_getInnerText;
 	prot["asc_getHyperlink"] = prot.asc_getHyperlink;
