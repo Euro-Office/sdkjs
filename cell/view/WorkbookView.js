@@ -4000,7 +4000,7 @@
 					  ws = t.getWorksheet(indexWorksheetTmp);
 					  indexWorksheet = indexWorksheetTmp;
 				  }
-				  ws.drawForPrint(pdfPrinter, printPagesData.arrPages[i], i, printPagesData.arrPages);
+				  ws.drawForPrint(pdfPrinter, printPagesData.arrPages[i], i, printPagesData.arrPages, printPagesData.jobSheets);
 			  }
 		  }
 	  });
@@ -4169,7 +4169,8 @@
 			ws.drawForPrint(printPreviewContext, null);
 		} else {
 			ws = this.getWorksheet(page.indexWorksheet);
-			ws.drawForPrint(printPreviewContext, page, index, printPreviewState.pages && printPreviewState.pages.arrPages);
+			ws.drawForPrint(printPreviewContext, page, index, printPreviewState.pages && printPreviewState.pages.arrPages,
+				printPreviewState.pages && printPreviewState.pages.jobSheets);
 		}
 	};
 
@@ -4181,6 +4182,7 @@
 	}
 	return {firstEmptyPage: null, skippedCount: 0, limitReached: false};
   };
+  // Returns true when the sheet is printed (hidden sheets are not), also when it has no printed pages
   WorkbookView.prototype._calcPagesPrintSheet = function (index, printPagesData, onlySelection, adjustPrint, skipEmptyPages) {
   	var ws = this.model.getWorksheet(index);
   	var wsView = this.getWorksheet(index);
@@ -4188,7 +4190,9 @@
 		var pageOptionsMap = adjustPrint ? adjustPrint.asc_getPageOptionsMap() : null;
   		var pagePrintOptions = pageOptionsMap && pageOptionsMap[index] ? pageOptionsMap[index] : ws.PagePrintOptions;
   		wsView.calcPagesPrint(pagePrintOptions, onlySelection, index, printPagesData.arrPages, null, adjustPrint, null, skipEmptyPages);
+  		return true;
   	}
+  	return false;
   };
   WorkbookView.prototype.calcPagesPrint = function (adjustPrint) {
   	if (!adjustPrint) {
@@ -4214,6 +4218,7 @@
     var printType = adjustPrint.asc_getPrintType();
 
 	var i;
+    let jobSheets = [];
     let activeSheetsArray = printType !== Asc.c_oAscPrintType.Selection ? adjustPrint.asc_getActiveSheetsArray() : null;
     if (printType === Asc.c_oAscPrintType.ActiveSheets || activeSheetsArray) {
 		if (activeSheetsArray) {
@@ -4222,10 +4227,14 @@
 				if (adjustPrint.isOnlyFirstPage && printPagesData.arrPages.length) {
 					break;
 				}
-				this._calcPagesPrintSheet(activeSheetsArray[i], printPagesData, false, adjustPrint, skipEmptyPages);
+				if (this._calcPagesPrintSheet(activeSheetsArray[i], printPagesData, false, adjustPrint, skipEmptyPages)) {
+					jobSheets.push(activeSheetsArray[i]);
+				}
 			}
 		} else {
-			this._calcPagesPrintSheet(nActive, printPagesData, false, adjustPrint, skipEmptyPages);
+			if (this._calcPagesPrintSheet(nActive, printPagesData, false, adjustPrint, skipEmptyPages)) {
+				jobSheets.push(nActive);
+			}
 		}
     } else if (printType === Asc.c_oAscPrintType.EntireWorkbook) {
       // Number of sheets
@@ -4236,12 +4245,20 @@
       		break;
 		}
       	this._calcPagesPrintSheet(i, printPagesData, false, adjustPrint, skipEmptyPages);
+      	// every sheet, hidden ones too: a hidden sheet prints no pages but passes on its first page number, as in
+      	// LibreOffice (printing the document selects every sheet, a hidden one counts no pages)
+      	jobSheets.push(i);
       }
     } else if (printType === Asc.c_oAscPrintType.Selection) {
 		let _activeSheetsArray = adjustPrint && adjustPrint.asc_getActiveSheetsArray && adjustPrint.asc_getActiveSheetsArray();
 		let activeSheet = _activeSheetsArray && _activeSheetsArray[0] != null ? _activeSheetsArray[0] : null;
-		this._calcPagesPrintSheet(activeSheet != null ? activeSheet : nActive, printPagesData, true, adjustPrint, skipEmptyPages);
+		let selectionSheet = activeSheet != null ? activeSheet : nActive;
+		if (this._calcPagesPrintSheet(selectionSheet, printPagesData, true, adjustPrint, skipEmptyPages)) {
+			jobSheets.push(selectionSheet);
+		}
     }
+    // the sheets of the job, also those without printed pages (ODF page numbers, see _getOdfPrintPageNumbering)
+    printPagesData.jobSheets = jobSheets;
 
     // Nothing but empty pages: print the first of them, as before
     if (skipEmptyPages && 0 === printPagesData.arrPages.length && skipEmptyPages.firstEmptyPage) {
