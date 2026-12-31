@@ -3257,6 +3257,7 @@
     /**
      * The style to link the copy of a style to. A style that has the name in this document already is
      * not changed, unlike in copyStyle(): the revised document may not use the linked style at all.
+     * It is not linked back to the copy either.
      * @param {CStyle} oStyle - style of the revised document
      * @returns {?string} null without a linked style, or if a style of another type has its name
      */
