@@ -5440,7 +5440,7 @@ CDocument.prototype.Draw                                     = function(nPageInd
     // Determine the section
     var SectPr = this.Pages[nPageIndex].GetFirstSectPr();
 
-	this.Background.draw(pGraphics, SectPr, this.GetTheme(), this.GetColorMap());
+	this.Background.draw(pGraphics, SectPr, this.GetTheme(), this.GetColorMap(), nPageIndex);
 
 	// Draw the borders around the page (if the borders must be drawn under the text)
 	if (section_borders_ZOrderBack === SectPr.Get_Borders_ZOrder())
@@ -5735,6 +5735,7 @@ CDocument.prototype.setBackgroundColor = function(color, unifill)
 {
 	let oldValue = this.Background.copy();
 	let newValue = new AscWord.DocumentBackground(color, unifill, null);
+	newValue.firstPageOnly = this.Background.firstPageOnly;
 
 	AscCommon.History.Add(new CChangesDocumentPageColor(this, oldValue, newValue));
 	this.Background = newValue;
