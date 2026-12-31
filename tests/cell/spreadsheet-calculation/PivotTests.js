@@ -4932,6 +4932,73 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 		});
 	}
 
+	function testDataRefreshItems() {
+		QUnit.test("Test: data refresh matches items by type and value", function(assert) {
+			const dataRange = AscCommonExcel.g_oRangeCache.getAscRange("BE1:BF10");
+			const fill = function(values) {
+				fillData(wsData, [["Acc", "N"]].concat(values.map(function(value) {
+					return [value, "1"];
+				})), dataRange);
+			};
+			// a leading apostrophe makes a text
+			fill(["1", "'1", "2.5", "TRUE", "'TRUE", "a", "b", "", "a"]);
+			let pivot = api._asc_insertPivot(wb, wsData.getName() + "!" + dataRange.getName(), ws, reportRange);
+			pivot.asc_getStyleInfo().asc_setName(api, pivot, pivotStyle);
+			pivot.asc_addRowField(api, 0);
+			pivot.asc_addDataField(api, 1);
+			const getItems = function(pivot) {
+				const sharedItems = pivot.cacheDefinition.getFields()[0].getGroupOrSharedItems().Items;
+				return pivot.asc_getPivotFields()[0].items.item.filter(function(item) {
+					return Asc.c_oAscItemType.Data === item.t;
+				}).map(function(item) {
+					const sharedItem = sharedItems.get(item.x);
+					return [sharedItem.type, sharedItem.val, !!item.h];
+				});
+			};
+			const type = Asc.c_oAscPivotRecType;
+			const hidden = [[type.Number, 1], [type.Boolean, true], [type.String, "b"], [type.Number, 2.5]];
+			const isHidden = function(itemType, val) {
+				return hidden.some(function(elem) {
+					return elem[0] === itemType && elem[1] === val;
+				});
+			};
+			api._changePivot(pivot, false, true, function() {
+				// new items stay shown, so only a matched item can be hidden
+				pivot.asc_getPivotFields()[0].includeNewItemsInFilter = true;
+				const items = getItems(pivot);
+				pivot.asc_getPivotFields()[0].items.item.forEach(function(item, index) {
+					if (Asc.c_oAscItemType.Data === item.t) {
+						item.h = isHidden(items[index][0], items[index][1]);
+					}
+				});
+				pivot.setChanged(true);
+			});
+			const oldValues = getReportValues(pivot);
+
+			// 2.5 becomes a text, a and the text TRUE leave, c is new; the others move
+			fill(["c", "b", "'2.5", "TRUE", "'1", "", "1", "c", "b"]);
+			AscCommon.History.Clear();
+			pivot = checkHistoryOperation2(assert, pivot, [
+				[type.Boolean, true, true], [type.Missing, 0, false], [type.Number, 1, true], [type.String, "1", false],
+				[type.String, "2.5", false], [type.String, "b", true], [type.String, "c", false]
+			], "items", oldValues, function() {
+				pivot.asc_refresh(api);
+			}, function(assert, pivot, standard, message) {
+				if (standard === oldValues) {
+					assert.deepEqual(getReportValues(pivot), oldValues, message);
+					return;
+				}
+				assert.deepEqual(getItems(pivot).sort(function(a, b) {
+					return a[0] - b[0] || (a[1] < b[1] ? -1 : 1);
+				}), standard.slice().sort(function(a, b) {
+					return a[0] - b[0] || (a[1] < b[1] ? -1 : 1);
+				}), message);
+			});
+			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
+			wsData.getRange2(dataRange.getName()).cleanAll();
+		});
+	}
+
 	function testFiltersValueFilter() {
 		QUnit.test("Test: filters value filter", function(assert ) {
 			var pivot = api._asc_insertPivot(wb, dataRefFilters, ws, reportRange);
@@ -6141,6 +6208,8 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 		testDataRefresh();
 
 		testDataSource();
+
+		testDataRefreshItems();
 
 		testFiltersValueFilter();
 
