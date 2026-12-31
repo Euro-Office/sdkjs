@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 (
 /**
@@ -2286,145 +2291,47 @@ function (window, undefined) {
 		return this.oVarIndexByCellName;
 	};
 	/**
-	 * Fills matrix's rows.
-	 * Logic for finding the variable coefficient and the variable object.
+	 * Converts a Cell object to a Range object
 	 * @memberof CSimplexTableau
-	 * @param {Function} fAction - Callback function for filling row. Takes a coefficient, a variable object and argument index as arguments.
-	 * @param {parserFormula} oParserFormula
+	 * @param {Cell} oCell
+	 * @return {Range}
 	 */
-	CSimplexTableau.prototype.fillMatrixRows = function (fAction, oParserFormula) {
-		const aArgsFormula = getArgsFormula(oParserFormula.outStack, true);
+	CSimplexTableau.prototype.convertToRange = function (oCell) {
+		return new AscCommonExcel.Range(oCell.ws, oCell.nRow, oCell.nCol, oCell.nRow, oCell.nCol);
+	}
+	/**
+	 * Reads linear formulas: sets every variable to 1 once while the others are 0.
+	 * @memberof CSimplexTableau
+	 * @param {parserFormula[]} aFormulas
+	 * @return {{constant: number, coefficients: number[]}[]} Terms of every formula, coefficients are in the order of variables.
+	 */
+	CSimplexTableau.prototype.getLinearTerms = function (aFormulas) {
+		const oThis = this;
 		const oModel = this.getModel();
-		const oVarsBbox = this.getVariables().getBBox0();
-		const nMainFuncIndex = findLastOperandId(oParserFormula.outStack, function (oElement) {
-			return oElement.type && (oElement.type === cElementType.func || oElement.type === cElementType.operator);
+		const oDependencyFormulas = this.getVariables().worksheet.workbook.dependencyFormulas;
+		const aVariables = [];
+
+		this.getVariables()._foreachNoEmpty(function (oCell) {
+			aVariables.push(oThis.convertToRange(oCell));
 		});
-		const oCalcType = oParserFormula.outStack[nMainFuncIndex];
-		/** @type {Cell[]} */
-		const aArgs = [];
-		const aConnectedCells = [];
-		/** @type {number[]}*/
-		const aCoefficients = [];
-
-		/** @type {Cell[]} */
-		let aSortedFormulaArgs;
-		let nCoefficient = 1;
-		let bHasOnlyVarCells = true;
-		let bHasVariableCell = false;
-		let sOperand = '';
-		let bVarCellIsDividend = false;
-
-		if (oCalcType.type === cElementType.operator) {
-			sOperand = oCalcType.name;
-		}
-		if (sOperand === '/') {
-			bVarCellIsDividend = oVarsBbox.contains(aArgsFormula[0].nCol, aArgsFormula[0].nRow);
-		}
-
-		aArgsFormula.forEach(function (oArgCell) { // Sorts formula args. Cells from variables must be first in array.
-			if (oVarsBbox.contains(oArgCell.nCol, oArgCell.nRow)) {
-				if (!bHasVariableCell) {
-					bHasVariableCell = true;
-				}
-				aArgs.push(oArgCell);
-			} else {
-				bHasOnlyVarCells = false;
-				aConnectedCells.push(oArgCell);
-			}
+		// Cells between the formulas and the variables still have the results for the previous values
+		oDependencyFormulas.unlockRecal();
+		const aTerms = aFormulas.map(function (oFormula) {
+			const nResult = oModel.calculateFormula(NaN, null, oFormula);
+			return {constant: typeof nResult === 'number' ? nResult : 0, coefficients: []};
 		});
-		aSortedFormulaArgs = aArgs.concat(aConnectedCells);
-		if (bHasVariableCell && !bHasOnlyVarCells && oCalcType.type === cElementType.func) {
-			const oVariablesCache = {};
-			let bHorizontal = false;
-			let bDirectionFound = false;
-			let oNextCell;
-			let sCellKey;
-			let nDirectionCoord;
-			let nVarIndex = 0;
-			for (let i = 0, length = aSortedFormulaArgs.length; i < length; i++) {
-				const oCell = aSortedFormulaArgs[i];
-				const nNextIndex = i + 1;
-				if (nNextIndex < length) {
-					oNextCell = aSortedFormulaArgs[nNextIndex];
-				}
-				if (oVarsBbox.contains(oCell.nCol, oCell.nRow)) {
-					if (!bDirectionFound && oVarsBbox.contains(oNextCell.nCol, oNextCell.nRow)) {
-						bDirectionFound = true;
-						bHorizontal = oCell.nRow === oNextCell.nRow;
-						nDirectionCoord = bHorizontal ? oCell.nRow : oCell.nCol;
-					}
-					sCellKey =  bHorizontal ? nDirectionCoord + "_" + oCell.nCol : nDirectionCoord + "_" + oCell.nRow;
-					oVariablesCache[sCellKey] = oCell;
-				} else {
-					bDirectionFound = false;
-					if (!bDirectionFound) {
-						bHorizontal = oCell.nRow === oNextCell.nRow;
-						bDirectionFound = true;
-					}
-					sCellKey =  bHorizontal ? nDirectionCoord + "_" + oCell.nCol : nDirectionCoord + "_" + oCell.nRow;
-					if (oCell.isFormula()) {
-						nCoefficient = oModel.calculateFormula(NaN, null, oCell.getFormulaParsed());
-					} else if (oCell.getNumberValue()) {
-						nCoefficient = oCell.getNumberValue();
-					}
-					fAction(nCoefficient, oVariablesCache[sCellKey], nVarIndex);
-					nVarIndex++;
-				}
-			}
-		} else {
-			const nStartIndex = bHasVariableCell ? aSortedFormulaArgs.length - 1 : 0;
-			const nEndIndex = bHasVariableCell ? -1 : aSortedFormulaArgs.length;
-			const nStep = bHasVariableCell ? -1 : 1;
-			let nArgIndex = 0;
-			for (let i = nStartIndex; i !== nEndIndex; i += nStep) {
-				const oCell = aSortedFormulaArgs[i];
-				if (oCell.isFormula()) { // Tries to find coefficient for variable
-					const aCellArgs = getArgsFormula(oCell.getFormulaParsed().outStack, true);
-					const bIncludeVariableCell = aCellArgs.some(function (oCellArg) {
-						return oVarsBbox.contains(oCellArg.nCol, oCellArg.nRow);
-					});
-					if (bIncludeVariableCell) {
-						let oVariableCell = null;
-						aCellArgs.forEach(function (oCellArg) {
-							if (!oVarsBbox.contains(oCellArg.nCol, oCellArg.nRow) && oCellArg.getNumberValue() !== null) {
-								nCoefficient = bVarCellIsDividend ? 1 / oCellArg.getNumberValue() : oCellArg.getNumberValue();
-							} else {
-								oVariableCell = oCellArg;
-							}
-						});
-						fAction(nCoefficient, oVariableCell, i);
-					} else if (bHasVariableCell) {
-						const nFormulaResult = oModel.calculateFormula(NaN, null, oCell.getFormulaParsed());
-						if (nFormulaResult) {
-							nCoefficient = nFormulaResult;
-						}
-					} else {
-						// Tries to find a variable cell in the next cells of the formula recursively.
-						const oVariableCell = findCell(oCell, this.getVariables());
-						if (oVariableCell) {
-							const DEFAULT_VALUE = 1;
-							// Creates a Range object from a Cell object for calculateFormula method.
-							const oVariableRange = new AscCommonExcel.Range(oVariableCell.ws, oVariableCell.nRow, oVariableCell.nCol, oVariableCell.nRow, oVariableCell.nCol);
-							nCoefficient = oModel.calculateFormula(DEFAULT_VALUE, oVariableRange, oCell.getFormulaParsed());
-							oVariableCell.setValue("0"); // Resets value from default value.
-							fAction(nCoefficient, oVariableCell, i);
-						}
-					}
-				} else if (oCell.getNumberValue() && !oVarsBbox.contains(oCell.nCol, oCell.nRow))  {
-					nCoefficient = bVarCellIsDividend ? 1 / oCell.getNumberValue() : oCell.getNumberValue();
-				}
-
-				if (oVarsBbox.contains(oCell.nCol, oCell.nRow)) {
-					if (!bHasOnlyVarCells && aCoefficients.length) {
-						nCoefficient = aCoefficients[nArgIndex];
-					}
-					fAction(nCoefficient, oCell, i);
-					nArgIndex++;
-				} else {
-					aCoefficients.push(nCoefficient);
-				}
-			}
-		}
+		AscCommon.History.TurnOff();
+		aVariables.forEach(function (oVariable) {
+			oVariable.setValue('1');
+			oDependencyFormulas.unlockRecal();
+			aFormulas.forEach(function (oFormula, nIndex) {
+				const oTerms = aTerms[nIndex];
+				oTerms.coefficients.push(oModel.calculateFormula(NaN, null, oFormula) - oTerms.constant || 0);
+			});
+			oVariable.setValue('0');
+		});
+		AscCommon.History.TurnOn();
+		return aTerms;
 	};
 	/**
 	 * Fills matrix by variable and constraints data.
@@ -2439,9 +2346,16 @@ function (window, undefined) {
 		const aObjectiveFuncRow = aMatrix[0];
 		const oModel = this.getModel();
 		const oVariables = this.getVariables();
-		const nTotalCountVariables = oVariables.getBBox0().getWidth() * oVariables.getBBox0().getHeight();
 		const nCoeff = oModel.getOptimizeResultTo() === c_oAscOptimizeTo.min ? -1 : 1;
 		const oObjectiveFunc = oModel.getParsedFormula();
+
+		const aFormulas = [oObjectiveFunc];
+		aConstraints.forEach(function (oConstraint) {
+			const oCell = oConstraint.getCell();
+			oCell.isFormula() && aFormulas.push(oCell.getFormulaParsed());
+		});
+		const aTerms = this.getLinearTerms(aFormulas);
+		const oObjectiveTerms = aTerms.shift();
 
 		const FIRST_COLUMN_INDEX = 0;
 
@@ -2460,39 +2374,26 @@ function (window, undefined) {
 			oThis.addVarIndexByColElem(nVarIndex, nIndex + 1);
 		}
 		let nObjectiveResult;
-		if (nTotalCountVariables > 1) {
-			this.fillMatrixRows(function (nValue, oVarCell, nIndex) {
-				let nVarIndex = aVariablesIndexes[nIndex];
-				fillObjectiveFuncRow(nValue, nIndex, nVarIndex);
-			}, oObjectiveFunc)
-		} else { // For one variable - calculates the objective function with a constant variable
-			const DEFAULT_VALUE = 1;
-			const aFormulaArgs = getArgsFormula(oObjectiveFunc.outStack, true);
-			// Checks whether the variable cell is the same as the objective function cell
-			if (!aFormulaArgs.length && oVariables.isOneCell()) {
-				oVariables.worksheet._getCell(oVariables.bbox.r1, oVariables.bbox.c1, function (oVariableCell) {
-					if (oVariableCell.compareCellIndex(oObjectiveFunc.getParent())) {
-						// Set the default coefficient in that case - equation is 1*x
-						nObjectiveResult = DEFAULT_VALUE;
-					}
-				});
-			}
-			if (!nObjectiveResult) {
-				nObjectiveResult = oModel.calculateFormula(DEFAULT_VALUE, oVariables);
-				oVariables.setValue("0");
-			}
+		const aFormulaArgs = getArgsFormula(oObjectiveFunc.outStack, true);
+		// Checks whether the variable cell is the same as the objective function cell
+		if (!aFormulaArgs.length && oVariables.isOneCell()) {
+			oVariables.worksheet._getCell(oVariables.bbox.r1, oVariables.bbox.c1, function (oVariableCell) {
+				if (oVariableCell.compareCellIndex(oObjectiveFunc.getParent())) {
+					// Set the default coefficient in that case - equation is 1*x
+					nObjectiveResult = 1;
+				}
+			});
 			let nVarIndex = aVariablesIndexes[FIRST_COLUMN_INDEX];
 			fillObjectiveFuncRow(nObjectiveResult, FIRST_COLUMN_INDEX, nVarIndex);
+		} else {
+			oObjectiveTerms.coefficients.forEach(function (nValue, nIndex) {
+				fillObjectiveFuncRow(nValue, nIndex, aVariablesIndexes[nIndex]);
+			});
 		}
 		// Fills remain matrix's rows by constraints
 		const aColByVarIndex = this.getColByVarIndex();
-		const oObjectiveParentCell = oObjectiveFunc.getParent();
 		let nRowIndex = 1;
 		for (let j = 0, length = aConstraints.length; j < length; j++) {
-			function fillRow(oCell) {
-				const nColumn = aColByVarIndex[oVarIndexByCellName[oCell.getName()]];
-				aRow[nColumn] = nOperator === c_oAscOperator['<='] ? coefficient : -coefficient;
-			}
 			const oConstraint = aConstraints[j];
 			const nOperator = oConstraint.getOperator();
 			const oRefCell = oConstraint.getCell();
@@ -2504,32 +2405,19 @@ function (window, undefined) {
 			this.addVarIndexByRowElem(nConstraintIndex, nRowIndex);
 
 			const aRow = aMatrix[nRowIndex++];
-			let coefficient = 1;
+			const nSign = nOperator === c_oAscOperator['<='] ? 1 : -1;
+			let nConstant = 0;
 			// Work with terms
-			if (oRefCell.compareCellIndex(oObjectiveParentCell) && nTotalCountVariables === 1) {
-				let oVariableCell = null;
-				coefficient = nObjectiveResult;
-				if (oRefCell.isFormula()) {
-					oVariableCell = findCell(oRefCell, oVariables);
-				} else if (oVariables.isOneCell() && oVariables.bbox.contains(oRefCell.nCol, oRefCell.nRow)) {
-					oVariableCell = oRefCell;
-				}
-				if (oVariableCell) {
-					fillRow(oVariableCell);
-				}
-			} else if (oRefCell.isFormula()) {
-				this.fillMatrixRows(function (nCoefficient, oVarCell) {
-					if (nCoefficient) {
-						coefficient = nCoefficient;
-					}
-					if (oVarCell) {
-						fillRow(oVarCell);
-					}
-				}, oRefCell.getFormulaParsed());
+			if (oRefCell.isFormula()) {
+				const oTerms = aTerms.shift();
+				nConstant = oTerms.constant;
+				oTerms.coefficients.forEach(function (nCoefficient, nIndex) {
+					aRow[nIndex + 1] = nSign * nCoefficient;
+				});
 			} else if (oVariables.bbox.contains(oRefCell.nCol, oRefCell.nRow)) {
-				fillRow(oRefCell);
+				aRow[aColByVarIndex[oVarIndexByCellName[oRefCell.getName()]]] = nSign;
 			}
-			aRow[FIRST_COLUMN_INDEX] = nOperator === c_oAscOperator['<='] ? nConstraintValue : -nConstraintValue;
+			aRow[FIRST_COLUMN_INDEX] = nSign * (nConstraintValue - nConstant);
 		}
 	};
 	/**
@@ -2988,7 +2876,7 @@ function (window, undefined) {
 		const oChangingCells = this.getChangingCell();
 
 		// Fills empty cells to 0 value for changing cells
-		oChangingCells._foreachNoEmpty(function (oCell) {
+		oChangingCells._foreach(function (oCell) {
 			oThis.setStartChangingCells(oCell.getName(), oCell.getValueWithoutFormat()); // Saves original data
 			if (oCell.getNumberValue() === null) {
 				oCell.setValue("0");

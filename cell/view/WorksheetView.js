@@ -12092,7 +12092,9 @@ function isAllowPasteLink(pastedWb) {
         return Math.abs(x2 - x1) <= wEps + 2 && Math.abs(y2 - y1) <= hEps + 2;
     };
     WorksheetView.prototype._hitInRange = function (range, rangeType, vr, x, y, offsetX, offsetY, opt_pageBreakPreviewRange) {
-        var wEps = 2 * AscCommon.global_mouseEvent.KoefPixToMM, hEps = 2 * AscCommon.global_mouseEvent.KoefPixToMM;
+        var wEps = AscCommon.AscBrowser.convertToRetinaValue(2 * AscCommon.global_mouseEvent.KoefPixToMM, true);
+        var hEps = AscCommon.AscBrowser.convertToRetinaValue(2 * AscCommon.global_mouseEvent.KoefPixToMM, true);
+
         var cursor, x1, x2, y1, y2, isResize;
         var col = -1, row = -1;
 
@@ -12489,12 +12491,15 @@ function isAllowPasteLink(pastedWb) {
 						oHyperlink.Hyperlink = hyperlinkValue;
 					}
 
+					const hyperlinkResult = new asc_CHyperlink(oHyperlink);
+					hyperlinkResult.asc_setIsFromShape(true);
+
 					cellCursor =
 						{cursor: drawingInfo.cursor, target: c_oTargetType.Cells, col: -1, row: -1, userId: userId};
 					return {
 						cursor: kCurHyperlink,
 						target: c_oTargetType.Hyperlink,
-						hyperlink: new asc_CHyperlink(oHyperlink),
+						hyperlink: hyperlinkResult,
 						cellCursor: cellCursor,
 						userId: userId
 					};
@@ -14333,6 +14338,7 @@ function isAllowPasteLink(pastedWb) {
 				}
 
                 objectInfo.hyperlink = new asc_CHyperlink(hyperlink);
+                objectInfo.hyperlink.asc_setIsFromShape(true);
                 objectInfo.hyperlink.asc_setText(shapeHyperlink.GetSelectedText(true, true));
             }
         }
@@ -14350,6 +14356,7 @@ function isAllowPasteLink(pastedWb) {
 						hyperlink.Tooltip = cNvProps.hlinkClick.tooltip;
 					}
 					objectInfo.hyperlink = new asc_CHyperlink(hyperlink);
+					objectInfo.hyperlink.asc_setIsFromShape(true);
 				}
 			}
 		}
@@ -15398,7 +15405,28 @@ function isAllowPasteLink(pastedWb) {
         return ret;
     };
 
-	/* Function for applying autofill */
+	/**
+	 * Checks whether the fill handle is dragged down or up over rows hidden by a filter.
+	 * Fill > Down and Up already copy a single row, a merged source can't be reduced to one.
+	 * @memberof WorksheetView
+	 * @param {Range} range - filled range
+	 * @returns {boolean}
+	 */
+	WorksheetView.prototype._isDragOverFilteredRows = function (range) {
+		return this.fillHandleArea !== 2 && this.fillHandleDirection === 1 && !this.model.getActiveFillType() && !range.hasMerged() &&
+			this.model.autoFilters.bIsExcludeHiddenRows(range.bbox.union(this.activeFillHandle), this.model.selectionRange.activeCell, true);
+	};
+
+	/**
+	 * Method applies autofill.
+	 * Initializes data and runs autofill logic.
+	 * @memberof WorksheetView
+	 * @param {number|null} [x]
+	 * @param {number|null} [y]
+	 * @param {boolean|null} [ctrlPress]
+	 * @param {boolean|null} [opt_doNotDraw]
+	 * @param {Function} [callback]
+	 */
 	WorksheetView.prototype.applyFillHandle = function (x, y, ctrlPress, opt_doNotDraw, callback) {
 		let t = this;
 
@@ -15423,7 +15451,27 @@ function isAllowPasteLink(pastedWb) {
 
 		// Current selection (autofill will be applied to it)
 		let arn = t.model.selectionRange.getLast();
+		let activeSelection = arn;
 		let range = t.model.getRange3(arn.r1, arn.c1, arn.r2, arn.c2);
+
+		// Copy the first cell when dragging over rows hidden by a filter
+		if (this._isDragOverFilteredRows(range)) {
+			// Change selection to first cell
+			arn = arn.clone();
+			if (this.fillHandleArea === 3) { // From top to bottom
+				arn.r2 = arn.r1;
+			} else { // From bottom to top
+				arn.r1 = arn.r2;
+			}
+			range = t.model.getRange3(arn.r1, arn.c1, arn.r2, arn.c2);
+			if (arn.c1 === arn.c2) {
+				const numFormat = range.getXfs() && range.getXfs().num && range.getXfs().num.getFormat();
+				const dateType = !!(numFormat && AscCommon.oNumFormatCache.get(numFormat).isDateTimeFormat());
+				ctrlPress = !(range.getType() === AscCommon.CellValueType.Number && !dateType);
+			} else {
+				ctrlPress = true;
+			}
+		}
 
 		// Whether there were changes
 		let bIsHaveChanges = false;
@@ -15535,6 +15583,9 @@ function isAllowPasteLink(pastedWb) {
 						// clear traces
 						if (t.traceDependentsManager) {
 							t.traceDependentsManager.clearAll();
+						}
+						if (activeSelection !== arn) {
+							activeSelection.assign2(arn);
 						}
 						// Update the selected cells
 						t._updateRange(arn);
@@ -26448,21 +26499,21 @@ function isAllowPasteLink(pastedWb) {
 		var  firstLockRow;
 		var deleteIndexes = [];
 		var deleteIndexesMap = [];
-		var repeatArr = [];
+		var oRepeatMap = Object.create(null);
 		var aSortElems = [];
 		for (i = selection.r1; i <= selection.r2; i++) {
 			var cell = t.model.getCell3(i, startSortCol);
 			var value = cell.getValueWithFormat();
 			aSortElems.push({index: i});
-			if (repeatArr.hasOwnProperty(value)) {
-				for (var n = 0; n < repeatArr[value].length; n++) {
+			if (oRepeatMap[value]) {
+				for (var n = 0; n < oRepeatMap[value].length; n++) {
 					var _notEqual = false;
 					for (var j = startSortCol + 1; j <= selection.c2; j++) {
 						if (!colMap[j]) {
 							continue;
 						}
 						var cell1 = t.model.getCell3(i, j);
-						var cell2 = t.model.getCell3(repeatArr[value][n], j);
+						var cell2 = t.model.getCell3(oRepeatMap[value][n], j);
 						var val1 = cell1.getValueWithFormat();
 						var val2 = cell2.getValueWithFormat();
 						if (val1 !== val2) {
@@ -26481,14 +26532,11 @@ function isAllowPasteLink(pastedWb) {
 					}
 				}
 				if (_notEqual) {
-					repeatArr[value].push(i);
+					oRepeatMap[value].push(i);
 				}
 
 			} else {
-				if(!repeatArr[value]) {
-					repeatArr[value] = [];
-				}
-				repeatArr[value].push(i);
+				oRepeatMap[value] = [i];
 			}
 		}
 

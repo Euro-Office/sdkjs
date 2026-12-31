@@ -124,6 +124,30 @@ CShape.prototype.hitInTextRect = function (x, y)
     return false;
 };
 
+function _invalidatePageBreakPreviewForWorksheet(worksheet)
+{
+    if(!worksheet) return;
+    var wsViews = Asc["editor"].wb && Asc["editor"].wb.wsViews;
+    if(!wsViews) return;
+    for(var i = 0; i < wsViews.length; ++i)
+    {
+        var ws = wsViews[i];
+        if(ws && ws.model === worksheet)
+        {
+            if(ws._cleanPagesModeData)
+            {
+                ws._cleanPagesModeData();
+            }
+            if(ws.isPageBreakPreview && ws.isPageBreakPreview() && ws.objectRender)
+            {
+                ws.objectRender.pageBreakPreviewNeedRedraw = true;
+                ws.objectRender.showDrawingObjects();
+            }
+            return;
+        }
+    }
+}
+
 function addToDrawings(worksheet, graphic, position, lockByDefault, anchor)
 {
 
@@ -194,6 +218,8 @@ function addToDrawings(worksheet, graphic, position, lockByDefault, anchor)
         graphic.addToRecalculate();
     }
 
+    _invalidatePageBreakPreviewForWorksheet(worksheet);
+
     return ret;
 }
 
@@ -209,6 +235,7 @@ CChangeContentDrawingWorksheet.prototype.constructor = CChangeContentDrawingWork
 
         if(this.IsAdd()) {
             AscFormat.deleteDrawingBase(this.Class.worksheet.Drawings, this.Class.Get_Id());
+            _invalidatePageBreakPreviewForWorksheet(this.Class.worksheet);
         }
         else {
             AscFormat.addToDrawings(this.Class.worksheet, this.Class, this.Pos);
@@ -220,6 +247,7 @@ CChangeContentDrawingWorksheet.prototype.constructor = CChangeContentDrawingWork
         }
         else {
             AscFormat.deleteDrawingBase(this.Class.worksheet.Drawings, this.Class.Get_Id());
+            _invalidatePageBreakPreviewForWorksheet(this.Class.worksheet);
         }
     };
 
@@ -239,6 +267,7 @@ CChangeContentDrawingWorksheet.prototype.constructor = CChangeContentDrawingWork
                     return;
                 }
                 AscFormat.deleteDrawingBase(this.Class.worksheet.Drawings, this.Class.Get_Id());
+                _invalidatePageBreakPreviewForWorksheet(this.Class.worksheet);
             }
         }
     };
@@ -372,6 +401,23 @@ function editorDeleteDrawingBase(oGraphicObject, bCheckPlaceholder) {
         //var data = {Type: AscDFH.historyitem_AutoShapes_RemoveFromDrawingObjects, Pos: position};
         History.Add(new CChangeContentDrawingWorksheetRemove(oGraphicObject, position));
         //oGraphicObject.worksheet.addContentChanges(new AscCommon.CContentChangesElement(AscCommon.contentchanges_Remove, data.Pos, 1, data));
+    }
+    if(oDrawingBase && oDrawingBase.worksheet)
+    {
+        let ws = oDrawingBase.worksheet;
+        if(ws._cleanPagesModeData)
+        {
+            ws._cleanPagesModeData();
+        }
+        if(ws.isPageBreakPreview && ws.isPageBreakPreview())
+        {
+            let drawingObjects = oDrawingBase.getDrawingObjects();
+            if(drawingObjects)
+            {
+                drawingObjects.pageBreakPreviewNeedRedraw = true;
+                drawingObjects.showDrawingObjects();
+            }
+        }
     }
     if(oGraphicObject.signatureLine && oGraphicObject.setSignature)
     {
