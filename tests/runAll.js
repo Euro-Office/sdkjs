@@ -178,6 +178,7 @@ const allTests = [
 
 	'pdf/viewer/autoScroll.html',
 
+	'pdf/compare/compareSearch.html',
 	'pdf/place-image/placeImage.html',
 
 	'pdf/pages/extractPages.html',
