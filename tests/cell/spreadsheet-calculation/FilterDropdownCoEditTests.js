@@ -183,6 +183,27 @@ $(function () {
 			assert.strictEqual(isActual(options), false);
 		});
 
+		QUnit.test("numbers changed to text that looks the same", function (assert) {
+			fill("B2:B5", "5");
+			const options = openDropdown();
+			assert.strictEqual(options.asc_getIsTextFilter(), false, "number filter");
+			ws.getRange2("B2:B5").setNumFormat("@");
+			fill("B2:B5", "5");
+			assert.strictEqual(openDropdown().asc_getIsTextFilter(), true, "text filter");
+			assert.strictEqual(isActual(options), false);
+		});
+
+		QUnit.test("mostly dates changed to mostly numbers with the same values", function (assert) {
+			fill("B2:B5", "5");
+			fill("B2:B4", "1/2/2026");
+			const options = openDropdown();
+			assert.strictEqual(options.asc_getIsDateFilter(), true, "date filter");
+			ws.getRange2("B3:B4").setNumFormat("General");
+			fill("B3:B4", "5");
+			assert.strictEqual(openDropdown().asc_getIsDateFilter(), false, "number filter");
+			assert.strictEqual(isActual(options), false);
+		});
+
 		QUnit.test("another choice applied to the same column", function (assert) {
 			const applyOnly = function (index) {
 				const options = openDropdown();

@@ -6906,6 +6906,8 @@
 					options.automaticRowCount,
 					options.cellId,
 					options.columnName,
+					options.isTextFilter,
+					options.isDateFilter,
 					options.sortVal,
 					getRgb(options.sortColor),
 					options.colorsFill.map(getRgb),
