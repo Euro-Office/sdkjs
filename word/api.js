@@ -13623,7 +13623,7 @@ background-repeat: no-repeat;\
 			var pagescount = undefined;
 			if (options && options["printOptions"] && options["printOptions"]["onlyFirstPage"])
 				pagescount = 1;
-			Document.RecalculateAllAtOnce(true, pagescount);
+			Document.RecalculateAllAtOnce(true, pagescount, true);
 		}
 
 		Document.Document_UpdateInterfaceState();
