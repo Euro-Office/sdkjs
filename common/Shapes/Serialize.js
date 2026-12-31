@@ -4355,7 +4355,8 @@ function BinaryPPTYLoader()
                                 {
                                     var _end_rec4 = s.cur + s.GetLong() + 4;
                                     s.Skip2(1); // start attributes
-                                    while (true)
+                                    var _readAttributes = true;
+                                    while (_readAttributes)
                                     {
                                         var _at = s.GetUChar();
                                         if (_at == g_nodeAttributeEnd)
@@ -4365,7 +4366,12 @@ function BinaryPPTYLoader()
                                         {
                                             case 9: { _comment.timeZoneBias = s.GetLong(); break; }
                                             default:
-                                                return;
+                                                // An attribute added by a newer producer cannot be skipped on
+                                                // its own (no length prefix). Stop reading this record's
+                                                // attributes and resync at its end below instead of dropping
+                                                // this comment and every comment after it.
+                                                _readAttributes = false;
+                                                break;
                                         }
                                     }
                                     s.Seek2(_end_rec4);
