@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 (function(undefined) {
 	const AscShortcut = Asc.CAscShortcut;
 	const keyCodes = Asc.c_oAscKeyCodes;
@@ -83,6 +88,7 @@
 	c_oAscUnlockedShortcutActionTypes[Asc.c_oAscDocumentShortcutType.HorizontalEllipsis] = true;
 	c_oAscUnlockedShortcutActionTypes[Asc.c_oAscDocumentShortcutType.EnDash] = true;
 	c_oAscUnlockedShortcutActionTypes[Asc.c_oAscDocumentShortcutType.EmDash] = true;
+	c_oAscUnlockedShortcutActionTypes[Asc.c_oAscDocumentShortcutType.ChangeTextCase] = true;
 
 	const c_oAscDefaultShortcuts = {};
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.OpenFindDialog] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.OpenFindDialog, keyCodes.KeyF, true, false, false, false)];
@@ -164,6 +170,7 @@
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.Indent] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.Indent, keyCodes.KeyM, true, false, false, false)];
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.UnIndent] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.UnIndent, keyCodes.KeyM, true, true, false, false)];
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.InsertPageNumber] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.InsertPageNumber, keyCodes.KeyP, true, true, false, false)];
+	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.ChangeTextCase] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.ChangeTextCase, keyCodes.F3, false, true, false, false)];
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.ShowAll] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.ShowAll, keyCodes.Digit8, true, true, false, false)];
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.StartIndent] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.StartIndent, keyCodes.Tab, false, false, false, false)];
 	c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.StartUnIndent] = [new AscShortcut(Asc.c_oAscDocumentShortcutType.StartUnIndent, keyCodes.Tab, false, true, false, false)];
@@ -620,6 +627,8 @@
 				return "MoveToNextPage";
 			case Asc.c_oAscDocumentShortcutType.MoveToPreviousPage:
 				return "MoveToPreviousPage";
+			case Asc.c_oAscDocumentShortcutType.ChangeTextCase:
+				return "ChangeTextCase";
 			default:
 				return null;
 		}
@@ -919,6 +928,8 @@
 				return Asc.c_oAscDocumentShortcutType.MoveToNextPage;
 			case "MoveToPreviousPage":
 				return Asc.c_oAscDocumentShortcutType.MoveToPreviousPage;
+			case "ChangeTextCase":
+				return Asc.c_oAscDocumentShortcutType.ChangeTextCase;
 			default:
 				return null;
 		}

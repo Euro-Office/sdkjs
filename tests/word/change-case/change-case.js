@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
 
 	let strSentenceCase		= "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec tincidunt cursus lectus venenatis eleifend. Curabitur pretium pretium purus, vitae ultricies enim.";
@@ -363,5 +368,112 @@ $(function () {
 			'aBC/Def+2_(XyZ.RtΔAaA+2)',
 			"Check CapitalizeWords case"
 		);
+	});
+
+	QUnit.module("Next case (Shift+F3)");
+
+	function createTextParagraph(text)
+	{
+		let p = AscTest.CreateParagraph();
+		logicDocument.AddToContent(0, p);
+		AscTest.AddTextToParagraph(p, text);
+		AscTest.MoveCursorToParagraph(p, true);
+		return p;
+	}
+	function checkCycle(assert, p, expected)
+	{
+		expected.forEach(function(text)
+		{
+			logicDocument.executeShortcut(Asc.c_oAscDocumentShortcutType.ChangeTextCase);
+			assert.strictEqual(p.GetText().trim(), text, "Check " + text);
+		});
+	}
+
+	QUnit.test("Default key is Shift+F3", function (assert)
+	{
+		let shortcuts = Asc.c_oAscDefaultShortcuts[Asc.c_oAscDocumentShortcutType.ChangeTextCase];
+		assert.strictEqual(shortcuts.length, 1, "Check number of shortcuts");
+		assert.strictEqual(shortcuts[0].keyCode, Asc.c_oAscKeyCodes.F3, "Check key");
+		assert.deepEqual(
+			[shortcuts[0].ctrlKey, shortcuts[0].shiftKey, shortcuts[0].altKey, shortcuts[0].commandKey],
+			[false, true, false, false],
+			"Check modifiers"
+		);
+		assert.strictEqual(AscCommon.getStringFromShortcutType(Asc.c_oAscDocumentShortcutType.ChangeTextCase), "ChangeTextCase", "Check name");
+		assert.strictEqual(AscCommon.getShortcutTypeFromString("ChangeTextCase"), Asc.c_oAscDocumentShortcutType.ChangeTextCase, "Check type");
+	});
+
+	QUnit.test("Selected words go through all cases", function (assert)
+	{
+		let p = createTextParagraph("SPRACHEN KOLL");
+		AscTest.MoveCursorRight(true, false, 13);
+		checkCycle(assert, p, ["sprachen koll", "Sprachen Koll", "SPRACHEN KOLL", "sprachen koll"]);
+	});
+
+	QUnit.test("Mixed case goes to upper case first", function (assert)
+	{
+		let p = createTextParagraph("The latest News");
+		AscTest.MoveCursorRight(true, false, 15);
+		checkCycle(assert, p, ["THE LATEST NEWS", "the latest news", "The Latest News"]);
+	});
+
+	QUnit.test("Text with a full stop at the end uses sentence case", function (assert)
+	{
+		let p = createTextParagraph("HERE IT IS. READ THE NEWS.");
+		AscTest.MoveCursorRight(true, false, 26);
+		checkCycle(assert, p, ["here it is. read the news.", "Here it is. Read the news.", "HERE IT IS. READ THE NEWS."]);
+	});
+
+	QUnit.test("Word at the cursor, without a selection", function (assert)
+	{
+		let p = createTextParagraph("one two three");
+		AscTest.MoveCursorRight(false, false, 5);
+		checkCycle(assert, p, ["one Two three", "one TWO three", "one two three"]);
+		assert.strictEqual(logicDocument.IsSelectionUse(), false, "Check that nothing is selected");
+	});
+
+	QUnit.test("End of a word and text without letters", function (assert)
+	{
+		let p = createTextParagraph("hello");
+		AscTest.MoveCursorRight(false, false, 2);
+		AscTest.MoveCursorRight(true, false, 3);
+		checkCycle(assert, p, ["heLLO", "hello"]);
+
+		p = createTextParagraph("2nd");
+		AscTest.MoveCursorRight(true, false, 3);
+		checkCycle(assert, p, ["2ND", "2nd"]);
+
+		p = createTextParagraph("123");
+		AscTest.MoveCursorRight(true, false, 3);
+		checkCycle(assert, p, ["123"]);
+	});
+
+	QUnit.test("Letters without a single capital letter stay", function (assert)
+	{
+		let p = createTextParagraph("Gro\u00DFe Stra\u00DFe");
+		AscTest.MoveCursorRight(true, false, 12);
+		checkCycle(assert, p, ["GRO\u00DFE STRA\u00DFE", "gro\u00DFe stra\u00DFe", "Gro\u00DFe Stra\u00DFe"]);
+
+		logicDocument.ChangeTextCase(Asc.c_oAscChangeTextCaseType.ToggleCase);
+		assert.strictEqual(p.GetText().trim(), "gRO\u00DFE sTRA\u00DFE", "Check toggle case");
+	});
+
+	QUnit.test("Several paragraphs", function (assert)
+	{
+		let p2 = createTextParagraph("second line");
+		let p1 = createTextParagraph("first line");
+		AscTest.MoveCursorToParagraph(p1, true);
+		AscTest.MoveCursorRight(true, false, 22);
+		checkCycle(assert, p1, ["First Line"]);
+		assert.strictEqual(p2.GetText().trim(), "Second Line", "Check second paragraph");
+	});
+
+	QUnit.test("One step to undo", function (assert)
+	{
+		let p = createTextParagraph("one two");
+		AscTest.MoveCursorRight(true, false, 7);
+		checkCycle(assert, p, ["One Two"]);
+		logicDocument.Document_Undo();
+		assert.strictEqual(p.GetText().trim(), "one two", "Check undo");
 	});
 })
