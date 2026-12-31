@@ -181,6 +181,7 @@ const allTests = [
 	'pdf/place-image/placeImage.html',
 
 	'pdf/pages/extractPages.html',
+	'pdf/pages/insertPages.html',
 
 	'cell/shortcuts/shortcuts.html',
 	'slide/hyperlinks/slideLinks.html',
