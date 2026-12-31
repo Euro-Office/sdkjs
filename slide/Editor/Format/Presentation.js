@@ -9396,8 +9396,10 @@ CPresentation.prototype.shiftSlides = function (pos, array, bCopy) {
 	else {
 		let deleted = [], i;
 		if (!bCopyOnMove) {
+			const bNoCheck = true;
+			const bMove = true;
 			for (i = array.length - 1; i > -1; --i) {
-				deleted.push(this.removeSlide(array[i], true, true));
+				deleted.push(this.removeSlide(array[i], bNoCheck, bMove));
 			}
 
 			for (i = 0; i < array.length; ++i) {
@@ -10076,8 +10078,10 @@ CPresentation.prototype.moveSlides = function (slidesIndexes, pos) {
 
 	var insert_pos = pos;
 	var removed_slides = [];
+	const bNoCheck = false;
+	const bMove = true;
 	for (var i = slidesIndexes.length - 1; i > -1; --i) {
-		removed_slides.push(this.removeSlide(slidesIndexes[i], false, true));
+		removed_slides.push(this.removeSlide(slidesIndexes[i], bNoCheck, bMove));
 	}
 	removed_slides.reverse();
 	for (i = 0; i < removed_slides.length; ++i) {

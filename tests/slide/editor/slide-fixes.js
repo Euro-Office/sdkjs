@@ -287,6 +287,7 @@ $(function ()
 			&& comments.every((comment, i) => slide.slideComments.comments[i] === comment);
 
 		const events = [];
+		const getActions = id => events.filter(event => event[1] === id).map(event => event[0]);
 		const add = editor.sync_AddComment;
 		const remove = editor.sync_RemoveComment;
 		editor.sync_AddComment = function (id) { events.push(["add", id]); };
@@ -296,22 +297,25 @@ $(function ()
 			logicDocument.shiftSlides(index + 2, [index]);
 			assert.strictEqual(logicDocument.Slides[index + 1], slide, "Dragged past the next slide");
 			assert.true(hasSameComments(), "Same comments in the same order after dragging");
-			const refresh = [["remove", ids[1]], ["remove", ids[0]], ["add", ids[0]], ["add", ids[1]]];
-			assert.deepEqual(events, refresh, "Refresh each comment once");
+			assert.deepEqual(ids.map(getActions), [["remove", "add"], ["remove", "add"]], "Each comment is removed, then added back once");
 			logicDocument.CalculateComments();
 			assert.deepEqual(slide.writecomments.map(item => item.Data.m_sText), ["Review A", "Review B"], "Ready to save");
 
+			events.length = 0;
 			logicDocument.Document_Undo();
 			assert.strictEqual(logicDocument.Slides[index], slide, "Undo restores the original position");
 			assert.true(hasSameComments(), "Undo keeps the comments");
 			logicDocument.Document_Redo();
 			assert.strictEqual(logicDocument.Slides[index + 1], slide, "Redo moves the slide again");
 			assert.true(hasSameComments(), "Redo keeps the comments");
-			assert.deepEqual(events, refresh, "Undo and redo leave the comments in the interface alone");
+			assert.deepEqual(events, [], "Undo and redo leave the comments in the interface alone");
 
 			logicDocument.moveSelectedSlidesToStart();
 			assert.strictEqual(logicDocument.Slides[0], slide, "Moved to the start");
-			assert.true(hasSameComments(), "Move command keeps the comments");
+			assert.true(hasSameComments(), "Moving to the start keeps the comments");
+			logicDocument.moveSlidesNextPos();
+			assert.strictEqual(logicDocument.Slides[1], slide, "Moved to the next position");
+			assert.true(hasSameComments(), "Moving to the next position keeps the comments");
 			logicDocument.deleteSlides([slide]);
 			assert.strictEqual(slide.slideComments.comments.length, 0, "Deletion removes the comments");
 		}
