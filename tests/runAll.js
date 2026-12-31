@@ -161,6 +161,7 @@ const allTests = [
 	'word/plugins/pluginsApi.html',
 	'word/plugins/pasteHtml.html',
 	'word/revisions/document-content.html',
+	'word/revisions/editable-final-view.html',
 	'word/revisions/paragraph.html',
 	'word/revisions/revision-view.html',
 	'word/convert-table-to-text/convert-table-to-text.html',

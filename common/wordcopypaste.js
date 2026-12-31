@@ -1988,7 +1988,7 @@ CopyProcessor.prototype =
 
 		if(PasteElementsId.g_bIsDocumentCopyPaste)
 		{
-			var selectedContent = oDocument.GetSelectedContent();
+			var selectedContent = oDocument.GetSelectedContent(false, {SkipHiddenInReview : true});
 
 			var elementsContent;
 			if(selectedContent && selectedContent.Elements && selectedContent.Elements[0] && selectedContent.Elements[0].Element)
@@ -2044,7 +2044,7 @@ CopyProcessor.prototype =
 		var sBase64, oElem, sStyle;
 		var selectedContent;
 		if (PasteElementsId.g_bIsDocumentCopyPaste) {
-			selectedContent = oDocument.GetSelectedContent();
+			selectedContent = oDocument.GetSelectedContent(false, {SkipHiddenInReview : true});
 
 			var elementsContent;
 			if (selectedContent && selectedContent.Elements && selectedContent.Elements[0] && selectedContent.Elements[0].Element) {

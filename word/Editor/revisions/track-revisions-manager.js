@@ -201,6 +201,63 @@
 	 */
 	CTrackRevisionsManager.prototype.GetNextChange = function()
 	{
+		return this.private_SkipHiddenChanges(this.private_GetNextChangeAny);
+	};
+	/**
+	 * Previous change
+	 * @returns {?CRevisionsChange}
+	 */
+	CTrackRevisionsManager.prototype.GetPrevChange = function()
+	{
+		return this.private_SkipHiddenChanges(this.private_GetPrevChangeAny);
+	};
+	/**
+	 * Euro-Office: in the editable final view deleted text is hidden, so Next / Previous change step over deletions
+	 * (they would select text that can't be seen). When there are only deletions left in that direction, the current
+	 * change stays.
+	 * @param {Function} getChange
+	 * @returns {?CRevisionsChange}
+	 */
+	CTrackRevisionsManager.prototype.private_SkipHiddenChanges = function(getChange)
+	{
+		let logicDocument = this.LogicDocument;
+		if (!logicDocument || !logicDocument.IsHideMarkupInReview || !logicDocument.IsHideMarkupInReview())
+			return getChange.call(this);
+
+		let initialChange  = this.CurChange;
+		let initialElement = this.CurElement;
+		let prevChange     = initialChange;
+		for (let count = 0; count < 100000; ++count)
+		{
+			let change = getChange.call(this);
+			if (!change || !this.private_IsHiddenChange(change))
+				return change;
+
+			// at the end, the last change is returned again
+			if (change === prevChange)
+				break;
+
+			prevChange = change;
+		}
+
+		this.CurChange  = initialChange;
+		this.CurElement = initialElement;
+		return initialChange && !this.private_IsHiddenChange(initialChange) ? initialChange : null;
+	};
+	/**
+	 * @param {CRevisionsChange} change
+	 * @returns {boolean} whether the change is hidden in the editable final view (deleted text, a deleted paragraph mark)
+	 */
+	CTrackRevisionsManager.prototype.private_IsHiddenChange = function(change)
+	{
+		if (change.IsComplexChange && change.IsComplexChange())
+			return false;
+
+		let type = change.get_Type();
+		return (c_oAscRevisionsChangeType.TextRem === type || c_oAscRevisionsChangeType.ParaRem === type);
+	};
+	CTrackRevisionsManager.prototype.private_GetNextChangeAny = function()
+	{
 		if (this.CurChange && this.CurChange.IsComplexChange())
 		{
 			var arrChanges = this.CurChange.GetSimpleChanges();
@@ -327,11 +384,7 @@
 		this.CurElement = null;
 		return null;
 	};
-	/**
-	 * Look for the next change
-	 * @returns {?CRevisionsChange}
-	 */
-	CTrackRevisionsManager.prototype.GetPrevChange = function()
+	CTrackRevisionsManager.prototype.private_GetPrevChangeAny = function()
 	{
 		if (this.CurChange && this.CurChange.IsComplexChange())
 		{

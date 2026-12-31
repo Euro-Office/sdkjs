@@ -1355,11 +1355,38 @@ ParaRun.prototype.ClearContent = function()
 
 	this.RemoveFromContent(0, this.Content.length, true);
 };
+/**
+ * Backspace/Delete in hidden deleted text of the editable final view: step over all of it, so that they act on the next
+ * visible character (and the hidden text is never removed for real when track changes are off)
+ * @param {number} direction
+ * @returns {boolean} whether the cursor was moved over hidden text
+ */
+ParaRun.prototype.private_StepOverHiddenInReview = function(direction)
+{
+	if (this.State.Selection.Use || !this.IsHiddenInReview())
+		return false;
+
+	let endPos = this.Content.length;
+	if (endPos > 0 && para_End === this.Content[endPos - 1].Type)
+		endPos--;
+
+	this.State.ContentPos = direction < 0 ? 0 : endPos;
+	return true;
+};
+/**
+ * @returns {?boolean} null without a document
+ */
+ParaRun.prototype.private_IsTrackRevisions = function()
+{
+	let logicDocument = this.Paragraph ? this.Paragraph.LogicDocument : null;
+	return logicDocument ? logicDocument.IsTrackRevisions() : null;
+};
 ParaRun.prototype.Remove = function(Direction, bOnAddText)
 {
-    var TrackRevisions = null;
-    if (this.Paragraph && this.Paragraph.LogicDocument)
-        TrackRevisions = this.Paragraph.LogicDocument.IsTrackRevisions();
+	if (this.private_StepOverHiddenInReview(Direction))
+		return false;
+
+	var TrackRevisions = this.private_IsTrackRevisions();
 
     var Selection = this.State.Selection;
 
@@ -3811,6 +3838,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
 	// TODO: Add the ability to show the instruction
     var isHiddenCFPart = PRS.ComplexFields.isHiddenComplexFieldPart();
+	var isHiddenContent = this.private_IsHiddenContent(isHiddenCFPart);
 
     PRS.CheckUpdateLBP(Pos, Depth);
 
@@ -3867,7 +3895,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 				}
 			}
 
-			if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType)
+			if (isHiddenContent && para_End !== ItemType && para_FieldChar !== ItemType)
 				continue;
 
 			// Check whether numbering needs to be added to this element
@@ -5330,12 +5358,13 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
 
 	// TODO: Add the ability to show the instruction
 	var isHiddenCFPart = PRSC.ComplexFields.isHiddenComplexFieldPart();
+	var isReviewHidden = this.IsHiddenInReview();
     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
     {
 		var Item = this.private_CheckInstrText(this.Content[Pos]);
         var ItemType = Item.Type;
 
-		if (PRSC.ComplexFields.isHiddenFieldContent() && para_End !== ItemType && para_FieldChar !== ItemType)
+		if (this.private_IsHiddenItem(ItemType, isReviewHidden, PRSC.ComplexFields))
 			continue;
 
 		if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType && para_InstrText !== ItemType)
@@ -5539,12 +5568,13 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
 
 	// TODO: Add the ability to show the instruction
 	var isHiddenCFPart = PRSA.ComplexFields.isHiddenComplexFieldPart();
+	var isReviewHidden = this.IsHiddenInReview();
     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
     {
 		var Item = this.private_CheckInstrText(this.Content[Pos]);
         var ItemType = Item.Type;
 
-		if (PRSA.ComplexFields.isHiddenFieldContent() && para_End !== ItemType && para_FieldChar !== ItemType)
+		if (this.private_IsHiddenItem(ItemType, isReviewHidden, PRSA.ComplexFields))
 		{
 			// So that the cursor and selection are positioned correctly
 			Item.WidthVisible = 0;
@@ -6971,7 +7001,11 @@ ParaRun.prototype.Get_LastRunInRange = function(_CurLine, _CurRange)
 
 ParaRun.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseContentPos)
 {
-	var CurPos = true === UseContentPos ? ContentPos.Get(Depth) : this.Content.length;
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
+	var CurPos = this.private_GetSearchStartPos(UseContentPos, ContentPos, Depth, this.Content.length);
 
 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
 	var isFieldValue = SearchPos.isComplexFieldValue();
@@ -7007,7 +7041,11 @@ ParaRun.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseConten
 
 ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseContentPos, StepEnd)
 {
-	var CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) : 0 );
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
+	var CurPos = this.private_GetSearchStartPos(UseContentPos, ContentPos, Depth, 0);
 	
 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
 	var isFieldValue = SearchPos.isComplexFieldValue();
@@ -7079,7 +7117,11 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
 
 ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseContentPos)
 {
-    var CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) - 1 : this.Content.length - 1 );
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
+    var CurPos = this.private_GetSearchStartPos(UseContentPos, ContentPos, Depth, this.Content.length) - 1;
 
 	SearchPos.UpdatePos = false;
 	if (CurPos < 0 || this.Content.length <= 0)
@@ -7183,7 +7225,11 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
 
 ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseContentPos, StepEnd)
 {
-    var CurPos = ( true === UseContentPos ? ContentPos.Get(Depth) : 0 );
+	// hidden deleted text in the editable final view: the cursor steps over it like over an empty run
+	if (this.IsHiddenInReview())
+		return;
+
+    var CurPos = this.private_GetSearchStartPos(UseContentPos, ContentPos, Depth, 0);
 
 	SearchPos.UpdatePos = false;
 
@@ -7651,7 +7697,7 @@ ParaRun.prototype.drawSelectionInRange = function(line, range, drawSelectionStat
 	for (let pos = rangeStart; pos < rangeEnd; ++pos)
 	{
 		let item = this.private_CheckInstrText(this.Content[pos]);
-		drawSelectionState.handleRunElement(item, selectionStart <= pos && pos < selectionEnd);
+		drawSelectionState.handleRunElement(item, selectionStart <= pos && pos < selectionEnd, this);
 	}
 };
 
@@ -10870,6 +10916,57 @@ ParaRun.prototype.GetReviewType = function()
 {
     return this.ReviewInfo ? this.ReviewInfo.getType() : reviewtype_Common;
 };
+/**
+ * Whether the editable final view is on (tracked changes are kept, but not marked)
+ * @returns {boolean}
+ */
+ParaRun.prototype.IsReviewMarkupHidden = function()
+{
+	let logicDocument = this.Paragraph ? this.Paragraph.LogicDocument : null;
+	return !!(logicDocument && logicDocument.IsHideMarkupInReview && logicDocument.IsHideMarkupInReview());
+};
+/**
+ * Deleted text (also moved-away text) is not shown in the editable final view: it takes no space, is not drawn and
+ * the cursor steps over it. The paragraph mark stays.
+ * @returns {boolean}
+ */
+ParaRun.prototype.IsHiddenInReview = function()
+{
+	return (reviewtype_Remove === this.GetReviewType() && this.IsReviewMarkupHidden());
+};
+/**
+ * @param {boolean} isHiddenFieldPart
+ * @returns {boolean} whether the text takes no space: a hidden part of a field, or hidden deleted text
+ */
+ParaRun.prototype.private_IsHiddenContent = function(isHiddenFieldPart)
+{
+	return isHiddenFieldPart || this.IsHiddenInReview();
+};
+/**
+ * @param {number} itemType
+ * @param {boolean} isReviewHidden - the run is hidden deleted text
+ * @param {object} complexFields
+ * @returns {boolean}
+ */
+ParaRun.prototype.private_IsHiddenItem = function(itemType, isReviewHidden, complexFields)
+{
+	return (isReviewHidden || complexFields.isHiddenFieldContent()) && para_End !== itemType && para_FieldChar !== itemType;
+};
+/**
+ * The position in the run where the search for the next cursor position starts
+ */
+ParaRun.prototype.private_GetSearchStartPos = function(isUseContentPos, contentPos, depth, defaultPos)
+{
+	return true === isUseContentPos ? contentPos.Get(depth) : defaultPos;
+};
+/**
+ * @param {?AscWord.CRunElementBase} element - the element next to a word
+ * @returns {boolean} whether the word ends there
+ */
+ParaRun.prototype.private_IsWordEdge = function(element)
+{
+	return !element || (!element.IsLetter() && !element.IsDigit());
+};
 ParaRun.prototype.GetReviewMoveType = function()
 {
 	return this.ReviewInfo ? this.ReviewInfo.GetMoveType() : Asc.c_oAscRevisionsMove.NoMove;
@@ -12634,6 +12731,14 @@ ParaRun.prototype.Search = function(ParaSearch)
 {
 	this.SearchMarks = [];
 
+	// Euro-Office: hidden deleted text of the editable final view is not found (Replace would change it); a match does
+	// not run across it
+	if (this.IsHiddenInReview())
+	{
+		ParaSearch.Reset();
+		return;
+	}
+
 	var Para         = ParaSearch.Paragraph;
 	var SearchEngine = ParaSearch.SearchEngine;
 	var Type         = ParaSearch.Type;
@@ -12676,7 +12781,7 @@ ParaRun.prototype.Search = function(ParaSearch)
 				if (isWholeWords)
 				{
 					var oPrevElement = this.GetPrevRunElement(nPos);
-					if (!oPrevElement || (!oPrevElement.IsLetter() && !oPrevElement.IsDigit()))
+					if (this.private_IsWordEdge(oPrevElement))
 						ParaSearch.StartPos = {Run : this, Pos : nPos};
 				}
 				else
@@ -12698,7 +12803,7 @@ ParaRun.prototype.Search = function(ParaSearch)
 					if (isWholeWords)
 					{
 						var oNextElement = this.GetNextRunElement(nPos + 1);
-						if (!oNextElement || (!oNextElement.IsLetter() && !oNextElement.IsDigit()))
+						if (this.private_IsWordEdge(oNextElement))
 							isAdd = true;
 					}
 					else
