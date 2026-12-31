@@ -1154,9 +1154,12 @@
 
 		QUnit.test('Check disable shortcuts', (assert) =>
 		{
-			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableNumLock) & keydownresult_PreventAll, keydownresult_PreventAll);
-			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableScrollLock) & keydownresult_PreventAll, keydownresult_PreventAll);
-			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableBrowserZoomIn) & keydownresult_PreventAll, keydownresult_PreventAll);
+			// These keys prevent the browser default without stopping propagation, so
+			// document-level handlers (Zen mode, keymaster) still see them.
+			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableNumLock) & keydownresult_PreventBasic, keydownresult_PreventBasic);
+			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableScrollLock) & keydownresult_PreventBasic, keydownresult_PreventBasic);
+			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableBrowserZoomIn) & keydownresult_PreventBasic, keydownresult_PreventBasic);
+			assert.strictEqual(ExecuteHotkey(testHotkeyActions.disableNumLock) & keydownresult_PreventPropagation, 0, 'Esc-only bit must stay clear for non-Esc keys');
 		});
 
 		QUnit.test('Check filling forms', (assert) =>

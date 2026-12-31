@@ -13934,7 +13934,9 @@
 	};
 	CEyedropper.prototype.cancel = function()
 	{
+		const bWasStarted = this.started;
 		this.end();
+		return bWasStarted;
 	};
 	CEyedropper.prototype.end = function()
 	{

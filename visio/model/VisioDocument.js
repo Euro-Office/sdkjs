@@ -1055,7 +1055,7 @@ AscDFH.historyitem_type_VisioWindow = 328;
 		let shortcutType = this.api.getShortcut(e);
 		if (this.executeShortcut(shortcutType))
 		{
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 			bUpdateSelection = false;
 		}
 		else {

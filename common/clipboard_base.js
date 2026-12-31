@@ -2125,16 +2125,19 @@
 		SpecialPasteButton_Hide : function(needClean)
 		{
 			if (!this.Api)
-				return;
+				return false;
 
 			if(this.showSpecialPasteButton)
 			{
 				this.showSpecialPasteButton = false;
 				this.CleanButtonInfo();
 				this.Api.asc_HideSpecialPasteButton();
-			} else if(needClean) {
+				return true;
+			}
+			if(needClean) {
 				this.CleanButtonInfo();
 			}
+			return false;
 		},
 		
 		SpecialPasteButton_Update_Position : function()

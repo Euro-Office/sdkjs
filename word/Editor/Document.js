@@ -138,6 +138,11 @@ var keydownresult_PreventNothing  = 0x0000;
 var keydownresult_PreventDefault  = 0x0001;
 var keydownresult_PreventKeyPress = 0x0002;
 var keydownresult_PreventPropagation = 0x0004;
+// PreventDefault | PreventKeyPress without PreventPropagation: the editor handles
+// the key and prevents the browser default, but the event still bubbles to
+// document-level handlers (keymaster shortcuts, Zen mode, etc.). Used for every
+// key branch except a consumed Esc, which needs PreventAll to stop propagation.
+var keydownresult_PreventBasic    = 0x0003;
 var keydownresult_PreventAll      = 0xFFFF;
 
 var MEASUREMENT_MAX_MM_VALUE = 1000; // Maximum value in mm used in a document (MS Word) - 55.87 cm, or 558.7 mm.
@@ -8587,17 +8592,31 @@ CDocument.prototype.UpdateCursorType = function(X, Y, PageAbs, MouseEvent)
 };
 CDocument.prototype.CloseAllWindowsPopups = function()
 {
+	let bClosed = false;
+
 	// Close the popups on MouseMove
 	this.Api.sync_MouseMoveStartCallback();
 	this.Api.sync_MouseMoveCallback(new AscCommon.CMouseMoveData());
 	this.Api.sync_MouseMoveEndCallback();
 
-	// Close the review balloon
+	// Close the review balloon. PrevShowChanges holds the balloon state
+	// that is currently on screen; only a visible -> hidden transition spends the Esc.
+	const bShowChanges = this.TrackRevisionsManager.PrevShowChanges;
 	this.TrackRevisionsManager.BeginCollectChanges(false);
 	this.TrackRevisionsManager.EndCollectChanges();
+	if (bShowChanges && !this.TrackRevisionsManager.PrevShowChanges)
+	{
+		bClosed = true;
+	}
 
 	// Close the comments balloon
-	this.HideCurrentComment();
+	if (this.Comments.Is_Use() && this.Comments.Get_CurrentId())
+	{
+		this.HideCurrentComment();
+		bClosed = true;
+	}
+
+	return bClosed;
 };
 /**
  * Check hitting a table border.
@@ -8844,7 +8863,7 @@ CDocument.prototype.OnKeyDown = function(e)
     let shortcutType = this.Api.getShortcut(e);
 	if (this.executeShortcut(shortcutType))
 	{
-		bRetValue = keydownresult_PreventAll;
+		bRetValue = keydownresult_PreventBasic;
 		bUpdateSelection = false;
 	}
 	else
@@ -8863,7 +8882,7 @@ CDocument.prototype.OnKeyDown = function(e)
 				this.FinalizeAction();
 				this.private_UpdateCursorXY(true, true);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 9) // Tab
 		{
@@ -8943,7 +8962,7 @@ CDocument.prototype.OnKeyDown = function(e)
 				}
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 13) // Enter
 		{
@@ -8983,7 +9002,7 @@ CDocument.prototype.OnKeyDown = function(e)
 				else
 					this.Api.asc_MoveToFillingForm(true);
 				
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 			else
 			{
@@ -9034,12 +9053,22 @@ CDocument.prototype.OnKeyDown = function(e)
 				}
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 27) // Esc
 		{
+			// Track whether a sub-branch actually consumes the Esc. The PreventPropagation
+			// bit in the return value signals this to the DOM glue (HtmlPage.js), which
+			// stopPropagation()s the native event so document-level handlers (Zen mode,
+			// menu closing, tooltips) never see an Esc the editor already spent.
+			let bEscConsumed = false;
+
 			// TODO: When we return the call of this function to any key press, remove this here
-			this.CloseAllWindowsPopups();
+			// A closed comment/review balloon spends the Esc just like a mode reset.
+			if (this.CloseAllWindowsPopups())
+			{
+				bEscConsumed = true;
+			}
 
 			// 1. If drag-n-drop has started, reset it.
 			// 2. If a highlighter selection is currently in progress, then cancel it
@@ -9048,12 +9077,14 @@ CDocument.prototype.OnKeyDown = function(e)
 			// 5. If we are simply in a header/footer (no autoshape selected), exit the header/footer
 			if (this.Api.isDrawTablePen || this.Api.isDrawTableErase)
 			{
+				bEscConsumed = true;
 				this.Api.isDrawTablePen && this.Api.sync_TableDrawModeCallback(false);
 				this.Api.isDrawTableErase && this.Api.sync_TableEraseModeCallback(false);
 				this.UpdateCursorType(this.CurPos.RealX, this.CurPos.RealY, this.CurPage, new AscCommon.CMouseEventHandler());
 			}
 			else if (true === this.DrawingDocument.IsTrackText())
 			{
+				bEscConsumed = true;
 				// Reset the Drag-n-Drop check
 				this.Selection.DragDrop.Flag = 0;
 				this.Selection.DragDrop.Data = null;
@@ -9062,16 +9093,19 @@ CDocument.prototype.OnKeyDown = function(e)
 			}
 			else if (true === this.Api.isMarkerFormat)
 			{
+				bEscConsumed = true;
 				this.Api.sync_MarkerFormatCallback(false);
 				this.UpdateCursorType(this.CurPos.RealX, this.CurPos.RealY, this.CurPage, new AscCommon.CMouseEventHandler());
 			}
 			else if (this.Api.isFormatPainterOn())
 			{
+				bEscConsumed = true;
 				this.Api.sync_PaintFormatCallback(c_oAscFormatPainterState.kOff);
 				this.UpdateCursorType(this.CurPos.RealX, this.CurPos.RealY, this.CurPage, new AscCommon.CMouseEventHandler());
 			}
 			else if (this.Api.isStartAddShape)
 			{
+				bEscConsumed = true;
 				this.Api.sync_StartAddShapeCallback(false);
 				this.Api.sync_EndAddShape();
 				this.DrawingObjects.endTrackNewShape();
@@ -9079,31 +9113,41 @@ CDocument.prototype.OnKeyDown = function(e)
 			}
 			else if (this.Api.isInkDrawerOn())
 			{
+				bEscConsumed = true;
 				this.Api.stopInkDrawer();
 			}
 			else if (this.IsFormFieldEditing())
 			{
+				bEscConsumed = true;
 				this.EndFormEditing();
 			}
 			else if (docpostype_DrawingObjects === this.CurPos.Type || (docpostype_HdrFtr === this.CurPos.Type && null != this.HdrFtr.CurHdrFtr && docpostype_DrawingObjects === this.HdrFtr.CurHdrFtr.Content.CurPos.Type))
 			{
+				bEscConsumed = true;
 				this.EndDrawingEditing();
 			}
 			else if (docpostype_HdrFtr == this.CurPos.Type)
 			{
+				bEscConsumed = true;
 				this.EndHdrFtrEditing(true);
 			}
 			else if (this.Api.isEyedropperStarted())
 			{
+				bEscConsumed = true;
 				this.Api.cancelEyedropper();
 				this.UpdateCursorType(this.CurPos.RealX, this.CurPos.RealY, this.CurPage, new AscCommon.CMouseEventHandler());
 			}
 			if (window['AscCommon'].g_specialPasteHelper.showSpecialPasteButton)
 			{
+				bEscConsumed = true;
 				window['AscCommon'].g_specialPasteHelper.SpecialPasteButton_Hide();
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			// Consumed Esc: PreventAll includes PreventPropagation so the glue stops the
+			// native event. Plain Esc: preventDefault + preventKeyPress only, let it bubble.
+			bRetValue = bEscConsumed
+				? keydownresult_PreventAll
+				: keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 32) // Space
 		{
@@ -9180,7 +9224,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			this.private_CheckCursorPosInFillingFormMode();
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 34) // PgDn
 		{
@@ -9226,7 +9270,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			this.private_CheckCursorPosInFillingFormMode();
 			this.CheckComplexFieldsInSelection(AscWord.Direction.FORWARD);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 35) // End
 		{
@@ -9244,7 +9288,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			this.private_CheckCursorPosInFillingFormMode();
 			this.CheckComplexFieldsInSelection(AscWord.Direction.FORWARD);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 36) // Home
 		{
@@ -9262,7 +9306,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			this.private_CheckCursorPosInFillingFormMode();
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (nArrowKeyCode === 37) // Left Arrow
 		{
@@ -9286,7 +9330,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			this.private_CheckCursorPosInFillingFormMode();
 			this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (nArrowKeyCode === 38) // Top Arrow
 		{
@@ -9320,7 +9364,7 @@ CDocument.prototype.OnKeyDown = function(e)
 				this.CheckComplexFieldsInSelection(AscWord.Direction.BACKWARD);
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (nArrowKeyCode === 39) // Right Arrow
 		{
@@ -9344,7 +9388,7 @@ CDocument.prototype.OnKeyDown = function(e)
 
 			this.private_CheckCursorPosInFillingFormMode();
 			this.CheckComplexFieldsInSelection(AscWord.Direction.FORWARD);
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (nArrowKeyCode === 40) // Bottom Arrow
 		{
@@ -9377,7 +9421,7 @@ CDocument.prototype.OnKeyDown = function(e)
 				this.private_CheckCursorPosInFillingFormMode();
 				this.CheckComplexFieldsInSelection(AscWord.Direction.FORWARD);
 			}
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 46) // Delete
 		{
@@ -9393,7 +9437,7 @@ CDocument.prototype.OnKeyDown = function(e)
 					this.FinalizeAction();
 					this.private_UpdateCursorXY(true, true);
 				}
-				bRetValue = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 		}
 		else if (e.KeyCode === 88 && true === e.AltKey && true !== e.ShiftKey && (bIsMacOs && true === e.IsCtrl() || !bIsMacOs)) //Alt + X on Windows or Alt + Ctrl + X on Mac
@@ -9667,26 +9711,26 @@ CDocument.prototype.OnKeyDown = function(e)
 			this.Api.sync_ContextMenuCallback({Type : Asc.c_oAscContextMenuTypes.Common, X_abs : X_abs, Y_abs : Y_abs});
 
 			bUpdateSelection = false;
-			bRetValue        = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 144) // Num Lock
 		{
 			// Do nothing
 			bUpdateSelection = false;
-			bRetValue        = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 145) // Scroll Lock
 		{
 			// Do nothing
 			bUpdateSelection = false;
-			bRetValue        = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 		else if (e.KeyCode === 187) // +
 		{
 			if (e.IsCtrl() && e.IsShift())
 			{
 				bUpdateSelection = false;
-				bRetValue        = keydownresult_PreventAll;
+				bRetValue = keydownresult_PreventBasic;
 			}
 		}
 		else if (e.KeyCode === 12288) // Space
@@ -9705,7 +9749,7 @@ CDocument.prototype.OnKeyDown = function(e)
 				this.FinalizeAction();
 			}
 
-			bRetValue = keydownresult_PreventAll;
+			bRetValue = keydownresult_PreventBasic;
 		}
 	}
 

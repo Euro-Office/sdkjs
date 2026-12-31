@@ -1570,6 +1570,77 @@ QUnit.config.autostart = false;
 	});
 
 
+	QUnit.test('Check non-Esc shortcuts still stop propagation', (assert) =>
+	{
+		CloseCellEditor(true);
+		Select(0, 0, 0, 0, 0, 0);
+		// Esc is the only key whose propagation depends on consumption; every other
+		// handled key keeps swallowing the event, so document-level handlers never see it.
+		assert.notStrictEqual(ExecuteShortcut(Asc.c_oAscSpreadsheetShortcutType.Bold) & keydownresult_PreventPropagation, 0, 'Bold stays in the editor');
+		assert.notStrictEqual(ExecuteShortcut(Asc.c_oAscSpreadsheetShortcutType.EditSelectAll) & keydownresult_PreventPropagation, 0, 'Select all stays in the editor');
+	});
+
+
+	QUnit.test('Check Esc is stopped only when it is consumed', (assert) =>
+	{
+		CloseCellEditor(true);
+		Select(0, 0, 0, 0, 0, 0);
+		assert.strictEqual(ExecuteTableHotkey(tableHotkeyTypes.reset) & keydownresult_PreventPropagation, 0, 'Esc reaches document-level handlers when nothing consumes it');
+
+		editor.asc_startAddShape('rect');
+		assert.notStrictEqual(ExecuteTableHotkey(tableHotkeyTypes.reset) & keydownresult_PreventPropagation, 0, 'Esc is stopped when the added shape consumes it');
+		assert.strictEqual(GetDrawingObjects().checkEndAddShape(), false, 'Check resetting add shape');
+
+		editor.asc_startEyedropper(null);
+		assert.strictEqual(editor.isEyedropperStarted(), true, 'Check starting eyedropper');
+		assert.notStrictEqual(ExecuteTableHotkey(tableHotkeyTypes.reset) & keydownresult_PreventPropagation, 0, 'Esc is stopped when the eyedropper consumes it');
+		assert.strictEqual(editor.isEyedropperStarted(), false, 'Check cancelling eyedropper');
+	});
+
+
+	QUnit.test('Check Esc stopping for shape deselection and the ink drawer', (assert) =>
+	{
+		CloseCellEditor(true);
+		AddShape(0, 0, 100, 100);
+		assert.strictEqual(GetDrawingObjects().selectedObjects.length, 1, 'Check shape is selected');
+		// Esc is spent by the drawing-objects controller here, not by EventsController.
+		assert.notStrictEqual(ExecuteTableHotkey(tableHotkeyTypes.reset) & keydownresult_PreventPropagation, 0, 'Esc is stopped when it deselects the shape');
+		assert.strictEqual(GetDrawingObjects().selectedObjects.length, 0, 'Check shape is deselected');
+		// Nothing is selected and no mode is active anymore, so this Esc must keep
+		// bubbling to document-level handlers.
+		assert.strictEqual(ExecuteTableHotkey(tableHotkeyTypes.reset) & keydownresult_PreventPropagation, 0, 'bare Esc after deselection keeps bubbling');
+
+		editor.asc_StartInkEraser();
+		assert.strictEqual(editor.isInkDrawerOn(), true, 'Check ink drawer is on');
+		assert.notStrictEqual(ExecuteTableHotkey(tableHotkeyTypes.reset) & keydownresult_PreventPropagation, 0, 'Esc is stopped when it cancels the ink drawer');
+		assert.strictEqual(editor.isInkDrawerOn(), false, 'Check ink drawer is off');
+	});
+
+
+	QUnit.test('Check resetSelection reports whether it deselected anything', (assert) =>
+	{
+		CloseCellEditor(true);
+		Select(0, 0, 0, 0, 0, 0);
+		assert.strictEqual(GetDrawingObjects().resetSelection(), false, 'Nothing selected means nothing deselected');
+
+		AddShape(0, 0, 100, 100);
+		assert.strictEqual(GetDrawingObjects().resetSelection(), true, 'Selected shape is reported');
+		assert.strictEqual(GetDrawingObjects().selectedObjects.length, 0, 'Check shape is deselected');
+
+		const chart = AddChart();
+		SelectDrawings([chart]);
+		assert.strictEqual(GetDrawingObjects().resetSelection(), true, 'Selected chart is reported');
+
+		const shape1 = AddShape(0, 0, 100, 100);
+		const shape2 = AddShape(0, 0, 100, 100);
+		const group = CreateGroup([shape1, shape2]);
+		SelectDrawings([group]);
+		GetDrawingObjects().selection.groupSelection = group;
+		assert.strictEqual(GetDrawingObjects().resetSelection(), true, 'Group selection is reported');
+		assert.strictEqual(GetDrawingObjects().resetSelection(), false, 'Second reset has nothing left to deselect');
+	});
+
+
 	QUnit.test('Check actions with removing', (assert) =>
 	{
 		Select(0, 15, 0, 15, 0, 15);
