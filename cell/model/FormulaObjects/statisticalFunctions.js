@@ -4016,7 +4016,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -4083,7 +4083,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -5021,6 +5021,9 @@ function (window, undefined) {
 				return new cError(cErrorType.not_numeric);
 			}
 
+			if (size === 1) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			var aFunc = new TDISTFUNCTION(alpha, size - 1, 2);
 			var oVal = iterateInverse(aFunc, size * 0.5, size);
 			var bConvError = oVal.bError;
@@ -5382,62 +5385,51 @@ function (window, undefined) {
 	cCOVAR.prototype.enabledToSingle = {"0": true, "1": true};
 	cCOVAR.prototype.Calculate = function (arg) {
 
-		function covar(x, y) {
-
-			var s1 = 0, _x = 0, _y = 0, xLength = 0, i;
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				_x += x[i].getValue();
-				_y += y[i].getValue();
-				xLength++;
-			}
-
-			if (xLength == 0) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
-			_x /= xLength;
-			_y /= xLength;
-
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				s1 += (x[i].getValue() - _x) * (y[i].getValue() - _y);
-
-			}
-			return new cNumber(s1 / xLength);
-		}
-
-		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
-
-		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
-			arr0 = arg0.getValue();
-		} else if (arg0 instanceof cArray) {
-			arg0.foreach(function (elem) {
-				arr0.push(elem);
-			});
-		} else {
+		const x = arg[0] instanceof cArea3D ? arg[0].tocArea() : arg[0];
+		const y = arg[1] instanceof cArea3D ? arg[1].tocArea() : arg[1];
+		if (!(x instanceof cArea || x instanceof cArray) || !(y instanceof cArea || y instanceof cArray)) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
-			arr1 = arg1.getValue();
-		} else if (arg1 instanceof cArray) {
-			arg1.foreach(function (elem) {
-				arr1.push(elem);
-			});
-		} else {
-			return new cError(cErrorType.wrong_value_type);
+		const sizeX = x.getDimensions(true);
+		const sizeY = y.getDimensions(true);
+		if (!cArray.haveMatchingDimensions([x, y], true)) {
+			return new cError(cErrorType.not_available);
 		}
 
-		return covar(arr0, arr1);
+		// Keep the coordinates of non-empty cells so a blank skips only its own pair.
+		const xs = x instanceof cArea ? x.getMatrixNoEmpty() : x.getMatrix();
+		const ys = y instanceof cArea ? y.getMatrixNoEmpty() : y.getMatrix();
+		function forEachPair(callback) {
+			xs.forEach(function (row, i) {
+				row.forEach(function (a, j) {
+					const index = i * sizeX.col + j;
+					const yRow = ys[Math.floor(index / sizeY.col)];
+					const b = yRow && yRow[index % sizeY.col];
+					if (a instanceof cNumber && b instanceof cNumber) {
+						callback(a.getValue(), b.getValue());
+					}
+				});
+			});
+		}
+
+		let meanX = 0, meanY = 0, count = 0;
+		forEachPair(function (a, b) {
+			meanX += a;
+			meanY += b;
+			count++;
+		});
+		if (count === 0) {
+			return new cError(cErrorType.division_by_zero);
+		}
+
+		meanX /= count;
+		meanY /= count;
+		let sum = 0;
+		forEachPair(function (a, b) {
+			sum += (a - meanX) * (b - meanY);
+		});
+		return new cNumber(sum / count);
 
 	};
 
@@ -7624,6 +7616,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 4) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -10115,7 +10110,6 @@ function (window, undefined) {
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
 	cRANK.prototype.enabledToSingle = {"1": true};
-	// ties get the average of their positions (RANK.AVG) instead of the first one
 	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
 		var bAverage = this.bAverage;
@@ -10733,20 +10727,18 @@ function (window, undefined) {
 		var count = 0, sum = new cNumber(0), member = [], i;
 		for (i = 0; i < arg.length; i++) {
 			var _arg = arg[i];
-			if (_arg instanceof cRef || _arg instanceof cRef3D) {
-				var _argV = _arg.getValue().tocNumber();
-				if (_argV instanceof cNumber) {
-					member.push(_argV);
-					sum = _func[sum.type][_argV.type](sum, _argV, "+");
-					count++;
-				}
-			} else if (_arg instanceof cArea || _arg instanceof cArea3D) {
-				var _argAreaValue = _arg.getValue();
-				for (var j = 0; j < _argAreaValue.length; j++) {
-					var __arg = _argAreaValue[j].tocNumber();
-					if (__arg instanceof cNumber) {
-						member.push(__arg);
-						sum = _func[sum.type][__arg.type](sum, __arg, "+");
+			var isRef = _arg instanceof cRef || _arg instanceof cRef3D;
+			if (isRef || _arg instanceof cArea || _arg instanceof cArea3D) {
+				var values = isRef ? [_arg.getValue()] : _arg.getValue();
+				for (var j = 0; j < values.length; j++) {
+					var value = values[j];
+					if (value instanceof cError) {
+						return value;
+					}
+					value = value instanceof cString ? new cNumber(0) : value.tocNumber();
+					if (value instanceof cNumber) {
+						member.push(value);
+						sum = _func[sum.type][value.type](sum, value, "+");
 						count++;
 					}
 				}
@@ -10759,6 +10751,8 @@ function (window, undefined) {
 						count++;
 					}
 				})
+			} else if (_arg instanceof cError) {
+				return _arg;
 			} else {
 				_arg = _arg.tocNumber();
 				if (_arg instanceof cNumber) {
@@ -10767,6 +10761,9 @@ function (window, undefined) {
 					count++;
 				}
 			}
+		}
+		if (count < 2) {
+			return new cError(cErrorType.division_by_zero);
 		}
 		var average = sum.getValue() / count, res = 0, av;
 		for (i = 0; i < member.length; i++) {
@@ -10911,6 +10908,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength === 0) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -11669,10 +11669,6 @@ function (window, undefined) {
 
 		function _var(x) {
 
-			if (x.length < 1) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
 			var tA = [], sumSQRDeltaX = 0, _x = 0, xLength = 0, i;
 			for (i = 0; i < x.length; i++) {
 
@@ -11686,6 +11682,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 2) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {

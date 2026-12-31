@@ -570,7 +570,8 @@
 							Height = 43;
 						}
 
-						LogicDocument.Set_DocumentPageSize(Width, Height);
+						// Like the margins below: the section of the inserted document only, whatever is selected
+						LogicDocument.Set_DocumentPageSize(Width, Height, false, true);
 					}
 
 					// Orient
@@ -578,7 +579,7 @@
 					{
 						if (_current["Props"]["Orient"] === 0 || _current["Props"]["Orient"] === 1)
 						{
-							LogicDocument.Set_DocumentOrientation(_current["Props"]["Orient"]);
+							LogicDocument.Set_DocumentOrientation(_current["Props"]["Orient"], false, true);
 						}
 					}
 
@@ -2402,6 +2403,11 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.asc_PasteData = function(_format, data1, data2, text_data, useCurrentPoint, callback, checkLocks, rejectCallback)
 	{
+		var oThis = this, args = arguments;
+		if (!this.isClipboardPasteElement(data1, data2)
+			&& this.deferPasteWhileLoading(function() { oThis.asc_PasteData.apply(oThis, args); }))
+			return;
+
 		if (AscCommon.CollaborativeEditing.Get_GlobalLock())
 			return;
 
@@ -2462,6 +2468,11 @@ background-repeat: no-repeat;\
 	
 	asc_docs_api.prototype.asc_SpecialPasteData = function(props, isPasteOptions)
 	{
+		// A special paste undoes the last paste and pastes its data again: it must not wait for a load, as a
+		// paste that waits for the same load would then be the last paste
+		if (this.isFontsImagesLoading())
+			return;
+
 		if (AscCommon.CollaborativeEditing.Get_GlobalLock())
 	        return;
 
@@ -5559,6 +5570,31 @@ background-repeat: no-repeat;\
 		logicDocument.AddToParagraph(new AscWord.CRunBreak(AscWord.break_Column));
 		logicDocument.FinalizeAction();
 	};
+	asc_docs_api.prototype.asc_CanSplitTable             = function()
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		return !!(logicDocument && logicDocument.CanSplitTable());
+	};
+	asc_docs_api.prototype.asc_SplitTable                = function()
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		return !!(logicDocument && logicDocument.SplitTable());
+	};
+	asc_docs_api.prototype.asc_CanFitTableToMargins      = function()
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		return !!(logicDocument && logicDocument.CanFitTableToMargins());
+	};
+	asc_docs_api.prototype.asc_IsTableFittedToMargins    = function()
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		return !!(logicDocument && logicDocument.IsTableFittedToMargins());
+	};
+	asc_docs_api.prototype.asc_FitTableToMargins         = function()
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		return !!(logicDocument && logicDocument.FitTableToMargins());
+	};
 	asc_docs_api.prototype.Update_ParaInd                = function(paraInd, isRtl)
 	{
 		let updateFlag = this.WordControl.m_oHorRuler.UpdateParaInd(paraInd, isRtl);
@@ -8396,11 +8432,7 @@ background-repeat: no-repeat;\
 		{
 			if (this.isPasteFonts_Images)
 			{
-				this.isPasteFonts_Images = false;
-				this.pasteImageMap       = null;
-				this.pasteCallback();
-				this.pasteCallback            = null;
-				this.decrementCounterLongAction();
+				this.pre_PasteCallback();
 			}
 			else if (this.isSaveFonts_Images)
 			{
@@ -8413,6 +8445,7 @@ background-repeat: no-repeat;\
 					this.bInit_word_control = true;
 					this.onDocumentContentReady();
 				}
+				this.runDeferredPastes();
 			}
 			else if (this.isLoadImagesCustom)
 			{
@@ -8421,6 +8454,7 @@ background-repeat: no-repeat;\
 
 				if (!this.ImageLoader.bIsAsyncLoadDocumentImages)
 					this.SyncLoadImages_callback();
+				this.runDeferredPastes();
 			}
 		}
 	};
@@ -8725,11 +8759,12 @@ background-repeat: no-repeat;\
 			callback();
 			return;
 		}
-		this.pasteCallback = callback;
-		this.pasteImageMap = _images;
+		var oThis = this;
+		if (this.deferPasteWhileLoading(function() { oThis.pre_Paste(_fonts, _images, callback); }))
+			return;
 
 		var _count = 0;
-		for (var i in this.pasteImageMap)
+		for (var i in _images)
 			++_count;
 
         AscFonts.FontPickerByCharacter.extendFonts(_fonts);
@@ -8737,12 +8772,13 @@ background-repeat: no-repeat;\
 		{
 			// no events. nothing needs to be loaded. done for Safari on macOS.
 			// there focus is lost during LongActions and spaces get inserted
-			this.pasteCallback();
-			this.pasteCallback            = null;
+			callback();
 
 			return;
 		}
 
+		this.pasteCallback = callback;
+		this.pasteImageMap = _images;
 		this.incrementCounterLongAction();
 		this.isPasteFonts_Images = true;
 		this.FontLoader.LoadDocumentFonts2(_fonts);
@@ -8750,6 +8786,9 @@ background-repeat: no-repeat;\
 
 	asc_docs_api.prototype.pre_Save = function(_images)
 	{
+		if (this.deferSaveWhilePasteLoads(_images))
+			return;
+
 		this.isSaveFonts_Images = true;
 		this.saveImageMap       = _images;
 		this.WordControl.m_oDrawingDocument.CheckFontNeeds();
@@ -13647,10 +13686,11 @@ background-repeat: no-repeat;\
 
 		// A document saved with the markup of its tracked insertions and deletions hidden
 		// (w:revisionView w:insDel="0", ODF ShowRedlineChanges false) is rendered as Final when it is
-		// converted (PDF, image, HTML), as Word and LibreOffice show it. Only in the conversion engine
-		// (NATIVE_EDITOR_ENJINE, set by common/Native/native.js), and there not in the mobile editor and
-		// not in docbuilder (builderJS): in the browser editor, the mobile editor and docbuilder the same
-		// document stays open, is edited and saved again, so its changes must not be accepted.
+		// converted (PDF, image, HTML, EPUB, FB2), as Word and LibreOffice show it. Only in the
+		// conversion engine (NATIVE_EDITOR_ENJINE, set by common/Native/native.js), and there not in the
+		// mobile editor and not in docbuilder (builderJS): in the browser editor, the mobile editor and
+		// docbuilder the same document stays open, is edited and saved again, so its changes must not be
+		// accepted.
 		if (window['NATIVE_EDITOR_ENJINE'] === true && !window['IS_NATIVE_EDITOR'] && !window['builderJS']
 			&& Document.Settings && false === Document.Settings.RevisionViewInsDel)
 			Document.AcceptAllRevisionChanges(true, false);
@@ -15486,6 +15526,11 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype['get_DocumentHeight']                        = asc_docs_api.prototype.get_DocumentHeight;
 	asc_docs_api.prototype['put_AddPageBreak']                          = asc_docs_api.prototype.put_AddPageBreak;
 	asc_docs_api.prototype['put_AddColumnBreak']                        = asc_docs_api.prototype.put_AddColumnBreak;
+	asc_docs_api.prototype['asc_CanSplitTable']                         = asc_docs_api.prototype.asc_CanSplitTable;
+	asc_docs_api.prototype['asc_SplitTable']                            = asc_docs_api.prototype.asc_SplitTable;
+	asc_docs_api.prototype['asc_CanFitTableToMargins']                  = asc_docs_api.prototype.asc_CanFitTableToMargins;
+	asc_docs_api.prototype['asc_IsTableFittedToMargins']                = asc_docs_api.prototype.asc_IsTableFittedToMargins;
+	asc_docs_api.prototype['asc_FitTableToMargins']                     = asc_docs_api.prototype.asc_FitTableToMargins;
 	asc_docs_api.prototype['Update_ParaInd']                            = asc_docs_api.prototype.Update_ParaInd;
 	asc_docs_api.prototype['Internal_Update_Ind_FirstLine']             = asc_docs_api.prototype.Internal_Update_Ind_FirstLine;
 	asc_docs_api.prototype['Internal_Update_Ind_Left']                  = asc_docs_api.prototype.Internal_Update_Ind_Left;

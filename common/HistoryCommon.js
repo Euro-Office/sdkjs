@@ -1408,6 +1408,9 @@
 			case AscDFH.historydescription_Document_RemovePersonalInformation:
 				sString = "Document_RemovePersonalInformation";
 				break;
+			case AscDFH.historydescription_Document_SplitTable:
+				sString = "Document_SplitTable";
+				break;
 		}
 		return sString;
 	}
@@ -4836,6 +4839,7 @@
 	window['AscDFH'].historydescription_Document_StretchFormToCell                  = 0x01fd;
 	// Euro-Office only: far above the ONLYOFFICE range (0x01fe is InsertHorizontalRule upstream)
 	window['AscDFH'].historydescription_Document_RemovePersonalInformation          = 0xF001;
+	window['AscDFH'].historydescription_Document_SplitTable                         = 0x0200;
 
 	// pdf
 	window['AscDFH'].historydescription_Pdf_AddAnnot			= 0x29a;
