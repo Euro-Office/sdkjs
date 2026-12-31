@@ -4308,30 +4308,30 @@
 		};
 		function CAlphaInv() {
 			CBaseNoIdObject.call(this);
-			this.unicolor = null;
+			this.color = null;
 		}
 
 		InitClass(CAlphaInv, CBaseNoIdObject, 0);
 		CAlphaInv.prototype.Type = EFFECT_TYPE_ALPHAINV;
 		CAlphaInv.prototype.Write_ToBinary = function (w) {
 			w.WriteLong(EFFECT_TYPE_ALPHAINV);
-			if (this.unicolor) {
+			if (this.color) {
 				w.WriteBool(true);
-				this.unicolor.Write_ToBinary(w);
+				this.color.Write_ToBinary(w);
 			} else {
 				w.WriteBool(false);
 			}
 		};
 		CAlphaInv.prototype.Read_FromBinary = function (r) {
 			if (r.GetBool()) {
-				this.unicolor = new CUniColor();
-				this.unicolor.Read_FromBinary(r);
+				this.color = new CUniColor();
+				this.color.Read_FromBinary(r);
 			}
 		};
 		CAlphaInv.prototype.createDuplicate = function () {
 			var oCopy = new CAlphaInv();
-			if (this.unicolor) {
-				oCopy.unicolor = this.unicolor.createDuplicate();
+			if (this.color) {
+				oCopy.color = this.color.createDuplicate();
 			}
 			return oCopy;
 		};
@@ -4339,7 +4339,7 @@
 			if (this.Type !== oEffect.Type) {
 				return false;
 			}
-			if (!(this.unicolor && oEffect.unicolor && this.unicolor.IsIdentical(oEffect.unicolor) || !this.unicolor && !oEffect.unicolor)) {
+			if (!(this.color && oEffect.color && this.color.IsIdentical(oEffect.color) || !this.color && !oEffect.color)) {
 				return false;
 			}
 			return true;
@@ -4421,6 +4421,7 @@
 			this.cont.Write_ToBinary(w);
 		};
 		CAlphaMod.prototype.Read_FromBinary = function (r) {
+			r.GetLong(); // type of the container, written by its Write_ToBinary
 			this.cont.Read_FromBinary(r);
 		};
 		CAlphaMod.prototype.createDuplicate = function () {
@@ -4579,6 +4580,7 @@
 		};
 		CBlend.prototype.Read_FromBinary = function (r) {
 			this.blend = readLong(r);
+			r.GetLong(); // type of the container, written by its Write_ToBinary
 			this.cont.Read_FromBinary(r);
 		};
 		CBlend.prototype.createDuplicate = function () {
@@ -9148,6 +9150,7 @@
 			var nFlags = r.GetLong();
 			if (nFlags & 1) {
 				this.EffectDag = new CEffectContainer();
+				r.GetLong();
 				this.EffectDag.Read_FromBinary(r);
 			}
 			if (nFlags & 2) {
