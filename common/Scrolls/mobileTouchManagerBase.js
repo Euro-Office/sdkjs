@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -168,7 +183,7 @@
 	{
 		return null;
 	};
-	CMobileDelegateSimple.prototype.ConvertCoordsToCursor = function(x, y, page, isCanvas /* делать ли сдвиги на сам редактор */)
+	CMobileDelegateSimple.prototype.ConvertCoordsToCursor = function(x, y, page, isCanvas /* whether to apply shifts to the editor itself */)
 	{
 		return null;
 	};
@@ -890,8 +905,8 @@
 			this.Api.setHandlerOnClick(undefined);
 	};
 
-	// создание вспомогательного элемента, для прокрутки. по идее потом можно изменить
-	// просто на сдвиги. но пока так
+	// creating an auxiliary element for scrolling. in principle it can later be changed
+	// to just shifts. but for now it is like this
 	CMobileTouchManagerBase.prototype.CreateScrollerDiv = function(_wrapper)
 	{
 		var _scroller = document.createElement('div');
@@ -905,14 +920,14 @@
 		_wrapper.appendChild(_scroller);
 	};
 
-	// здесь загрузка нужных картинок. пока только для таблицы (движение)
-	// грузим в конструкторе, используем тогда, когда загружено (asc_complete)
+	// here the needed images are loaded. for now only for the table (movement)
+	// we load in the constructor, and use when loaded (asc_complete)
 	CMobileTouchManagerBase.prototype.LoadMobileImages = function()
 	{
-		// если нужно подгрузить/сгенерировать картинки - это делать тут
+		// if images need to be loaded/generated - do it here
 	};
 
-	// onTouchStart => попали ли в якорьки селекта, чтобы не начинать скроллы/зумы
+	// onTouchStart => whether we hit the selection anchors, so as not to start scrolls/zooms
 	CMobileTouchManagerBase.prototype.CheckSelectTrack = function()
 	{
 		if (!this.SelectEnabled)
@@ -922,7 +937,7 @@
 		if (_matrix && global_MatrixTransformer.IsIdentity(_matrix))
 			_matrix = null;
 
-		// проверим на попадание в селект - это может произойти на любом mode
+		// check for a hit on the selection - this can happen in any mode
 		if (null != this.RectSelect1 && null != this.RectSelect2)
 		{
 			var pos1 = null;
@@ -960,7 +975,7 @@
 		return (this.Mode == AscCommon.MobileTouchMode.Select);
 	};
 
-	// onTouchStart => попали ли в якорьки таблицы, чтобы не начинать скроллы/зумы
+	// onTouchStart => whether we hit the table anchors, so as not to start scrolls/zooms
 	CMobileTouchManagerBase.prototype.CheckTableTrack = function()
 	{
 		if (!this.TableTrackEnabled)
@@ -1211,7 +1226,7 @@
 		return bIsTable;
 	};
 
-	// onTouchStart => попали ли в якорьки трека объекта (шейп, картинка), чтобы не начинать скроллы/зумы
+	// onTouchStart => whether we hit the anchors of the object track (shape, picture), so as not to start scrolls/zooms
 	CMobileTouchManagerBase.prototype.CheckObjectTrack = function()
 	{
 		var pos = this.delegate.ConvertCoordsFromCursor(global_mouseEvent.X, global_mouseEvent.Y);
@@ -1246,7 +1261,7 @@
 		return bResult;
 	};
 
-	// в мобильной версии - меньше, чем "по ширине" - не делаем
+	// in the mobile version - we do not make it smaller than "fit to width"
 	CMobileTouchManagerBase.prototype.CheckZoomCriticalValues = function(zoomMin)
 	{
 		if (zoomMin !== undefined)
@@ -1288,7 +1303,7 @@
 		this.IsZoomCheckFit = false;
 	};
 
-	// изменился размер документа/экрана => нужно перескитать вспомогательный элемент для скролла
+	// the document/screen size changed => the auxiliary element for scrolling needs to be recalculated
 	CMobileTouchManagerBase.prototype.UpdateScrolls = function()
 	{
 		if (this.iScroll != null)
@@ -1325,7 +1340,7 @@
 		this.isMobileContextMenuShowResize = false;
 	};
 
-	// есть ли тач или анимационный скролл/зум
+	// whether there is a touch or an animated scroll/zoom
 	CMobileTouchManagerBase.prototype.IsWorkedPosition = function()
 	{
 		if (this.IsTouching)
@@ -1337,7 +1352,7 @@
 		return false;
 	};
 
-	// удаление вспомогательного элемента
+	// removal of the auxiliary element
 	CMobileTouchManagerBase.prototype.Destroy = function()
 	{
 		var _scroller = document.getElementById(this.iScrollElement);
@@ -1381,8 +1396,8 @@
 
 	CMobileTouchManagerBase.prototype.CheckContextMenuTouchEndOld = function(isCheck, isSelectTouch, isGlassTouch, isTableRuler)
 	{
-		// isCheck: если пришли сюда после скролла или зума (или их анимации) - то не нужно проверять состояние редактора.
-		// Нужно проверять последнее сохраненной состояние
+		// isCheck: if we came here after a scroll or zoom (or their animation) - then there is no need to check the editor state.
+		// The last saved state needs to be checked
 
 		if (isCheck)
 		{
@@ -1406,8 +1421,8 @@
 
 	CMobileTouchManagerBase.prototype.CheckContextMenuTouchEnd = function(isCheck, isSelectTouch, isGlassTouch, isTableRuler)
 	{
-		// isCheck: если пришли сюда после скролла или зума (или их анимации) - то не нужно проверять состояние редактора.
-		// Нужно проверять последнее сохраненной состояние
+		// isCheck: if we came here after a scroll or zoom (or their animation) - then there is no need to check the editor state.
+		// The last saved state needs to be checked
 
 		var isShowContextMenu = false;
 		var isSelectCell = false;
@@ -1524,7 +1539,7 @@
 				}
 			}
 
-			// после таблиц не показываем меню
+			// we do not show the menu after tables
 			if (isTableRuler)
 				isEqual = false;
 
@@ -1572,13 +1587,13 @@
 		}
 		else
 		{
-			// меню для текстового селекта показываем всегда
+			// we always show the menu for a text selection
 			isSelectCell = (this.ContextMenuLastInfo && (this.ContextMenuLastInfo.selectCell != null)) ? true : false;
 			isShowContextMenu = (!isSelectCell && (this.ContextMenuLastMode == AscCommon.MobileTouchContextMenuType.Select));
 
 			if (this.ContextMenuLastShow || isTableRuler)
 			{
-				// эмулируем пропажу меню (клик туда же)
+				// emulate the disappearance of the menu (a click at the same place)
 				switch (this.ContextMenuLastMode)
 				{
 					case AscCommon.MobileTouchContextMenuType.Target:
@@ -1633,7 +1648,7 @@
 		this.Api.sendEvent("asc_onHidePopMenu");
 	};
 
-	// закончился скролл
+	// the scroll ended
 	CMobileTouchManagerBase.prototype.OnScrollAnimationEnd = function()
 	{
 		if (this.Api.isViewMode)
@@ -1642,7 +1657,7 @@
 		this.CheckContextMenuTouchEnd(false);
 	};
 
-	// обновление ректов для селекта текстового
+	// update of the rects for the text selection
 	CMobileTouchManagerBase.prototype.CheckSelectRects = function()
 	{
 		this.RectSelect1 = null;
@@ -1865,7 +1880,7 @@
 		this.isGlassDrawed = true;
 	};
 
-	// отрисовка текстового селекта
+	// drawing of the text selection
 	CMobileTouchManagerBase.prototype.CheckSelect = function(overlay)
 	{
 		if (!this.desktopTouchState)
@@ -1977,8 +1992,8 @@
 		ctx.globalAlpha = _oldGlobalAlpha;
 	};
 
-	// отрисовка табличного селекта
-	// заточка на определенного делегата
+	// drawing of the table selection
+	// tailored to a specific delegate
 	CMobileTouchManagerBase.prototype.CheckTableRules = function(overlay)
 	{
 		if (!this.desktopTouchState)
@@ -2398,7 +2413,7 @@
 		}
 	};
 
-	/* document renderer mode (заточка на делегата) */
+	/* document renderer mode (tailored to the delegate) */
 	CMobileTouchManagerBase.prototype.onTouchStart_renderer = function(e)
 	{
 		AscCommon.check_MouseDownEvent(e.touches ? e.touches[0] : e, true);
@@ -2427,7 +2442,7 @@
 			}
 			case AscCommon.MobileTouchMode.Scroll:
 			{
-				// ничего не меняем, просто перемещаем точку
+				// we change nothing, just move the point
 				this.DownPoint           = this.delegate.ConvertCoordsFromCursor(global_mouseEvent.X, global_mouseEvent.Y);
 				this.DownPointOriginal.X = global_mouseEvent.X;
 				this.DownPointOriginal.Y = global_mouseEvent.Y;
@@ -2526,13 +2541,13 @@
 			}
 			case AscCommon.MobileTouchMode.Zoom:
 			{
-				// здесь нужно запускать отрисовку, если есть анимация зума
+				// drawing needs to be started here if there is a zoom animation
 				this.delegate.HtmlPage.NoneRepaintPages = false;
 
 				if (this.delegate.IsNativeViewer && this.delegate.IsNativeViewer())
 				{
 					this.delegate.DrawingDocument.m_oDocumentRenderer.paint();
-					// очищаем координаты зума для мобильного веба
+					// clear the zoom coordinates for mobile web
 					this.delegate.DrawingDocument.m_oDocumentRenderer.skipClearZoomCoord = false;
 					this.delegate.DrawingDocument.m_oDocumentRenderer.clearZoomCoord();
 				}
@@ -2552,7 +2567,7 @@
 		return false;
 	};
 
-	/* перемещение курсора (именно курсора!) до ближайщей позиции. заточка на делегата */
+	/* moving the cursor (precisely the cursor!) to the nearest position. tailored to the delegate */
 	CMobileTouchManagerBase.prototype.MoveCursorToPoint = function(isHalfHeight)
 	{
 		var pos = this.delegate.ConvertCoordsFromCursor(global_mouseEvent.X, global_mouseEvent.Y);
@@ -2615,7 +2630,7 @@
 	};
 	CMobileTouchManagerBase.prototype.checkPointerMultiTouchRemove = function(e)
 	{
-		// на андроиде не приходит onCompositeEnd - поэтому заглушка
+		// onCompositeEnd does not arrive on android - hence a stub
 		if (AscCommon.AscBrowser.isAndroid && AscCommon.g_inputContext)
 			AscCommon.g_inputContext.apiCompositeEnd();
 
@@ -2624,7 +2639,7 @@
 
 		//delete this.pointerTouchesCoords[e["pointerId"]];
 
-		// на всякий случай - удаляем все.
+		// just in case - delete everything.
 		this.pointerTouchesCoords = {};
 	};
 	CMobileTouchManagerBase.prototype.checkPointerEvent = function(e)
@@ -2655,7 +2670,7 @@
 			var _x2 = (e.touches[1].pageX !== undefined) ? e.touches[1].pageX : e.touches[1].clientX;
 			var _y2 = (e.touches[1].pageY !== undefined) ? e.touches[1].pageY : e.touches[1].clientY;
 
-			// запоминаем координаты между тачами только на старте
+			// we remember the coordinates between touches only at the start
 			if (bFixZoomCoord && this.delegate.IsNativeViewer && this.delegate.IsNativeViewer()) {
 				this.delegate.DrawingDocument.m_oDocumentRenderer.fixZoomCoord( ( ( _x1 + _x2 ) / 2 ), ( ( _y1 + _y2 ) / 2 ) );
 				this.delegate.DrawingDocument.m_oDocumentRenderer.skipClearZoomCoord = true;
@@ -2679,7 +2694,7 @@
 				if (_counter > 1)
 					break;
 			}
-			// запоминаем координаты между тачами только на старте
+			// we remember the coordinates between touches only at the start
 			if (bFixZoomCoord && this.delegate.IsNativeViewer && this.delegate.IsNativeViewer()) {
 				this.delegate.DrawingDocument.m_oDocumentRenderer.fixZoomCoord( ( ( _touch1.X + _touch2.X ) / 2 ), ( ( _touch1.Y + _touch2.Y ) / 2 ) );
 				this.delegate.DrawingDocument.m_oDocumentRenderer.skipClearZoomCoord = true;

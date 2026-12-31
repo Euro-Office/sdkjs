@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -80,7 +95,7 @@
 		if (!Array.isArray(arrRuns))
 			return null;
 			
-		var min_pos_Index = 0; // Индекс рана в массиве, с которого начнется выделение
+		var min_pos_Index = 0; // Index of the run in the array from which the selection starts
 
 		var MinPos = arrRuns[0].Run.GetDocumentPositionFromObject();
 
@@ -124,7 +139,7 @@
 		if (!Array.isArray(arrRuns))
 			return null;
 			
-		var max_pos_Index = 0; // Индекс рана в массиве, на котором закончится
+		var max_pos_Index = 0; // Index of the run in the array at which it ends
 
 		var MaxPos = arrRuns[0].Run.GetDocumentPositionFromObject();
 
@@ -272,38 +287,38 @@
 		switch (sWrapType)
 		{
 			case 'open':
-				// пробелов нет в начале
+				// no spaces at the start
 				if (nFirstNonSpaceChar === 0)
-					return sSyblols + sText
-				// строка из пробелов
+					return sSyblols + sText;
+				// string of spaces
 				else if (nFirstNonSpaceChar === -1)
-					return sText + sSyblols
-				// в начале строки есть пробелы
-				else if (nFirstNonSpaceChar !== -1)
+					return sText + sSyblols;
+				// there are spaces at the start of the string
+				else
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar);
 			case 'close':
-				// пробелов нет в конце
+				// no spaces at the end
 				if (nSpaceCharsCountOnEnd === 0)
 					return sText + sSyblols;
-				// строка из пробелов
+				// string of spaces
 				else if (nFirstNonSpaceChar === -1)
 					return sSyblols + sText;
-				// в конце строки есть пробелы
-				else if (nSpaceCharsCountOnEnd !== 0)
+				// there are spaces at the end of the string
+				else
 					return sText.slice(0, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
 			case 'wholly':
 			default:
-				// пробелов нет в начале и нет в конце
+				// no spaces at the start and none at the end
 				if (nFirstNonSpaceChar === 0 && nSpaceCharsCountOnEnd === 0)
 					return sSyblols + sText + sSyblols;
-				// пробелов нет в начале и есть в конце
+				// no spaces at the start and there are at the end
 				else if (nFirstNonSpaceChar === 0 && nSpaceCharsCountOnEnd !== 0)
 					return sSyblols + sText.slice(0, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
-				// пробелы есть в начале и нет в конце
+				// there are spaces at the start and none at the end
 				else if (nFirstNonSpaceChar !== 0 && nSpaceCharsCountOnEnd === 0)
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar) + sSyblols;
-				// пробелы есть в начале и есть в конце
-				else if (nFirstNonSpaceChar !== 0 && nSpaceCharsCountOnEnd !== 0)
+				// there are spaces at the start and at the end
+				else
 					return sText.slice(0, nFirstNonSpaceChar) + sSyblols + sText.slice(nFirstNonSpaceChar, sText.length - nSpaceCharsCountOnEnd) + sSyblols + sText.slice(sText.length - nSpaceCharsCountOnEnd);
 		}
 	};
@@ -392,7 +407,7 @@
 				sOutputText += this.HandleChildElement(oDocument.GetElement(nElm), 'html');
 		}
 
-		// рендер html тагов
+		// render html tags
 		if (!this.Config.renderHTMLTags) {
 			sOutputText = private_EscapeHtml(sOutputText);
 		}
@@ -439,10 +454,10 @@
 			if (sNumId)
 				isBulleted = oDocument.Numbering.GetNum(sNumId).GetLvl().IsBulleted();
 
-			// если markdown, то маркируем список без тегов списка
+			// if markdown, mark the list without list tags
 			if (oCMarkdownConverter.Config.convertType === 'markdown' && !oCMarkdownConverter.isTableCellContent)
 			{
-				// маркированный/нумерованный получают соответсвующие символы для markdown.
+				// bulleted/numbered lists get the corresponding characters for markdown.
 				if (sNumId && isBulleted)
 					sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '* ', 'open');
 				else
@@ -458,26 +473,26 @@
 					
 				if (!oCMarkdownConverter.isTableCellContent)
 				{
-					// отступы для уровней нумерации
+					// indents for numbering levels
 					for (var nLvl = 0; nLvl < oNumPr.Lvl; nLvl++)
 						sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '   ', 'open');
 				}
 			}
 			else if (oCMarkdownConverter.Config.convertType === 'html' || oCMarkdownConverter.isTableCellContent)
 			{
-				// если имеем новый уровень маркерованного/нумерованного списка выше текущего, помечаем это в oCMarkdownConverter.currNumberingLvl
-				// и открываем новый список для нового уровня
+				// if we have a new bulleted/numbered list level above the current one, mark this in oCMarkdownConverter.currNumberingLvl
+				// and open a new list for the new level
 				if (oCMarkdownConverter.currNumberingLvl < oNumPr.Lvl)
 				{
 					oCMarkdownConverter.currNumberingLvl = oNumPr.Lvl;
 
-					// маркированный/нумерованный получают соответсвующие теги для html.
+					// bulleted/numbered lists get the corresponding tags for html.
 					if (isBulleted)
 					{
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Item, 'wholly');
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Bulleted + '\n', 'open');
 
-						// запоминаем открытые списки
+						// remember the open lists
 						oCMarkdownConverter.openedListsHtml.push(oCMarkdownConverter.HtmlTags.Numberring.Bulleted);
 					}
 					else
@@ -485,7 +500,7 @@
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Item, 'wholly');
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Numbered + '\n', 'open');
 
-						// запоминаем открытые списки
+						// remember the open lists
 						oCMarkdownConverter.openedListsHtml.push(oCMarkdownConverter.HtmlTags.Numberring.Numbered);
 					}
 				}
@@ -496,8 +511,8 @@
 					sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, oCMarkdownConverter.HtmlTags.Numberring.Item, 'wholly');
 				}
 
-				// если следующий параграф не содержит нумерованный/маркированный список или уровень списка меньше текущего,
-				// то закрываем текущий список
+				// if the next paragraph does not contain a numbered/bulleted list or the list level is lower than the current one,
+				// then close the current list
 				var nNextParaNumberingLvl = GetParaNumberingLvl(oPara.Paragraph.GetNextParagraph());
 				if (nNextParaNumberingLvl < oCMarkdownConverter.currNumberingLvl)
 				{
@@ -507,8 +522,8 @@
 						sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, '\n' + oCMarkdownConverter.HtmlTags.Numberring.Numbered, 'close');
 					oCMarkdownConverter.openedListsHtml.shift();
 
-					// == -1 означает, что следующего параграфа не существует или нет нумерации,
-					// значит нужно закрыть все открытые списки
+					// == -1 means that the next paragraph does not exist or has no numbering,
+					// so all open lists must be closed
 					if (nNextParaNumberingLvl == -1)
 					{
 						for (var nList = 0, nCount = oCMarkdownConverter.openedListsHtml.length; nList < nCount; nList++)
@@ -525,8 +540,8 @@
 
 		function SetHeading(sOutputText)
 		{
-			// определяем уровень heading у параграфа для Markdown, Title и Subtitle тоже учитываем
-			// далее выставляем # соответсвенно уровню.
+			// determine the heading level of the paragraph for Markdown, Title and Subtitle are also taken into account
+			// then set # according to the level.
 			var oStyle = oDocument.Get_Styles().Get(oPara.Paragraph.Pr.PStyle);
 			var nHeadingLvl;
 
@@ -545,7 +560,7 @@
 
 			if (nHeadingLvl !== -1)
 			{
-				// понижаем уровень заголовка, если указано в конфиге (h1 -> h2)
+				// lower the heading level if specified in the config (h1 -> h2)
 				if (oCMarkdownConverter.Config.demoteHeadings && nHeadingLvl === 0)
 					nHeadingLvl = 1;
 
@@ -582,8 +597,8 @@
 			var sLastRunFont  = null;
 			var oTempRun      = null;
 
-			// если первый ран с текстом и последний имеют моноширинный шрифт, считаем, что это строка кода.
-			// находим
+			// if the first run with text and the last one have a monospaced font, consider it a code line.
+			// find
 			for (var nElm = 0, nElmsCount = oParagraph.GetElementsCount(); nElm < nElmsCount; nElm++)
 			{
 				oTempRun = oParagraph.GetElement(nElm);
@@ -628,14 +643,14 @@
 			if (oCMarkdownConverter.Config.convertType === 'markdown')
 			{
 				sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '\n' + oCMarkdownConverter.MdSymbols.CodeLine + '\n', 'open');
-				// если следующий параграф не с кодом или имеется нумерация или параграф стилизован, то закрываем блок кода
+				// if the next paragraph is not code, or has numbering, or the paragraph is styled, then close the code block
 				if (!IsCodeLine(oPara.GetNext()) || GetParaNumberingLvl(oPara.GetNext().Paragraph) !== -1 || oPara.GetNext().Paragraph.Pr.PStyle != undefined)
 					sOutputText = oCMarkdownConverter.WrapInSymbol(sOutputText, '\n' + oCMarkdownConverter.MdSymbols.CodeLine + '\n', 'close');
 			}
 			else if (oCMarkdownConverter.Config.convertType === 'html')
 			{
 				sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, '\n' + oCMarkdownConverter.HtmlTags.CodeLine.replace('>', ' class="prettyprint">') + '\n', 'open');
-				// если следующий параграф не с кодом или имеется нумерация или параграф стилизован, то закрываем блок кода
+				// if the next paragraph is not code, or has numbering, or the paragraph is styled, then close the code block
 				if (!IsCodeLine(oPara.GetNext()) || GetParaNumberingLvl(oPara.GetNext().Paragraph) !== -1 || oPara.GetNext().Paragraph.Pr.PStyle != undefined)
 					sOutputText = oCMarkdownConverter.WrapInTag(sOutputText, '\n' + oCMarkdownConverter.HtmlTags.CodeLine + '\n', 'close');
 			}
@@ -659,7 +674,7 @@
 			oNumPr           = oPara.Paragraph.GetNumPr();
 		var oCMarkdownConverter = this;
 
-		// если не будет нумерации, тогда проверим на заголовки (одновременно и то и другое в конвертации не применяется)
+		// if there is no numbering, then check for headings (both at once are not applied in the conversion)
 		if (oNumPr)
 		{
 			sNumId = oNumPr.NumId;
@@ -697,27 +712,27 @@
 			this.isQuoteLine = false;
 		}
 
-		// обработка дочерних элементов
+		// process child elements
 		var sOutputText = '';
 		for (var nElm = 0, nElmsCount = oPara.GetElementsCount(); nElm < nElmsCount; nElm++)
 			sOutputText += this.HandleChildElement(oPara.GetElement(nElm), sType);
 
-		// вызываем для закрытия тега нумерованного/маркированного списка после обработки дочерних элементов
+		// called to close the numbered/bulleted list tag after processing child elements
 		if (this.isNumbering)
 		{
 			if (this.isQuoteLine)
 				sOutputText = SetQuote(sOutputText);
 			sOutputText = SetNumbering(sOutputText);
 		}
-		// вызываем для закрытия заголовка после обработки дочерних элементов
+		// called to close the heading after processing child elements
 		else if (this.isHeading)
 			sOutputText = SetHeading(sOutputText);
-		// вызываем для закрытия блока кода после обработки дочерних элементов
+		// called to close the code block after processing child elements
 		else if (this.isCodeBlock)
 			sOutputText = SetCodeBlock(sOutputText);
 		else if (this.isQuoteLine)
 			sOutputText = SetQuote(sOutputText);
-		// закрытие тега парагарфа, тег добавляем только в случае, если это не нумерованный список/заголовок/блок кода.
+		// closing the paragraph tag, the tag is added only if this is not a numbered list/heading/code block.
 		else if ((this.Config.convertType === "html" && !this.isTableCellContent) && !this.isNumbering && !this.isHeading && !this.isCodeBlock)
 			sOutputText = this.WrapInTag(sOutputText, this.HtmlTags.Paragraph, 'wholly');
 		if (HaveSepLine(oPara.Paragraph) && this.Config.convertType === "html")
@@ -933,7 +948,7 @@
 		var sOutputText    = GetText.call(this, oRun.Run);
 		var oTextPr        = oRun.Run.Get_CompiledPr();
 
-		// находим все картинки и их позиции в строке
+		// find all pictures and their positions in the string
 		for (var nDrawing = 0; nDrawing < arrAllDrawings.length; nDrawing ++)
 		{
 			if (arrAllDrawings[nDrawing].IsPicture())
@@ -949,7 +964,7 @@
 		if (!this.isCodeBlock)
 		{
 			var oRunNext, oRunPrev;
-			// возможно текст в ране представляет собой блок кода, обрабатываем это
+			// the text in the run may be a code block, process this
 			if (private_isMonospaceFont(oTextPr.FontFamily.Name))
 			{
 				oRunNext     = oRun.private_GetNextInParent();
@@ -1479,6 +1494,7 @@
 
 	/**
 	 * Returns a paragraph from all the paragraphs that are in the range.
+	 * @memberof ApiRange
 	 * @typeofeditors ["CDE"]
 	 * @param {Number} nPos - The paragraph position in the range.
 	 * @return {ApiParagraph | null} - returns null if position is invalid.
@@ -2794,11 +2810,11 @@
 		else
 			return "";
 
-		// numbering и styles в конце, потому что сначала нужно обойти все параграфы
-		if (bWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
+		// numbering and styles at the end, because all paragraphs must be traversed first
 		if (bWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (bWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
 
 		return JSON.stringify(oJSON);
 	};
@@ -2853,6 +2869,7 @@
 
 	/**
      * Returns a Range object that represents the document part contained in the specified range.
+	 * @memberof ApiRange
      * @typeofeditors ["CDE"]
      * @param {Number} [Start=0] - Start position index in the current range.
      * @param {Number} [End=-1] - End position index in the current range (if <= 0, then the range is taken to the end).
@@ -2893,8 +2910,9 @@
 	 */
 	ApiRange.prototype.GetStartPage = function()
 	{
-		let oDoc = private_GetLogicDocument();
-		let oPosXY = oDoc.private_GetXYByDocumentPosition(this.StartPos);
+		let oApiDoc = Api.GetDocument();
+		oApiDoc.ForceRecalculate();
+		let oPosXY = oApiDoc.Document.private_GetXYByDocumentPosition(this.StartPos);
 		
 		return oPosXY.Page;
 	};
@@ -2909,8 +2927,9 @@
 	 */
 	ApiRange.prototype.GetEndPage = function()
 	{
-		let oDoc = private_GetLogicDocument();
-		let oPosXY = oDoc.private_GetXYByDocumentPosition(this.EndPos);
+		let oApiDoc = Api.GetDocument();
+		oApiDoc.ForceRecalculate();
+		let oPosXY = oApiDoc.Document.private_GetXYByDocumentPosition(this.EndPos);
 		
 		return oPosXY.Page;
 	};
@@ -3332,9 +3351,25 @@
 	}
 	ApiComplexForm.prototype = Object.create(ApiFormBase.prototype);
 	ApiComplexForm.prototype.constructor = ApiComplexForm;
+	
+	/**
+	 * Class representing a document picture form.
+	 * @constructor
+	 * @typeofeditors ["CDE", "CFE"]
+	 * @extends {ApiFormBase}
+	 * @see office-js-api/Examples/{Editor}/ApiSignatureForm/Methods/constructor.js
+	 */
+	function ApiSignatureForm(sdt)
+	{
+		ApiFormBase.call(this, sdt);
+	}
+	
+	ApiSignatureForm.prototype = Object.create(ApiFormBase.prototype);
+	ApiSignatureForm.prototype.constructor = ApiSignatureForm;
 
 	/**
 	 * Sets the hyperlink address.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @param {string} sLink - The hyperlink address.
 	 * @returns {boolean}
@@ -3367,6 +3402,7 @@
 	};
 	/**
 	 * Sets the hyperlink display text.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @param {string} sDisplay - The text to display the hyperlink.
 	 * @returns {boolean}
@@ -3404,6 +3440,7 @@
 	};
 	/**
 	 * Sets the screen tip text of the hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @param {string} sScreenTipText - The screen tip text of the hyperlink.
 	 * @returns {boolean}
@@ -3420,6 +3457,7 @@
 	};
 	/**
 	 * Returns the hyperlink address.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {string} 
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetLinkedText.js
@@ -3430,6 +3468,7 @@
 	};
 	/**
 	 * Returns the hyperlink display text.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @returns {string} 
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetDisplayedText.js
@@ -3447,6 +3486,7 @@
 	};
 	/**
 	 * Returns the screen tip text of the hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {string} 
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetScreenTipText.js
@@ -3457,6 +3497,7 @@
 	};
 	/**
 	 * Returns the hyperlink element using the position specified.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @param {number} nPos - The position where the element which content we want to get must be located.
 	 * @returns {?ParagraphContent}
@@ -3474,6 +3515,7 @@
 	};
 	/**
 	 * Returns a number of elements in the current hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {number}
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/GetElementsCount.js
@@ -3484,6 +3526,7 @@
 	};
 	/**
 	 * Sets the default hyperlink style.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiHyperlink/Methods/SetDefaultStyle.js
@@ -3509,6 +3552,7 @@
 	};
 	/**
 	 * Returns a Range object that represents the document part contained in the specified hyperlink.
+	 * @memberof ApiHyperlink
 	 * @typeofeditors ["CDE"]
 	 * @param {Number} Start - Start position index in the current element.
 	 * @param {Number} End - End position index in the current element.
@@ -3656,6 +3700,7 @@
 	/**
 	 * Class representing an image.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiImage(Image)
 	{
@@ -3668,6 +3713,7 @@
 	/**
 	 * Class representing an Ole object.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiOleObject(OleObject)
 	{
@@ -3680,6 +3726,7 @@
 	/**
 	 * Class representing a shape.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiShape(Shape)
 	{
@@ -3692,6 +3739,7 @@
 	/**
 	 * Class representing a chart.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 *
 	 */
 	function ApiChart(Chart)
@@ -3705,6 +3753,7 @@
 	/**
 	 * Class representing a group of drawings.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiGroup(oGroup){
 		ApiDrawing.call(this, oGroup);
@@ -3760,6 +3809,7 @@
 	/**
 	 * Class representing an RGB Color.
 	 * @constructor
+	 * @extends {ApiUniColor}
 	 */
 	function ApiRGBColor(r, g, b)
 	{
@@ -3771,6 +3821,7 @@
 	/**
 	 * Class representing a Scheme Color.
 	 * @constructor
+	 * @extends {ApiUniColor}
 	 */
 	function ApiSchemeColor(sColorId)
 	{
@@ -3802,6 +3853,7 @@
 	/**
 	 * Class representing a Preset Color.
 	 * @constructor
+	 * @extends {ApiUniColor}
 	 */
 	function ApiPresetColor(sPresetColor)
 	{
@@ -4057,14 +4109,26 @@
 
 	/**
 	 * The possible values for the base which the relative horizontal positioning of an object will be calculated from.
-	 * @typedef {("character" | "column" | "leftMargin" | "rightMargin" | "margin" | "page")} RelFromH
+	 * @typedef {("character" | "column" | "insideMargin" | "leftMargin" | "rightMargin" | "margin" | "outsideMargin" | "page")} RelFromH
 	 * @see office-js-api/Examples/Enumerations/RelFromH.js
 	 */
 
 	/**
 	 * The possible values for the base which the relative vertical positioning of an object will be calculated from.
-	 * @typedef {("bottomMargin" | "topMargin" | "margin" | "page" | "line" | "paragraph")} RelFromV
+	 * @typedef {("bottomMargin" | "insideMargin" | "topMargin" | "margin" | "outsideMargin" | "page" | "line" | "paragraph")} RelFromV
 	 * @see office-js-api/Examples/Enumerations/RelFromV.js
+	 */
+
+	/**
+	 * The possible values for the base which the relative horizontal size of an object will be calculated from.
+	 * @typedef {("insideMargin" | "leftMargin" | "rightMargin" | "margin" | "outsideMargin" | "page")} SizeRelFromH
+	 * @see office-js-api/Examples/Enumerations/SizeRelFromH.js
+	 */
+
+	/**
+	 * The possible values for the base which the relative vertical size of an object will be calculated from.
+	 * @typedef {("bottomMargin" | "insideMargin" | "topMargin" | "margin" | "outsideMargin" | "page")} SizeRelFromV
+	 * @see office-js-api/Examples/Enumerations/SizeRelFromV.js
 	 */
 
 	/**
@@ -4154,23 +4218,7 @@
 	 * The available fill types.
 	 * @typedef {("solid" | "gradient" | "pattern" | "blip" | "nofill")} FillType
 	 */
-
-	/**
-	 * The available line dash types.
-	 * <b>"dash"</b> - 0: Dashed line.
-	 * <b>"dashDot"</b> - 1: Alternating dashes and dots.
-	 * <b>"dot"</b> - 2: Dotted line.
-	 * <b>"lgDash"</b> - 3: Long dashes.
-	 * <b>"lgDashDot"</b> - 4: Alternating long dashes and dots.
-	 * <b>"lgDashDotDot"</b> - 5: Alternating long dashes and double dots.
-	 * <b>"solid"</b> - 6: Solid line (no dashes).
-	 * <b>"sysDash"</b> - 7: System dash style.
-	 * <b>"sysDashDot"</b> - 8: System dash-dot style.
-	 * <b>"sysDashDotDot"</b> - 9: System dash-dot-dot style.
-	 * <b>"sysDot"</b> - 10: System dot style.
-	 * @typedef {("dash" | "dashDot" | "dot" | "lgDash" | "lgDashDot" | "lgDashDotDot" | "solid" | "sysDash" | "sysDashDot" | "sysDashDotDot" | "sysDot")} LineDashType
-	 */
-
+	
 	/**
 	* The available color scheme identifiers.
 	 * @typedef {("accent1" | "accent2" | "accent3" | "accent4" | "accent5" | "accent6" | "bg1" | "bg2" | "dk1" | "dk2"
@@ -4246,7 +4294,7 @@
 	/**
 	 * Form type.
 	 * The available form types.
-	 * @typedef {"textForm" | "comboBoxForm" | "dropDownForm" | "checkBoxForm" | "radioButtonForm" | "pictureForm" | "complexForm" | "dateForm"} FormType
+	 * @typedef {"textForm" | "comboBoxForm" | "dropDownForm" | "checkBoxForm" | "radioButtonForm" | "pictureForm" | "complexForm" | "dateForm" | "signatureForm"} FormType
 	 * @see office-js-api/Examples/Enumerations/FormType.js
 	 */
 
@@ -4279,7 +4327,7 @@
 	 * Available dash type for line.
 	 * @typedef {"dash" | "dashDot" | "dot" | "lgDash" | "lgDashDot" | "lgDashDotDot" |
 	 * "solid" | "sysDash" | "sysDashDot" | "sysDashDotDot" | "sysDot"} DashType
-	 * @see office-js-api/Examples/Enumerations/LineDash.js
+	 * @see office-js-api/Examples/Enumerations/DashType.js
 	 */
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -4374,7 +4422,7 @@
 
 	/**
 	 * Types of all supported forms.
-	 * @typedef {ApiTextForm | ApiComboBoxForm | ApiCheckBoxForm | ApiPictureForm | ApiDateForm | ApiComplexForm} ApiForm
+	 * @typedef {ApiTextForm | ApiComboBoxForm | ApiCheckBoxForm | ApiPictureForm | ApiDateForm | ApiComplexForm | ApiSignatureForm} ApiForm
 	 * @see office-js-api/Examples/Enumerations/ApiForm.js
 	 */
 
@@ -4762,7 +4810,7 @@
 	 * @param {number[] | string[]} catNames - The array of the names (the source table row names) used for the data which the chart will be build from.
 	 * @param {EMU} width - The chart width in English measure units.
 	 * @param {EMU} height - The chart height in English measure units.
-	 * @param {number} styleIndex - The chart color style index (can be 1 - 48, as described in OOXML specification).
+	 * @param {number} styleIndex - The chart color style index (can be 1 - 48, as described in OOXML specification). Any other value sets style 2.
 	 * @param {NumFormat[] | String[]} numFormats - Numeric formats which will be applied to the series (can be custom formats).
      * The default numeric format is "General".
 	 * @returns {ApiChart}
@@ -5456,10 +5504,10 @@
 		var LogicDocument = new CDocument(undefined, false);
 		AscCommon.History.Document = oDocument;
 
-		// Копируем стили, они все одинаковые для всех документов
+		// Copy the styles, they are all the same for all documents
 		LogicDocument.Styles = oDocument.Styles.Copy();
 
-		// Нумерацию придется повторить для каждого отдельного файла
+		// The numbering has to be repeated for each separate file
 		LogicDocument.Numbering.Clear();
 
 		LogicDocument.DrawingDocument = oDocument.DrawingDocument;
@@ -5473,7 +5521,7 @@
 		var OverallIndex = 0;
 		oDocument.ForceCopySectPr = true;
 
-		// Подменяем ссылку на менеджер полей, чтобы скопированные поля регистрировались в новом классе
+		// Replace the reference to the field manager so that the copied fields are registered in the new class
 		oDocument.FieldsManager = LogicDocument.FieldsManager;
 		var NewNumbering = oDocument.Numbering.CopyAllNums(LogicDocument.Numbering);
 
@@ -5796,13 +5844,13 @@
 				if (oStyle)
 				{
 					var nExistingStyle = oDocument.Styles.GetStyleIdByName(oStyle.Name);
-					// если такого стиля нет - добавляем новый
+					// if there is no such style - add a new one
 					if (nExistingStyle === null)
 						oDocument.Styles.Add(oStyle);
 					else
 					{
 						var oExistingStyle = oDocument.Styles.Get(nExistingStyle);
-						// если стили идентичны, стиль не добавляем
+						// if the styles are identical, do not add the style
 						if (!oStyle.IsEqual(oExistingStyle))
 						{
 							oStyle.Set_Name("Custom_Style " + AscCommon.g_oIdCounter.Get_NewId());
@@ -5830,7 +5878,7 @@
 	 */
 	Api.installDeveloperPlugin = Api["installDeveloperPlugin"] = function()
 	{
-		return Asc.editor.installDeveloperPlugin.apply(Asc.editor, arguments);
+		return Asc.editor["installDeveloperPlugin"].apply(Asc.editor, arguments);
 	};
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -5841,6 +5889,7 @@
 
 	/**
 	 * Returns a type of the ApiUnsupported class.
+	 * @memberof ApiUnsupported
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
 	 * @returns {"unsupported"}
 	 * @see office-js-api/Examples/{Editor}/ApiUnsupported/Methods/GetClassType.js
@@ -5868,7 +5917,7 @@
 		if (typeof(author) !== "string")
 			author = "";
 		
-		// Если element не является массивом, определяем параграф это или документ
+		// If element is not an array, determine whether it is a paragraph or a document
 		if (!Array.isArray(element))
 		{
 			if (element instanceof ApiParagraph || element instanceof ApiDocument || element instanceof ApiRange ||
@@ -5878,18 +5927,18 @@
 					return element.AddComment(text, author, userId);
 				}
 		}
-		// Проверка на массив с ранами
+		// Check for an array of runs
 		else if (Array.isArray(element))
 		{
-			// Если хотя бы один элемент массива не является раном, или хотя бы один ран не принадлежит 
-			// ни одному параграфу - не добавляем комментарий
+			// If at least one element of the array is not a run, or at least one run does not belong 
+			// to any paragraph - do not add the comment
 			for (var Index = 0; Index < element.length; Index++)
 			{
 				if (!(element[Index] instanceof ApiRun))
 					return null;
 			}
 			
-			// Если раны из принципиально разных контекcтов (из тела и хедера(или футера) то комментарий не добавляем)
+			// If the runs are from fundamentally different contexts (from the body and from the header (or footer)), do not add the comment
 			for (Index = 1; Index < element.length; Index++)
 			{
 				if (element[0].Run.GetDocumentPositionFromObject()[0].Class !== element[Index].Run.GetDocumentPositionFromObject()[0].Class)
@@ -6146,10 +6195,10 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerDocContent(this.Document);
-		if (isWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (isWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (isWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
 
 		return JSON.stringify(oJSON);
 	};
@@ -6416,6 +6465,25 @@
 		let ref = this.Document.GetRef();
 		return ref && ref.SelectThisElement();
 	};
+	/**
+	 * Moves the cursor to the reference of this footnote/endnote in the main document. If this document content is not a footnote/endnote, does nothing.
+	 * @memberof ApiDocumentContent
+	 * @typeofeditors ["CDE"]
+	 * @since 9.4.0
+	 * @param {boolean} isBefore - Specifies whether to place the cursor before (<em>true</em>) or after (<em>false</em>) the note reference.
+	 * @returns {boolean} Returns <em>true</em> if the cursor was moved to the reference successfully.
+	 * @see office-js-api/Examples/{Editor}/ApiDocumentContent/Methods/MoveCursorToNoteReference.js
+	 */
+	ApiDocumentContent.prototype.MoveCursorToNoteReference = function(isBefore)
+	{
+		if (!this.IsFootnote() && !this.IsEndnote())
+			return false;
+		
+		isBefore = GetBoolParameter(isBefore, false);
+		
+		let ref = this.Document.GetRef();
+		return ref && ref.MoveCursorToElement(isBefore);
+	};
 
 	/**
 	 * Class representing a custom XML manager, which provides methods to manage custom XML parts in the document.
@@ -6429,8 +6497,6 @@
 			? doc.getCustomXmlManager()
 			: new AscWord.CustomXmlManager(null);
 	}
-	ApiCustomXmlParts.prototype = Object.create(ApiCustomXmlParts.prototype);
-	ApiCustomXmlParts.prototype.constructor = ApiCustomXmlParts;
 
 	/**
 	 * Adds a new custom XML part to the XML manager.
@@ -6548,8 +6614,6 @@
 		this.customXml        = customXMl;
 		this.customXmlManager = customXmlManager;
 	}
-	ApiCustomXmlPart.prototype = Object.create(ApiCustomXmlPart.prototype);
-	ApiCustomXmlPart.prototype.constructor = ApiCustomXmlPart;
 
 	/**
 	 * Returns a type of the ApiCustomXmlPart class.
@@ -6744,8 +6808,6 @@
 		this.CustomXmlPart    = xmlPart;
 		this.CustomXmlContent = xmlNode;
 	}
-	ApiCustomXmlNode.prototype = Object.create(ApiCustomXmlNode.prototype);
-	ApiCustomXmlNode.prototype.constructor = ApiCustomXmlNode;
 
 	/**
 	 * Returns a type of the ApiCustomXmlNode class.
@@ -7084,55 +7146,62 @@
 	 * Returns a style by its name.
 	 * @memberof ApiDocument
 	 * @typeofeditors ["CDE"]
-	 * @param {string} sStyleName - The style name.
-	 * @returns {?ApiStyle}
+	 * @param {string} styleName - The style name.
+	 * @returns {ApiStyle | null} Returns the style, or <em>null</em> if no style with the specified name was found.
 	 * @see office-js-api/Examples/{Editor}/ApiDocument/Methods/GetStyle.js
 	 */
-	ApiDocument.prototype.GetStyle = function(sStyleName)
+	ApiDocument.prototype.GetStyle = function(styleName)
 	{
-		var oStyles  = this.Document.Get_Styles();
-		var oStyleId = oStyles.GetStyleIdByName(sStyleName, true);
-		return new ApiStyle(oStyles.Get(oStyleId));
+		let styles = this.Document.Get_Styles();
+		var styleId = styles.GetStyleIdByName(styleName);
+		if (!styleId)
+			return null;
+
+		return new ApiStyle(styles.Get(styleId));
 	};
 	/**
-	 * Creates a new style with the specified type and name. If there is a style with the same name it will be replaced with a new one.
+	 * Creates a new style with the specified type and name. If a style with the specified name and type already exists, it will be returned without creating a new one. A style with the same name and another type will be replaced.
 	 * @memberof ApiDocument
 	 * @typeofeditors ["CDE"]
-	 * @param {string} sStyleName - The name of the style which will be created.
-	 * @param {StyleType} [sType="paragraph"] - The document element which the style will be applied to.
+	 * @param {string} styleName - The name of the style which will be created.
+	 * @param {StyleType} [type="paragraph"] - The document element which the style will be applied to.
 	 * @returns {ApiStyle}
 	 * @see office-js-api/Examples/{Editor}/ApiDocument/Methods/CreateStyle.js
 	 */
-	ApiDocument.prototype.CreateStyle = function(sStyleName, sType)
+	ApiDocument.prototype.CreateStyle = function(styleName, type)
 	{
-		var nStyleType = styletype_Paragraph;
-		if ("paragraph" === sType)
-			nStyleType = styletype_Paragraph;
-		else if ("table" === sType)
-			nStyleType = styletype_Table;
-		else if ("run" === sType)
-			nStyleType = styletype_Character;
-		else if ("numbering" === sType)
-			nStyleType = styletype_Numbering;
+		type = GetStringParameter(type, "paragraph");
+		
+		let styleType = styletype_Paragraph;
+		if ("paragraph" === type)
+			styleType = styletype_Paragraph;
+		else if ("table" === type)
+			styleType = styletype_Table;
+		else if ("run" === type)
+			styleType = styletype_Character;
+		else if ("numbering" === type)
+			styleType = styletype_Numbering;
+		
+		let styles  = this.Document.Get_Styles();
+		let styleId = styles.GetStyleIdByName(styleName);
+		let style   = styleId ? styles.Get(styleId) : null;
+		if (style && styleType === style.GetType())
+			return new ApiStyle(style);
 
-		var oStyle        = new CStyle(sStyleName, null, null, nStyleType, false);
-		oStyle.qFormat    = true;
-		oStyle.uiPriority = 1;
-		var oStyles       = this.Document.Get_Styles();
-
-		// Если у нас есть стиль с данным именем, тогда мы старый стиль удаляем, а новый добавляем со старым Id,
-		// чтобы если были ссылки на старый стиль - теперь они стали на новый.
-		var sOldId    = oStyles.GetStyleIdByName(sStyleName);
-		var oOldStyle = oStyles.Get(sOldId);
-		if (null != sOldId && oOldStyle)
+		style = new AscWord.CStyle(styleName, null, null, styleType, false);
+		style.SetQFormat(true);
+		style.SetUiPriority(1);
+		
+		// A style of another type can't be used as the requested one: replace it and keep the references to it
+		if (styleId)
 		{
-			oStyles.Remove(sOldId);
-			oStyles.RemapIdReferences(sOldId, oStyle.Get_Id());
+			styles.Remove(styleId);
+			styles.RemapIdReferences(styleId, style.GetId());
 		}
 
-		oStyles.Add(oStyle);
-		oStyles.UpdateDefaultStyleLinks();
-		return new ApiStyle(oStyle);
+		styles.Add(style);
+		styles.UpdateDefaultStyleLinks();
+		return new ApiStyle(style);
 	};
 	/**
 	 * Returns the default style parameters for the specified document element.
@@ -7495,7 +7564,7 @@
 
 				var nType = oChange.get_Type();
 				var oElement = {};
-				// TODO: Посмотреть почем Value приходит массивом.
+				// TODO: Find out why Value comes as an array.
 				if (c_oAscRevisionsChangeType.TextAdd === nType)
 				{
 					oElement = {
@@ -7610,11 +7679,11 @@
 		sReplace = sReplace.replaceAll('\t', "^t");
 		sReplace = sReplace.replaceAll('\v', "^l");
 		sReplace = sReplace.replaceAll('\f', "^m");
-		// TODO: ^p пока не поддерживается для замены
+		// TODO: ^p is not supported for replacement yet
 		//sReplace = sReplace.replaceAll('\r', "^p");
 		sReplace = sReplace.replaceAll('\x0e', "^n");
 		sReplace = sReplace.replaceAll('\x1e', "^~");
-		// TODO: Сделать поддержку softHyphen
+		// TODO: Add support for softHyphen
 		//sReplace = sReplace.replaceAll('\x1f', "");
 		
 		this.Document.ReplaceSearchElement(sReplace, true, null, false);
@@ -7871,6 +7940,19 @@
 	 * @typedef {("text" | "checkBox" | "picture" | "comboBox" | "dropDownList" | "dateTime" | "radio" | "complex" | "signature")} FormSpecificType
 	 * @see office-js-api/Examples/Enumerations/FormSpecificType.js
 	 */
+
+	/** 
+	 * Option for radio groups, dropdowns and combo boxes.
+	 * @typedef {Object} ChoiceOption
+	 * @property {string} value - Stored value.
+	 * @property {string} label - Display text.
+	 */
+
+	/**
+	 * Option for checkbox
+	 * @typedef {boolean} CheckboxOption
+	 */
+
 	/**
 	 * Form data.
 	 * @typedef {Object} FormData
@@ -7880,11 +7962,8 @@
 	 * @property {FormSpecificType} type - The form type.
 	 * @property {string} [role] - The form role.
 	 * @property {string} [roleColor] - The form role color in hex format.
-	 * @property {Array.<{value: string, label: string}> | Array.<boolean>} [options] - The list of available options for the field.
+	 * @property {ChoiceOption[] | CheckboxOption[]} [options] - The list of available options for the field.
 	 * Present for checkboxes, radio button groups, dropdown lists, and combo boxes.
-	 * For <b>checkboxes</b> this is <b>[true, false]</b>.
-	 * For <b>radio buttons</b>, <b>dropdown lists</b>, and <b>combo boxes</b> each entry contains
-	 * a <b>value</b> (the stored value) and a <b>label</b> (the display text).
 	 * @property {string} [label] - The checkbox label. Present only for checkbox fields.
 	 * @property {string} [format] - The date format string (e.g. <b>MM/DD/YYYY</b>). Present only for date picker fields.
 	 * @property {string} [lang] - The date language/locale name (e.g. <b>en-US</b>). Present only for date picker fields.
@@ -7980,7 +8059,7 @@
 	 */
 	ApiDocument.prototype.SetTrackRevisions = function(isTrack)
 	{
-		this.Document.SetGlobalTrackRevisions(isTrack);
+		this.Document.SetGlobalTrackRevisions(isTrack, true);
 		return true;
 	};
 	
@@ -8013,7 +8092,7 @@
 			userInfo.put_Id(userId);
 			userInfo.put_FullName(assistantName);
 			
-			AscCommon.setUserColorById(userId, {r : 8, g: 145, b: 178}, {r : 8, g: 145, b: 178});
+			AscCommon.setUserColorById(userId, {r : 8, g: 145, b: 178});
 		}
 		else
 		{
@@ -8588,6 +8667,8 @@
 	 */
 	ApiDocument.prototype.ToJSON = function(bWriteDefaultTextPr, bWriteDefaultParaPr, bWriteTheme, bWriteSectionPr, bWriteNumberings, bWriteStyles)
 	{
+		this.Document.ProcessComplexFields();
+		
 		var oWriter = new AscJsonConverter.WriterToJSON();
 
 		var oResult = {
@@ -8597,8 +8678,8 @@
 			"theme":     bWriteTheme ? oWriter.SerTheme(this.Document.GetTheme()) : undefined,
 			"sectPr":    bWriteSectionPr ? oWriter.SerSectionPr(this.Document.SectPr) : undefined,
 			"content":   oWriter.SerContent(this.Document.Content, undefined, undefined, undefined, true),
-			"numbering": bWriteNumberings ? oWriter.jsonWordNumberings : undefined,
-			"styles":    bWriteStyles ? oWriter.SerWordStylesForWrite() : undefined
+			"styles":    bWriteStyles ? oWriter.SerWordStylesForWrite() : undefined,
+			"numbering": bWriteNumberings ? oWriter.jsonWordNumberings : undefined
 		}
 
 		return JSON.stringify(oResult);
@@ -8691,6 +8772,22 @@
 
 		return true;
 	};
+	/**
+	 * Returns the highlight color of the forms in the document.
+	 * @memberof ApiDocument
+	 * @typeofeditors ["CDE", "CFE"]
+	 * @since 9.4.0
+	 * @returns {ApiColor | null} Returns the highlight color, or <em>null</em> if the highlight is disabled.
+	 * @see office-js-api/Examples/{Editor}/ApiDocument/Methods/GetFormsHighlight.js
+	 */
+	ApiDocument.prototype.GetFormsHighlight = function()
+	{
+		const oColor = this.Document.GetSpecialFormsHighlight();
+		if (!oColor || oColor.IsAuto())
+			return null;
+
+		return Api.RGB(oColor.r, oColor.g, oColor.b);
+	};	
 
 	/**
 	 * Returns all comments from the current document.
@@ -8704,11 +8801,23 @@
 		let oCommManager = this.Document.GetCommentsManager();
 
 		let aComments = Object.values(oCommManager.GetAllComments());
-		let aApiComments = aComments.map(function(oComment) {
+		aComments.sort(function(c1, c2){
+			let p1 = c1.GetDocumentPosition();
+			let p2 = c2.GetDocumentPosition();
+			
+			if (!p1 && !p2)
+				return 0;
+			if (!p1)
+				return 1;
+			if (!p2)
+				return -1;
+			
+			return AscWord.CompareDocumentPositions(p1, p2);
+		});
+		
+		return aComments.map(function(oComment) {
 			return new ApiComment(oComment);
 		});
-
-		return aApiComments;
 	};
 
 	/**
@@ -8915,42 +9024,24 @@
 	};
 
 	/**
-     * Returns all the selected drawings in the current document.
-     * @memberof ApiDocument
+	 * Returns all the selected drawings in the current document.
+	 *
+	 * @memberof ApiDocument
 	 * @typeofeditors ["CDE"]
-     * @returns {ApiShape[] | ApiImage[] | ApiChart[] | ApiDrawing[]}
-     * @see office-js-api/Examples/{Editor}/ApiDocument/Methods/GetSelectedDrawings.js
+	 *
+	 * @returns {Drawing[]}
+	 *
+	 * @since 7.2.0
+	 * @see office-js-api/Examples/{Editor}/ApiDocument/Methods/GetSelectedDrawings.js
 	 */
-	ApiDocument.prototype.GetSelectedDrawings = function()
-	{
-		var aSelected = this.Document.DrawingObjects.selectedObjects;
-		var aResult = [];
-		for (var nDrawing = 0; nDrawing < aSelected.length; nDrawing++)
-		{
-			if (aSelected[nDrawing].isImage())
-				aResult.push(new ApiImage(aSelected[nDrawing]));
-			else if (aSelected[nDrawing].isChart())
-				aResult.push(new ApiChart(aSelected[nDrawing]));
-			else if (aSelected[nDrawing].isShape())
-				aResult.push(new ApiShape(aSelected[nDrawing]));
-			else
-				aResult.push(new ApiDrawing(aSelected[nDrawing]));
-		}
+	ApiDocument.prototype.GetSelectedDrawings = function () {
+		const selected = this.Document.DrawingObjects.selectedObjects;
+		const selectedInText = this.Document.GetSelectedDrawingObjectsInText()
+			.map(function (drawing) { return drawing.GraphicObj; });
 
-		var aSelectedInText = this.Document.GetSelectedDrawingObjectsInText();
-		for (nDrawing = 0; nDrawing < aSelectedInText.length; nDrawing++)
-		{
-			if (aSelectedInText[nDrawing].GraphicObj.isImage())
-				aResult.push(new ApiImage(aSelectedInText[nDrawing].GraphicObj));
-			else if (aSelectedInText[nDrawing].GraphicObj.isChart())
-				aResult.push(new ApiChart(aSelectedInText[nDrawing].GraphicObj));
-			else if (aSelectedInText[nDrawing].GraphicObj.isShape())
-				aResult.push(new ApiShape(aSelectedInText[nDrawing].GraphicObj));
-			else
-				aResult.push(new ApiDrawing(aSelected[nDrawing].GraphicObj));
-		}
-
-		return aResult;
+		const drawingObjects = selected.concat(selectedInText);
+		const apiDrawings = GetApiDrawings(drawingObjects);
+		return apiDrawings;
 	};
 
 	/**
@@ -9106,6 +9197,22 @@
 			this.Document.SetSdtGlobalColor(r, g, b);
 		}
 		return true;
+	};
+	/**
+	 * Returns the highlight color of the content controls in the current document.
+	 * @memberof ApiDocument
+	 * @typeofeditors ["CDE"]
+	 * @since 9.4.0
+	 * @returns {ApiColor | null} Returns the highlight color, or <em>null</em> if the highlight is disabled.
+	 * @see office-js-api/Examples/{Editor}/ApiDocument/Methods/GetControlsHighlight.js
+	 */
+	ApiDocument.prototype.GetControlsHighlight = function()
+	{
+		if (!this.Document.GetSdtGlobalShowHighlight())
+			return null;
+
+		const oColor = this.Document.GetSdtGlobalColor();
+		return Api.RGB(oColor.r, oColor.g, oColor.b);
 	};
 
 	/**
@@ -9342,36 +9449,30 @@
 	ApiDocument.prototype.GetStatistics = function()
 	{
 		let oLogicDocument = this.Document;
-		
-		oLogicDocument.Statistics.StartPos = 0;
-        oLogicDocument.Statistics.CurPage  = 0;
 
-        oLogicDocument.Statistics.Pages           = 0;
-        oLogicDocument.Statistics.Words           = 0;
-        oLogicDocument.Statistics.Paragraphs      = 0;
-        oLogicDocument.Statistics.SymbolsWOSpaces = 0;
-        oLogicDocument.Statistics.SymbolsWhSpaces = 0;
+		// own statistics object: always the default rules, and a count running in the interface is not disturbed
+		let oStats = new AscWord.CStatistics(oLogicDocument);
 
-		oLogicDocument.Statistics.Update_Pages(oLogicDocument.Pages.length);
+		oStats.Update_Pages(oLogicDocument.Pages.length);
 		for (let CurPage = 0, PagesCount = oLogicDocument.Pages.length; CurPage < PagesCount; ++CurPage)
 		{
-			oLogicDocument.DrawingObjects.documentStatistics(CurPage, oLogicDocument.Statistics);
+			oLogicDocument.DrawingObjects.documentStatistics(CurPage, oStats);
 		}
 
 		let Count = oLogicDocument.Content.length;
-		for (let Index = oLogicDocument.Statistics.StartPos; Index < Count; ++Index)
+		for (let Index = 0; Index < Count; ++Index)
 		{
 			let Element = oLogicDocument.Content[Index];
-			Element.CollectDocumentStatistics(oLogicDocument.Statistics);
+			Element.CollectDocumentStatistics(oStats);
 		}
 
 		return {
-            "PageCount"      : oLogicDocument.Statistics.Pages,
-            "WordsCount"     : oLogicDocument.Statistics.Words,
-            "ParagraphCount" : oLogicDocument.Statistics.Paragraphs,
-            "SymbolsCount"   : oLogicDocument.Statistics.SymbolsWOSpaces,
-            "SymbolsWSCount" : oLogicDocument.Statistics.SymbolsWhSpaces
-        }
+			"PageCount"      : oStats.Pages,
+			"WordsCount"     : oStats.Words,
+			"ParagraphCount" : oStats.Paragraphs,
+			"SymbolsCount"   : oStats.SymbolsWOSpaces,
+			"SymbolsWSCount" : oStats.SymbolsWhSpaces
+		}
 	};
 	/**
 	 * Returns a number of pages in the current document.
@@ -10368,18 +10469,29 @@
 	 */
 	ApiParagraph.prototype.Delete = function()
 	{
-		var oParent = this.Paragraph.GetParent();
-		var nPosInParent = this.Paragraph.GetIndex();
+		let docContent   = this.Paragraph.GetParent();
+		let posInParent = this.Paragraph.GetIndex();
 
-		if (nPosInParent !== - 1)
+		if (-1 === posInParent)
+			return false;
+
+		let logicDocument = private_GetLogicDocument();
+		let isTrackRevisions = logicDocument && logicDocument.IsDocumentEditor() ? logicDocument.IsTrackRevisions() : false;
+		if (isTrackRevisions)
+		{
+			let state = logicDocument.SaveDocumentState();
+			logicDocument.RemoveSelection();
+			this.Paragraph.SelectThisElement(1, false);
+			docContent.Remove(-1, false, false, false, false);
+			logicDocument.LoadDocumentState(state);
+		}
+		else
 		{
 			this.Paragraph.PreDelete();
-			oParent.Remove_FromContent(nPosInParent, 1, true);
-
-			return true;
+			docContent.Remove_FromContent(posInParent, 1, true);
 		}
-		else 
-			return false;
+		
+		return true;
 	};
 	/**
 	 * Returns the next paragraph.
@@ -11357,24 +11469,23 @@
 		if (paragraph instanceof ApiParagraph)
 		{
 			oNewPara = paragraph;
-
-			if (sPosition === "before")
-				paraParent.Internal_Content_Add(paraIndex, oNewPara.private_GetImpl());
-			else if (sPosition === "after")
-				paraParent.Internal_Content_Add(paraIndex + 1, oNewPara.private_GetImpl());
 		}
 		else if (typeof paragraph === "string")
 		{
 			oNewPara = Api.CreateParagraph();
 			oNewPara.AddText(paragraph);
-
-			if (sPosition === "before")
-				paraParent.Internal_Content_Add(paraIndex, oNewPara.private_GetImpl());
-			else if (sPosition === "after")
-				paraParent.Internal_Content_Add(paraIndex + 1, oNewPara.private_GetImpl());
 		}
-		else 
+
+		if (oNewPara === null) {
 			return null;
+		}
+
+		oNewPara.private_GetImpl().bFromDocument = this.Paragraph.bFromDocument;
+
+		if (sPosition === 'before')
+			paraParent.Internal_Content_Add(paraIndex, oNewPara.private_GetImpl());
+		else if (sPosition === 'after')
+			paraParent.Internal_Content_Add(paraIndex + 1, oNewPara.private_GetImpl());
 
 		if (beRNewPara === true)
 			return oNewPara;
@@ -11423,8 +11534,8 @@
 			var StartSearchContentPos = SearchResults[FoundId].StartPos;
 			var EndSearchContentPos   = SearchResults[FoundId].EndPos;
 
-			var StartChar	= this.Paragraph.ConvertParaContentPosToRangePos(StartSearchContentPos);
-			var EndChar		= this.Paragraph.ConvertParaContentPosToRangePos(EndSearchContentPos);
+			var StartChar	= this.Paragraph.GetFlatPos(StartSearchContentPos);
+			var EndChar		= this.Paragraph.GetFlatPos(EndSearchContentPos);
 
 			arrApiRanges.push(this.GetRange(StartChar, EndChar));
 		}
@@ -11844,10 +11955,11 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerParagraph(this.Paragraph);
-		if (bWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (bWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (bWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
+		
 		return JSON.stringify(oJSON);
 	};
 
@@ -12334,6 +12446,7 @@
 	};
 	/**
 	 * Returns a Range object that represents the part of the document contained in the specified run.
+	 * The run must be attached to the document before calling this method.
 	 * @memberof ApiRun
 	 * @typeofeditors ["CDE"]
 	 * @param {Number} Start - Start position index in the current element.
@@ -12343,6 +12456,9 @@
 	 */
 	ApiRun.prototype.GetRange = function(Start, End)
 	{
+		if (!this.Run.IsUseInDocument())
+			throwException("Run must be attached to document before getting its range");
+		
 		let oRange = new ApiRange(this.Run, Start, End);
 		if (oRange.isEmpty) {
 			return null;
@@ -13483,10 +13599,11 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerSectionPr(this.Section);
-		if (bWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (bWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (bWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
+		
 		return JSON.stringify(oJSON);
 	};
 	/**
@@ -13731,7 +13848,7 @@
 
 		if (!this.Table.IsRecalculated())
 		{
-			// Reset делаем для случая, когда таблица вообще ни разу не пересчитывалась
+			// Reset is done for the case when the table has never been recalculated at all
 			this.Table.Reset(0, 0, 100, 100, 0, 0, 1);
 			this.Table.Recalculate_Grid();
 		}
@@ -14006,6 +14123,7 @@
 	};
 	/**
      * Sets the vertical alignment to the table.
+	 * @memberof ApiTable
      * @typeofeditors ["CDE"]
      * @param {String} sType - Vertical alignment type: may be "top" or "center" or "bottom".
      * @returns {boolean} - returns false if param is invalid.
@@ -14329,10 +14447,11 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerTable(this.Table);
-		if (bWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (bWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (bWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
+		
 		return JSON.stringify(oJSON);
 	};
 
@@ -18593,7 +18712,7 @@
 	 * Sets the relative height of the object (image, shape, chart) bounding box.
 	 * @memberof ApiDrawing
 	 * @typeofeditors ["CDE"]
-	 * @param {RelFromV} [sRelativeFrom="page"] - The document element which will be taken as a countdown point for the object height.
+	 * @param {SizeRelFromV} [sRelativeFrom="page"] - The document element which will be taken as a countdown point for the object height.
 	 * @param {percentage} nPercent
 	 * @since 9.3.0
 	 * @returns {boolean}
@@ -18615,7 +18734,7 @@
 	 * Sets the relative width of the object (image, shape, chart) bounding box.
 	 * @memberof ApiDrawing
 	 * @typeofeditors ["CDE"]
-	 * @param {RelFromV} [sRelativeFrom="page"] - The document element which will be taken as a countdown point for the object width.
+	 * @param {SizeRelFromH} [sRelativeFrom="page"] - The document element which will be taken as a countdown point for the object width.
 	 * @param {percentage} nPercent
 	 * @since 9.3.0
 	 * @returns {boolean}
@@ -18763,7 +18882,7 @@
 	 * @since 9.3.0
 	 * @param {RelFromH} sRelativeFrom - The document element which will be taken as a countdown point for the object horizontal alignment.
 	 * @param {EMU|number} nDistance - The distance from the right side of the document element to the floating object. Use EMU for absolute distance or a number for percent (1 = 1%) when bPercent=true.
-	 * @param {boolean} [bPercent=false] - The option defining whether the vertical alignment offset is specified in percent.
+	 * @param {boolean} [bPercent=false] - The option defining whether the horizontal alignment offset is specified in percent.
 	 * @returns {boolean}
 	 *
 	 * @see office-js-api/Examples/{Editor}/ApiDrawing/Methods/SetHorPosition.js
@@ -18782,7 +18901,7 @@
 	 * @typeofeditors ["CDE"]
 	 *
 	 * @deprecated since 9.3.0 version.
-	 * @param {RelFromH} sRelativeFrom - The document element which will be taken as a countdown point for the object vertical alignment.
+	 * @param {RelFromV} sRelativeFrom - The document element which will be taken as a countdown point for the object vertical alignment.
 	 * @param {EMU} nDistance - The distance from the bottom part of the document element to the floating object measured in English measure units.
 	 * @returns {boolean}
 	 *
@@ -18873,6 +18992,7 @@
 	};
 	/**
 	 * Returns a parent table cell that contains the graphic object.
+	 * @memberof ApiDrawing
 	 * @typeofeditors ["CDE"]
 	 * @return {ApiTableCell | null} - returns null if parent cell doesn't exist.
 	 * @see office-js-api/Examples/{Editor}/ApiDrawing/Methods/GetParentTableCell.js
@@ -18887,6 +19007,7 @@
 	};
 	/**
 	 * Deletes the current graphic object. 
+	 * @memberof ApiDrawing
 	 * @typeofeditors ["CDE"]
 	 * @return {boolean} - returns false if drawing object haven't parent.
 	 * @see office-js-api/Examples/{Editor}/ApiDrawing/Methods/Delete.js
@@ -19358,10 +19479,11 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerParaDrawing(this.getParaDrawing());
-		if (bWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (bWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (bWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
+		
 		return JSON.stringify(oJSON);
 	};
 
@@ -19430,6 +19552,7 @@
 	};
 	/**
      * Returns the lock value for the specified lock type of the current drawing.
+	 * @memberof ApiDrawing
      * @typeofeditors ["CDE"]
 	 * @param {DrawingLockType} sType - Lock type in the string format.
      * @returns {boolean}
@@ -19450,6 +19573,7 @@
 
 	/**
      * Sets the lock value to the specified lock type of the current drawing.
+	 * @memberof ApiDrawing
      * @typeofeditors ["CDE"]
 	 * @param {DrawingLockType} sType - Lock type in the string format.
      * @param {boolean} bValue - Specifies if the specified lock is applied to the current drawing.
@@ -19618,7 +19742,7 @@
 	/**
 	 * Returns a type of the ApiOleObject class.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @returns {"oleObject"}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/GetClassType.js
 	 */
@@ -19630,7 +19754,7 @@
 	/**
 	 * Sets the data to the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @param {string} sData - The OLE object string data.
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/SetData.js
@@ -19647,7 +19771,7 @@
 	/**
 	 * Returns the string data from the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @returns {string}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/GetData.js
 	 */
@@ -19662,7 +19786,7 @@
 	/**
 	 * Sets the application ID to the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @param {string} sAppId - The application ID associated with the curent OLE object.
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/SetApplicationId.js
@@ -19679,7 +19803,7 @@
 	/**
 	 * Returns the application ID from the current OLE object.
 	 * @memberof ApiOleObject
-	 * @typeofeditors ["CDE", "CPE", "CSE"]
+	 * @typeofeditors ["CDE"]
 	 * @returns {string}
 	 * @see office-js-api/Examples/{Editor}/ApiOleObject/Methods/GetApplicationId.js
 	 */
@@ -19724,15 +19848,15 @@
 	 * Sets the vertical alignment to the shape content where a paragraph or text runs can be inserted.
 	 * @memberof ApiShape
 	 * @typeofeditors ["CDE"]
-	 * @param {VerticalTextAlign} VerticalAlign - The type of the vertical alignment for the shape inner contents.
+	 * @param {VerticalTextAlign} verticalAlign - The type of the vertical alignment for the shape inner contents.
 	 * @returns {boolean}
 	 * @see office-js-api/Examples/{Editor}/ApiShape/Methods/SetVerticalTextAlign.js
 	 */
-	ApiShape.prototype.SetVerticalTextAlign = function(VerticalAlign)
+	ApiShape.prototype.SetVerticalTextAlign = function(verticalAlign)
 	{
 		if(this.Shape)
 		{
-			switch(VerticalAlign)
+			switch(verticalAlign)
 			{
 				case "top":
 				{
@@ -20824,62 +20948,14 @@
 	 */
 	ApiChart.prototype.SetLegendPos = function(sLegendPos)
 	{
-		if(this.Chart && this.Chart.chart)
+		const isKnownPos = ["none", "left", "top", "right", "bottom"].includes(sLegendPos);
+		if (!this.Chart || !this.Chart.chart || !isKnownPos)
 		{
-			if(sLegendPos === "none")
-			{
-				if(this.Chart.chart.legend)
-				{
-					this.Chart.chart.setLegend(null);
-				}
-			}
-			else
-			{
-				var nLegendPos = null;
-				switch(sLegendPos)
-				{
-					case "left":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.left;
-						break;
-					}
-					case "top":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.top;
-						break;
-					}
-					case "right":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.right;
-						break;
-					}
-					case "bottom":
-					{
-						nLegendPos = Asc.c_oAscChartLegendShowSettings.bottom;
-						break;
-					}
-					default:
-						return false;
-				}
-				if(null !== nLegendPos)
-				{
-					if(!this.Chart.chart.legend)
-					{
-						this.Chart.chart.setLegend(new AscFormat.CLegend());
-					}
-					if(this.Chart.chart.legend.legendPos !== nLegendPos)
-						this.Chart.chart.legend.setLegendPos(nLegendPos);
-					if(this.Chart.chart.legend.overlay !== false)
-					{
-						this.Chart.chart.legend.setOverlay(false);
-					}
-				}
-			}
-
-			return true;
+			return false;
 		}
 
-		return false;
+		AscFormat.builder_SetChartLegendPos(this.Chart, sLegendPos);
+		return true;
 	};
 
 	/**
@@ -21675,6 +21751,7 @@
 	/**
 	 * Class representing a smart art.
 	 * @constructor
+	 * @extends {ApiDrawing}
 	 */
 	function ApiSmartArt(oGroup){
 		ApiDrawing.call(this, oGroup);
@@ -21826,7 +21903,7 @@
 	 * Gets the dash type of the stroke.
 	 * @memberof ApiStroke
 	 * @typeofeditors ["CDE", "CSE", "CPE", "PDFE"]
-	 * @returns {LineDashType | null} - returns dash type ("solid", "dash", etc.) or null.
+	 * @returns {DashType | null} - returns dash type ("solid", "dash", etc.) or null.
 	 * @see office-js-api/Examples/{Editor}/ApiStroke/Methods/GetDashType.js
 	 */
 	ApiStroke.prototype.GetDashType = function()
@@ -23631,8 +23708,7 @@
 	ApiInlineLvlSdt.prototype.SetAppearance = function(type)
 	{
 		type = GetStringParameter(type, "boundingBox");
-		this.Sdt.SetAppearance();
-		
+
 		if (type === "hidden")
 			this.Sdt.SetAppearance(Asc.c_oAscSdtAppearance.Hidden);
 		else
@@ -23652,8 +23728,48 @@
 		let type = this.Sdt.GetAppearance();
 		if (Asc.c_oAscSdtAppearance.Hidden === type)
 			return "hidden";
-		
+
 		return "boundingBox";
+	};
+
+	/**
+	 * Sets the tag color of the content control.
+	 * @memberof ApiInlineLvlSdt
+	 * @typeofeditors ["CDE"]
+	 * @since 9.4.0
+	 * @param {ApiColor | null} color - The tag color. Pass <em>null</em> to remove the color.
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/{Editor}/ApiInlineLvlSdt/Methods/SetColor.js
+	 */
+	ApiInlineLvlSdt.prototype.SetColor = function(color)
+	{
+		if (color instanceof ApiColor)
+		{
+			const rgb = color.GetRGB();
+			this.Sdt.SetColor(new AscWord.CDocumentColor(rgb["r"], rgb["g"], rgb["b"]));
+		}
+		else
+		{
+			this.Sdt.SetColor(null);
+		}
+		return true;
+	};
+
+	/**
+	 * Returns the tag color of the content control.
+	 * @memberof ApiInlineLvlSdt
+	 * @typeofeditors ["CDE"]
+	 * @since 9.4.0
+	 * @returns {ApiColor | null} Returns the tag color, or <em>null</em> if no color is set.
+	 * @see office-js-api/Examples/{Editor}/ApiInlineLvlSdt/Methods/GetColor.js
+	 */
+	ApiInlineLvlSdt.prototype.GetColor = function()
+	{
+		const oColor = this.Sdt.GetColor();
+		if (!oColor)
+			return null;
+
+		return Api.RGB(oColor.r, oColor.g, oColor.b);
 	};
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -25057,7 +25173,28 @@
 	 * @see office-js-api/Examples/{Editor}/ApiBlockLvlSdt/Methods/GetAppearance.js
 	 */
 	ApiBlockLvlSdt.prototype.GetAppearance = ApiInlineLvlSdt.prototype.GetAppearance;
-	
+
+	/**
+	 * Sets the tag color of the content control.
+	 * @memberof ApiBlockLvlSdt
+	 * @typeofeditors ["CDE"]
+	 * @since 9.4.0
+	 * @param {ApiColor | null} color - The tag color. Pass <em>null</em> to remove the color.
+	 * @returns {boolean}
+	 * @see office-js-api/Examples/{Editor}/ApiBlockLvlSdt/Methods/SetColor.js
+	 */
+	ApiBlockLvlSdt.prototype.SetColor = ApiInlineLvlSdt.prototype.SetColor;
+
+	/**
+	 * Returns the tag color of the content control.
+	 * @memberof ApiBlockLvlSdt
+	 * @typeofeditors ["CDE"]
+	 * @since 9.4.0
+	 * @returns {ApiColor | null} Returns the tag color, or <em>null</em> if no color is set.
+	 * @see office-js-api/Examples/{Editor}/ApiBlockLvlSdt/Methods/GetColor.js
+	 */
+	ApiBlockLvlSdt.prototype.GetColor = ApiInlineLvlSdt.prototype.GetColor;
+
 	//------------------------------------------------------------------------------------------------------------------
 	//
 	// ApiFormBase
@@ -25106,6 +25243,8 @@
 			return "radioButtonForm";
 		if (this.Sdt.IsCheckBox())
 			return "checkBoxForm";
+		if (this.Sdt.IsSignatureForm())
+			return "signatureForm";
 		if (this.Sdt.IsPictureForm())
 			return "pictureForm";
 		if (this.Sdt.IsDatePicker())
@@ -25242,7 +25381,8 @@
 	 */
 	ApiFormBase.prototype.IsFixed = function()
 	{
-		return (this.GetFormType() === "pictureForm" || this.Sdt.IsFixedForm());
+		let formType = this.GetFormType();
+		return ("pictureForm" === formType || "signatureForm" === formType || this.Sdt.IsFixedForm());
 	};
 	/**
 	 * Converts the current form to a fixed size form.
@@ -25488,6 +25628,20 @@
 	ApiFormBase.prototype.GetText = function()
 	{
 		return this.Sdt.GetInnerText();
+	};
+	/**
+	 * Clears the current form.
+	 * @memberof ApiFormBase
+	 * @typeofeditors ["CDE", "CFE"]
+	 * @returns {boolean}
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiFormBase/Methods/IsFilled.js
+	 */
+	ApiFormBase.prototype.IsFilled = function()
+	{
+		return executeNoFormLockCheck(function() {
+			return this.Sdt.IsFormFilled();
+		}, this);
 	};
 	/**
 	 * Clears the current form.
@@ -26894,6 +27048,43 @@
 		}, this);
 	};
 	
+	//------------------------------------------------------------------------------------------------------------------
+	//
+	// ApiSignatureForm
+	//
+	//------------------------------------------------------------------------------------------------------------------
+	
+	/**
+	 * Returns a type of the ApiSignatureForm class.
+	 * @memberof ApiSignatureForm
+	 * @typeofeditors ["CDE", "CFE"]
+	 * @returns {"signatureForm"}
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiSignatureForm/Methods/GetClassType.js
+	 */
+	ApiSignatureForm.prototype.GetClassType = function()
+	{
+		return "signatureForm";
+	};
+	/**
+	 * Returns an image in the base64 format from the current signature form.
+	 * @memberof ApiSignatureForm
+	 * @typeofeditors ["CDE", "CFE"]
+	 * @returns {Base64Img}
+	 * @see office-js-api/Examples/{Editor}/ApiSignatureForm/Methods/GetImage.js
+	 */
+	ApiSignatureForm.prototype.GetImage = ApiPictureForm.prototype.GetImage;
+	/**
+	 * Sets an image to the current picture form.
+	 * @memberof ApiSignatureForm
+	 * @param {string} imageSrc - The image source where the image to be inserted should be taken from (currently, only internet URL or base64 encoded images are supported).
+	 * @typeofeditors ["CDE", "CFE"]
+	 * @returns {boolean}
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/{Editor}/ApiSignatureForm/Methods/SetImage.js
+	 */
+	ApiSignatureForm.prototype.SetImage = ApiPictureForm.prototype.SetImage;
+	
 	/**
 	 * Converts the ApiBlockLvlSdt object into the JSON object.
 	 * @memberof ApiBlockLvlSdt
@@ -26907,17 +27098,18 @@
 	{
 		var oWriter = new AscJsonConverter.WriterToJSON();
 		var oJSON = oWriter.SerBlockLvlSdt(this.Sdt);
-		if (bWriteNumberings)
-			oJSON["numbering"] = oWriter.jsonWordNumberings;
 		if (bWriteStyles)
 			oJSON["styles"] = oWriter.SerWordStylesForWrite();
+		if (bWriteNumberings)
+			oJSON["numbering"] = oWriter.jsonWordNumberings;
+		
 		return JSON.stringify(oJSON);
 	};
 
 	/**
 	 * Replaces each paragraph (or text in cell) in the select with the corresponding text from an array of strings.
 	 * @memberof Api
-	 * @typeofeditors ["CDE", "CSE", "CPE"]
+	 * @typeofeditors ["CDE", "CFE", "CSE", "CPE"]
 	 * @param {string[]} textStrings - An array of replacement strings.
 	 * @param {string} [tab="\t"] - A character which is used to specify the tab in the source text.
 	 * @param {string} [newLine="\r\n"] - A character which is used to specify the line break character in the source text.
@@ -27354,7 +27546,58 @@
 				}
 			}
 		}
-		else 
+		else if (Asc.editor.editorId === AscCommon.c_oEditorId.Presentation)
+		{
+			let oPresentation = Asc.editor.WordControl.m_oLogicDocument;
+			if (!oPresentation)
+				return false;
+
+			let oController = oPresentation.GetCurrentController();
+			if (!oController)
+				return false;
+
+			let oContent = oController.getTargetDocContent();
+			if (!oContent)
+				return false;
+
+			isTrackRevisions = false;
+			let docState = oPresentation.Save_DocumentStateBeforeLoadChanges();
+
+			arrSelectedParas = [];
+			let nCount = oContent.GetElementsCount();
+			for (let nIdx = 0; nIdx < nCount; nIdx++)
+			{
+				let oElement = oContent.GetElement(nIdx);
+				if (oElement && oElement.IsParagraph && oElement.IsParagraph() && oElement.Selection && oElement.Selection.Use)
+					arrSelectedParas.push(oElement);
+			}
+
+			if (arrSelectedParas.length <= 0)
+				return false;
+
+			ReplaceInParas(arrSelectedParas);
+
+			if (textStrings.length > arrSelectedParas.length)
+			{
+				let oParaParent = arrSelectedParas[0].Parent;
+				let nIndexToPaste = arrSelectedParas[arrSelectedParas.length - 1].GetIndex() + 1;
+				if (oParaParent)
+				{
+					for (let nPara = arrSelectedParas.length; nPara < textStrings.length; nPara++)
+					{
+						let oPara = new AscWord.Paragraph(oParaParent, true);
+						let oRun = new ParaRun(oPara, false);
+						oRun.AddText(textStrings[nPara]);
+						private_PushElementToParagraph(oPara, oRun);
+						oParaParent.AddToContent(nIndexToPaste, oPara);
+						nIndexToPaste++;
+					}
+				}
+			}
+
+			oPresentation.Load_DocumentStateAfterLoadChanges(docState);
+		}
+		else
 		{
 			let oDocument = this.GetDocument();
 			let logicDocument = oDocument.Document;
@@ -27374,7 +27617,7 @@
 			else
 				logicDocument.RemoveSelection();
 
-			// вставка оставшихся параграфов из textStrings
+			// insertion of the remaining paragraphs from textStrings
 			var oParaParent   = arrSelectedParas[0].Parent;
 			var nIndexToPaste = arrSelectedParas[arrSelectedParas.length - 1].Index + 1;
 			var isPres        = !arrSelectedParas[0].bFromDocument;
@@ -27411,7 +27654,7 @@
 	/**
 	 * Converts a document to Markdown or HTML text.
 	 * @memberof Api
-	 * @typeofeditors ["CDE"]
+	 * @typeofeditors ["CDE", "CFE"]
 	 * @param {"markdown" | "html"} [convertType="markdown"] - Conversion type.
 	 * @param {boolean} [htmlHeadings=false] - Defines if the HTML headings and IDs will be generated when the Markdown renderer of your target platform does not handle Markdown-style IDs.
 	 * @param {boolean} [base64img=false] - Defines if the images will be created in the base64 format.
@@ -27802,6 +28045,24 @@
 	 */
 	Api.EmusToMillimeters = function EmusToMillimeters(emu) {
 		return emu * AscCommonWord.g_dKoef_emu_to_mm;
+	};
+
+	/**
+	 * Compares the current document with the specified file.
+	 * @param {object} file - An object containing the information about the document for comparison.
+	 */
+	Api.CompareDocuments = function(file)
+	{
+		AscCommonWord.CompareDocuments(file);
+	};
+
+	/**
+	 * Merges the current document with the specified file.
+	 * @param {object} file - An object containing the information about the document for merging.
+	 */
+	Api.MergeDocuments = function(file)
+	{
+		AscCommonWord.mergeDocuments(file);
 	};
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -29262,7 +29523,7 @@
 		
 		this["Form"](apiForm);
 		
-		// Внутрь формы не даем заходить
+		// Do not allow entering inside the form
 		return true;
 	};
 	ApiDocumentVisitor.prototype.run = function(run, isStart)
@@ -29490,35 +29751,38 @@
 	Api["EmusToMillimeters"]               = Api.EmusToMillimeters;
 	Api["CreateCustomGeometry"]            = Api.CreateCustomGeometry;
 	Api["CreatePresetGeometry"]            = Api.CreatePresetGeometry;
+	Api["CompareDocuments"]                = Api.CompareDocuments;
+	Api["MergeDocuments"]                  = Api.MergeDocuments;
 
 	ApiUnsupported.prototype["GetClassType"]         = ApiUnsupported.prototype.GetClassType;
 	
-	ApiDocumentContent.prototype["GetClassType"]             = ApiDocumentContent.prototype.GetClassType;
-	ApiDocumentContent.prototype["GetInternalId"]            = ApiDocumentContent.prototype.GetInternalId;
-	ApiDocumentContent.prototype["GetElementsCount"]         = ApiDocumentContent.prototype.GetElementsCount;
-	ApiDocumentContent.prototype["GetElement"]               = ApiDocumentContent.prototype.GetElement;
-	ApiDocumentContent.prototype["AddElement"]               = ApiDocumentContent.prototype.AddElement;
-	ApiDocumentContent.prototype["Push"]                     = ApiDocumentContent.prototype.Push;
-	ApiDocumentContent.prototype["RemoveAllElements"]        = ApiDocumentContent.prototype.RemoveAllElements;
-	ApiDocumentContent.prototype["RemoveElement"]            = ApiDocumentContent.prototype.RemoveElement;
-	ApiDocumentContent.prototype["GetRange"]                 = ApiDocumentContent.prototype.GetRange;
-	ApiDocumentContent.prototype["ToJSON"]                   = ApiDocumentContent.prototype.ToJSON;
-	ApiDocumentContent.prototype["GetContent"]               = ApiDocumentContent.prototype.GetContent;
-	ApiDocumentContent.prototype["GetAllDrawingObjects"]     = ApiDocumentContent.prototype.GetAllDrawingObjects;
-	ApiDocumentContent.prototype["GetAllShapes"]             = ApiDocumentContent.prototype.GetAllShapes;
-	ApiDocumentContent.prototype["GetAllImages"]             = ApiDocumentContent.prototype.GetAllImages;
-	ApiDocumentContent.prototype["GetAllCharts"]             = ApiDocumentContent.prototype.GetAllCharts;
-	ApiDocumentContent.prototype["GetAllOleObjects"]         = ApiDocumentContent.prototype.GetAllOleObjects;
-	ApiDocumentContent.prototype["GetAllParagraphs"]         = ApiDocumentContent.prototype.GetAllParagraphs;
-	ApiDocumentContent.prototype["GetAllTables"]             = ApiDocumentContent.prototype.GetAllTables;
-	ApiDocumentContent.prototype["GetText"]                  = ApiDocumentContent.prototype.GetText;
-	ApiDocumentContent.prototype["GetCurrentParagraph"]      = ApiDocumentContent.prototype.GetCurrentParagraph;
-	ApiDocumentContent.prototype["GetCurrentRun"]            = ApiDocumentContent.prototype.GetCurrentRun;
-	ApiDocumentContent.prototype["GetCurrentContentControl"] = ApiDocumentContent.prototype.GetCurrentContentControl;
-	ApiDocumentContent.prototype["GetDocumentVisitor"]       = ApiDocumentContent.prototype.GetDocumentVisitor;
-	ApiDocumentContent.prototype["IsFootnote"]               = ApiDocumentContent.prototype.IsFootnote;
-	ApiDocumentContent.prototype["IsEndnote"]                = ApiDocumentContent.prototype.IsEndnote;
-	ApiDocumentContent.prototype["SelectNoteReference"]      = ApiDocumentContent.prototype.SelectNoteReference;
+	ApiDocumentContent.prototype["GetClassType"]              = ApiDocumentContent.prototype.GetClassType;
+	ApiDocumentContent.prototype["GetInternalId"]             = ApiDocumentContent.prototype.GetInternalId;
+	ApiDocumentContent.prototype["GetElementsCount"]          = ApiDocumentContent.prototype.GetElementsCount;
+	ApiDocumentContent.prototype["GetElement"]                = ApiDocumentContent.prototype.GetElement;
+	ApiDocumentContent.prototype["AddElement"]                = ApiDocumentContent.prototype.AddElement;
+	ApiDocumentContent.prototype["Push"]                      = ApiDocumentContent.prototype.Push;
+	ApiDocumentContent.prototype["RemoveAllElements"]         = ApiDocumentContent.prototype.RemoveAllElements;
+	ApiDocumentContent.prototype["RemoveElement"]             = ApiDocumentContent.prototype.RemoveElement;
+	ApiDocumentContent.prototype["GetRange"]                  = ApiDocumentContent.prototype.GetRange;
+	ApiDocumentContent.prototype["ToJSON"]                    = ApiDocumentContent.prototype.ToJSON;
+	ApiDocumentContent.prototype["GetContent"]                = ApiDocumentContent.prototype.GetContent;
+	ApiDocumentContent.prototype["GetAllDrawingObjects"]      = ApiDocumentContent.prototype.GetAllDrawingObjects;
+	ApiDocumentContent.prototype["GetAllShapes"]              = ApiDocumentContent.prototype.GetAllShapes;
+	ApiDocumentContent.prototype["GetAllImages"]              = ApiDocumentContent.prototype.GetAllImages;
+	ApiDocumentContent.prototype["GetAllCharts"]              = ApiDocumentContent.prototype.GetAllCharts;
+	ApiDocumentContent.prototype["GetAllOleObjects"]          = ApiDocumentContent.prototype.GetAllOleObjects;
+	ApiDocumentContent.prototype["GetAllParagraphs"]          = ApiDocumentContent.prototype.GetAllParagraphs;
+	ApiDocumentContent.prototype["GetAllTables"]              = ApiDocumentContent.prototype.GetAllTables;
+	ApiDocumentContent.prototype["GetText"]                   = ApiDocumentContent.prototype.GetText;
+	ApiDocumentContent.prototype["GetCurrentParagraph"]       = ApiDocumentContent.prototype.GetCurrentParagraph;
+	ApiDocumentContent.prototype["GetCurrentRun"]             = ApiDocumentContent.prototype.GetCurrentRun;
+	ApiDocumentContent.prototype["GetCurrentContentControl"]  = ApiDocumentContent.prototype.GetCurrentContentControl;
+	ApiDocumentContent.prototype["GetDocumentVisitor"]        = ApiDocumentContent.prototype.GetDocumentVisitor;
+	ApiDocumentContent.prototype["IsFootnote"]                = ApiDocumentContent.prototype.IsFootnote;
+	ApiDocumentContent.prototype["IsEndnote"]                 = ApiDocumentContent.prototype.IsEndnote;
+	ApiDocumentContent.prototype["SelectNoteReference"]       = ApiDocumentContent.prototype.SelectNoteReference;
+	ApiDocumentContent.prototype["MoveCursorToNoteReference"] = ApiDocumentContent.prototype.MoveCursorToNoteReference;
 
 	ApiRange.prototype["GetClassType"]               = ApiRange.prototype.GetClassType;
 	ApiRange.prototype["GetParagraph"]               = ApiRange.prototype.GetParagraph;
@@ -29618,6 +29882,7 @@
 	ApiDocument.prototype["AddFootnote"]                   = ApiDocument.prototype.AddFootnote;
 	ApiDocument.prototype["AddEndnote"]                    = ApiDocument.prototype.AddEndnote;
 	ApiDocument.prototype["SetControlsHighlight"]          = ApiDocument.prototype.SetControlsHighlight;
+	ApiDocument.prototype["GetControlsHighlight"]          = ApiDocument.prototype.GetControlsHighlight;
 	ApiDocument.prototype["GetAllComments"]                = ApiDocument.prototype.GetAllComments;
 	ApiDocument.prototype["GetCommentById"]                = ApiDocument.prototype.GetCommentById;
 	ApiDocument.prototype["ShowComment"]                   = ApiDocument.prototype.ShowComment;
@@ -29641,6 +29906,7 @@
 	ApiDocument.prototype["GetAllForms"]                   = ApiDocument.prototype.GetAllForms;
 	ApiDocument.prototype["ClearAllFields"]                = ApiDocument.prototype.ClearAllFields;
 	ApiDocument.prototype["SetFormsHighlight"]             = ApiDocument.prototype.SetFormsHighlight;
+	ApiDocument.prototype["GetFormsHighlight"]             = ApiDocument.prototype.GetFormsHighlight;
 	ApiDocument.prototype["GetCurrentWord"]                = ApiDocument.prototype.GetCurrentWord;
 	ApiDocument.prototype["ReplaceCurrentWord"]            = ApiDocument.prototype.ReplaceCurrentWord;
 	ApiDocument.prototype["SelectCurrentWord"]             = ApiDocument.prototype.SelectCurrentWord;
@@ -30374,6 +30640,8 @@
 	ApiInlineLvlSdt.prototype["SetPictureSize"]         = ApiInlineLvlSdt.prototype.SetPictureSize;
 	ApiInlineLvlSdt.prototype["SetAppearance"]          = ApiInlineLvlSdt.prototype.SetAppearance;
 	ApiInlineLvlSdt.prototype["GetAppearance"]          = ApiInlineLvlSdt.prototype.GetAppearance;
+	ApiInlineLvlSdt.prototype["SetColor"]               = ApiInlineLvlSdt.prototype.SetColor;
+	ApiInlineLvlSdt.prototype["GetColor"]               = ApiInlineLvlSdt.prototype.GetColor;
 
 	ApiContentControlList.prototype["GetClassType"]		= ApiContentControlList.prototype.GetClassType;
 	ApiContentControlList.prototype["GetAllItems"]		= ApiContentControlList.prototype.GetAllItems;
@@ -30441,10 +30709,14 @@
 	ApiBlockLvlSdt.prototype["GetBackgroundColor"]      = ApiBlockLvlSdt.prototype.GetBackgroundColor;
 	ApiBlockLvlSdt.prototype["GetDataBinding"]          = ApiBlockLvlSdt.prototype.GetDataBinding;
 	ApiBlockLvlSdt.prototype["SetDataBinding"]          = ApiBlockLvlSdt.prototype.SetDataBinding;
+	ApiBlockLvlSdt.prototype["SetPicture"]              = ApiBlockLvlSdt.prototype.SetPicture;
+	ApiBlockLvlSdt.prototype["IsPicture"]               = ApiBlockLvlSdt.prototype.IsPicture;
 	ApiBlockLvlSdt.prototype["UpdateFromXmlMapping"]    = ApiBlockLvlSdt.prototype.UpdateFromXmlMapping;
 	ApiBlockLvlSdt.prototype["GetDataForXmlMapping"]    = ApiBlockLvlSdt.prototype.GetDataForXmlMapping;
 	ApiBlockLvlSdt.prototype["SetAppearance"]           = ApiBlockLvlSdt.prototype.SetAppearance;
 	ApiBlockLvlSdt.prototype["GetAppearance"]           = ApiBlockLvlSdt.prototype.GetAppearance;
+	ApiBlockLvlSdt.prototype["SetColor"]                = ApiBlockLvlSdt.prototype.SetColor;
+	ApiBlockLvlSdt.prototype["GetColor"]                = ApiBlockLvlSdt.prototype.GetColor;
 	
 	
 	ApiFormBase.prototype["GetClassType"]       = ApiFormBase.prototype.GetClassType;
@@ -30464,6 +30736,7 @@
 	ApiFormBase.prototype["SetBackgroundColor"] = ApiFormBase.prototype.SetBackgroundColor;
 	ApiFormBase.prototype["GetBackgroundColor"] = ApiFormBase.prototype.GetBackgroundColor;
 	ApiFormBase.prototype["GetText"]            = ApiFormBase.prototype.GetText;
+	ApiFormBase.prototype["IsFilled"]           = ApiFormBase.prototype.IsFilled;
 	ApiFormBase.prototype["Clear"]              = ApiFormBase.prototype.Clear;
 	ApiFormBase.prototype["GetWrapperShape"]    = ApiFormBase.prototype.GetWrapperShape;
 	ApiFormBase.prototype["SetPlaceholderText"] = ApiFormBase.prototype.SetPlaceholderText;
@@ -30478,7 +30751,7 @@
 	ApiFormBase.prototype["Delete"]             = ApiFormBase.prototype.Delete;
 	ApiFormBase.prototype["SetLock"]            = ApiFormBase.prototype.SetLock;
 	ApiFormBase.prototype["GetLock"]            = ApiFormBase.prototype.GetLock;
-	ApiFormBase.prototype["Copy"]              = ApiFormBase.prototype.Copy;
+	ApiFormBase.prototype["Copy"]               = ApiFormBase.prototype.Copy;
 
 	ApiTextForm.prototype["GetClassType"]        = ApiTextForm.prototype.GetClassType;
 	ApiTextForm.prototype["IsAutoFit"]           = ApiTextForm.prototype.IsAutoFit;
@@ -30522,6 +30795,11 @@
 	ApiComplexForm.prototype["GetSubForms"]  = ApiComplexForm.prototype.GetSubForms;
 	ApiComplexForm.prototype["ClearContent"] = ApiComplexForm.prototype.ClearContent;
 	ApiComplexForm.prototype["Copy"]         = ApiComplexForm.prototype.Copy;
+	
+	ApiSignatureForm.prototype["GetClassType"] = ApiSignatureForm.prototype.GetClassType;
+	ApiSignatureForm.prototype["GetImage"]     = ApiSignatureForm.prototype.GetImage;
+	ApiSignatureForm.prototype["SetImage"]     = ApiSignatureForm.prototype.SetImage;
+	ApiSignatureForm.prototype["Copy"]         = ApiSignatureForm.prototype.Copy;
 	
 	ApiComboBoxForm.prototype["GetClassType"]    = ApiComboBoxForm.prototype.GetClassType;
 	ApiComboBoxForm.prototype["GetListValues"]   = ApiComboBoxForm.prototype.GetListValues;
@@ -30723,6 +31001,7 @@
 	window['AscBuilder'].ApiComboBoxForm     = ApiComboBoxForm;
 	window['AscBuilder'].ApiCheckBoxForm     = ApiCheckBoxForm;
 	window['AscBuilder'].ApiComplexForm      = ApiComplexForm;
+	window['AscBuilder'].ApiSignatureForm    = ApiSignatureForm;
 	window['AscBuilder'].ApiCore             = ApiCore;
 	window['AscBuilder'].ApiCustomProperties = ApiCustomProperties;
 	window['AscBuilder'].ApiCustomXmlParts	 = ApiCustomXmlParts;
@@ -30769,8 +31048,8 @@
 		return result;
 	}
 	/**
-	 * В проверке на лок, которую мы делаем после выполнения скрипта, нужно различать действия сделанные через
-	 * разрешенные методы, и действия, которые пользователь пытался сам сделать с формами
+	 * In the lock check that we do after the script is executed, we need to distinguish between actions done through
+	 * allowed methods and actions that the user tried to do on the forms by themselves
 	 * @param fn
 	 * @param t
 	 * @returns {*}
@@ -30799,7 +31078,9 @@
 	/**
 	 * @param oApiRange
 	 * @param oTextPr
+	 * @typeofeditors ["CDE"]
 	 * @constructor
+	 * @extends {ApiTextPr}
 	 */
 	function ApiRangeTextPr(oApiRange, oTextPr)
 	{
@@ -30844,6 +31125,8 @@
 			return new ApiComboBoxForm(oForm);
 		else if (oForm.IsRadioButton() || oForm.IsCheckBox())
 			return new ApiCheckBoxForm(oForm);
+		else if (oForm.IsSignatureForm())
+			return new ApiSignatureForm(oForm);
 		else if (oForm.IsPictureForm())
 			return new ApiPictureForm(oForm);
 		else if (oForm.IsDatePicker())
@@ -30899,7 +31182,7 @@
 
 	function private_PushElementToParagraph(oPara, oElement)
 	{
-		// Добавляем не в конец из-за рана с символом конца параграфа TODO: ParaEnd
+		// Add not to the end because of the run with the paragraph end character TODO: ParaEnd
 		oPara.Add_ToContent(oPara.Content.length - 1, oElement);
 		oPara.CorrectContent(undefined, undefined, true);
 	}
@@ -30955,7 +31238,7 @@
 		else if (oElement instanceof AscWord.Table)
 			return new ApiTable(oElement);
 		
-		// Такого не должно быть (возможно стоит выбросить исключение)
+		// This should not happen (maybe an exception should be thrown)
 		return null;
 	}
 
@@ -30972,6 +31255,8 @@
 			return new ApiComboBoxForm(oSdt);
 		else if (oSdt.IsCheckBox() || oSdt.IsRadioButton())
 			return new ApiCheckBoxForm(oSdt);
+		else if (oSdt.IsSignatureForm())
+			return new ApiSignatureForm(oSdt);
 		else if (oSdt.IsPictureForm())
 			return new ApiPictureForm(oSdt)
 		else if (oSdt.IsDatePicker())
@@ -30983,7 +31268,10 @@
 	function GetApiDrawing(drawing) {
         switch (drawing.getObjectType()) {
             case AscDFH.historyitem_type_Shape:
+            case AscDFH.historyitem_type_Cnx:
                 return new AscBuilder.ApiShape(drawing);
+            case AscDFH.historyitem_type_LockedCanvas:
+                return new AscBuilder.ApiDrawing(drawing);
             case AscDFH.historyitem_type_ImageShape:
                 return new AscBuilder.ApiImage(drawing);
             case AscDFH.historyitem_type_GroupShape:
@@ -31260,12 +31548,16 @@
 			return Asc.c_oAscRelativeFromH.Character;
 		else if ("column" === sRel)
 			return Asc.c_oAscRelativeFromH.Column;
+		else if ("insideMargin" === sRel)
+			return Asc.c_oAscRelativeFromH.InsideMargin;
 		else if ("leftMargin" === sRel)
 			return Asc.c_oAscRelativeFromH.LeftMargin;
 		else if ("rightMargin" === sRel)
 			return Asc.c_oAscRelativeFromH.RightMargin;
 		else if ("margin" === sRel)
 			return Asc.c_oAscRelativeFromH.Margin;
+		else if ("outsideMargin" === sRel)
+			return Asc.c_oAscRelativeFromH.OutsideMargin;
 		else if ("page" === sRel)
 			return Asc.c_oAscRelativeFromH.Page;
 
@@ -31276,10 +31568,14 @@
 	{
 		if ("bottomMargin" === sRel)
 			return Asc.c_oAscRelativeFromV.BottomMargin;
+		else if ("insideMargin" === sRel)
+			return Asc.c_oAscRelativeFromV.InsideMargin;
 		else if ("topMargin" === sRel)
 			return Asc.c_oAscRelativeFromV.TopMargin;
 		else if ("margin" === sRel)
 			return Asc.c_oAscRelativeFromV.Margin;
+		else if ("outsideMargin" === sRel)
+			return Asc.c_oAscRelativeFromV.OutsideMargin;
 		else if ("page" === sRel)
 			return Asc.c_oAscRelativeFromV.Page;
 		else if ("line" === sRel)
@@ -31696,9 +31992,9 @@
 		// oDocument.GetHistory().TurnOn();
 		// oDocument.StartAction();
 
-		// TODO: В билдере не создаются точки истории, которые нужны для контролирования того, что нужно пересчитать.
-		//       Поэтому пока мы все время вынуждены вести расчет с начала документа. Чтобы этого избежать можно
-		//       создавать точки после расчета и финализировать их перед следующим (и включить саму историю)
+		// TODO: History points, which are needed to control what has to be recalculated, are not created in the builder.
+		//       Therefore, for now we are forced to always calculate from the beginning of the document. To avoid this, we can
+		//       create points after the calculation and finalize them before the next one (and enable the history itself)
 		oDocument.RecalculateAllAtOnce(true, nPage);
 
 		while (nOffCount > 0)

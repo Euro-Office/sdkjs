@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -900,7 +915,7 @@ function CDrawingDocument()
 				this.m_oWordControl.m_oNotesContainer.HtmlElement.appendChild(this.TargetHtmlElement);
 				this.TargetHtmlElement.style.zIndex = isReporter ? 0 : 9;
 
-				AscCommon.g_inputContext.TargetOffsetY = (this.m_oWordControl.m_oNotesContainer.AbsolutePosition.T * AscCommon.g_dKoef_mm_to_pix) >> 0;
+				AscCommon.g_inputContext.TargetOffsetY = ((this.m_oWordControl.m_oBottomPanesContainer.AbsolutePosition.T + this.m_oWordControl.m_oNotesContainer.AbsolutePosition.T) * AscCommon.g_dKoef_mm_to_pix) >> 0;
 			}
 			else
 			{
@@ -915,7 +930,7 @@ function CDrawingDocument()
 		}
 		else if (!this.TargetHtmlElementOnSlide)
 		{
-			AscCommon.g_inputContext.TargetOffsetY = (this.m_oWordControl.m_oNotesContainer.AbsolutePosition.T * AscCommon.g_dKoef_mm_to_pix) >> 0;
+			AscCommon.g_inputContext.TargetOffsetY = ((this.m_oWordControl.m_oBottomPanesContainer.AbsolutePosition.T + this.m_oWordControl.m_oNotesContainer.AbsolutePosition.T) * AscCommon.g_dKoef_mm_to_pix) >> 0;
 		}
 
 		var targetZoom = isFocusOnSlide ? this.m_oWordControl.m_nZoomValue : 100;
@@ -1018,7 +1033,7 @@ function CDrawingDocument()
 		this.m_oWordControl.m_oLogicDocument.Set_TargetPos(x, y, pageIndex);
 		if (pageIndex != this.SlideCurrent && !this.m_oWordControl.DemonstrationManager.Mode)
 		{
-			// сначала выставим страницу
+			// first set the page
 			this.m_oWordControl.GoToPage(pageIndex);
 		}
 
@@ -1610,7 +1625,7 @@ function CDrawingDocument()
 		{
 			this.m_oWordControl.Thumbnails.LockMainObjType = true;
 
-			// так как серега посылает по сто раз - делаем такую заглушку ---------------------
+			// since it has been sent a hundred times - we make this stub ---------------------
 
 			this.m_oWordControl.SlideDrawer.CheckSlide(this.SlideCurrent);
 			this.m_oWordControl.CalculateDocumentSize(false);
@@ -1673,7 +1688,7 @@ function CDrawingDocument()
 
 		this.m_oWordControl.Thumbnails.LockMainObjType = true;
 
-		// так как серега посылает по сто раз - делаем такую заглушку ---------------------
+		// since Serega sends it a hundred times - we make this stub ---------------------
 		this.m_oWordControl.SlideDrawer.CheckSlide(this.SlideCurrent);
 		this.m_oWordControl.CalculateDocumentSize(false);
 		// --------------------------------------------------------------------------------
@@ -1864,13 +1879,13 @@ function CDrawingDocument()
 
 			if (this.GuiLastTextProps.Position !== undefined && this.GuiLastTextProps.Position != null && this.GuiLastTextProps.Position != 0)
 			{
-				// TODO: нужна высота без учета Position
+				// TODO: need the height without taking Position into account
 				// _pxBoundsH -= (this.GuiLastTextProps.Position * g_dKoef_mm_to_pix);
 			}
 
 			if (_pxBoundsH < _hPx && _pxBoundsW < _wPx)
 			{
-				// рисуем линию
+				// draw a line
 				var _lineY = (((_hPx + _pxBoundsH) / 2) >> 0) + 0.5;
 				var _lineW = (((_wPx - _pxBoundsW) / 4) >> 0);
 
@@ -1932,7 +1947,7 @@ function CDrawingDocument()
 			arr_colors[i].setColorSchemeId(color.color.id);
 		}
 
-		// теперь проверим
+		// now check
 		let bIsSend = false;
 		if (this.GuiControlColorsMap != null)
 		{
@@ -1996,7 +2011,7 @@ function CDrawingDocument()
 			_ret_array[_cur_index].setColorSchemeId(array_colors_types[i]);
 			_cur_index++;
 
-			// теперь с модификаторами
+			// now with modifiers
 			let _count_mods = 5;
 			for (let j = 0; j < _count_mods; ++j)
 			{
@@ -2230,8 +2245,8 @@ function CDrawingDocument()
 
 	this.CheckTableStyles = function(tableLook)
 	{
-		// сначала проверим, подписан ли кто на этот евент
-		// а то во вьюере не стоит ничего посылать
+		// first check whether anyone is subscribed to this event
+		// otherwise there is no point sending anything in the viewer
 		if (!this.m_oWordControl.m_oApi.asc_checkNeedCallback("asc_onInitTableTemplates"))
 			return;
 		var isChanged = this.m_oWordControl.m_oLogicDocument.CheckNeedUpdateTableStyles(tableLook);
@@ -2342,8 +2357,8 @@ function CDrawingDocument()
 		ver_ruler.CurrentObjectType = RULER_OBJECT_TYPE_PARAGRAPH;
 		ver_ruler.m_oTableMarkup    = null;
 
-		// вообще надо посмотреть... может и был параграф до этого.
-		// тогда вэкграунд перерисовывать не нужно. Только надо знать, на той же странице это было или нет
+		// in general we need to look... there may have been a paragraph before.
+		// then the background does not need to be redrawn. We only need to know whether it was on the same page or not
 		if (-1 != this.SlideCurrent)
 		{
 			this.m_oWordControl.CreateBackgroundHorRuler(margins);
@@ -2377,8 +2392,8 @@ function CDrawingDocument()
 		ver_ruler.header_bottom     = Y1;
 		ver_ruler.m_oTableMarkup    = null;
 
-		// вообще надо посмотреть... может и бал параграф до этого.
-		// тогда вэкграунд перерисовывать не нужно. Только надо знать, на той же странице это было или нет
+		// in general we need to look... there may have been a paragraph before.
+		// then the background does not need to be redrawn. We only need to know whether it was on the same page or not
 		if (-1 != this.m_lCurrentPage)
 		{
 			this.m_oWordControl.CreateBackgroundHorRuler();
@@ -2429,7 +2444,7 @@ function CDrawingDocument()
 		var _len = __tabs.length;
 		if ((Default_Tab == hor_ruler.m_dDefaultTab) && (hor_ruler.m_arrTabs.length == _len) && (_len == 0))
 		{
-			// потом можно и проверить сами табы
+			// later the tabs themselves can be checked
 			return;
 		}
 
@@ -2443,7 +2458,7 @@ function CDrawingDocument()
 				_ar[i] = new CTab(__tabs[i].Pos, __tabs[i].Value);
 			else
 			{
-				// не должно такого быть. но приходит
+				// this should not happen. But it comes in
 				_ar[i] = new CTab(__tabs[i].Pos, tab_Left);
 			}
 		}
@@ -3100,7 +3115,7 @@ function CDrawingDocument()
 		this.m_oWordControl.SetCurrentPage();
 	};
 
-	// вот оооочень важные функции. она выкидывает из кэша неиспользуемые шрифты
+	// this is a very important function. it evicts unused fonts from the cache
 	this.CheckFontCache = function()
 	{
 		var map_used = this.m_oWordControl.m_oLogicDocument.Document_CreateFontMap();
@@ -3116,7 +3131,7 @@ function CDrawingDocument()
 			map_keys[key] = true;
 		}
 
-		// а теперь просто пробегаем по кэшам и удаляем ненужное
+		// and now we just run through the caches and delete the unneeded
 		for (var i in _measure_map)
 		{
 			if (map_keys[i] == undefined)
@@ -3464,7 +3479,7 @@ CThPage.prototype.Draw = function(context, xDst, yDst, wDst, hDst)
 
 	if (null != this.cachedImage)
 	{
-		// потом посмотреть на кусочную отрисовку
+		// later look at piecewise drawing
 		context.drawImage(this.cachedImage.image, xDst, yDst, wDst, hDst);
 	}
 	else
@@ -3508,10 +3523,10 @@ CThPage.prototype.GetPosition = function()
 
 function DrawBackground(graphics, unifill, w, h)
 {
-	// первым делом рисуем белый рект!
+	// first of all draw a white rect!
 	if (true)
 	{
-		// ну какой-то бэкграунд должен быть
+		// well, some background must exist
 		graphics.SetIntegerGrid(false);
 
 		var _l = 0;
@@ -4283,7 +4298,7 @@ function CThumbnailsManager(editorPage)
 			FontSize: Math.round(10 * AscCommon.AscBrowser.retinaPixelRatio)
 		});
 
-		// измеряем все цифры
+		// measure all the digits
 		for (var i = 0; i < 10; i++)
 		{
 			var _meas = this.m_oFontManager.MeasureChar(("" + i).charCodeAt(0));
@@ -4392,7 +4407,7 @@ function CThumbnailsManager(editorPage)
 			oThis.m_oWordControl.m_oApi.checkInterfaceElementBlur();
 			oThis.m_oWordControl.m_oApi.checkLastWork();
 
-			// после fullscreen возможно изменение X, Y после вызова Resize.
+			// after fullscreen X, Y may change after the Resize call.
 			oThis.m_oWordControl.checkBodyOffset();
 		}
 
@@ -4403,7 +4418,7 @@ function CThumbnailsManager(editorPage)
 
 		var control = oThis.m_oWordControl.m_oThumbnails.HtmlElement;
 		if (global_mouseEvent.IsLocked == true && global_mouseEvent.Sender != control) {
-			// кто-то зажал мышку. кто-то другой
+			// someone pressed the mouse. someone else
 			return false;
 		}
 
@@ -4419,7 +4434,7 @@ function CThumbnailsManager(editorPage)
 
 		oThis.m_oWordControl.m_oApi.sync_EndAddShape();
 		if (global_mouseEvent.Sender != control) {
-			// такого быть не должно
+			// this should not happen
 			return false;
 		}
 
@@ -4500,7 +4515,7 @@ function CThumbnailsManager(editorPage)
 						isMouseDownOnAnimPreview = true
 				}
 
-				if (!isMouseDownOnAnimPreview) // приготавливаемся к треку
+				if (!isMouseDownOnAnimPreview) // prepare for the track
 				{
 					oThis.MouseDownTrack.Start(pos.Page, global_mouseEvent.X, global_mouseEvent.Y);
 				}
@@ -4585,19 +4600,19 @@ function CThumbnailsManager(editorPage)
 		var control = oThis.m_oWordControl.m_oThumbnails.HtmlElement;
 		if (global_mouseEvent.IsLocked == true && global_mouseEvent.Sender != control)
 		{
-			// кто-то зажал мышку. кто-то другой
+			// someone pressed the mouse. someone else
 			return;
 		}
 		AscCommon.check_MouseMoveEvent(e);
 		if (global_mouseEvent.Sender != control)
 		{
-			// такого быть не должно
+			// this should not happen
 			return;
 		}
 
 		if (oThis.MouseDownTrack.IsStarted())
 		{
-			// это трек для перекидывания слайдов
+			// this is the track for moving slides
 			if (oThis.MouseDownTrack.IsSimple() && !oThis.m_oWordControl.m_oApi.isViewMode)
 			{
 				if (Math.abs(oThis.MouseDownTrack.GetX() - global_mouseEvent.X) > 10 || Math.abs(oThis.MouseDownTrack.GetY() - global_mouseEvent.Y) > 10)
@@ -4607,7 +4622,7 @@ function CThumbnailsManager(editorPage)
 			{
 				if (!oThis.MouseDownTrack.IsSimple())
 				{
-					// нужно определить активная позиция между слайдами
+					// need to determine the active position between slides
 					oThis.MouseDownTrack.SetPosition(oThis.ConvertCoords2(global_mouseEvent.X, global_mouseEvent.Y));
 				}
 			}
@@ -4615,7 +4630,7 @@ function CThumbnailsManager(editorPage)
 
 			oThis.OnUpdateOverlay();
 
-			// теперь нужно посмотреть, нужно ли проскроллить
+			// now need to see whether scrolling is needed
 			if (oThis.m_bIsScrollVisible) {
 				const _X = global_mouseEvent.X - oThis.m_oWordControl.X;
 				const _Y = global_mouseEvent.Y - oThis.m_oWordControl.Y;
@@ -4704,7 +4719,7 @@ function CThumbnailsManager(editorPage)
 		{
 			if (_oldSender != control || true !== bIsWindow)
 			{
-				// такого быть не должно
+				// this should not happen
 				return;
 			}
 		}
@@ -4714,7 +4729,7 @@ function CThumbnailsManager(editorPage)
 		if (!oThis.MouseDownTrack.IsStarted())
 			return;
 
-		// теперь смотрим, просто ли это селект, или же это трек
+		// now see whether this is just a selection or a track
 		if (oThis.MouseDownTrack.IsSimple())
 		{
 			if (oThis.MouseDownTrack.IsMoved(global_mouseEvent.X, global_mouseEvent.Y))
@@ -4723,7 +4738,7 @@ function CThumbnailsManager(editorPage)
 
 		if (oThis.MouseDownTrack.IsSimple())
 		{
-			// это просто селект
+			// this is just a selection
 			var pages_count = oThis.m_arrPages.length;
 			for (var i = 0; i < pages_count; i++)
 			{
@@ -4734,18 +4749,18 @@ function CThumbnailsManager(editorPage)
 
 			oThis.OnUpdateOverlay();
 
-			// послали уже на mouseDown
+			// already sent on mouseDown
 			//oThis.SelectPageEnabled = false;
 			//oThis.m_oWordControl.GoToPage(oThis.MouseDownTrack.GetPage());
 			//oThis.SelectPageEnabled = true;
 		} else
 		{
-			// это трек
+			// this is a track
 			oThis.MouseDownTrack.SetPosition(oThis.ConvertCoords2(global_mouseEvent.X, global_mouseEvent.Y));
 
 			if (-1 !== oThis.MouseDownTrack.GetPosition() && (!oThis.MouseDownTrack.IsSamePos() || AscCommon.global_mouseEvent.CtrlKey))
 			{
-				// вызвать функцию апи для смены слайдов местами
+				// call the api function to swap the slides
 				var _array = oThis.GetSelectedArray();
 				oThis.m_oWordControl.m_oLogicDocument.shiftSlides(oThis.MouseDownTrack.GetPosition(), _array);
 				oThis.ClearCacheAttack();
@@ -5431,7 +5446,7 @@ function CThumbnailsManager(editorPage)
 
 		if (!this.m_bIsUpdate)
 		{
-			// определяем, нужно ли пересчитать и закэшировать табнейл (хотя бы один)
+			// determine whether the thumbnail needs to be recalculated and cached (at least one)
 			for (var i = this.m_lDrawingFirst; i <= this.m_lDrawingEnd; i++)
 			{
 				var page = this.m_arrPages[i];
@@ -5508,6 +5523,10 @@ function CThumbnailsManager(editorPage)
 		if (!this.isThumbnailsShown())
 			return;
 
+		const oLogicDocument = this.m_oWordControl && this.m_oWordControl.m_oLogicDocument;
+		if (!oLogicDocument || oLogicDocument.GetAllSlides().length !== this.m_arrPages.length)
+			return;
+
 		const canvas = this.m_oWordControl.m_oThumbnailsBack.HtmlElement;
 		if (canvas == null)
 			return;
@@ -5542,6 +5561,8 @@ function CThumbnailsManager(editorPage)
 
 		const arrSlides = oLogicDocument.GetAllSlides();
 
+		if (arrSlides.length !== this.m_arrPages.length)
+			return;
 
 		for (let i = 0; i < arrSlides.length; i++) {
 			const page = this.m_arrPages[i];
@@ -6543,7 +6564,7 @@ function CSlideDrawer()
 
 	this.EmptyPresenattionTextHeight = 60;
 
-	// TODO: максимальная ширина всех линий и запас под локи
+	// TODO: maximum width of all lines and a reserve for locks
 	this.SlideEps = 20;
 
 	this.CheckRecalculateSlide = function()
@@ -6631,7 +6652,7 @@ function CSlideDrawer()
 
 		if (true)
 		{
-			// поидее если был ресайз только
+			// supposedly only if there was a resize
 			dKoef = this.m_oWordControl.m_nZoomValue * g_dKoef_mm_to_pix / 100;
 			dKoef *= AscCommon.AscBrowser.retinaPixelRatio;
 
@@ -6641,7 +6662,7 @@ function CSlideDrawer()
 			h_px = (h_mm * dKoef) >> 0;
 		}
 
-		// теперь смотрим, используем ли кэш для скролла
+		// now see whether we use the cache for scrolling
 		var _need_pix_width  = this.BoundsChecker.Bounds.max_x - this.BoundsChecker.Bounds.min_x + 1 + 2 * this.SlideEps;
 		var _need_pix_height = this.BoundsChecker.Bounds.max_y - this.BoundsChecker.Bounds.min_y + 1 + 2 * this.SlideEps;
 
@@ -6661,7 +6682,7 @@ function CSlideDrawer()
 
 		if (this.IsCached)
 		{
-			// кэш используется. теперь нужно решить, нужно ли создать картинку, или управимся и старой
+			// the cache is used. now we need to decide whether to create an image, or the old one will do
 			var _need_reinit_image = false;
 			if (null == this.CachedCanvas)
 				_need_reinit_image = true;
@@ -6673,8 +6694,8 @@ function CSlideDrawer()
 
 			if (_need_reinit_image)
 			{
-				// все равно перевыделяем память - сделаем небольшой задел, чтобы обезопасить
-				// себя от чувака, который будет быстро выдвигать/задвигать элемент на "чуть-чуть"
+				// we reallocate the memory anyway - we make a small reserve to safeguard
+				// against a guy who will quickly slide an element out/in by a "tiny bit"
 
 				this.CachedCanvas        = null;
 				this.CachedCanvas        = document.createElement('canvas');
@@ -6685,12 +6706,12 @@ function CSlideDrawer()
 			}
 			else
 			{
-				// здесь просто нужно очистить место под новую отрисовку
+				// here we just need to clear the place for the new drawing
 				this.CachedCanvasCtx.setTransform(1, 0, 0, 1, 0, 0);
 				this.CachedCanvasCtx.clearRect(0, 0, _need_pix_width, _need_pix_height);
 			}
 
-			// и сразу отрисуем его на кешированной картинке
+			// and immediately draw it on the cached image
 			var g = new AscCommon.CGraphics();
 			g.init(this.CachedCanvasCtx, w_px, h_px, w_mm, h_mm);
 			g.m_oFontManager = AscCommon.g_fontManager;
@@ -6945,7 +6966,7 @@ function CNotesDrawer(page)
 
 		if (AscCommon.GlobalSkin.Type === "dark")
 		{
-			g.setDarkMode(1);
+			g.setDarkMode(4, AscCommon.RgbaHexToRGBA(AscCommon.GlobalSkin.BackgroundColorNotes));
 		}
 
 		g.SaveGrState();
@@ -7080,7 +7101,7 @@ function CNotesDrawer(page)
 		if (-1 == oThis.HtmlPage.m_oDrawingDocument.SlideCurrent)
 			return;
 
-		// после fullscreen возможно изменение X, Y после вызова Resize.
+		// after fullscreen X, Y may change after the Resize call.
 		oThis.HtmlPage.checkBodyOffset();
 
 		AscCommon.check_MouseDownEvent(e, true);
@@ -7193,7 +7214,7 @@ function CNotesDrawer(page)
 		if (0 != deltaY)
 			oThis.HtmlPage.m_oScrollNotes_.scrollBy(0, deltaY, false);
 
-		// здесь - имитируем моус мув ---------------------------
+		// here - we simulate mouse move ---------------------------
 		oThis.onMouseMove(CreateBrowserEventObject(), true);
 		// ------------------------------------------------------
 
@@ -7607,7 +7628,7 @@ function CPaneDrawerBase(page, htmlElement, parentDrawer, pageControl)
 		// }
 		//
 		//
-		// // здесь - имитируем моус мув ---------------------------
+		// // here - we simulate mouse move ---------------------------
 		// var _e   = CreateBrowserEventObject();
 		//
 		// oThis.onMouseMove(_e, true);
@@ -7717,7 +7738,7 @@ function CAnimPaneListDrawer(page, htmlElement, parentDrawer)
 			}
 		}
 
-		// здесь - имитируем моус мув ---------------------------
+		// here - we simulate mouse move ---------------------------
 		oThis.onMouseMove(CreateBrowserEventObject(), true);
 		// ------------------------------------------------------
 

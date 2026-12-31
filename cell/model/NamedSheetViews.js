@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -33,33 +48,33 @@
 	var History = AscCommon.History;
 
 
-	// 1. интерфейс
-	// asc_addNamedSheetView - создание нового вью и дублирование текущего.
-	// лочим созднанный лист, проверяем лок менеджера. при принятии лока другими пользователями - лочится менеджер.
-	// для добавления в историю используем historyitem_Worksheet_SheetViewAdd, в историю кладём весь объект.
+	// 1. interface
+	// asc_addNamedSheetView - creating a new view and duplicating the current one.
+	// we lock the created sheet, check the manager lock. when other users accept the lock - the manager is locked.
+	// to add to the history we use historyitem_Worksheet_SheetViewAdd, we put the whole object into the history.
 
-	// asc_getNamedSheetViews - отдаём массив отображений активного листа
-	// asc_getActiveNamedSheetView - отдаём имя активного листа
+	// asc_getNamedSheetViews - we return the array of views of the active sheet
+	// asc_getActiveNamedSheetView - we return the name of the active sheet
 
-	// asc_deleteNamedSheetViews - удаление массива отображений. лочим удаляемое отображение.
-	// в данном случае(как и в именованных диапазонах) у других пользователей нельзя добавить новое отображение. Удалить другие можно.
-	// для истории при удалении использую UndoRedoData_NamedSheetViewRedo, потому что весь объект необходим только при undo, пересылать его не нужно.
+	// asc_deleteNamedSheetViews - deleting an array of views. we lock the view being deleted.
+	// in this case (as with named ranges) a new view cannot be added for other users. Others can be deleted.
+	// for the history on deletion UndoRedoData_NamedSheetViewRedo is used, because the whole object is needed only on undo, it does not need to be forwarded.
 
-	// asc_setActiveNamedSheetView - выставление активного отображения. ничего не лочим. внутри функции описана процедура взаимодействия со скрытыми строками при переходе между вью.
+	// asc_setActiveNamedSheetView - setting the active view. we lock nothing. the procedure for interacting with hidden rows when switching between views is described inside the function.
 
-	// 1.1 Ограничения строгого совместного редактирования:
-	// 	- Локи работают следующим образом: при переходе между вью локов нет. при примении а/ф в режиме вью ничего не лочится.
-	// - при взаимных изменениях с одним а/ф, применяем тот а/ф, который был последним сохраненным.
-	// - при скрытии строк в режиме дефолт - лочится лист, но в режиме вью можно использовать а/ф для скрытия строчек, скрывать строки через контекстное меню после скрытия строк в дефолте - нельзя.
-	// - при добавлении нового вью - лочим менеджер
-	// - при удалении вью - лочим менеджер. но при удалении не проверяем залочен ли менеджер. проверяем только залоченность конкретного вью.
-	// - при переименовании - лочим менеджер
+	// 1.1 Limitations of strict co-editing:
+	// 	- Locks work as follows: when switching between views there are no locks. when applying a/f in view mode nothing is locked.
+	// - with mutual changes to one a/f, we apply the a/f that was saved last.
+	// - when hiding rows in default mode - the sheet is locked, but in view mode you can use a/f to hide rows, hiding rows via the context menu after rows were hidden in default - is not possible.
+	// - when adding a new view - we lock the manager
+	// - when deleting a view - we lock the manager. but on deletion we do not check whether the manager is locked. we check only whether the specific view is locked.
+	// - when renaming - we lock the manager
 
-	// 2. служебные функции в приватном апи
-	// _isLockedNamedSheetView - проверка лока массива отображений
-	// _onUpdateNamedSheetViewLock - вызывается из onLocksAcquired, добавляем информацию о локах
-	// _onUpdateAllSheetViewLock - снимаем локи со всех листов и отображний. !!! вызывается через "updateAllSheetViewLock"(пересмотреть). возможно, необходимо добавить вызов в onLocksReleased !!!
-	// 	isNamedSheetViewManagerLocked - проверка лока листа. !!! храним в прототипе апи - sheetViewManagerLocks. пересмореть!!!
+	// 2. service functions in the private api
+	// _isLockedNamedSheetView - check of the lock of the array of views
+	// _onUpdateNamedSheetViewLock - called from onLocksAcquired, we add information about locks
+	// _onUpdateAllSheetViewLock - we remove locks from all sheets and views. !!! called via "updateAllSheetViewLock" (review). perhaps a call needs to be added in onLocksReleased !!!
+	// 	isNamedSheetViewManagerLocked - sheet lock check. !!! we store in the api prototype - sheetViewManagerLocks. review!!!
 	// 	updateAllFilters
 
 
@@ -335,7 +350,7 @@
 			}
 			name = baseName + counter;
 		} else if (isContains) {
-			//так делаяем при создании дубликата
+			// we do it like this when creating a duplicate
 			baseName = name + " ";
 			counter = 2;
 			while (mapNames[baseName + "(" + counter + ")"]) {
@@ -713,7 +728,7 @@
 		this.dxf = null;
 		//this.extLst
 
-		//нужно ли?
+		// is it needed?
 		this.colId = null;
 		this.id = AscCommon.CreateGUID();
 
@@ -941,7 +956,7 @@
 		this.sortCondition = null;
 		this.richSortCondition = null;
 
-		//нужно ли?
+		// is it needed?
 		this.colId = null;
 		this.id = AscCommon.CreateGUID();
 

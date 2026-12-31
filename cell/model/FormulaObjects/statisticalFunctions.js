@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -702,7 +717,7 @@ function (window, undefined) {
 				if (pMat1[i][j] && pMat2[i][j]) {
 					bEmpty = false;
 
-					//MS выдает ошибку только если первый элемент строка. LO - если любой.
+					// MS gives an error only if the first element is a string. LO - if any is.
 					if (i === 0 && j === 0 && cElementType.string === pMat1[i][j].type) {
 						return new cError(cErrorType.division_by_zero);
 					}
@@ -1281,58 +1296,25 @@ function (window, undefined) {
 		return (u < 0 && w > 0) || (u > 0 && w < 0);
 	}
 
-	function rank(fVal, aSortArray, bAscending, bAverage) {
-		//sort array
-		aSortArray.sort(function sortArr(a, b) {
-			return a - b;
-		});
-
-		var nSize = aSortArray.length;
-		var res;
-
-		if (nSize == 0 /*|| nGlobalError != FormulaError::NONE*/) {
-			res = null;
-		} else {
-			if (fVal < aSortArray[0] || fVal > aSortArray[nSize - 1]) {
-				res = null;
-			} else {
-				var fLastPos = 0;
-				var fFirstPos = -1.0;
-				var bFinished = false;
-				var i;
-				for (i = 0; i < nSize && !bFinished /*&& nGlobalError == FormulaError::NONE*/; i++) {
-					if (aSortArray[i] === fVal) {
-						if (fFirstPos < 0) {
-							fFirstPos = i + 1.0;
-						}
-					} else {
-						if (aSortArray[i] > fVal) {
-							fLastPos = i;
-							bFinished = true;
-						}
-					}
-				}
-
-				if (!bFinished) {
-					fLastPos = i;
-				}
-				if (!bAverage) {
-					if (bAscending) {
-						res = fFirstPos;
-					} else {
-						res = nSize + 1.0 - fLastPos;
-					}
-				} else {
-					if (bAscending) {
-						res = (fFirstPos + fLastPos) / 2.0;
-					} else {
-						res = nSize + 1.0 - (fFirstPos + fLastPos) / 2.0;
-					}
-				}
+	// Returns the 1-based rank of fVal in aValues, or null if fVal is not in aValues.
+	// Ties get the first tied position, or the average of the tied positions if bAverage is set.
+	function rank(fVal, aValues, bAscending, bAverage) {
+		var nLess = 0, nEqual = 0;
+		for (var i = 0; i < aValues.length; i++) {
+			if (aValues[i] < fVal) {
+				nLess++;
+			} else if (aValues[i] === fVal) {
+				nEqual++;
 			}
 		}
 
-		return res;
+		if (nEqual === 0) {
+			return null;
+		}
+
+		// how many values come before fVal in the requested order
+		var nBefore = bAscending ? nLess : aValues.length - nLess - nEqual;
+		return bAverage ? nBefore + (nEqual + 1) / 2 : nBefore + 1;
 	}
 
 	function skew(x, bSkewp) {
@@ -1848,7 +1830,7 @@ function (window, undefined) {
 	}
 
 	function prepeareGrowthTrendCalculation(t, arg) {
-		//если первое значение число
+		// if the first value is a number
 		arg[0] = tryNumberToArray(arg[0]);
 		if (arg[1]) {
 			arg[1] = tryNumberToArray(arg[1]);
@@ -3916,6 +3898,7 @@ function (window, undefined) {
 	cAVEDEV.prototype.argumentsMin = 1;
 	cAVEDEV.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cAVEDEV.prototype.argumentsType = [[argType.number]];
+	cAVEDEV.prototype.enabledToSingle = {"*": true};
 	cAVEDEV.prototype.Calculate = function (arg) {
 		var count = 0, sum = new cNumber(0), arrX = [], i;
 		for (i = 0; i < arg.length; i++) {
@@ -3979,6 +3962,7 @@ function (window, undefined) {
 	cAVERAGE.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cAVERAGE.prototype.inheritFormat = true;
 	cAVERAGE.prototype.argumentsType = [[argType.number]];
+	cAVERAGE.prototype.enabledToSingle = {"*": true};
 	cAVERAGE.prototype.Calculate = function (arg) {
 		var count = 0, sum = new cNumber(0);
 		for (var i = 0; i < arg.length; i++) {
@@ -4032,7 +4016,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -4049,6 +4033,7 @@ function (window, undefined) {
 	cAVERAGEA.prototype.argumentsMin = 1;
 	cAVERAGEA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cAVERAGEA.prototype.argumentsType = [[argType.number]];
+	cAVERAGEA.prototype.enabledToSingle = {"*": true};
 	cAVERAGEA.prototype.Calculate = function (arg) {
 		var count = 0, sum = new cNumber(0);
 		for (var i = 0; i < arg.length; i++) {
@@ -4098,7 +4083,7 @@ function (window, undefined) {
 				count++;
 			}
 		}
-		return new cNumber(sum.getValue() / count);
+		return _func[sum.type][cElementType.number](sum, new cNumber(count), "/");
 	};
 
 	/**
@@ -4117,6 +4102,7 @@ function (window, undefined) {
 	cAVERAGEIF.prototype.arrayIndexes = {0: 1, 2: 1};
 	cAVERAGEIF.prototype.exactTypes = {0: 1, 2: 1};
 	cAVERAGEIF.prototype.argumentsType = [argType.reference, argType.any, argType.reference];
+	cAVERAGEIF.prototype.enabledToSingle = {"0": true, "2": true};
 	cAVERAGEIF.prototype.Calculate = function (arg) {
 		let arg0 = arg[0], arg1 = arg[1], arg2 = arg[2] ? arg[2] : arg[0], _sum = 0, _count = 0, matchingInfo, ws;
 		if ((cElementType.cell !== arg0.type && cElementType.cell3D !== arg0.type && cElementType.cellsRange !==
@@ -4225,6 +4211,7 @@ function (window, undefined) {
 	};
 	cAVERAGEIFS.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.area_to_ref;
 	cAVERAGEIFS.prototype.argumentsType = [argType.reference, [argType.reference, argType.any]];
+	cAVERAGEIFS.prototype.enabledToSingle = {"arg0orOdd": true};
 	cAVERAGEIFS.prototype.Calculate = function (arg) {
 		var arg0 = arg[0];
 		if (cElementType.cell !== arg0.type && cElementType.cell3D !== arg0.type &&
@@ -4885,17 +4872,18 @@ function (window, undefined) {
 	cCHITEST.prototype.argumentsMax = 2;
 	cCHITEST.prototype.arrayIndexes = {0: 1, 1: 1};
 	cCHITEST.prototype.argumentsType = [argType.array, argType.array];
+	cCHITEST.prototype.enabledToSingle = {"0": true, "1": true};
 	cCHITEST.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -4937,6 +4925,7 @@ function (window, undefined) {
 	cCHISQ_TEST.prototype.name = 'CHISQ.TEST';
 	cCHISQ_TEST.prototype.isXLFN = true;
 	cCHISQ_TEST.prototype.argumentsType = [argType.array, argType.array];
+	cCHISQ_TEST.prototype.enabledToSingle = {"0": true, "1": true};
 
 	/**
 	 * @constructor
@@ -5032,6 +5021,9 @@ function (window, undefined) {
 				return new cError(cErrorType.not_numeric);
 			}
 
+			if (size === 1) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			var aFunc = new TDISTFUNCTION(alpha, size - 1, 2);
 			var oVal = iterateInverse(aFunc, size * 0.5, size);
 			var bConvError = oVal.bError;
@@ -5061,6 +5053,7 @@ function (window, undefined) {
 	cCORREL.prototype.argumentsMax = 2;
 	cCORREL.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cCORREL.prototype.argumentsType = [argType.array, argType.array];
+	cCORREL.prototype.enabledToSingle = {"0": true, "1": true};
 	cCORREL.prototype.Calculate = function (arg) {
 
 		function correl(x, y) {
@@ -5143,6 +5136,7 @@ function (window, undefined) {
 	cCOUNT.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cCOUNT.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cCOUNT.prototype.argumentsType = [[argType.number]];
+	cCOUNT.prototype.enabledToSingle = {"*": true};
 	cCOUNT.prototype.Calculate = function (arg) {
 		var count = 0;
 		for (var i = 0; i < arg.length; i++) {
@@ -5195,6 +5189,7 @@ function (window, undefined) {
 	cCOUNTA.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cCOUNTA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cCOUNTA.prototype.argumentsType = [[argType.number]];
+	cCOUNTA.prototype.enabledToSingle = {"*": true};
 	cCOUNTA.prototype.Calculate = function (arg) {
 		var element, count = 0;
 		for (var i = 0; i < arg.length; i++) {
@@ -5243,6 +5238,7 @@ function (window, undefined) {
 	cCOUNTBLANK.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cCOUNTBLANK.prototype.arrayIndexes = {0: 1};
 	cCOUNTBLANK.prototype.argumentsType = [argType.reference];
+	cCOUNTBLANK.prototype.enabledToSingle = {"0": true};
 	cCOUNTBLANK.prototype.Calculate = function (arg) {
 		var arg0 = arg[0];
 		if (arg0 instanceof cArea || arg0 instanceof cArea3D) {
@@ -5270,6 +5266,7 @@ function (window, undefined) {
 	cCOUNTIF.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cCOUNTIF.prototype.arrayIndexes = {0: 1};
 	cCOUNTIF.prototype.argumentsType = [argType.reference, argType.any];
+	cCOUNTIF.prototype.enabledToSingle = {"0": true};
 	cCOUNTIF.prototype.Calculate = function (arg) {
 		return g_oCountIfCache.calculate(arg, arguments[1]);
 	};
@@ -5294,6 +5291,7 @@ function (window, undefined) {
 	};
 	cCOUNTIFS.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.area_to_ref;
 	cCOUNTIFS.prototype.argumentsType = [[argType.reference, argType.any]];
+	cCOUNTIFS.prototype.enabledToSingle = {"even": true};
 	cCOUNTIFS.prototype.Calculate = function (arg) {
 		let i, j, arg0, arg1, matchingInfo, arg0Matrix, arg1Matrix, _count = 0, argBaseDimension, argNextDimension;
 		let resArrayLength = 0;
@@ -5384,64 +5382,54 @@ function (window, undefined) {
 	cCOVAR.prototype.argumentsMax = 2;
 	cCOVAR.prototype.arrayIndexes = {0: 1, 1: 1};
 	cCOVAR.prototype.argumentsType = [argType.array, argType.array];
+	cCOVAR.prototype.enabledToSingle = {"0": true, "1": true};
 	cCOVAR.prototype.Calculate = function (arg) {
 
-		function covar(x, y) {
-
-			var s1 = 0, _x = 0, _y = 0, xLength = 0, i;
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				_x += x[i].getValue();
-				_y += y[i].getValue();
-				xLength++;
-			}
-
-			if (xLength == 0) {
-				return new cError(cErrorType.division_by_zero);
-			}
-
-			_x /= xLength;
-			_y /= xLength;
-
-			for (i = 0; i < x.length; i++) {
-
-				if (!(x[i] instanceof cNumber && y[i] instanceof cNumber)) {
-					continue;
-				}
-
-				s1 += (x[i].getValue() - _x) * (y[i].getValue() - _y);
-
-			}
-			return new cNumber(s1 / xLength);
-		}
-
-		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
-
-		if (arg0 instanceof cArea) {
-			arr0 = arg0.getValue();
-		} else if (arg0 instanceof cArray) {
-			arg0.foreach(function (elem) {
-				arr0.push(elem);
-			});
-		} else {
+		const x = arg[0] instanceof cArea3D ? arg[0].tocArea() : arg[0];
+		const y = arg[1] instanceof cArea3D ? arg[1].tocArea() : arg[1];
+		if (!(x instanceof cArea || x instanceof cArray) || !(y instanceof cArea || y instanceof cArray)) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
-			arr1 = arg1.getValue();
-		} else if (arg1 instanceof cArray) {
-			arg1.foreach(function (elem) {
-				arr1.push(elem);
-			});
-		} else {
-			return new cError(cErrorType.wrong_value_type);
+		const sizeX = x.getDimensions(true);
+		const sizeY = y.getDimensions(true);
+		if (!cArray.haveMatchingDimensions([x, y], true)) {
+			return new cError(cErrorType.not_available);
 		}
 
-		return covar(arr0, arr1);
+		// Keep the coordinates of non-empty cells so a blank skips only its own pair.
+		const xs = x instanceof cArea ? x.getMatrixNoEmpty() : x.getMatrix();
+		const ys = y instanceof cArea ? y.getMatrixNoEmpty() : y.getMatrix();
+		function forEachPair(callback) {
+			xs.forEach(function (row, i) {
+				row.forEach(function (a, j) {
+					const index = i * sizeX.col + j;
+					const yRow = ys[Math.floor(index / sizeY.col)];
+					const b = yRow && yRow[index % sizeY.col];
+					if (a instanceof cNumber && b instanceof cNumber) {
+						callback(a.getValue(), b.getValue());
+					}
+				});
+			});
+		}
+
+		let meanX = 0, meanY = 0, count = 0;
+		forEachPair(function (a, b) {
+			meanX += a;
+			meanY += b;
+			count++;
+		});
+		if (count === 0) {
+			return new cError(cErrorType.division_by_zero);
+		}
+
+		meanX /= count;
+		meanY /= count;
+		let sum = 0;
+		forEachPair(function (a, b) {
+			sum += (a - meanX) * (b - meanY);
+		});
+		return new cNumber(sum / count);
 
 	};
 
@@ -5460,17 +5448,18 @@ function (window, undefined) {
 	cCOVARIANCE_P.prototype.isXLFN = true;
 	cCOVARIANCE_P.prototype.arrayIndexes = {0: 1, 1: 1};
 	cCOVARIANCE_P.prototype.argumentsType = [argType.array, argType.array];
+	cCOVARIANCE_P.prototype.enabledToSingle = {"0": true, "1": true};
 	cCOVARIANCE_P.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -5555,17 +5544,18 @@ function (window, undefined) {
 	cCOVARIANCE_S.prototype.isXLFN = true;
 	cCOVARIANCE_S.prototype.arrayIndexes = {0: 1, 1: 1};
 	cCOVARIANCE_S.prototype.argumentsType = [argType.array, argType.array];
+	cCOVARIANCE_S.prototype.enabledToSingle = {"0": true, "1": true};
 	cCOVARIANCE_S.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -5734,6 +5724,7 @@ function (window, undefined) {
 	cDEVSQ.prototype.argumentsMin = 1;
 	cDEVSQ.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cDEVSQ.prototype.argumentsType = [[argType.number]];
+	cDEVSQ.prototype.enabledToSingle = {"*": true};
 	cDEVSQ.prototype.Calculate = function (arg) {
 
 		function devsq(x) {
@@ -6249,6 +6240,7 @@ function (window, undefined) {
 	cFORECAST.prototype.arrayIndexes = {1: 1, 2: 1};
 	cFORECAST.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cFORECAST.prototype.argumentsType = [argType.number, argType.array, argType.array];
+	cFORECAST.prototype.enabledToSingle = {"1": true, "2": true};
 	cFORECAST.prototype.Calculate = function (arg) {
 
 		function forecast(fx, y, x) {
@@ -6349,6 +6341,7 @@ function (window, undefined) {
 	cFORECAST_ETS.prototype.arrayIndexes = {1: 1, 2: 1};
 	cFORECAST_ETS.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cFORECAST_ETS.prototype.argumentsType = [argType.number, argType.reference, argType.reference, argType.number, argType.number, argType.number];
+	cFORECAST_ETS.prototype.enabledToSingle = {"1": true, "2": true};
 	cFORECAST_ETS.prototype.Calculate = function (arg) {
 
 		// The results of this function correspond to the results of LO, but differ from MS!!!
@@ -6438,8 +6431,9 @@ function (window, undefined) {
 	cFORECAST_ETS_CONFINT.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cFORECAST_ETS_CONFINT.prototype.argumentsType = [argType.number, argType.reference, argType.reference, argType.number, argType.number,
 		argType.number, argType.number];
+	cFORECAST_ETS_CONFINT.prototype.enabledToSingle = {"1": true, "2": true};
 	cFORECAST_ETS_CONFINT.prototype.Calculate = function (arg) {
-		//результаты данной фукнции соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this function match the results of LO, but differ from MS!!!
 
 		let oArguments = this._prepareArguments(arg, arguments[1], true,
 			[null, cElementType.array, cElementType.array]);
@@ -6529,9 +6523,10 @@ function (window, undefined) {
 	cFORECAST_ETS_SEASONALITY.prototype.arrayIndexes = {0: 1, 1: 1};
 	cFORECAST_ETS_SEASONALITY.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cFORECAST_ETS_SEASONALITY.prototype.argumentsType = [argType.reference, argType.reference, argType.number, argType.number];
+	cFORECAST_ETS_SEASONALITY.prototype.enabledToSingle = {"0": true, "1": true};
 	cFORECAST_ETS_SEASONALITY.prototype.Calculate = function (arg) {
 
-		//результаты данной фукнции соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this function match the results of LO, but differ from MS!!!
 		let oArguments = this._prepareArguments(arg, arguments[1], true, [cElementType.array, cElementType.array]);
 		let argClone = oArguments.args;
 
@@ -6586,6 +6581,7 @@ function (window, undefined) {
 	cFORECAST_ETS_STAT.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cFORECAST_ETS_STAT.prototype.argumentsType = [argType.reference, argType.reference, argType.number, argType.number,
 		argType.number, argType.number];
+	cFORECAST_ETS_STAT.prototype.enabledToSingle = {"0": true, "1": true};
 	cFORECAST_ETS_STAT.prototype.Calculate = function (arg) {
 
 		// The results of this function correspond to the results of LO, but differ from MS!!!
@@ -6652,6 +6648,7 @@ function (window, undefined) {
 	cFORECAST_LINEAR.prototype.name = 'FORECAST.LINEAR';
 	cFORECAST_LINEAR.prototype.isXLFN = true;
 	cFORECAST_LINEAR.prototype.argumentsType = [argType.number, argType.array, argType.array];
+	cFORECAST_LINEAR.prototype.enabledToSingle = {"1": true, "2": true};
 
 	/**
 	 * @constructor
@@ -6668,6 +6665,7 @@ function (window, undefined) {
 	cFREQUENCY.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cFREQUENCY.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cFREQUENCY.prototype.argumentsType = [argType.reference, argType.reference];
+	cFREQUENCY.prototype.enabledToSingle = {"0": true, "1": true};
 	cFREQUENCY.prototype.Calculate = function (arg) {
 
 		function frequency(A, B) {
@@ -6782,6 +6780,7 @@ function (window, undefined) {
 	cFTEST.prototype.argumentsMax = 2;
 	cFTEST.prototype.arrayIndexes = {0: 1, 1: 1};
 	cFTEST.prototype.argumentsType = [argType.array, argType.array];
+	cFTEST.prototype.enabledToSingle = {"0": true, "1": true};
 	/**
 	 * An F-test returns the two-tailed probability that the variances in array1 and array2 are not significantly different
 	 * 
@@ -6826,6 +6825,7 @@ function (window, undefined) {
 	cF_TEST.prototype.constructor = cF_TEST;
 	cF_TEST.prototype.isXLFN = true;
 	cF_TEST.prototype.name = 'F.TEST';
+	cF_TEST.prototype.enabledToSingle = {"0": true, "1": true};
 
 	/**
 	 * @constructor
@@ -7128,6 +7128,7 @@ function (window, undefined) {
 	cGEOMEAN.prototype.argumentsMin = 1;
 	cGEOMEAN.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cGEOMEAN.prototype.argumentsType = [[argType.number]];
+	cGEOMEAN.prototype.enabledToSingle = {"*": true};
 	cGEOMEAN.prototype.Calculate = function (arg) {
 
 		function geommean(x) {
@@ -7213,6 +7214,7 @@ function (window, undefined) {
 		}
 		return res;
 	};
+	cGROWTH.prototype.enabledToSingle = {"*": true};
 	cGROWTH.prototype.Calculate = function (arg) {
 		let prepeareArgs = prepeareGrowthTrendCalculation(this, arg);
 		if (cElementType.error === prepeareArgs.type) {
@@ -7261,6 +7263,7 @@ function (window, undefined) {
 	cHARMEAN.prototype.argumentsMin = 1;
 	cHARMEAN.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cHARMEAN.prototype.argumentsType = [[argType.number]];
+	cHARMEAN.prototype.enabledToSingle = {"*": true};
 	cHARMEAN.prototype.Calculate = function (arg) {
 
 		function harmmean(x) {
@@ -7479,6 +7482,7 @@ function (window, undefined) {
 	cINTERCEPT.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cINTERCEPT.prototype.arrayIndexes = {0: 1, 1: 1};
 	cINTERCEPT.prototype.argumentsType = [argType.array, argType.array];
+	cINTERCEPT.prototype.enabledToSingle = {"0": true, "1": true};
 	cINTERCEPT.prototype.Calculate = function (arg) {
 		function intercept(y, x) {
 
@@ -7597,6 +7601,7 @@ function (window, undefined) {
 	cKURT.prototype.argumentsMin = 1;
 	cKURT.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cKURT.prototype.argumentsType = [[argType.number]];
+	cKURT.prototype.enabledToSingle = {"*": true};
 	cKURT.prototype.Calculate = function (arg) {
 
 		function kurt(x) {
@@ -7611,6 +7616,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 4) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -7688,6 +7696,7 @@ function (window, undefined) {
 	cLARGE.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cLARGE.prototype.arrayIndexes = {0: 1};
 	cLARGE.prototype.argumentsType = [argType.number, argType.number];
+	cLARGE.prototype.enabledToSingle = {"0": true};
 	cLARGE.prototype._getValue = function (arg0, arg1) {
 		if (cElementType.error === arg1.type) {
 			return arg1;
@@ -7769,6 +7778,7 @@ function (window, undefined) {
 	cLINEST.prototype.argumentsMax = 4;
 	cLINEST.prototype.arrayIndexes = {0: 1, 1: 1};
 	cLINEST.prototype.argumentsType = [argType.reference, argType.reference, argType.logical, argType.logical];
+	cLINEST.prototype.enabledToSingle = {"*": true};
 	cLINEST.prototype.Calculate = function (arg) {
 		arg[0] = tryNumberToArray(arg[0]);
 		if (arg[1]) {
@@ -7791,7 +7801,7 @@ function (window, undefined) {
 		//return matrix [col][row]
 		let mat = CalculateRGPRKP(pMatY, pMatX, bConstant, bStats);
 
-		//TODO далее функцию необходимо отптимизировать и сразу формировать итоговую матрицу без промежуточного транспонирования
+		// TODO later the function needs to be optimized and the resulting matrix formed immediately without intermediate transposition
 		if (mat && mat[0] && mat[0][0] !== undefined) {
 			let tMatrix = [], res = new cArray();
 
@@ -7832,6 +7842,7 @@ function (window, undefined) {
 	cLOGEST.prototype.arrayIndexes = {0: 1, 1: 1};
 	cLOGEST.prototype.argumentsType = [argType.reference, argType.reference, argType.logical, argType.logical];
 	cLOGEST.prototype.numFormat = AscCommonExcel.cNumFormatNone;
+	cLOGEST.prototype.enabledToSingle = {"*": true};
 	cLOGEST.prototype.Calculate = function (arg) {
 
 		arg[0] = tryNumberToArray(arg[0]);
@@ -7858,7 +7869,7 @@ function (window, undefined) {
 		//return matrix [col][row]
 		let mat = CalculateRGPRKP(pMatY, pMatX, bConstant, bStats, true);
 
-		//TODO далее функцию необходимо отптимизировать и сразу формировать итоговую матрицу без промежуточного транспонирования
+		// TODO later the function needs to be optimized and the resulting matrix formed immediately without intermediate transposition
 		if (mat && mat[0] && mat[0][0] !== undefined) {	
 			for (let i = 0; i < mat.length; i++) {
 				for (let j = 0; j < mat[i].length; j++) {
@@ -8121,6 +8132,7 @@ function (window, undefined) {
 	cMAX.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMAX.prototype.inheritFormat = true;
 	cMAX.prototype.argumentsType = [[argType.number]];
+	cMAX.prototype.enabledToSingle = {"*": true};
 	cMAX.prototype.Calculate = function (arg) {
 		var v, element, argIVal, max = Number.NEGATIVE_INFINITY;
 		for (var i = 0; i < arg.length; i++) {
@@ -8202,6 +8214,7 @@ function (window, undefined) {
 	cMAXA.prototype.argumentsMin = 1;
 	cMAXA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMAXA.prototype.argumentsType = [[argType.number]];
+	cMAXA.prototype.enabledToSingle = {"*": true};
 	cMAXA.prototype.Calculate = function (arg) {
 		var argI, argIVal, max = Number.NEGATIVE_INFINITY, v;
 		for (var i = 0; i < arg.length; i++) {
@@ -8291,6 +8304,7 @@ function (window, undefined) {
 		}
 		return index % 2 !== 0 ? 1 : undefined;
 	};
+	cMAXIFS.prototype.enabledToSingle = {"arg0orOdd": true};
 	cMAXIFS.prototype.Calculate = function (arg) {
 		var arg0 = arg[0];
 		if (cElementType.cell !== arg0.type && cElementType.cell3D !== arg0.type &&
@@ -8349,7 +8363,7 @@ function (window, undefined) {
 				}
 				for (j = 0; j < arg1Matrix[i].length; ++j) {
 					if (arg0Matrix[i][j] && !AscCommonExcel.matching(arg1Matrix[i][j], matchingInfo)) {
-						//MS считает в данном случае, что значение 0 (из диапазона условий) соответсвует условию = ""
+						// MS considers in this case that the value 0 (from the conditions range) matches the condition = ""
 						if (!(null === matchingInfo.op && "" === matchingInfo.val.value && 0 ===
 							arg1Matrix[i][j].value)) {
 							arg0Matrix[i][j] = null;
@@ -8404,6 +8418,7 @@ function (window, undefined) {
 		}
 		return index % 2 !== 0 ? 1 : undefined;
 	};
+	cMINIFS.prototype.enabledToSingle = {"arg0orOdd": true};
 	cMINIFS.prototype.Calculate = function (arg) {
 		var arg0 = arg[0];
 		if (cElementType.cell !== arg0.type && cElementType.cell3D !== arg0.type &&
@@ -8462,7 +8477,7 @@ function (window, undefined) {
 				}
 				for (j = 0; j < arg1Matrix[i].length; ++j) {
 					if (arg0Matrix[i][j] && !AscCommonExcel.matching(arg1Matrix[i][j], matchingInfo)) {
-						//MS считает в данном случае, что значение 0 (из диапазона условий) соответсвует условию = ""
+						// MS considers in this case that the value 0 (from the conditions range) matches the condition = ""
 						if (!(null === matchingInfo.op && "" === matchingInfo.val.value && 0 ===
 							arg1Matrix[i][j].value)) {
 							arg0Matrix[i][j] = null;
@@ -8511,6 +8526,7 @@ function (window, undefined) {
 	cMEDIAN.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMEDIAN.prototype.inheritFormat = true;
 	cMEDIAN.prototype.argumentsType = [[argType.number]];
+	cMEDIAN.prototype.enabledToSingle = {"*": true};
 	cMEDIAN.prototype.Calculate = function (arg) {
 
 		function median(x) {
@@ -8586,6 +8602,7 @@ function (window, undefined) {
 	cMIN.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMIN.prototype.inheritFormat = true;
 	cMIN.prototype.argumentsType = [[argType.number]];
+	cMIN.prototype.enabledToSingle = {"*": true};
 	cMIN.prototype.Calculate = function (arg) {
 		var v, element, argIVal, min = Number.POSITIVE_INFINITY;
 		for (var i = 0; i < arg.length; i++) {
@@ -8668,6 +8685,7 @@ function (window, undefined) {
 	cMINA.prototype.argumentsMin = 1;
 	cMINA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMINA.prototype.argumentsType = [[argType.number]];
+	cMINA.prototype.enabledToSingle = {"*": true};
 	cMINA.prototype.Calculate = function (arg) {
 		var argI, argIVal, min = Number.POSITIVE_INFINITY, v;
 		for (var i = 0; i < arg.length; i++) {
@@ -8752,6 +8770,7 @@ function (window, undefined) {
 	cMODE.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMODE.prototype.inheritFormat = true;
 	cMODE.prototype.argumentsType = [[argType.array]];
+	cMODE.prototype.enabledToSingle = {"*": true};
 	cMODE.prototype.Calculate = function (arg) {
 		function mode(x) {
 
@@ -8839,13 +8858,14 @@ function (window, undefined) {
 	}
 
 	//***array-formula***
-	//TODO другое поведение для формул массива!!!
+	// TODO different behavior for array formulas!!!
 	cMODE_MULT.prototype = Object.create(cBaseFunction.prototype);
 	cMODE_MULT.prototype.constructor = cMODE_MULT;
 	cMODE_MULT.prototype.name = 'MODE.MULT';
 	cMODE_MULT.prototype.isXLFN = true;
 	cMODE_MULT.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cMODE_MULT.prototype.argumentsType = [[argType.array]];
+	cMODE_MULT.prototype.enabledToSingle = {"*": true};
 	cMODE_MULT.prototype.Calculate = function (arg) {
 		function modeMult(numArray) {
 			if (numArray.length < 1) {
@@ -8919,6 +8939,7 @@ function (window, undefined) {
 	cMODE_SNGL.prototype.name = 'MODE.SNGL';
 	cMODE_SNGL.prototype.isXLFN = true;
 	cMODE_SNGL.prototype.argumentsType = [[argType.array]];
+	cMODE_SNGL.prototype.enabledToSingle = {"*": true};
 
 	/**
 	 * @constructor
@@ -9285,24 +9306,24 @@ function (window, undefined) {
 		}
 
 		var arg0 = arg[0];
-		if (arg0 instanceof cArea || arg0 instanceof cArea3D) {
+		if (arg0.type === cElementType.cellsRange || arg0.type === cElementType.cellsRange3D) {
 			arg0 = arg0.cross(arguments[1]);
 		}
 		arg0 = arg0.tocNumber();
-		if (arg0 instanceof cError) {
+		if (arg0.type === cElementType.error) {
 			return arg0;
-		} else if (arg0 instanceof cArray) {
+		} else if (arg0.type === cElementType.array) {
 			arg0.foreach(function (elem, r, c) {
-				if (elem instanceof cNumber) {
+				if (elem.type === cElementType.number) {
 					var a = normsinv(elem.getValue());
-					this.array[r][c] = isNaN(a) ? new cError(cErrorType.not_available) : new cNumber(a);
+					this.array[r][c] = (a.type === cElementType.error) ? a : (isNaN(a.getValue()) ? new cError(cErrorType.not_available) : a);
 				} else {
 					this.array[r][c] = new cError(cErrorType.wrong_value_type);
 				}
 			})
 		} else {
 			var a = normsinv(arg0.getValue());
-			return isNaN(a) ? new cError(cErrorType.not_available) : new cNumber(a);
+			return (a.type === cElementType.error) ? a : (isNaN(a.getValue()) ? new cError(cErrorType.not_available) : a);
 		}
 		return arg0;
 	};
@@ -9336,6 +9357,7 @@ function (window, undefined) {
 	cPEARSON.prototype.argumentsMax = 2;
 	cPEARSON.prototype.arrayIndexes = {0: 1, 1: 1};
 	cPEARSON.prototype.argumentsType = [argType.array, argType.array];
+	cPEARSON.prototype.enabledToSingle = {"0": true, "1": true};
 	cPEARSON.prototype.Calculate = function (arg) {
 
 		function pearson(x, y) {
@@ -9380,7 +9402,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -9390,7 +9412,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -9420,6 +9442,7 @@ function (window, undefined) {
 	cPERCENTILE.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cPERCENTILE.prototype.arrayIndexes = {0: 1};
 	cPERCENTILE.prototype.argumentsType = [argType.number, argType.number];
+	cPERCENTILE.prototype.enabledToSingle = {"0": true};
 	cPERCENTILE.prototype.Calculate = function (arg) {
 		function percentile(argArray) {
 
@@ -9470,6 +9493,7 @@ function (window, undefined) {
 	cPERCENTILE_EXC.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cPERCENTILE_EXC.prototype.arrayIndexes = {0: 1};
 	cPERCENTILE_EXC.prototype.argumentsType = [argType.number, argType.number];
+	cPERCENTILE_EXC.prototype.enabledToSingle = {"0": true};
 	cPERCENTILE_EXC.prototype.Calculate = function (arg) {
 		function percentile(argArray) {
 
@@ -9516,6 +9540,7 @@ function (window, undefined) {
 	cPERCENTILE_INC.prototype.name = 'PERCENTILE.INC';
 	cPERCENTILE_INC.prototype.isXLFN = true;
 	cPERCENTILE_INC.prototype.argumentsType = [argType.number, argType.number];
+	cPERCENTILE_INC.prototype.enabledToSingle = {"0": true};
 
 	/**
 	 * @constructor
@@ -9532,6 +9557,7 @@ function (window, undefined) {
 	cPERCENTRANK.prototype.argumentsMax = 3;
 	cPERCENTRANK.prototype.arrayIndexes = {0: 1};
 	cPERCENTRANK.prototype.argumentsType = [argType.number, argType.number, argType.number];
+	cPERCENTRANK.prototype.enabledToSingle = {"0": true};
 	cPERCENTRANK.prototype.Calculate = function (arg) {
 
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [cElementType.array]);
@@ -9583,6 +9609,7 @@ function (window, undefined) {
 	cPERCENTRANK_EXC.prototype.isXLFN = true;
 	cPERCENTRANK_EXC.prototype.arrayIndexes = {0: 1};
 	cPERCENTRANK_EXC.prototype.argumentsType = [argType.number, argType.number, argType.number];
+	cPERCENTRANK_EXC.prototype.enabledToSingle = {"0": true};
 	cPERCENTRANK_EXC.prototype.Calculate = function (arg) {
 
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [cElementType.array]);
@@ -9631,6 +9658,7 @@ function (window, undefined) {
 	cPERCENTRANK_INC.prototype.name = 'PERCENTRANK.INC';
 	cPERCENTRANK_INC.prototype.isXLFN = true;
 	cPERCENTRANK_INC.prototype.argumentsType = [argType.number, argType.number, argType.number];
+	cPERCENTRANK_INC.prototype.enabledToSingle = {"0": true};
 
 	/**
 	 * @constructor
@@ -9831,6 +9859,7 @@ function (window, undefined) {
 	cPROB.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cPROB.prototype.arrayIndexes = {0: 1, 1: 1};
 	cPROB.prototype.argumentsType = [argType.array, argType.array, argType.number, argType.number];
+	cPROB.prototype.enabledToSingle = {"0": true, "1": true};
 	cPROB.prototype.Calculate = function (arg) {
 
 		function prob(x, p, l, u) {
@@ -9942,6 +9971,7 @@ function (window, undefined) {
 	cQUARTILE.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cQUARTILE.prototype.arrayIndexes = {0: 1};
 	cQUARTILE.prototype.argumentsType = [argType.number, argType.number];
+	cQUARTILE.prototype.enabledToSingle = {"0": true};
 	cQUARTILE.prototype.Calculate = function (arg) {
 
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [cElementType.array]);
@@ -10004,6 +10034,7 @@ function (window, undefined) {
 	cQUARTILE_EXC.prototype.isXLFN = true;
 	cQUARTILE_EXC.prototype.arrayIndexes = {0: 1};
 	cQUARTILE_EXC.prototype.argumentsType = [argType.number, argType.number];
+	cQUARTILE_EXC.prototype.enabledToSingle = {"0": true};
 	cQUARTILE_EXC.prototype.Calculate = function (arg) {
 
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [cElementType.array]);
@@ -10062,6 +10093,7 @@ function (window, undefined) {
 	cQUARTILE_INC.prototype.name = 'QUARTILE.INC';
 	cQUARTILE_INC.prototype.isXLFN = true;
 	cQUARTILE_INC.prototype.argumentsType = [argType.number, argType.number];
+	cQUARTILE_INC.prototype.enabledToSingle = {"0": true};
 
 	/**
 	 * @constructor
@@ -10077,7 +10109,10 @@ function (window, undefined) {
 	cRANK.prototype.argumentsMax = 3;
 	cRANK.prototype.arrayIndexes = {1: 1};
 	cRANK.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
+	cRANK.prototype.enabledToSingle = {"1": true};
+	cRANK.prototype.bAverage = false;
 	cRANK.prototype.Calculate = function (arg) {
+		var bAverage = this.bAverage;
 		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
 		var argClone = oArguments.args;
 
@@ -10112,8 +10147,8 @@ function (window, undefined) {
 				return new cError(cErrorType.wrong_value_type);
 			}
 
-			var res = rank(number, changedRef, order);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
+			var res = rank(number, changedRef, order, bAverage);
+			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.not_available);
 		};
 
 		return this._findArrayInNumberArguments(oArguments, calcRank);
@@ -10121,60 +10156,18 @@ function (window, undefined) {
 
 	/**
 	 * @constructor
-	 * @extends {AscCommonExcel.cBaseFunction}
+	 * @extends {cRANK}
 	 */
 	function cRANK_AVG() {
 	}
 
-	cRANK_AVG.prototype = Object.create(cBaseFunction.prototype);
+	cRANK_AVG.prototype = Object.create(cRANK.prototype);
 	cRANK_AVG.prototype.constructor = cRANK_AVG;
 	cRANK_AVG.prototype.name = 'RANK.AVG';
-	cRANK_AVG.prototype.argumentsMin = 2;
-	cRANK_AVG.prototype.argumentsMax = 3;
 	cRANK_AVG.prototype.isXLFN = true;
-	cRANK_AVG.prototype.arrayIndexes = {1: 1};
 	cRANK_AVG.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
-	cRANK_AVG.prototype.Calculate = function (arg) {
-		var oArguments = this._prepareArguments(arg, arguments[1], true, [null, cElementType.array]);
-		var argClone = oArguments.args;
-
-		//1 argument - array
-		argClone[0] = argClone[0].tocNumber();
-		argClone[2] = undefined !== argClone[2] ? argClone[2].tocNumber() : new cNumber(0);
-
-		var argError;
-		if (argError = this._checkErrorArg(argClone)) {
-			return argError;
-		}
-
-		var calcRank = function (argArray) {
-			var number = argArray[0];
-			var ref = argArray[1];
-			var order = argArray[2];
-
-			var changedRef = [];
-			for (var i = 0; i < ref.length; i++) {
-				for (var j = 0; j < ref[i].length; j++) {
-					if (ref[i][j] instanceof cError) {
-						return ref[i][j];
-					} else if (ref[i][j] instanceof cNumber) {
-						changedRef.push(ref[i][j].getValue());
-					} else if (ref[i][j] instanceof cBool) {
-						changedRef.push(ref[i][j].tocNumber().getValue());
-					}
-				}
-			}
-
-			if (!changedRef.length) {
-				return new cError(cErrorType.wrong_value_type);
-			}
-
-			var res = rank(number, changedRef, order, true);
-			return null !== res && !isNaN(res) ? new cNumber(res) : new cError(cErrorType.wrong_value_type);
-		};
-
-		return this._findArrayInNumberArguments(oArguments, calcRank);
-	};
+	cRANK_AVG.prototype.enabledToSingle = {"1": true};
+	cRANK_AVG.prototype.bAverage = true;
 
 	/**
 	 * @constructor
@@ -10188,6 +10181,7 @@ function (window, undefined) {
 	cRANK_EQ.prototype.name = 'RANK.EQ';
 	cRANK_EQ.prototype.isXLFN = true;
 	cRANK_EQ.prototype.argumentsType = [argType.number, argType.reference, argType.logical];
+	cRANK_EQ.prototype.enabledToSingle = {"1": true};
 
 	/**
 	 * @constructor
@@ -10203,6 +10197,7 @@ function (window, undefined) {
 	cRSQ.prototype.argumentsMax = 2;
 	cRSQ.prototype.arrayIndexes = {0: 1, 1: 1};
 	cRSQ.prototype.argumentsType = [argType.array, argType.array];
+	cRSQ.prototype.enabledToSingle = {"0": true, "1": true};
 	cRSQ.prototype.Calculate = function (arg) {
 
 		function rsq(x, y) {
@@ -10248,7 +10243,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -10258,7 +10253,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -10287,6 +10282,7 @@ function (window, undefined) {
 	cSKEW.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cSKEW.prototype.argumentsType = [[argType.number]];
 	cSKEW.prototype.isXLFN = true;
+	cSKEW.prototype.enabledToSingle = {"*": true};
 	cSKEW.prototype.Calculate = function (arg) {
 
 		const arr0 = [];
@@ -10346,6 +10342,7 @@ function (window, undefined) {
 	cSKEW_P.prototype.isXLFN = true;
 	cSKEW_P.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cSKEW_P.prototype.argumentsType = [[argType.number]];
+	cSKEW_P.prototype.enabledToSingle = {"*": true};
 	cSKEW_P.prototype.Calculate = function (arg) {
 
 		const arr0 = [];
@@ -10403,6 +10400,7 @@ function (window, undefined) {
 	cSLOPE.prototype.argumentsMax = 2;
 	cSLOPE.prototype.arrayIndexes = {0: 1, 1: 1};
 	cSLOPE.prototype.argumentsType = [argType.array, argType.array];
+	cSLOPE.prototype.enabledToSingle = {"0": true, "1": true};
 	cSLOPE.prototype.Calculate = function (arg) {
 
 		function slope(y, x) {
@@ -10486,6 +10484,7 @@ function (window, undefined) {
 	cSMALL.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cSMALL.prototype.arrayIndexes = {0: 1};
 	cSMALL.prototype.argumentsType = [argType.number, argType.number];
+	cSMALL.prototype.enabledToSingle = {"0": true};
 	cSMALL.prototype.Calculate = function (arg) {
 
 		function frequency(A, k) {
@@ -10638,6 +10637,7 @@ function (window, undefined) {
 	cSTDEV.prototype.numFormat = AscCommonExcel.cNumFormatNone;
 	cSTDEV.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cSTDEV.prototype.argumentsType = [[argType.number]];
+	cSTDEV.prototype.enabledToSingle = {"*": true};
 	cSTDEV.prototype.Calculate = function (arg) {
 		var i, element, count = 0, sum = new cNumber(0), member = [];
 		for (i = 0; i < arg.length; i++) {
@@ -10706,6 +10706,7 @@ function (window, undefined) {
 	cSTDEV_S.prototype.name = 'STDEV.S';
 	cSTDEV_S.prototype.isXLFN = true;
 	cSTDEV_S.prototype.argumentsType = [[argType.number]];
+	cSTDEV_S.prototype.enabledToSingle = {"*": true};
 
 	/**
 	 * @constructor
@@ -10721,24 +10722,23 @@ function (window, undefined) {
 	cSTDEVA.prototype.argumentsMin = 1;
 	cSTDEVA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cSTDEVA.prototype.argumentsType = [[argType.number]];
+	cSTDEVA.prototype.enabledToSingle = {"*": true};
 	cSTDEVA.prototype.Calculate = function (arg) {
 		var count = 0, sum = new cNumber(0), member = [], i;
 		for (i = 0; i < arg.length; i++) {
 			var _arg = arg[i];
-			if (_arg instanceof cRef || _arg instanceof cRef3D) {
-				var _argV = _arg.getValue().tocNumber();
-				if (_argV instanceof cNumber) {
-					member.push(_argV);
-					sum = _func[sum.type][_argV.type](sum, _argV, "+");
-					count++;
-				}
-			} else if (_arg instanceof cArea || _arg instanceof cArea3D) {
-				var _argAreaValue = _arg.getValue();
-				for (var j = 0; j < _argAreaValue.length; j++) {
-					var __arg = _argAreaValue[j].tocNumber();
-					if (__arg instanceof cNumber) {
-						member.push(__arg);
-						sum = _func[sum.type][__arg.type](sum, __arg, "+");
+			var isRef = _arg instanceof cRef || _arg instanceof cRef3D;
+			if (isRef || _arg instanceof cArea || _arg instanceof cArea3D) {
+				var values = isRef ? [_arg.getValue()] : _arg.getValue();
+				for (var j = 0; j < values.length; j++) {
+					var value = values[j];
+					if (value instanceof cError) {
+						return value;
+					}
+					value = value instanceof cString ? new cNumber(0) : value.tocNumber();
+					if (value instanceof cNumber) {
+						member.push(value);
+						sum = _func[sum.type][value.type](sum, value, "+");
 						count++;
 					}
 				}
@@ -10751,6 +10751,8 @@ function (window, undefined) {
 						count++;
 					}
 				})
+			} else if (_arg instanceof cError) {
+				return _arg;
 			} else {
 				_arg = _arg.tocNumber();
 				if (_arg instanceof cNumber) {
@@ -10759,6 +10761,9 @@ function (window, undefined) {
 					count++;
 				}
 			}
+		}
+		if (count < 2) {
+			return new cError(cErrorType.division_by_zero);
 		}
 		var average = sum.getValue() / count, res = 0, av;
 		for (i = 0; i < member.length; i++) {
@@ -10782,6 +10787,7 @@ function (window, undefined) {
 	cSTDEVP.prototype.argumentsMin = 1;
 	cSTDEVP.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cSTDEVP.prototype.argumentsType = [[argType.number]];
+	cSTDEVP.prototype.enabledToSingle = {"*": true};
 	cSTDEVP.prototype.Calculate = function (arg) {
 		function _var(x) {
 			var i, tA = [], sumSQRDeltaX = 0, _x = 0, xLength = 0;
@@ -10868,6 +10874,7 @@ function (window, undefined) {
 	cSTDEV_P.prototype.name = 'STDEV.P';
 	cSTDEV_P.prototype.isXLFN = true;
 	cSTDEV_P.prototype.argumentsType = [[argType.number]];
+	cSTDEV_P.prototype.enabledToSingle = {"*": true};
 
 	/**
 	 * @constructor
@@ -10883,6 +10890,7 @@ function (window, undefined) {
 	cSTDEVPA.prototype.argumentsMin = 1;
 	cSTDEVPA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cSTDEVPA.prototype.argumentsType = [[argType.number]];
+	cSTDEVPA.prototype.enabledToSingle = {"*": true};
 	cSTDEVPA.prototype.Calculate = function (arg) {
 
 		function _var(x) {
@@ -10900,6 +10908,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength === 0) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -10971,6 +10982,7 @@ function (window, undefined) {
 	cSTEYX.prototype.argumentsMax = 2;
 	cSTEYX.prototype.arrayIndexes = {0: 1, 1: 1};
 	cSTEYX.prototype.argumentsType = [argType.array, argType.array];
+	cSTEYX.prototype.enabledToSingle = {"0": true, "1": true};
 	cSTEYX.prototype.Calculate = function (arg) {
 
 		function steyx(y, x) {
@@ -11018,7 +11030,7 @@ function (window, undefined) {
 
 		var arg0 = arg[0], arg1 = arg[1], arr0 = [], arr1 = [];
 
-		if (arg0 instanceof cArea) {
+		if (arg0 instanceof cArea || (arg0 instanceof cArea3D && arg0.isSingleSheet())) {
 			arr0 = arg0.getValue();
 		} else if (arg0 instanceof cArray) {
 			arg0.foreach(function (elem) {
@@ -11028,7 +11040,7 @@ function (window, undefined) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 
-		if (arg1 instanceof cArea) {
+		if (arg1 instanceof cArea || (arg1 instanceof cArea3D && arg1.isSingleSheet())) {
 			arr1 = arg1.getValue();
 		} else if (arg1 instanceof cArray) {
 			arg1.foreach(function (elem) {
@@ -11305,7 +11317,7 @@ function (window, undefined) {
 			var fP = argArray[0];
 			var fDF = parseInt(argArray[1]);
 
-			//ms игнорирует услвие fP > 1. сделал как в документации
+			// ms ignores the condition fP > 1. did it as in the documentation
 			if (fDF < 1.0 || fP <= 0 || fP > 1) {
 				return new cError(cErrorType.not_numeric);
 			}
@@ -11353,6 +11365,7 @@ function (window, undefined) {
 	cTREND.prototype.arrayIndexes = {0: 1, 1: 1, 2: 1};
 	cTREND.prototype.argumentsType = [argType.reference, argType.reference, argType.reference, argType.logical];
 	cTREND.prototype.numFormat = AscCommonExcel.cNumFormatNone;
+	cTREND.prototype.enabledToSingle = {"*": true};
 	cTREND.prototype.Calculate = function (arg) {
 		let prepeareArgs = prepeareGrowthTrendCalculation(this, arg);
 		if (cElementType.error === prepeareArgs.type) {
@@ -11400,14 +11413,15 @@ function (window, undefined) {
 	cTRIMMEAN.prototype.argumentsMax = 2;
 	cTRIMMEAN.prototype.arrayIndexes = {0: 1};
 	cTRIMMEAN.prototype.argumentsType = [argType.number, argType.number];
+	cTRIMMEAN.prototype.enabledToSingle = {"0": true};
 	cTRIMMEAN.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1]];
-		//если первое значение строка
+		// if the first value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое значение число
+		// if the first value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -11478,17 +11492,18 @@ function (window, undefined) {
 	cTTEST.prototype.argumentsMax = 4;
 	cTTEST.prototype.arrayIndexes = {0: 1, 1: 1};
 	cTTEST.prototype.argumentsType = [argType.array, argType.array, argType.number, argType.number];
+	cTTEST.prototype.enabledToSingle = {"0": true, "1": true};
 	cTTEST.prototype.Calculate = function (arg) {
 
 		var arg2 = [arg[0], arg[1], arg[2], arg[3]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
 		if (cElementType.string === arg[1].type || cElementType.bool === arg[1].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -11537,6 +11552,7 @@ function (window, undefined) {
 	cT_TEST.prototype.name = 'T.TEST';
 	cT_TEST.prototype.isXLFN = true;
 	cT_TEST.prototype.argumentsType = [argType.array, argType.array, argType.number, argType.number];
+	cT_TEST.prototype.enabledToSingle = {"0": true, "1": true};
 
 	/**
 	 * @constructor
@@ -11552,6 +11568,7 @@ function (window, undefined) {
 	cVAR.prototype.argumentsMin = 1;
 	cVAR.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cVAR.prototype.argumentsType = [[argType.number]];
+	cVAR.prototype.enabledToSingle = {"*": true};
 	cVAR.prototype.Calculate = function (arg) {
 		function _var(x) {
 			if (x.length <= 1) {
@@ -11647,13 +11664,10 @@ function (window, undefined) {
 	cVARA.prototype.argumentsMin = 1;
 	cVARA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cVARA.prototype.argumentsType = [[argType.number]];
+	cVARA.prototype.enabledToSingle = {"*": true};
 	cVARA.prototype.Calculate = function (arg) {
 
 		function _var(x) {
-
-			if (x.length < 1) {
-				return new cError(cErrorType.division_by_zero);
-			}
 
 			var tA = [], sumSQRDeltaX = 0, _x = 0, xLength = 0, i;
 			for (i = 0; i < x.length; i++) {
@@ -11668,6 +11682,9 @@ function (window, undefined) {
 
 			}
 
+			if (xLength < 2) {
+				return new cError(cErrorType.division_by_zero);
+			}
 			_x /= xLength;
 
 			for (i = 0; i < x.length; i++) {
@@ -11739,6 +11756,7 @@ function (window, undefined) {
 	cVARP.prototype.argumentsMin = 1;
 	cVARP.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cVARP.prototype.argumentsType = [[argType.number]];
+	cVARP.prototype.enabledToSingle = {"*": true};
 	cVARP.prototype.Calculate = function (arg) {
 		function _var(x) {
 			if (x.length < 1) {
@@ -11831,6 +11849,7 @@ function (window, undefined) {
 	cVAR_P.prototype.name = 'VAR.P';
 	cVAR_P.prototype.isXLFN = true;
 	cVAR_P.prototype.argumentsType = [[argType.number]];
+	cVAR_P.prototype.enabledToSingle = {"*": true};
 
 	/**
 	 * @constructor
@@ -11847,6 +11866,7 @@ function (window, undefined) {
 	cVAR_S.prototype.isXLFN = true;
 	cVAR_S.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cVAR_S.prototype.argumentsType = [[argType.number]];
+	cVAR_S.prototype.enabledToSingle = {"*": true};
 	cVAR_S.prototype.Calculate = function (arg) {
 		function _var(x) {
 			if (x.length <= 1) {
@@ -11939,6 +11959,7 @@ function (window, undefined) {
 	cVARdotP.prototype.argumentsMin = 1;
 	cVARdotP.prototype.Calculate = cVARP.prototype.Calculate;
 	cVARdotP.prototype.argumentsType = [[argType.number]];
+	cVARdotP.prototype.enabledToSingle = {"*": true};
 
 	/**
 	 * @constructor
@@ -11954,6 +11975,7 @@ function (window, undefined) {
 	cVARPA.prototype.argumentsMin = 1;
 	cVARPA.prototype.returnValueType = AscCommonExcel.cReturnFormulaType.array;
 	cVARPA.prototype.argumentsType = [[argType.number]];
+	cVARPA.prototype.enabledToSingle = {"*": true};
 	cVARPA.prototype.Calculate = function (arg) {
 
 		function _var(x) {
@@ -12109,14 +12131,15 @@ function (window, undefined) {
 	cZTEST.prototype.argumentsMax = 3;
 	cZTEST.prototype.arrayIndexes = {0: 1};
 	cZTEST.prototype.argumentsType = [argType.number, argType.number, argType.number];
+	cZTEST.prototype.enabledToSingle = {"0": true};
 	cZTEST.prototype.Calculate = function (arg) {
 
 		var arg2 = arg[2] ? [arg[0], arg[1], arg[2]] : [arg[0], arg[1]];
-		//если первое или второе значение строка
+		// if the first or second value is a string
 		if (cElementType.string === arg[0].type || cElementType.bool === arg[0].type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
-		//если первое или второе значение число
+		// if the first or second value is a number
 		if (cElementType.number === arg[0].type) {
 			arg2[0] = new cArray();
 			arg2[0].addElement(arg[0]);
@@ -12195,6 +12218,7 @@ function (window, undefined) {
 	cZ_TEST.prototype.name = 'Z.TEST';
 	cZ_TEST.prototype.isXLFN = true;
 	cZ_TEST.prototype.argumentsType = [argType.number, argType.number, argType.number];
+	cZ_TEST.prototype.enabledToSingle = {"0": true};
 
 	/**
 	 * @constructor
@@ -12585,8 +12609,14 @@ function (window, undefined) {
 			cElementType.cellsRange !== arg0.type && cElementType.cellsRange3D !== arg0.type) {
 			return new cError(cErrorType.wrong_value_type);
 		}
+		if (arg0.type === cElementType.cellsRange3D && !arg0.isSingleSheet()) {
+			return new cError(cErrorType.wrong_value_type);
+		}
 		const t = this;
 		function calculateOne(rangeOrCell, condition) {
+			if (condition.type === cElementType.empty) {
+				condition = new cNumber(0);
+			}
 			if (cElementType.cell === rangeOrCell.type || cElementType.cell3D === rangeOrCell.type || cElementType.cellsRange === rangeOrCell.type || cElementType.cellsRange3D === rangeOrCell.type) {
 				return t._get(rangeOrCell, condition);
 			} else {

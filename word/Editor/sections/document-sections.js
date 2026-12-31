@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2025
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -232,7 +247,7 @@
 		}
 		this._addSection(this.logicDocument.GetFinalSectPr(), this.logicDocument);
 		
-		// Когда полностью обновляются секции надо пересчитывать с самого начала
+		// When the sections are fully updated, the recalculation must be done from the very beginning
 		this.logicDocument.RecalcInfo.Set_NeedRecalculateFromStart(true);
 		
 		this.needUpdate = false;
@@ -290,7 +305,7 @@
 			items[i].GetAllSectPrParagraphs(paragraphs);
 		}
 		
-		// По логике удаляемые секции должны идти последовательно, но будем проверять каждую отдельно
+		// By logic, the sections being deleted should go consecutively, but we will check each one separately
 		for (let i = 0, count = paragraphs.length; i < count; ++i)
 		{
 			let sectionPos = this.GetIndexByElement(paragraphs[i]);
@@ -321,7 +336,7 @@
 		return this.Elements.length;
 	};
 	/**
-	 * Получаем секцию по заданному номеру
+	 * Get the section by the given index
 	 * @param {number} nIndex
 	 * @returns {DocumentSection}
 	 */
@@ -331,7 +346,7 @@
 		return this.Elements[nIndex];
 	};
 	/**
-	 * Получаем номер секции, в которой лежит заданный элемент
+	 * Get the index of the section in which the given element lies
 	 * @param element
 	 * @returns {number}
 	 */
@@ -369,7 +384,7 @@
 		return b;
 	};
 	/**
-	 * Получаем массив всех колонтитулов, используемых в данном документе
+	 * Get the array of all headers/footers used in this document
 	 * @returns {Array.CHeaderFooter}
 	 */
 	DocumentSections.prototype.GetAllHdrFtrs = function()
@@ -387,11 +402,11 @@
 		});
 	};
 	/**
-	 * Обновляем заданную секцию
-	 * @param paragraph {AscWord.Paragraph} - Параграф, в котором обновляется секция
-	 * @param prevSectPr {AscWord.SectPr} - Предыдущая секция в заданном параграфе (если она была)
-	 * @param checkHdrFtr {boolean} - Нужно ли проверять колонтитулы при удалении секции
-	 * @returns {boolean} Если не смогли обновить, возвращаем false
+	 * Update the given section
+	 * @param paragraph {AscWord.Paragraph} - The paragraph in which the section is updated
+	 * @param prevSectPr {AscWord.SectPr} - The previous section in the given paragraph (if there was one)
+	 * @param checkHdrFtr {boolean} - Whether to check headers/footers when deleting the section
+	 * @returns {boolean} If we could not update, return false
 	 */
 	DocumentSections.prototype.UpdateSection = function(paragraph, prevSectPr, checkHdrFtr)
 	{

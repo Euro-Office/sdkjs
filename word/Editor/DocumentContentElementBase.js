@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -28,8 +43,8 @@
 var type_Unknown = 0x00;
 
 /**
- * Базовый класс для элементов содержимого документа (Paragraph, CTable, CBlockLevelSdt)
- * @param oParent - ссылка на базовый класс
+ * Base class for the elements of the document content (Paragraph, CTable, CBlockLevelSdt)
+ * @param oParent - reference to the base class
  * @constructor
  */
 function CDocumentContentElementBase(oParent)
@@ -39,9 +54,9 @@ function CDocumentContentElementBase(oParent)
 	this.Parent = oParent;
 	this.Prev   = null;
 	this.Next   = null;
-	this.Index  = -1; // перед тем как пользоваться этим параметром нужно у родительского класса вызывать this.Parent.Update_ContentIndexing();
+	this.Index  = -1; // before using this parameter you need to call this.Parent.Update_ContentIndexing(); on the parent class
 
-	this.Recalculated = false; // Данный параметр управляет тем, были ли у нас произведены изменения с элементом с момента последнего пересчета
+	this.Recalculated = false; // This parameter controls whether any changes were made to the element since the last recalculation
 
 	this.X            = 0;
 	this.Y            = 0;
@@ -65,7 +80,7 @@ CDocumentContentElementBase.prototype.GetType = function()
 	return type_Unknown;
 };
 /**
- * Является ли данный элемент параграфом
+ * Whether this element is a paragraph
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsParagraph = function()
@@ -73,7 +88,7 @@ CDocumentContentElementBase.prototype.IsParagraph = function()
 	return (this.GetType() === type_Paragraph);
 };
 /**
- * Является ли данный элемент таблицей
+ * Whether this element is a table
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsTable = function()
@@ -81,7 +96,7 @@ CDocumentContentElementBase.prototype.IsTable = function()
 	return (this.GetType() === type_Table);
 };
 /**
- * Является ли данный элемент блочным контейнером
+ * Whether this element is a block container
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsBlockLevelSdt = function()
@@ -285,15 +300,15 @@ CDocumentContentElementBase.prototype.RecalculateKeepNext = function(iPage)
 	if (!(this.Parent instanceof CDocument))
 		return recalcresult_NextElement;
 	
-	// Такая настройка срабатывает в единственном случае:
-	// У предыдущего параграфа выставлена данная настройка, а текущий параграф сразу начинается с новой страницы
-	// ( при этом у него не выставлен флаг "начать с новой страницы", иначе будет зацикливание здесь ).
+	// This setting takes effect in only one case:
+	// The previous paragraph has this setting set, and the current paragraph immediately starts on a new page
+	// ( while it does not have the "page break before" flag set, otherwise there will be a loop here ).
 	if (1 === iPage && this.IsEmptyPage(0))
 	{
-		// Если у предыдущего параграфа стоит настройка "не отрывать от следующего".
-		// И сам параграф не разбит на несколько страниц и не начинается с новой страницы,
-		// тогда мы должны пересчитать предыдущую страницу, с учетом того, что предыдущий параграф
-		// надо начать с новой страницы.
+		// If the previous paragraph has the "keep with next" setting.
+		// And the paragraph itself is not split across several pages and does not start on a new page,
+		// then we must recalculate the previous page, taking into account that the previous paragraph
+		// must be started on a new page.
 		let curr = this.Get_DocumentPrev();
 		while (curr && curr.IsParagraph() && !curr.Get_SectionPr())
 		{
@@ -322,8 +337,8 @@ CDocumentContentElementBase.prototype.RecalculateKeepNext = function(iPage)
 	
 	if (this.Parent.RecalcInfo.Check_KeepNextEnd(this))
 	{
-		// Дошли до сюда, значит уже пересчитали данную ситуацию.
-		// Делаем Reset здесь, потому что Reset надо делать в том же месте, гды мы запросили пересчет заново.
+		// If we got here, this situation has already been recalculated.
+		// We do the Reset here, because the Reset must be done in the same place where we requested the recalculation again.
 		this.Parent.RecalcInfo.Reset();
 	}
 	
@@ -614,7 +629,7 @@ CDocumentContentElementBase.prototype.Is_Empty = function()
 };
 CDocumentContentElementBase.prototype.Add = function(oParaItem)
 {
-	// TODO: Данную функцию нужно заменить на AddToParagraph
+	// TODO: This function should be replaced with AddToParagraph
 };
 CDocumentContentElementBase.prototype.PreDelete = function()
 {
@@ -858,7 +873,7 @@ CDocumentContentElementBase.prototype.GetAllContentControls = function(arrConten
 {
 };
 /**
- * Проверяем выделен ли элемент целиком
+ * Check whether the element is selected entirely
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsSelectedAll = function()
@@ -913,7 +928,7 @@ CDocumentContentElementBase.prototype.GetDocumentPositionFromObject = function(a
 	return arrPos;
 };
 /**
- * Получаем массив всех конент контролов, внутри которых лежит данный класс
+ * Get an array of all content controls inside which this class lies
  * @returns {Array}
  */
 CDocumentContentElementBase.prototype.GetParentContentControls = function()
@@ -949,7 +964,7 @@ CDocumentContentElementBase.prototype.GetOutlineParagraphs = function(arrOutline
 {
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для работы с номерами страниц/колонок/секций
+// Functions for working with page/column/section numbers
 //----------------------------------------------------------------------------------------------------------------------
 CDocumentContentElementBase.prototype.GetAbsoluteStartPage = function()
 {
@@ -1162,9 +1177,9 @@ CDocumentContentElementBase.prototype.UpdateBookmarks = function(oManager)
 {
 };
 /**
- * Получаем текущий TableOfContents, это может быть просто поле или поле вместе с оберткой Sdt
- * @param isUnique ищем с параметром Unique = true
- * @param isCheckFields Проверять ли TableOfContents, заданные через сложные поля
+ * Get the current TableOfContents, it can be just a field or a field together with an Sdt wrapper
+ * @param isUnique search with the parameter Unique = true
+ * @param isCheckFields Whether to check TableOfContents defined via complex fields
  * @returns {CComplexField | CBlockLevelSdt | null}
  */
 CDocumentContentElementBase.prototype.GetTableOfContents = function(isUnique, isCheckFields)
@@ -1179,7 +1194,7 @@ CDocumentContentElementBase.prototype.GetTablesOfFigures = function(arrComplexFi
 {
 };
 /**
- * Проверяем у родительского класса выделен ли только один элемент
+ * Check in the parent class whether only one element is selected
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsSelectedSingleElement = function()
@@ -1190,7 +1205,7 @@ CDocumentContentElementBase.prototype.IsSelectedSingleElement = function()
 	return false;
 };
 /**
- * Получаем последний параграф в данном контенте, если последний элемент не параграф, то запрашиваем у него
+ * Get the last paragraph in this content; if the last element is not a paragraph, then request it from that element
  * @returns {?Paragraph}
  */
 CDocumentContentElementBase.prototype.GetLastParagraph = function()
@@ -1198,7 +1213,7 @@ CDocumentContentElementBase.prototype.GetLastParagraph = function()
 	return null;
 };
 /**
- * Получаем первый параграф в данном контенте
+ * Get the first paragraph in this content
  * @returns {?Paragraph}
  */
 CDocumentContentElementBase.prototype.GetFirstParagraph = function()
@@ -1206,7 +1221,7 @@ CDocumentContentElementBase.prototype.GetFirstParagraph = function()
 	return this.Get_FirstParagraph();
 };
 /**
- * Получаем параграф, следующий за данным элементом
+ * Get the paragraph following this element
  * @returns {?Paragraph}
  */
 CDocumentContentElementBase.prototype.GetNextParagraph = function()
@@ -1227,7 +1242,7 @@ CDocumentContentElementBase.prototype.GetNextParagraph = function()
 	return null;
 };
 /**
- * Получаем параграф, идущий перед данным элементом
+ * Get the paragraph preceding this element
  * @returns {?Paragraph}
  */
 CDocumentContentElementBase.prototype.GetPrevParagraph = function()
@@ -1248,7 +1263,7 @@ CDocumentContentElementBase.prototype.GetPrevParagraph = function()
 	return null;
 };
 /**
- * Собираем список заголовков
+ * Collect the list of headings
  * @param {Paragraph[]} arrOutline
  * @param {object} oPr
  */
@@ -1256,7 +1271,7 @@ CDocumentContentElementBase.prototype.GetOutlineParagraphs = function(arrOutline
 {
 };
 /**
- * Вплоть до заданного параграфа ищем последнюю похожую нумерацию
+ * Up to the given paragraph, look for the last similar numbering
  * @param oContinueEngine {CDocumentNumberingContinueEngine}
  * @returns {AscWord.NumPr | null}
  */
@@ -1265,11 +1280,11 @@ CDocumentContentElementBase.prototype.GetSimilarNumbering = function(oContinueEn
 	return null;
 };
 /**
- * Переходим к следующей ссылке на сноску
- * @param isNext {boolean} - направление поиска
- * @param isCurrent {boolean} - ищем начиная с текущей позиции или с края элемента
- * @param isStepFootnote {boolean} - ищем сноски на странице
- * @param isStepEndnote {boolean} - ищем концевые сноски
+ * Go to the next footnote reference
+ * @param isNext {boolean} - search direction
+ * @param isCurrent {boolean} - search starting from the current position or from the edge of the element
+ * @param isStepFootnote {boolean} - search for footnotes on the page
+ * @param isStepEndnote {boolean} - search for endnotes
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.GotoFootnoteRef = function(isNext, isCurrent, isStepFootnote, isStepEndnote)
@@ -1277,7 +1292,7 @@ CDocumentContentElementBase.prototype.GotoFootnoteRef = function(isNext, isCurre
 	return false;
 };
 /**
- * Сообщаем, пересчитан ли данный элемент с момента внесения в него изменений
+ * Report whether this element has been recalculated since changes were made to it
  * @param {boolean} isRecalculated
  */
 CDocumentContentElementBase.prototype.SetIsRecalculated = function(isRecalculated)
@@ -1285,7 +1300,7 @@ CDocumentContentElementBase.prototype.SetIsRecalculated = function(isRecalculate
 	this.Recalculated = isRecalculated;
 };
 /**
- * Узнаем рассчитан ли данный элемент
+ * Find out whether this element has been calculated
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsRecalculated = function()
@@ -1293,7 +1308,7 @@ CDocumentContentElementBase.prototype.IsRecalculated = function()
 	return this.Recalculated;
 };
 /**
- * Проверяем выделен ли сейчас какой-либо плейсхолдер, если да, то возвращаем управляющий объект
+ * Check whether any placeholder is currently selected, and if so, return the managing object
  * @returns {?Object}
  */
 CDocumentContentElementBase.prototype.GetPlaceHolderObject = function()
@@ -1301,9 +1316,9 @@ CDocumentContentElementBase.prototype.GetPlaceHolderObject = function()
 	return null;
 };
 /**
- * Получаем массив все полей в документе (простых и сложных)
- * @param isUseSelection {boolean} ищем по селекут или вообще все
- * @param arrFields - массив, который мы заполняем, если не задан, то создается новый и возвращается
+ * Get an array of all fields in the document (simple and complex)
+ * @param isUseSelection {boolean} search by the selection or absolutely all
+ * @param arrFields - the array that we fill; if not set, a new one is created and returned
  * @returns {Array}
  */
 CDocumentContentElementBase.prototype.GetAllFields = function(isUseSelection, arrFields)
@@ -1311,7 +1326,7 @@ CDocumentContentElementBase.prototype.GetAllFields = function(isUseSelection, ar
 	return arrFields ? arrFields : [];
 };
 /**
- * Получаем верхний элемент в документе, в котором лежит данный элемент
+ * Get the top element in the document in which this element lies
  * @returns {?CDocumentContentElementBase}
  */
 CDocumentContentElementBase.prototype.GetTopElement = function()
@@ -1325,7 +1340,7 @@ CDocumentContentElementBase.prototype.GetTopElement = function()
 	return this.Parent.GetTopElement();
 };
 /**
- * Получаем верхний DocContent, в котором лежит данный элемент
+ * Get the top DocContent in which this element lies
  * @returns {?CDocumentContentBase}
  */
 CDocumentContentElementBase.prototype.GetTopDocumentContent = function()
@@ -1336,7 +1351,7 @@ CDocumentContentElementBase.prototype.GetTopDocumentContent = function()
 	return this.Parent.GetTopDocumentContent();
 };
 /**
- * Получаем объект лока данного элемента
+ * Get the lock object of this element
  * @returns {AscCommon.CLock}
  */
 CDocumentContentElementBase.prototype.GetLock = function()
@@ -1344,7 +1359,7 @@ CDocumentContentElementBase.prototype.GetLock = function()
 	return this.Lock;
 };
 /**
- * Если мы находимся в колонтитуле возвращаем его
+ * If we are in a header/footer, return it
  * @returns {?CHdrFtr}
  */
 CDocumentContentElementBase.prototype.GetHdrFtr = function()
@@ -1355,8 +1370,8 @@ CDocumentContentElementBase.prototype.GetHdrFtr = function()
 	return null;
 };
 /**
- * Используется ли данный элемент в содержимом документа
- * @param {string} sId - идентификатор внутреннего класса
+ * Whether this element is used in the document content
+ * @param {string} sId - identifier of the inner class
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.IsUseInDocument = function(sId)
@@ -1364,8 +1379,8 @@ CDocumentContentElementBase.prototype.IsUseInDocument = function(sId)
 	return false;
 };
 /**
- * Пробегаемся по все ранам с заданной функцией
- * @param fCheck - функция проверки содержимого рана
+ * Run through all runs with the given function
+ * @param fCheck - the function for checking the run content
  * @returns {boolean}
  */
 CDocumentContentElementBase.prototype.CheckRunContent = function(fCheck)
@@ -1377,7 +1392,7 @@ CDocumentContentElementBase.prototype.CheckSelectedRunContent = function(fCheck)
 	return false;
 };
 /**
- * По заданной странице получаем страницу, с которой нужно начинать расчет
+ * By the given page, get the page from which the calculation must start
  * @param {number} nPageAbs
  * @return {number}
  */
@@ -1386,7 +1401,7 @@ CDocumentContentElementBase.prototype.GetStartPageForRecalculate = function(nPag
 	return nPageAbs;
 };
 /**
- * Проверяем выделено ли сейчас какое-либо презентационное поле, если да, то возвращаем управляющий объект
+ * Check whether any presentation field is currently selected, and if so, return the managing object
  * @returns {?Object}
  */
 CDocumentContentElementBase.prototype.GetPresentationField = function()
@@ -1394,22 +1409,22 @@ CDocumentContentElementBase.prototype.GetPresentationField = function()
 	return null;
 };
 /**
- * Получаем список таблицы на заданной абсолютной странице
+ * Get the list of tables on the given absolute page
  * @param {number} nPageAbs
  * @param {Array} arrTables
  * @returns {Array}
  */
 CDocumentContentElementBase.prototype.GetAllTablesOnPage = function(nPageAbs, arrTables){return arrTables ? arrTables : [];};
 /**
- * Обрабатываем сложные поля
+ * Process complex fields
  */
 CDocumentContentElementBase.prototype.ProcessComplexFields = function() {};
 /**
- * Вычисляем EndInfo для всех параграфаов
+ * Calculate EndInfo for all paragraphs
  */
 CDocumentContentElementBase.prototype.RecalculateEndInfo = function() {};
 /**
- * Получаем ссылку на глобальный класс документа
+ * Get a reference to the global document class
  * @returns {CDocument}
  */
 CDocumentContentElementBase.prototype.GetLogicDocument = function()
@@ -1453,21 +1468,21 @@ CDocumentContentElementBase.prototype.getCustomTextAnnotator = function()
 	return logicDocument && logicDocument.IsDocumentEditor() ? logicDocument.CustomTextAnnotator : null;
 };
 /**
- * Получаем настройки рамки для данного элемента
+ * Get the frame settings for this element
  * @returns {?CFramePr}
  */
 CDocumentContentElementBase.prototype.GetFramePr = function(){return null;};
 /**
- * Получаем маскимальную ширину таблицы
+ * Get the maximum table width
  * @returns {{GapLeft : {number}, GapRight : {number}, GridWidth : {number}}}
  */
 CDocumentContentElementBase.prototype.GetMaxTableGridWidth = function(){return {GapLeft : 0, GapRight : 0, GridWidth : -1};};
 /**
- * Обновляем нумерацию строк
+ * Update line numbering
  */
 CDocumentContentElementBase.prototype.UpdateLineNumbersInfo = function(){};
 /**
- * Подсчитываем на сколько элементов разбивается данный элемент с заданным сепаратором
+ * Count how many elements this element is split into with the given separator
  * @param oEngine {CTextToTableEngine}
  */
 CDocumentContentElementBase.prototype.CalculateTextToTable = function(oEngine){};
@@ -1476,7 +1491,7 @@ CDocumentContentElementBase.prototype.CalculateTextToTable = function(oEngine){}
  */
 CDocumentContentElementBase.prototype.GetSelectedReviewChanges = function(arrChanges, oTrackChanges) {return arrChanges ? arrChanges : [];};
 /**
- * Прокидываем наверх событие об изменении содержимого данного элемента
+ * Pass up the event about the change of the content of this element
  */
 CDocumentContentElementBase.prototype.OnContentChange = function()
 {
@@ -1515,8 +1530,8 @@ CDocumentContentElementBase.prototype.isPreventedPreDelete = function()
 };
 CDocumentContentElementBase.prototype.isWholeElementInPermRange = function()
 {
-	// TODO: В таблицах GetNextDocumentElement/GetPrevDocumentElement не работает, надо проверить не баг ли это
-	//       по логике оба варианта должны выдавать одинаковый результат
+	// TODO: In tables GetNextDocumentElement/GetPrevDocumentElement does not work, we need to check whether this is a bug
+	//       logically both variants should give the same result
 	
 	// let prevPara = this.GetPrevParagraphInDocument();
 	// let nextPara = this.GetNextParagraphInDocument();
@@ -1558,8 +1573,8 @@ CDocumentContentElementBase.prototype.GetParentTables = function()
 	return tables;
 };
 /**
- * Отличие данной функции от Get_SectionPr в том, что здесь возвращаются настройки секции, к которой
- * принадлежит данный элемент, а там конкретно настройки секции, которые лежат в данном параграфе (если это параграф).
+ * The difference between this function and Get_SectionPr is that here the settings of the section to which
+ * this element belongs are returned, while there it is specifically the section settings that lie in this paragraph (if it is a paragraph).
  * @returns {null|AscWord.SectPr}
  */
 CDocumentContentElementBase.prototype.Get_SectPr = function()

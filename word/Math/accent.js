@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -246,7 +261,7 @@ CAccentTilde.prototype.calcSize = function(stretch)
 {
     var betta = this.Parent.Get_TxtPrControlLetter().FontSize/36;
 
-    var width = 9.047509765625*betta; // реальная на отрисовке width 7.495282031249999
+    var width = 9.047509765625*betta; // actual width at drawing 7.495282031249999
     var height = 2.469444444444444*betta;
 
     var augm = 0.9*stretch/width;
@@ -308,7 +323,7 @@ CAccentTilde.prototype.calcCoord = function(stretch)
     for(var i = 0; i < X.length; i++)
     {
         XX[i] = X[i]*alpha*augm;
-        YY[i] = (Y[5] - Y[i])*alpha*0.65; // сжали !
+        YY[i] = (Y[5] - Y[i])*alpha*0.65; // compressed !
     }
 
     var H = YY[5];
@@ -609,12 +624,12 @@ CAccent.prototype.Resize = function(oMeasure, RPI)
 CAccent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
     var bMath_OneLine = PRS.bMath_OneLine;
-    var WordLen = PRS.WordLen; // запоминаем, чтобы внутр мат объекты не увеличили WordLen
+    var WordLen = PRS.WordLen; // remember, so that inner math objects do not increase WordLen
 
     PRS.bMath_OneLine = true;
 
     var oBase = this.getBase();
-    oBase.Recalculate_Reset(PRS.Range, PRS.Line, PRS ); // обновим StartLine и StartRange
+    oBase.Recalculate_Reset(PRS.Range, PRS.Line, PRS ); // update StartLine and StartRange
     oBase.Recalculate_Range(PRS, ParaPr, Depth);
 
     this.operator.fixSize(g_oTextMeasurer, oBase.size.width);

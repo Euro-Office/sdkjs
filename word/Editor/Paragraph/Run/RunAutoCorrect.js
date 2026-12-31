@@ -1,33 +1,48 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 (function(window)
 {
-	const g_nMaxElements = 1000; // Сколько максимально просматриваем элементов влево
+	const g_nMaxElements = 1000; // How many elements at most we look through to the left
 
 	const AUTOCORRECT_FLAGS_NONE                     = 0x00000000;
 	const AUTOCORRECT_FLAGS_ALL                      = 0xFFFFFFFF;
@@ -60,9 +75,9 @@
 	};
 
 	/**
-	 * Класс для выполнения автозамены
-	 * @param oRun {AscCommonWord.ParaRun} ран в котором стартовала автозамена
-	 * @param nPos {number} позиция, на которой был добавлен последний элемент, с которого стартовала автозамена
+	 * A class for performing autocorrect
+	 * @param oRun {AscCommonWord.ParaRun} the run in which the autocorrect started
+	 * @param nPos {number} the position at which the last element was added, from which the autocorrect started
 	 * @constructor
 	 */
 	function CRunAutoCorrect(oRun, nPos)
@@ -119,8 +134,8 @@
 		return (!!this.RunItem);
 	};
 	/**
-	 * @param {number} nFlags - флаги, какие автозамены мы пробуем делать
-	 * @param {number} [nHistoryActions=1] Автозамене предществовало заданное количество точек в истории
+	 * @param {number} nFlags - flags, which autocorrects we try to do
+	 * @param {number} [nHistoryActions=1] The autocorrect was preceded by the given number of points in the history
 	 * @returns {number}
 	 */
 	CRunAutoCorrect.prototype.DoAutoCorrect = function(nFlags, nHistoryActions)
@@ -167,8 +182,8 @@
 	};
 	CRunAutoCorrect.prototype.private_CheckFlags = function(nFlags)
 	{
-		// Если автозамены будем включать в формах при каких-либо условиях, тогда нужно проверять, что
-		// выполнение автозамены не выходит за пределы формы
+		// If we enable autocorrects in forms under some conditions, then we need to check that
+		// the autocorrect execution does not go beyond the form
 		if (this.Run.GetParentForm())
 			return AUTOCORRECT_FLAGS_NONE;
 
@@ -276,7 +291,7 @@
 		return this.IsValid();
 	};
 	/**
-	 * Производим автозамену для замены двух пробелов знаком точки
+	 * Perform the autocorrect for replacing two spaces with a period
 	 * @returns {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessDoubleSpaceWithPeriod = function()
@@ -324,7 +339,7 @@
 			&& (!oItem.IsPunctuation() || ALLOWED_SYMBOLS_DOUBLE_SPACE_TO_PERIOD[oItem.Value]));
 	};
 	/**
-	 * Производим автозамену для французской пунктуации
+	 * Perform the autocorrect for French punctuation
 	 * @returns {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessFrenchPunctuation = function()
@@ -551,7 +566,7 @@
 		}
 	};
 	/**
-	 * Производим автозамену замены двух дефисов длинным тире
+	 * Perform the autocorrect for replacing two hyphens with an em dash
 	 * @returns {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessHyphenWithDashAutoCorrect = function()
@@ -596,7 +611,7 @@
 		return false;
 	};
 	/**
-	 * Производим автозамену hyphen на dash в случаях <space-hyphen> или <space-hyphen-space>
+	 * Perform the autocorrect of hyphen to dash in the cases <space-hyphen> or <space-hyphen-space>
 	 * @returns {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessSpaceHyphenWithDashAutoCorrect = function()
@@ -674,7 +689,7 @@
 		return false;
 	};
 	/**
-	 * Производим автозаменку для гиперссылок
+	 * Perform the autocorrect for hyperlinks
 	 * @returns {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessHyperlinkAutoCorrect = function()
@@ -696,7 +711,7 @@
 
 		if (AscCommon.rx_allowedProtocols.test(sText) || /^(www.)|@/i.test(sText))
 		{
-			// Удаляем концевые пробелы и переводы строки перед проверкой гиперссылок
+			// Remove trailing spaces and line breaks before checking hyperlinks
 			sText = sText.replace(/\s+$/, '');
 
 			var nTypeHyper = AscCommon.getUrlType(sText);
@@ -748,7 +763,7 @@
 				oDocument.Recalculate();
 				oDocument.FinalizeAction();
 
-				// TODO: Надо обновить позицию Run + Position
+				// TODO: Need to update the Run + Position position
 				this.RunItem = null;
 
 				return true;
@@ -758,7 +773,7 @@
 		return false;
 	};
 	/**
-	 * Производим автозамену для первого символа в предложении
+	 * Perform the autocorrect for the first character in a sentence
 	 * @return {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessCapitalizeFirstLetterOfSentencesAutoCorrect = function()
@@ -799,7 +814,7 @@
 		if (arrContentPos.length <= 0)
 			return false;
 
-		// Запоминаем позицию для автозамены
+		// Remember the position for the autocorrect
 		var oAutoCorrectContentPos = arrContentPos[arrContentPos.length - 1];
 
 		var oNextRunElementsBefore = new CParagraphRunElements(oAutoCorrectContentPos, g_nMaxElements, [para_Space, para_Tab], false);
@@ -822,14 +837,14 @@
 			oRunElements.SetSaveContentPositions(true);
 			oParagraph.GetPrevRunElements(oRunElements);
 
-			// TODO: Надо проверить окончание предложения со скобками, возможно надо проверять два последних символа
+			// TODO: Need to check the end of a sentence with brackets, maybe the last two characters need to be checked
 			if (oRunElements.Elements.length > 0
 				&& !oRunElements.Elements[0].IsDot()
 				&& !oRunElements.Elements[0].IsExclamationMark()
 				&& !oRunElements.Elements[0].IsQuestionMark())
 				return false;
 
-			// Проверяем исключения
+			// Check the exceptions
 			if (1 === oRunElements.Elements.length)
 			{
 				let autoCorrectSettings = oDocument.GetAutoCorrectSettings();
@@ -856,7 +871,7 @@
 			}
 		}
 
-		// Если мы дошли до этого момента, значит можно производить автозамену
+		// If we got to this point, then the autocorrect can be performed
 		var nDepth = oAutoCorrectContentPos.GetDepth();
 		if (nDepth <= 0)
 			return false;
@@ -890,7 +905,7 @@
 		return true;
 	};
 	/**
-	 * Производим автозамену для первого символа в предложении
+	 * Perform the autocorrect for the first character in a sentence
 	 * @return {boolean}
 	 */
 	CRunAutoCorrect.prototype.private_ProcessNumbering = function()
@@ -1111,7 +1126,7 @@
 		return oNumPr;
 	};
 	/**
-	 * Подбираем подходящий маркированный список
+	 * Pick a suitable bulleted list
 	 * @param sText {string}
 	 * @returns {?CNumberingLvl}
 	 */
@@ -1145,7 +1160,7 @@
 		return null;
 	};
 	/**
-	 * Подбираем подходящий нумерованный список
+	 * Pick a suitable numbered list
 	 * @param sText {string}
 	 * @returns {null | {Lvl : CNumberingLvl, Value : number}}
 	 */
@@ -1224,7 +1239,7 @@
 			return {Value : nValue, Char : sText.charAt(nEndPos), Pos : nEndPos + 1};
 		}
 
-		// Проверяем, либо у нас все числовое, либо у нас все буквенное (все заглавные, либо все не заглавные)
+		// Check that either everything is numeric, or everything is alphabetic (all uppercase, or all not uppercase)
 		if (_isDigit(nFirstCharCode))
 		{
 

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2025
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -233,7 +248,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		const randomArray = [];
 		let randomStrArray = "{";
 		let maxArg = 4;
@@ -1993,7 +2008,7 @@ $(function () {
 		oParser = new parserFormula('BIN2HEX(A100, A103:A103)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula BIN2HEX(A100, A103:A103) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '00FB', 'Test: Positive case: Reference link, Area. Place area with one element. 2 of 2 arguments used.');
-		// Case #36: Number, Ref3D. Plaсe checking Ref3D link to cell with correct value. 2 of 2 arguments used.
+		// Case #36: Number, Ref3D. Place checking Ref3D link to cell with correct value. 2 of 2 arguments used.
 		oParser = new parserFormula('BIN2HEX(1010,Sheet2!A4)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula BIN2HEX(1010,Sheet2!A4) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '000A', 'Test: Positive case: Number, Ref3D. Plaсe checking Ref3D link to cell with correct value. 2 of 2 arguments used.');
@@ -11290,7 +11305,7 @@ $(function () {
 	});
 
 	QUnit.test("Test: \"IMEXP\"", function (assert) {
-		//TODO в excel результат данной формулы - "1.46869393991589+2.28735528717884i"
+		// TODO in excel the result of this formula is "1.46869393991589+2.28735528717884i"
 		oParser = new parserFormula('IMEXP("1+i")', "A2", ws);
 		assert.ok(oParser.parse(), 'IMEXP("1+i")');
 		assert.strictEqual(oParser.calculate().getValue(), "1.4686939399158851+2.2873552871788423i", 'IMEXP("1+i")');

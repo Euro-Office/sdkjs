@@ -1,36 +1,50 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 (/**
-	 * @param {jQuery} $
 	 * @param {Window} window
 	 * @param {undefined} undefined
 	 */
-	function ($, window, undefined) {
+	function (window, undefined) {
 
 		/*
 		 * Import
@@ -174,7 +188,7 @@
 						break;
 					}
 					case c_oSpecialPasteProps.pasteOnlyFormula: {
-						//только формулы(или значения)
+						// only formulas (or values)
 						this._clean();
 						this.formula = true;
 						this.val = true;
@@ -182,7 +196,7 @@
 						break;
 					}
 					case c_oSpecialPasteProps.formulaNumberFormat: {
-						//только формулы(или значения) и числовой формат
+						// only formulas (or values) and number format
 						this._clean();
 						this.formula = true;
 						this.numFormat = true;
@@ -191,11 +205,11 @@
 						break;
 					}
 					case c_oSpecialPasteProps.formulaAllFormatting: {
-						//формулы и формат
+						// formulas and format
 						break;
 					}
 					case c_oSpecialPasteProps.formulaWithoutBorders: {
-						//всё кроме бордеров
+						// everything except borders
 						this.borders = null;
 						break;
 					}
@@ -207,7 +221,7 @@
 						break;
 					}
 					case c_oSpecialPasteProps.pasteOnlyValues: {
-						//только значения(вместо формул также вставляются значения)
+						// only values (values are pasted instead of formulas too)
 						this._clean();
 						this.val = true;
 						break;
@@ -219,7 +233,7 @@
 						break;
 					}
 					case c_oSpecialPasteProps.valueAllFormating: {
-						//все кроме формул
+						// everything except formulas
 						this.formula = null;
 						this.formatTable = null;
 						break;
@@ -248,10 +262,10 @@
 						break;
 					}
 					case c_oSpecialPasteProps.destinationFormatting: {
-						//только значения(вместо формул также вставляются значения)
+						// only values (values are pasted instead of formulas too)
 						this._clean();
 						this.val = true;
-						//картинки из word сохраняем в данной ситуации
+						// images from word are saved in this situation
 						if (window['AscCommon'].g_specialPasteHelper.specialPasteData.pasteFromWord) {
 							this.images = true;
 						}
@@ -349,7 +363,7 @@
 				}
 
 
-				//TODO игнорировать нужно и формулы и скрытые строчки в случае, если селект их задевает + стандартные условия в bIsExcludeHiddenRows
+				// TODO both formulas and hidden rows must be ignored if the selection touches them + the standard conditions in bIsExcludeHiddenRows
 				if (ws.model.autoFilters.bIsExcludeHiddenRows(selectionRange, activeCell, true)) {
 					ws.model.excludeHiddenRows(true);
 					ws.model.ignoreWriteFormulas(true);
@@ -404,7 +418,7 @@
 
 			if (ws && ws.workbook && !ws.workbook.getCellEditMode()) {
 				if (AscCommon.g_clipboardBase.bCut) {
-					//в данном случае не вырезаем, а записываем
+					// in this case we do not cut, but write
 					if (!ws.isNeedSelectionCut() && false === ws.isMultiSelect()) {
 						ws.workbook.cutIdSheet = ws.model.Id;
 						ws.setCutRange([ws.model.selectionRange.getLast()]);
@@ -584,10 +598,10 @@
 			switch (_format) {
 				case AscCommon.c_oAscClipboardDataFormat.HtmlElement: {
 					if (wb.getCellEditMode()) {
-						//fragments = пока только для плагина вставка символов
+						// fragments = for now only for the symbol insertion plugin
 						var fragments;
 						if (window['AscCommon'].g_clipboardBase.bSaveFormat) {
-							//проверяем иероглифы внутри
+							// checking for hieroglyphs inside
 							fragments = this.pasteProcessor._getFragmentsFromHtml(data1);
 						}
 						if (fragments) {
@@ -597,11 +611,11 @@
 								cellEditor.paste(pasteFragments);
 								window['AscCommon'].g_specialPasteHelper.Paste_Process_End();
 
-								//TODO пересмотреть! по возможности вызывать из меню!
-								//при использовании рекдактора ячейки в качестве редактора HF
-								//в функции onLongActionEnd(ф-я меню) не вызывается asc_enableKeyEvents(true)
-								//из-за этого enableKeyEvents остаётся выставленным в false
-								//поэтому приходится вызывать здесь, после того, как пройдет загрузка шрифтов
+								// TODO reconsider! call from the menu if possible!
+								// when using the cell editor as the HF editor
+								// the onLongActionEnd function (a menu function) does not call asc_enableKeyEvents(true)
+								// because of this enableKeyEvents stays set to false
+								// so we have to call it here, after font loading finishes
 
 								if (cellEditor.getMenuEditorMode()) {
 									window["Asc"]["editor"].asc_enableKeyEvents(true);
@@ -634,7 +648,7 @@
 					if (wb.getCellEditMode()) {
 						this._pasteTextInCellEditor(data1);
 					} else {
-						//не показываем иконку с/в если вставляется только текст
+						// we do not show the paste special icon if only text is pasted
 						//window['AscCommon'].g_specialPasteHelper.Special_Paste_Hide_Button();
 						t.pasteProcessor.pasteTextOnSheet(ws, data1);
 					}
@@ -678,16 +692,10 @@
 			// Chrome/Edge: 32767px x 32767px
 			// Firefox: 32767px x 32767px
 			// Safari: 4096px x 4096px (most restrictive)
-			// IE9+: 8192px x 8192px
-			// IE8: 4096px x 4096px
 
 			let maxCanvasHeight, maxCanvasWidth, maxCanvasArea;
 
-			if (AscCommon.AscBrowser.isIE) {
-				maxCanvasHeight = 8192;
-				maxCanvasWidth = 8192;
-				maxCanvasArea = 8192 * 8192;
-			} else if (AscCommon.AscBrowser.isSafariMacOs) {
+			if (AscCommon.AscBrowser.isSafariMacOs) {
 				// Safari (not Chrome)
 				maxCanvasHeight = 4096;
 				maxCanvasWidth = 4096;
@@ -878,7 +886,7 @@
 				let sBase64 = null;
 
 				if (isIntoShape) {
-					//в данному случае пишем бинарник с меткой pptData - с префиксом xlsData отдельно параграфы записать не получится
+					// in this case we write a binary with the pptData mark - with the xlsData prefix it is not possible to write paragraphs separately
 					sBase64 = this._getBinaryShapeContent(isIntoShape);
 				} else {
 
@@ -925,7 +933,7 @@
 							wb.Core = new window['AscCommon'].CCore();
 						}
 
-						//подменяем identifier/creator для того, чтобы протащить id
+						// substituting identifier/creator to carry the id through
 						let oldCreator = wb.Core.creator;
 						let oldIdentifier = wb.Core.identifier;
 						let oldLanguage = wb.Core.language;
@@ -936,8 +944,8 @@
 						wb.Core.creator = wb.oApi && wb.oApi.CoAuthoringApi ? wb.oApi.CoAuthoringApi.getUserConnectionId() : null;
 						wb.Core.identifier = wb.oApi && wb.oApi.DocInfo ? wb.oApi.DocInfo.Id : null;
 
-						//для внешних данных необходимо протащить docInfo->ReferenceData
-						//пока беру данные поля, поскольку для копипаста они не используются. по названию не особо совпадают - пересмотреть
+						// for external data we need to carry docInfo->ReferenceData through
+						// for now these fields are taken, since they are not used for copy-paste. they do not match much by name - reconsider
 						let isLocalDesktop = window["AscDesktopEditor"] && window["AscDesktopEditor"]["IsLocalFile"]();
 						if (isLocalDesktop && window["AscDesktopEditor"]["LocalFileGetSaved"]()) {
 							wb.Core.contentStatus = window["AscDesktopEditor"]["LocalFileGetSourcePath"]();
@@ -949,8 +957,8 @@
 
 						wb.Core.title = wb.oApi && wb.oApi.DocInfo && wb.oApi.DocInfo.Title ? wb.oApi.DocInfo.Title : null;
 
-						//записываю изображение выделенного фрагмента. пока только для изоюражений
-						//выбрал для этого поле subject
+						// writing an image of the selected fragment. for now only for images
+						// chose the subject field for this
 						let oldSubject = wb.Core.subject;
 						let objectRender = Asc.editor.wb.getWorksheet().objectRender;
 						let _imgProperty = objectRender && objectRender.controller && objectRender.controller.getSelectionImage();
@@ -961,9 +969,9 @@
 							wb.Core.subject = _width + ";" + _height + ";" + _base64;
 						}
 
-						//так же необходимо протащить локаль, для этого использую поля language
-						//и записываю туда номер локали, предварительно конвертируя его в строку
-						//пока буду использовать его только при вставке в документы, а в документах устанавливать -> AscCommon.setCurrentCultureInfo(val)
+						// we also need to carry the locale through, for this, the language fields are used
+						// and the locale number is written there, first converting it to a string
+						// for now it is used only when pasting into documents, and in documents set -> AscCommon.setCurrentCultureInfo(val)
 						let locale = wb.oApi ? wb.oApi.asc_getLocale() : null;
 						wb.Core.language = (undefined !== locale && null !== locale) ? locale.toString() : null;
 
@@ -1010,8 +1018,8 @@
 			_getRangeMaxRowCol: function (worksheet, selectionRange, range3) {
 				var res = null;
 
-				//при выделенных столбцах ищем последнюю непустую ячейку
-				//ограничиваемся последней пустой строкой/столбцом
+				// when columns are selected we look for the last non-empty cell
+				// limiting to the last empty row/column
 				var type = selectionRange.getType();
 				var oType = Asc.c_oAscSelectionType;
 				if (type === oType.RangeCol || type === oType.RangeRow || type === oType.RangeMax) {
@@ -1019,7 +1027,7 @@
 						range3 = worksheet.getRange3(selectionRange.r1, selectionRange.c1, selectionRange.r2, selectionRange.c2);
 					}
 
-					//нужно вычислить последнюю ячейку в столбце, где есть данные
+					// need to calculate the last cell in the column that has data
 					var maxRow = 0;
 					var maxCol = 0;
 					range3._foreachNoEmpty(function (cell) {
@@ -1052,7 +1060,7 @@
 
 				var oPresentationWriter = new AscCommon.CBinaryFileWriter();
 
-				//начало записи
+				// start of writing
 				oPresentationWriter.WriteString2("");
 				oPresentationWriter.WriteString2("");
 				oPresentationWriter.WriteDouble(1);
@@ -1061,14 +1069,14 @@
 				oPresentationWriter.WriteBool(true);
 				oPresentationWriter.WriteULong(1);
 
-				if (selectedContent)//пишем контент
+				if (selectedContent)// writing the content
 				{
 					var docContent = selectedContent;
 
 					if (docContent.Elements) {
 						var elements = docContent.Elements;
 
-						//пишем метку и длины
+						// writing the mark and lengths
 						oPresentationWriter.WriteString2("SelectedContent");
 						oPresentationWriter.WriteULong(1);
 						oPresentationWriter.WriteULong(1);
@@ -1076,7 +1084,7 @@
 						oPresentationWriter.WriteString2("DocContent");
 						oPresentationWriter.WriteDouble(elements.length);
 
-						//пишем контент
+						// writing the content
 						for (var Index = 0; Index < elements.length; Index++) {
 							var Item;
 							if (elements[Index].Element) {
@@ -1189,11 +1197,11 @@
 				return res;
 			},
 
-			//TODO пересмотреть функцию
+			// TODO reconsider the function
 			_generateHtml: function (range, worksheet, isIntoShape, sBase64) {
 				var isSelectedImages = this._getSelectedDrawingIndex(worksheet);
 				var htmlObj, container;
-				if (isIntoShape)//если курсор находится внутри шейпа
+				if (isIntoShape)// if the cursor is inside a shape
 				{
 					var selectedContent = new AscCommonWord.CSelectedContent();
 					AscFormat.ExecuteNoHistory(function () {
@@ -1209,7 +1217,7 @@
 						}
 					}
 					return oCopyProcessor.getInnerHtml();
-				} else if (isSelectedImages && isSelectedImages !== -1) {//графические объекты
+				} else if (isSelectedImages && isSelectedImages !== -1) {// graphic objects
 					htmlObj = this._generateHtmlImg(isSelectedImages, worksheet);
 					if (!htmlObj) {
 						return false;
@@ -1421,7 +1429,7 @@
 							style += _border ? "border-top:" + makeBorder(b.t) + ";" : "";
 
 							b = cell.getFillColor();
-							// если b==0 мы не зайдем в if, хотя b==0 это ни что иное, как черный цвет заливки.
+							// if b==0 we will not enter the if, although b==0 is nothing other than black fill color.
 							if (b != null) {
 								style += "background-color:" + number2color(b.getRgb()) + ";";
 							}
@@ -1501,9 +1509,9 @@
 				var str = "";
 
 				var addByStr = function (_str) {
-					//исследования по максимальной длине строки:
-					//Edge/chrome 96.0.4664 -> 536870888 символов(1073741776 байта)
-					//FF 95.0.2 -> 1073741822 символов(2147483644 байта)
+					// research on the maximum string length:
+					// Edge/chrome 96.0.4664 -> 536870888 characters (1073741776 bytes)
+					// FF 95.0.2 -> 1073741822 characters (2147483644 bytes)
 					if (str.length + _str.length > c_MaxStringLength) {
 						return false;
 					}
@@ -1632,7 +1640,7 @@
 							style += _border ? "border-top:" + makeBorder(b.t) + ";" : "";
 
 							b = cell.getFillColor();
-							// если b==0 мы не зайдем в if, хотя b==0 это ни что иное, как черный цвет заливки.
+							// if b==0 we will not enter the if, although b==0 is nothing other than black fill color.
 							if (b != null) {
 								style += "background-color:" + number2color(b.getRgb()) + ";";
 							}
@@ -2027,7 +2035,7 @@
 						window['AscCommon'].g_specialPasteHelper.Special_Paste_Hide_Button();
 					}
 
-					//закрываем общую транзакцию _loadDataBeforePaste после загрузки шрифтов
+					// closing the common transaction _loadDataBeforePaste after font loading
 					worksheet.setSelectionInfo('paste', {
 						data: pasteData,
 						fromBinary: true,
@@ -2204,9 +2212,9 @@
 				var res = false;
 
 				//***MOVE***
-				//проверяем, может это вырезанный фрагмент пытаемся вставить в пределах одного документа
-				//чтобы не передавать изменения на сервер, даже в случае одного пользователя в разных вкладках
-				//вырезать и вставить будут работать независимо, поэтому при вставке сравнивем ещё и id юзера
+				// checking whether this may be a cut fragment we are trying to paste within one document
+				// so as not to send changes to the server, even in the case of one user in different tabs
+				// cut and paste will work independently, so on paste we also compare the user id
 				var pasteInOriginalDoc = this._checkPastedInOriginalDoc(pastedWb);
 				if (pasteInOriginalDoc && null !== window["Asc"]["editor"].wb.cutIdSheet) {
 					var wsFrom = window["Asc"]["editor"].wb.getWorksheetById(window["Asc"]["editor"].wb.cutIdSheet);
@@ -2396,7 +2404,7 @@
 								newContent.push(docContent[i]);
 							} else if (type_Table === docContent[i].GetType())//table
 							{
-								//TODO вырезать из таблицы параграфы
+								// TODO cut paragraphs from the table
 							}
 						}
 						docContent = newContent;
@@ -2480,7 +2488,7 @@
 					presentationSelectedContent.DocContent = new AscCommonWord.CSelectedContent();
 					presentationSelectedContent.DocContent.Elements = docContent;
 
-					//перебираем шрифты
+					// iterating over fonts
 					for (var i in oThis.oFonts) {
 						fonts.push(new AscFonts.CFont(i));
 					}
@@ -2672,7 +2680,7 @@
 								newContent.push(docContent[i]);
 							} else if (type_Table === docContent[i].GetType())//table
 							{
-								//TODO вырезать из таблицы параграфы
+								// TODO cut paragraphs from the table
 							}
 						}
 						docContent = newContent;
@@ -2754,7 +2762,7 @@
 					oPdfSelContent.DocContent = new AscCommonWord.CSelectedContent();
 					oPdfSelContent.DocContent.Elements = docContent;
 
-					//перебираем шрифты
+					// iterating over fonts
 					for (var i in oThis.oFonts) {
 						fonts.push(new AscFonts.CFont(i));
 					}
@@ -2824,7 +2832,7 @@
 				History.Create_NewPoint();
 				History.StartTransaction();
 
-				//ещё раз вызваем getTargetDocContent с флагом true после создания точки в истории(getTargetDocContent добавляет данные в историю)
+				// calling getTargetDocContent once more with the true flag after creating a history point (getTargetDocContent adds data to history)
 				var isIntoShape = worksheet.objectRender.controller.getTargetDocContent(true);
 				isIntoShape.Remove(1, true, true);
 
@@ -2834,7 +2842,7 @@
 				insertContent.Elements =
 					this._convertBeforeInsertIntoShapeContent(worksheet, content, isConvertToPPTX, target_doc_content);
 
-				//TODO конвертирую в текст без форматирую. пеесмотреть!
+				// TODO converting to text without formatting. reconsider!
 				var specialPasteProps = window['AscCommon'].g_specialPasteHelper.specialPasteProps;
 				if (specialPasteProps && !specialPasteProps.format) {
 					for (var i = 0; i < insertContent.Elements.length; i++) {
@@ -2852,7 +2860,7 @@
 			},
 
 			_setShapeSpecialPasteProperties: function (worksheet, isIntoShape) {
-				//TODO пока выключаю специальную ставку внутри math, позже доработать и включить
+				// TODO for now disabling special paste inside math, later finish and enable
 				var oInfo = new CSelectedElementsInfo();
 				//var selectedElementsInfo = isIntoShape.GetSelectedElementsInfo(oInfo);
 				var mathObj = oInfo.GetMath();
@@ -2909,7 +2917,7 @@
 						elements.push(selectedElement);
 					} else if (type_Table === element.GetType())//table
 					{
-						//excel (извне и из word) вставляет в шейпы аналогично, а вот из excel в excel вставляет в одну строку(?). мы сделаем для всех случаев одинаково. 
+						// excel (from outside and from word) pastes into shapes in the same way, but from excel to excel it pastes into one row(?). we will do it the same way in all cases. 
 						var paragraphs = [];
 						element.GetAllParagraphs({All: true}, paragraphs);
 						for (var j = 0; j < paragraphs.length; j++) {
@@ -2945,7 +2953,7 @@
 				var curCol, drawingObject, curRow, startCol, startRow, xfrm, aImagesSync = [], activeRow, activeCol,
 					offX, offY, rot;
 
-				//отдельная обработка для вставки одной таблички из презентаций
+				// separate handling for pasting a single small table from presentations
 				drawingObject = data.Drawings[0];
 				if (data.Drawings.length === 1 && typeof AscFormat.CGraphicFrame !== "undefined" &&
 					drawingObject.graphicObject instanceof AscFormat.CGraphicFrame) {
@@ -2975,7 +2983,7 @@
 						return;
 					}
 
-					//определяем стартовую позицию, если изображений несколько вставляется
+					// determining the start position, if several images are pasted
 					var graphicObject, i;
 					for (i = 0; i < data.Drawings.length; i++) {
 						drawingObject = data.Drawings[i];
@@ -3142,10 +3150,10 @@
 					window['AscCommon'].g_specialPasteHelper.Paste_Process_End();
 				};
 
-				//вставляем срезы следующим образом: проверяем что вставлем в оригинальный документ
-				//далее смотрим, есть ли такой внутренний объект этого кэша - для таблиц проверяем
-				//соответствие имени таблицы и имени колонки
-				//если все объекты внутренние имеются, проверяем локи, если нет - ошибка
+				// we paste slicers as follows: we check that we are pasting into the original document
+				// then we check whether such an internal object of this cache exists - for tables we check
+				// the match of the table name and the column name
+				// if all internal objects exist, we check the locks, if not - an error
 				var pastedInOriginalDoc = this._checkPastedInOriginalDoc(pastedWb)
 				var pastedSlicers = [];
 				for (var i = 0; i < data.Drawings.length; i++) {
@@ -3185,7 +3193,7 @@
 				History.StartTransaction();
 				var api = window["Asc"]["editor"];
 				var addImagesFromWord = data.props.addImagesFromWord;
-				//определяем стартовую позицию, если изображений несколько вставляется
+				// determining the start position, if several images are pasted
 				let aDrawings = [];
 				for (var i = 0; i < addImagesFromWord.length; i++) {
 					if (para_Math === addImagesFromWord[i].image.Type) {
@@ -3325,11 +3333,11 @@
 
 			_insertTableFromPresentation: function (ws, graphicFrame) {
 				History.TurnOff();
-				//из-за данной строки падение при вставке таблицы pe->se
+				// because of this line there is a crash when pasting a table pe->se
 				//graphicFrame.graphicObject = graphicFrame.graphicObject.copy();
 				var drawingObject = graphicFrame;
 
-				//вставляем табличку из презентаций
+				// pasting a small table from presentations
 				var oPasteFromBinaryWord = new pasteFromBinaryWord(this, ws, true);
 				var oTempDrawingDocument = ws.getDrawingDocument();
 
@@ -3358,7 +3366,7 @@
 				var binaryResult, t = this;
 				t.alreadyLoadImagesOnServer = false;
 
-				//если находимся внутри шейпа
+				// if we are inside a shape
 				var isIntoShape = worksheet.objectRender.controller.getTargetDocContent();
 				if (isIntoShape) {
 					var callback = function (isSuccess) {
@@ -3418,8 +3426,8 @@
 					}, false, false, null, true);
 					oPasteProcessor._Prepeare_recursive(node, true, true);
 
-					//при специальной вставке в firefox _getComputedStyle возвращает null
-					//TODO пересмотреть функцию _getComputedStyle
+					// on special paste in firefox _getComputedStyle returns null
+					// TODO reconsider the _getComputedStyle function
 					let specialPasteHelper = window['AscCommon'].g_specialPasteHelper;
 					let specialPasteProps = specialPasteHelper.specialPasteProps;
 					let props = specialPasteProps ? specialPasteProps.property : null;
@@ -3677,7 +3685,7 @@
 
 				for (var i = 0; i < count; ++i) {
 					var style_index = null;
-					//читаем флаг о наличии табличного стиля
+					// reading the flag about the presence of a table style
 					if (!loader.stream.GetBool()) {
 						if (loader.stream.GetBool()) {
 							loader.stream.Skip2(1);
@@ -3691,7 +3699,7 @@
 					var drawing = loader.ReadGraphicObject();
 					var isGraphicFrame = typeof AscFormat.CGraphicFrame !== "undefined" && drawing instanceof AscFormat.CGraphicFrame;
 
-					//для случая, когда копируем 1 таблицу из презентаций, в бинарник заносим ещё одну такую же табличку, но со скомпиоированными стилями(для вставки в word / excel)
+					// for the case when we copy 1 table from presentations, we put into the binary one more identical small table, but with merged-in styles (for pasting into word / excel)
 					if (count === 1 && isGraphicFrame) {
 						drawing = loader.ReadGraphicObject();
 					}
@@ -3728,7 +3736,7 @@
 				History.TurnOff();
 				AscCommon.g_oIdCounter.m_bRead = true;
 
-				//передавать CDrawingDocument текущего worksheet
+				// pass the CDrawingDocument of the current worksheet
 				var oTempDrawingDocument = worksheet.getDrawingDocument();
 
 				var newCDocument = new CDocument(oTempDrawingDocument, false);
@@ -3742,7 +3750,7 @@
 				if ("undefined" !== typeof editor) {
 					oOldEditor = editor;
 				}
-				//создается глобальная переменная
+				// a global variable is created
 				editor = {isDocumentEditor: true, WordControl: {m_oLogicDocument: newCDocument}};
 
 				pptx_content_loader.Clear();
@@ -3791,7 +3799,7 @@
 				var cMax = (activeCellsPasteFragment.c2 - activeCellsPasteFragment.c1) + lastRange.c1;
 				var res = true;
 
-				//если область вставки выходит за пределы доступной области
+				// if the paste area goes beyond the available area
 				if (cMax > AscCommon.gc_nMaxCol0 || rMax > AscCommon.gc_nMaxRow0) {
 					if (isWriteError) {
 						worksheet.handlers.trigger("onErrorEvent", Asc.c_oAscError.ID.PasteMaxRangeError, Asc.c_oAscError.Level.NoCritical);
@@ -3799,7 +3807,7 @@
 
 					res = false;
 				} else if (worksheet.handlers && !worksheet.handlers.trigger("getLockDefNameManagerStatus") && insertWorksheet && insertWorksheet.TableParts && insertWorksheet.TableParts.length) {
-					//если пытаемся вставить вторым пользователем форматированную таблицу, когда первый уже добавил другую форматированную таблицу
+					// if the second user tries to paste a formatted table when the first has already added another formatted table
 					worksheet.handlers.trigger("onErrorEvent", c_oAscError.ID.LockCreateDefName,
 						c_oAscError.Level.NoCritical);
 
@@ -3823,9 +3831,9 @@
 				oPasteProcessor.pasteInPresentationShape = true;
 
 				var newFonts;
-				//если находимся внутри диаграммы убираем ссылки
+				// if we are inside a chart we remove references
 				if (targetDocContent && targetDocContent.Parent && targetDocContent.Parent.parent && targetDocContent.Parent.parent.chart) {
-					var changeTag = $(node).find("a");
+					var changeTag = node.querySelectorAll("a");
 					this._changeHtmlTag(changeTag);
 				}
 
@@ -3844,12 +3852,12 @@
 					return false;
 				}
 
-				var targetContent = worksheet.objectRender.controller.getTargetDocContent(true);//нужно для заголовков диаграмм
+				var targetContent = worksheet.objectRender.controller.getTargetDocContent(true);// needed for chart titles
 				targetContent.Remove(1, true, true);
 
 				worksheet._loadFonts(newFonts, function () {
 
-					//TODO конвертирую в текст без форматирую. пеесмотреть!
+					// TODO converting to text without formatting. reconsider!
 					var specialPasteProps = window['AscCommon'].g_specialPasteHelper.specialPasteProps;
 					if (specialPasteProps && !specialPasteProps.format) {
 						for (var i = 0; i < oPasteProcessor.aContent.length; i++) {
@@ -3989,9 +3997,9 @@
 				return oCurPar;
 			},
 
-			//TODO сделать при получаении структуры. игнорировать размер шрифта и тп
+			// TODO do when getting the structure. ignore font size, etc.
 			_changeHtmlTag: function (arr) {
-				var oldElem, value, style, bold, underline, italic;
+				var oldElem, newElem, value, style, bold, underline, italic;
 				for (var i = 0; i < arr.length; i++) {
 					oldElem = arr[i];
 					value = oldElem.innerText;
@@ -4011,8 +4019,11 @@
 						bold = oldElem.style.fontWeight;
 					}
 
-					style = ' style = "text-decoration:' + underline + ";" + "font-style:" + italic + ";" + "font-weight:" + bold + ";" + '"';
-					$(oldElem).replaceWith("<span" + style + ">" + value + "</span>");
+					style = "text-decoration:" + underline + ";" + "font-style:" + italic + ";" + "font-weight:" + bold + ";";
+					newElem = oldElem.ownerDocument.createElement("span");
+					newElem.setAttribute("style", style);
+					newElem.textContent = value;
+					oldElem.replaceWith(newElem);
 				}
 			},
 
@@ -4036,10 +4047,10 @@
 				textImport = props === c_oSpecialPasteProps.useTextImport;
 
 
-				//TODO сделать вставку текста всегда через эту функцию
+				// TODO make text paste always go through this function
 				this.activeRange = worksheet.model.selectionRange.getLast().clone(true);
 
-				//если находимся внутри шейпа
+				// if we are inside a shape
 				var isIntoShape = worksheet.objectRender.controller.getTargetDocContent();
 				if (isIntoShape) {
 					var callback = function (isSuccess) {
@@ -4317,8 +4328,8 @@
 			},
 
 			_getFragmentsFromHtml: function (html) {
-				//даная функция рассчитана только на вставку символа из плагина
-				//TODO для вставки полноценной html нужно писать обработку
+				// this function is designed only for pasting a symbol from a plugin
+				// TODO processing needs to be written for pasting full-fledged html
 
 				var res = null;
 				if (html && html.children) {
@@ -4499,15 +4510,15 @@
 			this.ws = ws;
 			this.isUsuallyPutImages = null;
 			this.maxLengthRowCount = 0;
-			//для этого сделал функцию _getParagraphMeasure у DocumentContentBoundsElement
-			//this.rowDiff = 0;//для обработки данных в ране, разделенных shift+enter
+			// for this the _getParagraphMeasure function of DocumentContentBoundsElement was made
+			// this.rowDiff = 0;// for handling data in a run separated by shift+enter
 
 			this.paragraphText = "";
 			this.bFromPresentation = bFromPresentation;
 			this.prevTextPr = null;
 
-			//работает когда есть внутренние табы
-			//TODO  в дальнейшем учитывать внутреннии табы в DocumentContentBounds
+			// works when there are inner tabs
+			// TODO in the future take inner tabs into account in DocumentContentBounds
 			this.maxCellCount = 0;
 
 			this.footnotesCount = 0;
@@ -4523,7 +4534,7 @@
 				var documentContent = pasteData.content;
 				var t = this;
 
-				//у родителя(CDocument) проставляю контент. нужно для вставки извне нумерованного списка. ф-ия CalculateNumberingValues требует наличие этих параграфов в родителе.
+				// the content is set on the parent (CDocument). needed for pasting a numbered list from outside. the CalculateNumberingValues function requires these paragraphs to be present in the parent.
 				var cDocument = documentContent && documentContent[0] &&
 				documentContent[0].Parent instanceof CDocument ? documentContent[0].Parent : null;
 				if (cDocument && cDocument.Content && 1 === cDocument.Content.length) {
@@ -4547,8 +4558,8 @@
 				var coverDocument = documentContentBounds.getBounds(0, 0, documentContent);
 				AscFormat.ExecuteNoHistory(this._parseChildren, this, [coverDocument]);
 
-				//не вставляем графику в редактор диаграмм
-				//если кроме графики есть ещё данные, то убираем только графику
+				// we do not paste graphics into the chart editor
+				// if there is other data besides graphics, we remove only the graphics
 				if (window["Asc"]["editor"] && window["Asc"]["editor"].isChartEditor) {
 					if (this.aResult.props && this.aResult.props.addImagesFromWord && this.aResult.props.addImagesFromWord.length === 1 && this.aResult.content) {
 						if (1 === this.aResult.content.length && 1 === this.aResult.content[0].length && this.aResult.content[0][0].content && this.aResult.content[0][0].content.length === 0) {
@@ -4580,10 +4591,10 @@
 				this.aResult.props._aPastedImages = pasteData.aPastedImages && pasteData.aPastedImages.length ? pasteData.aPastedImages : this.aResult.props._aPastedImages;
 
 
-				//TODO alreadyLoadImagesOnServer - пересмотреть
-				//alreadyLoadImagesOnServer - флаг используется для загрузки изображений из html
-				//грузим картинки для вствки из документов(если это необходимо)
-				//в данный момент в worksheetView не грузятся изображения
+				// TODO alreadyLoadImagesOnServer - reconsider
+				// the alreadyLoadImagesOnServer flag is used for loading images from html
+				// loading images for pasting from documents (if necessary)
+				// images are not loaded in worksheetView at the moment
 				var specialPasteProps = window['AscCommon'].g_specialPasteHelper.specialPasteProps;
 				var aImagesToDownload = this.aResult.props._images;
 				if (!this.clipboard.alreadyLoadImagesOnServer && aImagesToDownload && (!specialPasteProps || (specialPasteProps && specialPasteProps.images)))//load to server
@@ -4717,7 +4728,7 @@
 					oNewItem.bc = backgroundColor;
 				}
 
-				//настройки параграфа
+				// paragraph settings
 				paragraph.elem.CompiledPr.NeedRecalc = true;
 				var paraPr = paragraph.elem.Get_CompiledPr();
 
@@ -4729,7 +4740,7 @@
 					}
 				}
 
-				//горизонтальное выравнивание
+				// horizontal alignment
 				var horisontalAlign = this._getAlignHorisontal(paraPr);
 				if (horisontalAlign == null) {
 					oNewItem.wrap = true;
@@ -4737,10 +4748,10 @@
 
 				oNewItem.alignHorizontal = horisontalAlign;
 
-				//вертикальное выравнивание
+				// vertical alignment
 				//oNewItem.alignVertical = Asc.c_oAscVAlign.Center;
 
-				//так же wrap выставляем у параграфа, чьим родителем является ячейка таблицы
+				// also setting wrap on the paragraph whose parent is a table cell
 				var cellParent = this._getParentByTag(paragraph, c_oAscBoundsElementType.Cell);
 				if (cellParent) {
 					oNewItem.wrap = !(cellParent.elem && cellParent.elem.Pr && true === cellParent.elem.Pr.NoWrap);
@@ -4781,10 +4792,10 @@
 				}
 
 
-				//проходимся по контенту paragraph
+				// iterating over the paragraph content
 				var paraRunObj;
-				//получае общий шрифт для ячейки для случая когда вставляем нумерованный список
-				//общего может не быть в том случае, если шрифты внутри ячейки разные
+				// getting the common font for the cell for the case when we paste a numbered list
+				// there may be no common one if the fonts inside the cell differ
 				var allParaFont, textPr;
 				for (var n = 0; n < content.length; n++) {
 					this.aResult.getCell(row + this.maxLengthRowCount, innerCol + col);
@@ -4816,7 +4827,7 @@
 						}
 						case para_Hyperlink://*hyperLink*
 						{
-							//если несколько ссылок в одном параграфе, то отменяем ссылки
+							// if there are several references in one paragraph, we cancel the references
 							if (!oNewItem.doNotApplyHyperlink) {
 								if (!oNewItem.hyperLink) {
 									oNewItem.hyperLink = content[n].Value;
@@ -4944,7 +4955,7 @@
 					cloneNewItem.rowSpan = null;
 					cloneNewItem.colSpan = null;
 
-					//переходим в следующую ячейку
+					// moving to the next cell
 					cell = aResult.getCell(row + t.maxLengthRowCount, innerCol + col);
 					aResult.setCellContent(row + t.maxLengthRowCount, innerCol + col, cloneNewItem);
 
@@ -4952,7 +4963,7 @@
 					oNewItem = new pasteCell();
 				};
 
-				//проходимся по контенту paraRun
+				// iterating over the paraRun content
 				var cell;
 				var lastTab;
 				for (var pR = 0; pR < paraRunContent.length; pR++) {
@@ -5069,7 +5080,7 @@
 			_checkDrawingList: function (drawing) {
 				var t = this;
 				var checkParagraph = function (paragraph) {
-					//TODO не могу получить в данном случае GetNumPr
+					// TODO cannot get GetNumPr in this case
 					/*var LvlPr = null;
 					 var Lvl = null;
 					 var oNumPr = paragraph.GetNumPr ? paragraph.GetNumPr() : null;
@@ -5208,7 +5219,7 @@
 				var compiledPrCell, color;
 				var backgroundColor = null;
 
-				//TODO внутреннии таблицы без стиля - цвет фона белый
+				// TODO inner tables without a style - background color is white
 				var tableCell = this._getParentByTag(elem, c_oAscBoundsElementType.Cell);
 
 				if (tableCell) {
@@ -5271,7 +5282,7 @@
 						var NumPr = Pr.ParaPr.NumPr;
 						if (undefined === NumPr || undefined === NumPr.NumId || 0 === NumPr.NumId ||
 							"0" === NumPr.NumId) {
-							// Ничего не делаем
+							// Doing nothing
 						} else {
 							var Numbering = paragraph.Parent.GetNumbering();
 							var NumLvl = Numbering.GetNum(NumPr.NumId).GetLvl(NumPr.Lvl);
@@ -5279,8 +5290,8 @@
 							//var NumJc     = NumLvl.GetJc();
 							var NumTextPr = paragraph.Get_CompiledPr2(false).TextPr.Copy();
 
-							// Word не рисует подчеркивание у символа списка, если оно пришло из настроек для
-							// символа параграфа.
+							// Word does not draw an underline on the list symbol if it came from the settings for
+							// the paragraph symbol.
 
 							var TextPr_temp = paragraph.TextPr.Value.Copy();
 							TextPr_temp.Underline = undefined;
@@ -5388,10 +5399,10 @@
 			constructor: DocumentContentBounds,
 
 			getBounds: function (nLeft, nTop, aDocumentContent) {
-				//в первный проход заполняем размеры
-				//и могут заноситься относительные сдвиги при небходимости
+				// on the first pass we fill in the sizes
+				// and relative shifts may be recorded if necessary
 				var oRes = this._getMeasure(aDocumentContent, null);
-				//заполняем абсолютные сдвиги
+				// filling in the absolute shifts
 				this._getOffset(nLeft, nTop, oRes);
 				return oRes;
 			},
@@ -5456,12 +5467,12 @@
 			},
 			_getTableMeasure: function (table, oParent) {
 				var oRes = new DocumentContentBoundsElement(table, c_oAscBoundsElementType.Table, oParent);
-				//надо рассчитать сколько ячеек приходится на tableGrid, по умолчанию по одной
-				//todo надо оптимизировать размер 
+				// need to calculate how many cells fall on tableGrid, one each by default
+				// todo need to optimize the size 
 				var aGridWidth = [], i, length;
 				for (i = 0, length = table.TableGrid.length; i < length; i++)
 					aGridWidth.push(1);
-				//заполняем aGridWidth
+				// filling in aGridWidth
 				for (i = 0, length = table.Content.length; i < length; i++) {
 					var row = table.Content[i];
 					var oNewElem = this._setRowGridWidth(row, oRes, aGridWidth);
@@ -5476,13 +5487,13 @@
 					if (nCurValue)
 						nTempSum += nCurValue;
 				}
-				//заполняем размеры
+				// filling in the sizes
 				var aVMergeStartCells = [];
 				for (i = 0, length = oRes.children.length; i < length; i++) {
 					var rowWrapped = oRes.children[i];
 					this._getRowMeasure(rowWrapped, aSumGridWidth, aVMergeStartCells);
 					oRes.height += rowWrapped.height;
-					//в left временно занесен относительный сдвиг
+					// a relative shift is temporarily stored in left
 					if (rowWrapped.width + rowWrapped.left > oRes.width)
 						oRes.width = rowWrapped.width + rowWrapped.left;
 				}
@@ -5520,7 +5531,7 @@
 				var nSumGrid = 0;
 				var BeforeInfo = rowWrapped.elem.Get_Before();
 				if (BeforeInfo && BeforeInfo.GridBefore) {
-					//временно заносим относительный сдвиг
+					// temporarily recording the relative shift
 					rowWrapped.left = aSumGridWidth[nSumGrid + BeforeInfo.GridBefore] - aSumGridWidth[nSumGrid];
 					nSumGrid += BeforeInfo.GridBefore;
 				}
@@ -5529,7 +5540,7 @@
 					var cellWrapped = rowWrapped.children[i];
 					var nCellGrid = cellWrapped.elem.Get_GridSpan();
 					cellWrapped.width = aSumGridWidth[nSumGrid + nCellGrid] - aSumGridWidth[nSumGrid];
-					//выравниваем высоту ячеек по-максимому
+					// aligning the cell height to the maximum
 					cellWrapped.height = rowWrapped.height;
 					rowWrapped.width += cellWrapped.width;
 					nSumGrid += nCellGrid;
@@ -5567,4 +5578,4 @@
 		prot["asc_getTableAllowed"] = prot.asc_getTableAllowed;
 
 	}
-)(window.jQuery, window);
+)(window);

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -891,22 +906,22 @@ function CDrawingDocument()
         return 0;
     };
 
-    // вот оооочень важная функция. она выкидывает из кэша неиспользуемые шрифты
+    // this is a veeeery important function. it throws unused fonts out of the cache
     this.CheckFontCache = function()
     {
     };
 
-    // при загрузке документа - нужно понять какие шрифты используются
+    // when loading a document - we need to figure out which fonts are used
     this.CheckFontNeeds = function()
     {
     };
 
-    // фукнции для старта работы
+    // functions for starting work
     this.OpenDocument = function()
     {
     };
 
-    // вот здесь весь трекинг
+    // here is all the tracking
     this.DrawTrack = function(type, matrix, left, top, width, height, isLine, canRotate, isNoMove, isDrawHandles)
     {
         this.AutoShapesTrack.DrawTrack(type, matrix, left, top, width, height, isLine, canRotate, isNoMove, isDrawHandles);
@@ -1345,13 +1360,13 @@ function CDrawingDocument()
 
             if (this.GuiLastTextProps.Position !== undefined && this.GuiLastTextProps.Position != null && this.GuiLastTextProps.Position != 0)
             {
-                // TODO: нужна высота без учета Position
+                // TODO: height is needed without taking Position into account
                 // _pxBoundsH -= (this.GuiLastTextProps.Position * AscCommon.g_dKoef_mm_to_pix);
             }
 
             if (_pxBoundsH < _hPx && _pxBoundsW < _wPx)
             {
-                // рисуем линию
+                // draw a line
                 var _lineY = (((_hPx + _pxBoundsH) / 2) >> 0) + 0.5;
                 var _lineW = (((_wPx - _pxBoundsW) / 4) >> 0);
 
@@ -1500,7 +1515,7 @@ function CDrawingDocument()
 	};
 }
 
-// заглушка
+// stub
 function CHtmlPage()
 {
     this.drawingPage = { top: 0, left: 0, right: 0, bottom: 0 };

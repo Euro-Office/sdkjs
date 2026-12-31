@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -31,7 +46,7 @@ function CNumberingLvl()
 	this.Format  = Asc.c_oAscNumberingFormat.Bullet;
 	this.PStyle  = undefined;
 	this.Start   = 0;
-	this.Restart = -1; // -1 - делаем нумерацию сначала всегда, 0 - никогда не начинаем нумерацию заново
+	this.Restart = -1; // -1 - always restart the numbering, 0 - never restart the numbering
 	this.Suff    = Asc.c_oAscNumberingSuff.Tab;
 	this.TextPr  = new CTextPr();
 	this.ParaPr  = new CParaPr();
@@ -42,7 +57,7 @@ function CNumberingLvl()
 	this.private_CheckSymbols();
 }
 /**
- * Доступ к типу прилегания данного уровня
+ * Access to the justification type of this level
  * @returns {AscCommon.align_Left | AscCommon.align_Right | AscCommon.align_Center}
  */
 CNumberingLvl.prototype.GetJc = function()
@@ -50,7 +65,7 @@ CNumberingLvl.prototype.GetJc = function()
 	return this.Jc;
 };
 /**
- * Устанавливаем тип прилегания
+ * Set the justification type
  * @param nJc {AscCommon.align_Left | AscCommon.align_Right | AscCommon.align_Center}
  */
 CNumberingLvl.prototype.SetJc = function(nJc)
@@ -58,7 +73,7 @@ CNumberingLvl.prototype.SetJc = function(nJc)
 	this.Jc = nJc;
 };
 /**
- * Доступ к типу данного уровня
+ * Access to the type of this level
  * @returns {Asc.c_oAscNumberingFormat}
  */
 CNumberingLvl.prototype.GetFormat = function()
@@ -66,7 +81,7 @@ CNumberingLvl.prototype.GetFormat = function()
 	return this.Format;
 };
 /**
- * Получаем расчитанное значение legacy формата
+ * Get the calculated value of the legacy format
  * @returns {c_oAscNumberingFormat}
  */
 CNumberingLvl.prototype.GetLegalFormat = function()
@@ -77,7 +92,7 @@ CNumberingLvl.prototype.GetLegalFormat = function()
 	return Asc.c_oAscNumberingFormat.Decimal;
 };
 /**
- * Доступ к связанному стилю
+ * Access to the linked style
  * @returns {?string}
  */
 CNumberingLvl.prototype.GetPStyle = function()
@@ -85,7 +100,7 @@ CNumberingLvl.prototype.GetPStyle = function()
 	return this.PStyle;
 };
 /**
- * Устанавливаем связанный стиль
+ * Set the linked style
  * @param {string} sStyleId
  */
 CNumberingLvl.prototype.SetPStyle = function(sStyleId)
@@ -93,7 +108,7 @@ CNumberingLvl.prototype.SetPStyle = function(sStyleId)
 	this.PStyle = sStyleId;
 };
 /**
- * Доступ к начальному значению для данного уровня
+ * Access to the start value for this level
  * @returns {number}
  */
 CNumberingLvl.prototype.GetStart = function()
@@ -101,7 +116,7 @@ CNumberingLvl.prototype.GetStart = function()
 	return this.Start;
 };
 /**
- * Доступ к параметру, означающему нужно ли перестартовывать нумерации при смене уровня или оставлять её сквозной
+ * Access to the parameter that means whether the numbering must be restarted when the level changes or kept continuous
  * @returns {number}
  */
 CNumberingLvl.prototype.GetRestart = function()
@@ -109,7 +124,7 @@ CNumberingLvl.prototype.GetRestart = function()
 	return this.Restart;
 };
 /**
- * Доступ к типу разделителя между нумерацией и содержимым параграфа
+ * Access to the type of the separator between the numbering and the paragraph content
  * @returns {Asc.c_oAscNumberingSuff}
  */
 CNumberingLvl.prototype.GetSuff = function()
@@ -117,7 +132,7 @@ CNumberingLvl.prototype.GetSuff = function()
 	return this.Suff;
 };
 /**
- * Доуступ к текстовым настройкам уровня
+ * Access to the text settings of the level
  * @returns {CTextPr}
  */
 CNumberingLvl.prototype.GetTextPr = function()
@@ -132,7 +147,7 @@ CNumberingLvl.prototype.SetTextPr = function(oTextPr)
 	this.TextPr = oTextPr;
 };
 /**
- * Доступ к настройкам параграфа данного уровня
+ * Access to the paragraph settings of this level
  * @returns {CParaPr}
  */
 CNumberingLvl.prototype.GetParaPr = function()
@@ -147,7 +162,7 @@ CNumberingLvl.prototype.SetParaPr = function(paraPr)
 	this.ParaPr = paraPr;
 };
 /**
- * Доступ к содержимому нумерации
+ * Access to the numbering content
  * @returns {[CNumberingLvlTextString | CNumberingLvlTextNum]}
  */
 CNumberingLvl.prototype.GetLvlText = function()
@@ -155,7 +170,7 @@ CNumberingLvl.prototype.GetLvlText = function()
 	return this.LvlText;
 };
 /**
- * Получение языка нумерации
+ * Get the numbering language
  * @returns {CLang}
  */
 CNumberingLvl.prototype.GetOLang = function()
@@ -163,7 +178,7 @@ CNumberingLvl.prototype.GetOLang = function()
 	return this.TextPr && this.TextPr.Lang;
 };
 /**
- * Выставляем содержимое нумерации
+ * Set the numbering content
  */
 CNumberingLvl.prototype.SetLvlText = function(arrLvlText)
 {
@@ -181,7 +196,7 @@ CNumberingLvl.prototype.AddLvlToLvlText = function(iLvl)
 	this.LvlText.push(new CNumberingLvlTextNum(iLvl));
 };
 /**
- * Проверяем совместимость с устаревшей нумерацией
+ * Check compatibility with the deprecated numbering
  * @returns {boolean}
  */
 CNumberingLvl.prototype.IsLegacy = function()
@@ -189,7 +204,7 @@ CNumberingLvl.prototype.IsLegacy = function()
 	return !!(this.Legacy instanceof CNumberingLvlLegacy && this.Legacy.Legacy);
 };
 /**
- * Получаем расстояние между символом нумерации и текстом
+ * Get the distance between the numbering symbol and the text
  * @return {twips}
  */
 CNumberingLvl.prototype.GetLegacySpace = function()
@@ -200,7 +215,7 @@ CNumberingLvl.prototype.GetLegacySpace = function()
 	return 0;
 };
 /**
- * Получаем расстояние выделенное под знак нумерации (вместе с расстоянием до текста)
+ * Get the distance allotted for the numbering sign (together with the distance to the text)
  * @return {twips}
  */
 CNumberingLvl.prototype.GetLegacyIndent = function()
@@ -211,7 +226,7 @@ CNumberingLvl.prototype.GetLegacyIndent = function()
 	return 0;
 };
 /**
- * Использовать ли только арабскую нумерацию для предыдущих уровней, используемых на данном уровне
+ * Whether to use only Arabic numbering for the previous levels used at this level
  * @returns {boolean}
  */
 CNumberingLvl.prototype.IsLegalStyle = function()
@@ -219,7 +234,7 @@ CNumberingLvl.prototype.IsLegalStyle = function()
 	return this.IsLgl;
 };
 /**
- * Выставляем значения по умолчанию для заданного уровня
+ * Set the default values for the given level
  * @param iLvl {number} 0..8
  * @param type {c_oAscMultiLevelNumbering}
  */
@@ -230,7 +245,7 @@ CNumberingLvl.CreateDefault = function(iLvl, type)
 	return numLvl;
 };
 /**
- * Выставляем значения по умолчанию для заданного уровня
+ * Set the default values for the given level
  * @param nLvl {number} 0..8
  * @param nType {c_oAscMultiLevelNumbering}
  */
@@ -275,7 +290,7 @@ CNumberingLvl.prototype.private_InitDefault = function(nLvl)
 	this.SetFormat(Asc.c_oAscNumberingFormat.Bullet);
 	this.PStyle  = undefined;
 	this.Start   = 1;
-	this.Restart = -1; // -1 - делаем нумерацию сначала всегда, 0 - никогда не начинаем нумерацию заново
+	this.Restart = -1; // -1 - always restart the numbering, 0 - never restart the numbering
 	this.Suff    = Asc.c_oAscNumberingSuff.Tab;
 
 	this.ParaPr               = new CParaPr();
@@ -302,7 +317,7 @@ CNumberingLvl.prototype.private_InitDefault = function(nLvl)
 	}
 };
 /**
- * Выставляем значения по умолчанию для заданного уровня для нумерованного списка
+ * Set the default values for the given level for a numbered list
  * @param nLvl {number} 0..8
  */
 CNumberingLvl.prototype.private_InitDefaultNumbered = function(nLvl)
@@ -342,7 +357,7 @@ CNumberingLvl.prototype.private_InitDefaultNumbered = function(nLvl)
 	this.TextPr = new CTextPr();
 };
 /**
- * Многоуровневый символьный список
+ * Multilevel symbol list
  * @param nLvl {number} 0..8
  */
 CNumberingLvl.prototype.private_InitDefaultBullet = function(nLvl)
@@ -376,7 +391,7 @@ CNumberingLvl.prototype.private_InitDefaultBullet = function(nLvl)
 	}
 };
 /**
- * Многоуровневый список 1) a) i) 1) a) i) 1) a) i)
+ * Multilevel list 1) a) i) 1) a) i) 1) a) i)
  * @param nLvl {number} 0..8
  */
 CNumberingLvl.prototype.private_InitDefaultMultiLevel_1_a_i = function(nLvl)
@@ -413,7 +428,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_1_a_i = function(nLvl)
 	this.TextPr = new CTextPr();
 };
 /**
- * Многоуровневый список 1. 1.1. 1.1.1. и т.д.
+ * Multilevel list 1. 1.1. 1.1.1. etc.
  * @param nLvl {number} 0..8
  */
 CNumberingLvl.prototype.private_InitDefaultMultiLevel_1_11_111 = function(nLvl)
@@ -481,7 +496,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_1_11_111 = function(nLvl)
 	this.TextPr = new CTextPr();
 };
 /**
- * Многоуровневый символьный список
+ * Multilevel symbol list
  * @param nLvl {number} 0..8
  */
 CNumberingLvl.prototype.private_InitDefaultMultiLevel_Bullet = function(nLvl)
@@ -538,7 +553,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_Bullet = function(nLvl)
 		this.TextPr.RFonts.SetAll("Wingdings", -1);
 };
 /**
- * Многоуровневый список
+ * Multilevel list
  * Article I
  *   Section 1.01
  *     (a)
@@ -659,7 +674,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_Article_Section = function
 	}
 };
 /**
- * Многоуровневый список
+ * Multilevel list
  * Chapter 1
  * (none)
  * (none)
@@ -694,7 +709,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_Chapter = function(nLvl)
 
 };
 /**
- * Многоуровневый список
+ * Multilevel list
  * I. A. 1. a) (1) (a) (i) (a) (i)
  * @param nLvl {number} 0..8
  */
@@ -766,7 +781,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_I_A_1 = function(nLvl)
 	}
 };
 /**
- * Многоуровневый список 1. 1.1. 1.1.1. и т.д.
+ * Multilevel list 1. 1.1. 1.1.1. etc.
  * @param iLvl {number} 0..8
  */
 CNumberingLvl.prototype.private_InitDefaultMultiLevel_1_11_111_NoInd = function(iLvl)
@@ -790,7 +805,7 @@ CNumberingLvl.prototype.private_InitDefaultMultiLevel_1_11_111_NoInd = function(
 	}
 };
 /**
- * Создаем копию
+ * Create a copy
  * @returns {CNumberingLvl}
  */
 CNumberingLvl.prototype.Copy = function()
@@ -820,11 +835,11 @@ CNumberingLvl.prototype.Copy = function()
 	return oLvl;
 };
 /**
- * Выставляем значения по заданному пресету
+ * Set the values according to the given preset
  * @param nType {c_oAscNumberingLevel}
  * @param nLvl {number} 0..8
- * @param [sText=undefined] Используется для типа c_oAscNumberingLevel.Bullet
- * @param [oTextPr=undefined] {CTextPr} Используется для типа c_oAscNumberingLevel.Bullet
+ * @param [sText=undefined] Used for the type c_oAscNumberingLevel.Bullet
+ * @param [oTextPr=undefined] {CTextPr} Used for the type c_oAscNumberingLevel.Bullet
  */
 CNumberingLvl.prototype.SetByType = function(nType, nLvl, sText, oTextPr)
 {
@@ -972,7 +987,7 @@ CNumberingLvl.prototype.SetByType = function(nType, nLvl, sText, oTextPr)
 	}
 };
 /**
- * Получаем тип пресета (если это возможно)
+ * Get the preset type (if possible)
  * @returns {{Type: number, SubType: number}}
  */
 CNumberingLvl.prototype.GetPresetType = function()
@@ -1062,7 +1077,7 @@ CNumberingLvl.prototype.GetPresetType = function()
 	return {Type : nType, SubType : nSubType};
 };
 /**
- * Выставляем значения по заданному формату
+ * Set the values according to the given format
  * @param nLvl {number} 0..8
  * @param nType
  * @param sFormatText
@@ -1076,7 +1091,7 @@ CNumberingLvl.prototype.SetByFormat = function(nLvl, nType, sFormatText, nAlign)
 	this.TextPr = new CTextPr();
 };
 /**
- * Выставляем LvlText по заданному формату
+ * Set LvlText according to the given format
  * @param nLvl {number} 0..8
  * @param sFormatText
  */
@@ -1115,7 +1130,7 @@ CNumberingLvl.prototype.SetLvlTextFormat = function(nLvl, sFormatText)
 	}
 };
 /**
- * Получаем LvlText в виде строки для записи в xml
+ * Get LvlText as a string for writing to xml
  * @returns {string}
  */
 CNumberingLvl.prototype.GetLvlTextFormat = function() {
@@ -1130,8 +1145,8 @@ CNumberingLvl.prototype.GetLvlTextFormat = function() {
 	return res;
 };
 /**
- * Собираем статистику документа о количестве слов, букв и т.д.
- * @param oStats объект статистики
+ * Collect the document statistics on the number of words, letters, etc.
+ * @param oStats statistics object
  */
 CNumberingLvl.prototype.CollectDocumentStatistics = function(oStats)
 {
@@ -1171,7 +1186,7 @@ CNumberingLvl.prototype.CollectDocumentStatistics = function(oStats)
 		oStats.Add_Symbol(true);
 };
 /**
- * Все нумерованные значение переделываем на заданный уровень
+ * Convert all numbered values to the given level
  * @param nLvl {number} 0..8
  */
 CNumberingLvl.prototype.ResetNumberedText = function(nLvl)
@@ -1183,7 +1198,7 @@ CNumberingLvl.prototype.ResetNumberedText = function(nLvl)
 	}
 };
 /**
- * Проверяем, совпадает ли тип и текст в заданных нумерациях
+ * Check whether the type and text in the given numberings coincide
  * @param oLvl {CNumberingLvl}
  * @returns {boolean}
  */
@@ -1203,7 +1218,7 @@ CNumberingLvl.prototype.IsSimilar = function(oLvl)
 };
 CNumberingLvl.prototype.IsEqual = function(numLvl)
 {
-	// Формат и текст проверяются в IsSimilar
+	// The format and text are checked in IsSimilar
 	if (!this.IsSimilar(numLvl))
 		return false;
 	
@@ -1218,7 +1233,7 @@ CNumberingLvl.prototype.IsEqual = function(numLvl)
 		&& this.IsLgl === numLvl.IsLgl);
 };
 /**
- * Заполняем специальный класс для работы с интерфейсом
+ * Fill the special class for working with the interface
  * @param oAscLvl {CAscNumberingLvl}
  */
 CNumberingLvl.prototype.FillToAscNumberingLvl = function(oAscLvl)
@@ -1252,7 +1267,7 @@ CNumberingLvl.prototype.FillToAscNumberingLvl = function(oAscLvl)
 	oAscLvl.put_IsLgl(this.IsLgl);
 };
 /**
- * Заполняем настройки уровня из интерфейсного класса
+ * Fill the level settings from the interface class
  * @param oAscLvl {CAscNumberingLvl}
  */
 CNumberingLvl.prototype.FillFromAscNumberingLvl = function(oAscLvl)
@@ -1322,7 +1337,7 @@ CNumberingLvl.prototype.FillLvlText = function(arrOfInfo)
 		}
 	}
 };
-// TODO: исправить при добавлении картиночных буллетов
+// TODO: fix when picture bullets are added
 CNumberingLvl.prototype.IsImageBullet = function ()
 {
 	return false;
@@ -1456,8 +1471,8 @@ CNumberingLvl.prototype.WriteToBinary = function(oWriter)
 	// Long               : Suff
 	// Variable           : TextPr
 	// Variable           : ParaPr
-	// Long               : количество элементов в LvlText
-	// Array of variables : массив LvlText
+	// Long               : number of elements in LvlText
+	// Array of variables : LvlText array
 	// Bool               : true -> CNumberingLegacy
 	//                    : false -> Legacy = undefined
 	// Bool               : IsLgl
@@ -1502,8 +1517,8 @@ CNumberingLvl.prototype.ReadFromBinary = function(oReader)
 	// Long               : Suff
 	// Variable           : TextPr
 	// Variable           : ParaPr
-	// Long               : количество элементов в LvlText
-	// Array of variables : массив LvlText
+	// Long               : number of elements in LvlText
+	// Array of variables : LvlText array
 	// Bool               : true -> CNumberingLegacy
 	//                    : false -> Legacy = undefined
 	// Bool               : IsLgl
@@ -1556,7 +1571,7 @@ CNumberingLvl.prototype.private_ReadLvlTextFromBinary = function(oReader)
 	return oElement;
 };
 /**
- * Проверяем является ли данный уровень маркированным
+ * Check whether this level is bulleted
  * @returns {boolean}
  */
 CNumberingLvl.prototype.IsBulleted = function()
@@ -1564,7 +1579,7 @@ CNumberingLvl.prototype.IsBulleted = function()
 	return AscWord.IsBulletedNumbering(this.GetFormat());
 };
 /**
- * Проверяем является ли данный уровень нумерованным
+ * Check whether this level is numbered
  * @returns {boolean}
  */
 CNumberingLvl.prototype.IsNumbered = function()
@@ -1572,7 +1587,7 @@ CNumberingLvl.prototype.IsNumbered = function()
 	return AscWord.IsNumberedNumbering(this.GetFormat());
 };
 /**
- * Получаем список связанных уровней с данным
+ * Get the list of levels linked with this one
  * @returns {number[]}
  */
 CNumberingLvl.prototype.GetRelatedLvlList = function()
@@ -1738,8 +1753,8 @@ CNumberingLvlTextNum.prototype.ReadFromBinary = function(Reader)
 function CNumberingLvlLegacy(isUse, twIndent, twSpace)
 {
 	this.Legacy = !!isUse;
-	this.Indent = twIndent ? twIndent : 0; // Значение в твипсах
-	this.Space  = twSpace ? twSpace : 0;   // Значение в твипсах
+	this.Indent = twIndent ? twIndent : 0; // Value in twips
+	this.Space  = twSpace ? twSpace : 0;   // Value in twips
 }
 CNumberingLvlLegacy.prototype.Copy = function()
 {

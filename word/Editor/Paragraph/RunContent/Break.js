@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -37,7 +52,7 @@
 	const break_Clear_Right = 0x03;
 
 	/**
-	 * Класс представляющий разрыв строки/колонки/страницы
+	 * A class representing a line/column/page break
 	 * @param nBreakType
 	 * @param nClear {break_Clear_None | break_Clear_All | break_Clear_Left | break_Clear_Right}
 	 * @constructor
@@ -50,7 +65,7 @@
 		this.BreakType = nBreakType;
 		this.Clear     = nClear ? nClear : break_Clear_None;
 
-		this.Flags = {}; // специальные флаги для разных break
+		this.Flags = {}; // special flags for different breaks
 		this.Flags.Use = true;
 
 		if (break_Page === this.BreakType || break_Column === this.BreakType)
@@ -79,8 +94,8 @@
 		}
 		if (undefined !== editor && editor.ShowParaMarks)
 		{
-			// Цвет и шрифт можно не запоминать и не выставлять старый, т.к. на данном элемента всегда заканчивается
-			// отрезок обтекания или целая строка.
+			// The color and font need not be remembered and the old one need not be restored, since this element always ends
+			// a wrapping segment or an entire line.
 
 			switch (this.BreakType)
 			{
@@ -144,7 +159,7 @@
 				Context.SetFont({FontFamily : {Name : "ASCW3", Index : -1}, FontSize : 10, Italic : false, Bold : false});
 				var Temp = Context.Measure(String.fromCharCode(0x0038));
 
-				// Почему-то в шрифте Wingding 3 символ 0x0038 имеет неправильную ширину
+				// For some reason in the Wingding 3 font the character 0x0038 has the wrong width
 				this.WidthVisible = Temp.Width * 1.7;
 
 				break;
@@ -268,7 +283,7 @@
 		return (oElement.Type === this.Type && this.BreakType === oElement.BreakType);
 	};
 	/**
-	 * Функция проверяет особый случай, когда у нас PageBreak, после которого в параграфе ничего не идет
+	 * The function checks the special case when we have a PageBreak after which nothing follows in the paragraph
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.Is_NewLine = function()
@@ -302,7 +317,7 @@
 			this.Clear = Reader.GetLong();
 	};
 	/**
-	 * Разрыв страницы или колонки?
+	 * Page or column break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsPageOrColumnBreak = function()
@@ -310,7 +325,7 @@
 		return (break_Page === this.BreakType || break_Column === this.BreakType);
 	};
 	/**
-	 * Разрыв страницы?
+	 * Page break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsPageBreak = function()
@@ -318,7 +333,7 @@
 		return (break_Page === this.BreakType);
 	};
 	/**
-	 * Разрыв колонки?
+	 * Column break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsColumnBreak = function()
@@ -326,7 +341,7 @@
 		return (break_Column === this.BreakType);
 	};
 	/**
-	 * Перенос строки?
+	 * Line break?
 	 * @returns {boolean}
 	 */
 	CRunBreak.prototype.IsLineBreak = function()

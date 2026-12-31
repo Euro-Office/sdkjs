@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -44,7 +59,7 @@ function CInlineLevelSdt()
 	this.BoundsPathsStartPage = -1;
 	this.BoundsShift          = -1;
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	AscCommon.g_oTableId.Add(this, this.Id);
 
 	this.SkipSpecialLock  = 0;
@@ -199,8 +214,8 @@ CInlineLevelSdt.prototype.Copy = function(isUseSelection, oPr)
 	}
 	AscCommon.History.skipFormFillingLockCheck(false);
 
-	// ВАЖНО: настройки копируем после копирования содержимого, потому что есть специальные случаи, когда
-	//        содержимое дальше меняется в зависимости от настроек (например, для радио кнопок)
+	// IMPORTANT: copy the settings after copying the content, because there are special cases where
+	//        the content is further changed depending on the settings (for example, for radio buttons)
 	this.private_CopyPrTo(oContentControl, oPr);
 
 	if (oContentControl.IsEmpty())
@@ -268,8 +283,8 @@ CInlineLevelSdt.prototype.private_CopyPrTo = function(oContentControl, oPr)
 		let logicDocument = this.GetLogicDocument();
 		let oform         = logicDocument ? logicDocument.GetOFormDocument() : null;
 		
-		// Если у нас не начато действие, то мы не должны создавать или регистрировать
-		// никакие поля
+		// If an action has not been started, then we must not create or register
+		// any fields
 		if (oform && fieldMaster && logicDocument.IsActionStarted())
 		{
 			let newFieldMaster = oform.getFormat().createFieldMaster();
@@ -332,7 +347,7 @@ CInlineLevelSdt.prototype.IsSolid = function()
 {
 	let logicDocument = this.Paragraph ? this.Paragraph.GetLogicDocument() : null;
 	
-	// В обычном режиме редактирования мы не даем редактировать форму (кроме составных)
+	// In normal editing mode we do not allow editing the form (except composite ones)
 	return !!(logicDocument
 		&& !logicDocument.IsFillingFormMode()
 		&& this.IsForm()
@@ -352,7 +367,7 @@ CInlineLevelSdt.prototype.Remove_FromContent = function(Pos, Count, UpdatePositi
 	if (Count <= 0)
 		return;
 
-	// Получим массив удаляемых элементов
+	// Get the array of elements being deleted
 	var DeletedItems = this.Content.slice(Pos, Pos + Count);
 	History.Add(new CChangesParaFieldRemoveItem(this, Pos, DeletedItems));
 	CParagraphContentWithParagraphLikeContent.prototype.Remove_FromContent.apply(this, arguments);
@@ -372,7 +387,7 @@ CInlineLevelSdt.prototype.OnContentChange = function()
 };
 CInlineLevelSdt.prototype.Split = function (ContentPos, Depth)
 {
-	// Не даем разделять
+	// Do not allow splitting
 	return null;
 };
 CInlineLevelSdt.prototype.CanSplit = function()
@@ -483,13 +498,13 @@ CInlineLevelSdt.prototype.Draw_HighLights = function(PDSH)
 	if (this.IsSkipDraw(oGraphics))
 		return this.SkipDraw(PDSH);
 
-	// Для экспорта в PDF записываем поля. Поля, находящиеся в автофигурах, пока не пишем
+	// For export to PDF we write the fields. Fields located in autoshapes are not written yet
 	var oTransform = this.Get_ParentTextTransform();
 	if (this.private_IsAddFormFieldToGraphics(oGraphics, oTransform))
 	{
 		this.SkipDraw(PDSH);
 
-		// Ищем первый ненулевой промежуток, если он на данной странице, тогда сохраняем его в форму
+		// Look for the first non-zero range, if it is on this page, then save it to the form
 		var oBounds = null;
 		for (var Key in this.Bounds)
 		{
@@ -542,11 +557,11 @@ CInlineLevelSdt.prototype.Draw_HighLights = function(PDSH)
 			var oColor = oTextPr.GetSimpleTextColor(PDSH.Paragraph.GetTheme(), PDSH.Paragraph.GetColorMap());
 			oGraphics.SetTextPr(oTextPr, PDSH.Paragraph.GetTheme());
 			oGraphics.b_color1(oColor.r, oColor.g, oColor.b, this.IsPlaceHolder() ? 127 : 255);
-			oGraphics.SetFontSlot(AscWord.fontslot_ASCII); // Именно на этой функции записываются настройки шрифта в метафайл
+			oGraphics.SetFontSlot(AscWord.fontslot_ASCII); // It is in this function that the font settings are written to the metafile
 
-			// TODO: Заглушка для AdobeReader
-			//       Середина по вертикали у поля совпадает со средней точкой bbox, поэтому меняем сдвиги по вертикали
-			//       с учетом этого момента
+			// TODO: A stub for AdobeReader
+			//       The vertical middle of the field coincides with the midpoint of the bbox, so we change the vertical offsets
+			//       taking this into account
 
 			var nW         = oBounds.W;
 			var nH         = oBounds.H;
@@ -597,8 +612,8 @@ CInlineLevelSdt.prototype.Draw_Elements = function(PDSE)
 };
 CInlineLevelSdt.prototype.Draw_Lines = function(PDSL)
 {
-	// Не отключаем отрисовку линий для PlaceHolder, т.к. рамка рисуется через данную функцию
-	// отключение остальных отрисовок идет внутри ParaRun.Draw_Lines
+	// We do not turn off drawing of lines for PlaceHolder, since the frame is drawn through this function
+	// turning off the other drawings happens inside ParaRun.Draw_Lines
 
 	if (this.private_IsAddFormFieldToGraphics(PDSL.Graphics))
 		this.SkipDraw(PDSL);
@@ -1215,7 +1230,7 @@ CInlineLevelSdt.prototype.GetBoundingPolygonFirstLineH = function()
 	return 0;
 };
 /**
- * Функция возвращает рект, содержащий все отрезки данного контрола
+ * The function returns a rect containing all the ranges of this control
  * @return {{X:number, Y:number, W:number, H:number, Page:number, Transform:object}}
  */
 CInlineLevelSdt.prototype.GetBoundingRect = function()
@@ -1628,7 +1643,7 @@ CInlineLevelSdt.prototype.CheckSelectionForDropCap = function(isUsePos, oEndPos,
 	return false;
 };
 /**
- * Активен PlaceHolder сейчас или нет
+ * Whether the PlaceHolder is active now or not
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.IsPlaceHolder = function()
@@ -1748,7 +1763,7 @@ CInlineLevelSdt.prototype.private_FillPlaceholderContent = function()
 		}
 		else
 		{
-			// TODO: Последний Run с ParagraphMark не добавляем
+			// TODO: We do not add the last Run with ParagraphMark
 			for (var nPos = 0, nCount = oFirstParagraph.Content.length; nPos < nCount - 1; ++nPos)
 			{
 				this.AddToContent(0, oFirstParagraph.Content[nPos].Copy());
@@ -1756,7 +1771,7 @@ CInlineLevelSdt.prototype.private_FillPlaceholderContent = function()
 
 			if (this.IsTextForm() && this.GetTextFormPr().MaxCharacters > 0 && this.Content[0] instanceof ParaRun)
 			{
-				// В такой ситуации у нас должен быть всего 1 ран в параграфе
+				// In such a situation we must have only 1 run in the paragraph
 				var oRun = this.Content[0];
 				if (oRun.Content.length > this.GetTextFormPr().MaxCharacters)
 				{
@@ -1782,7 +1797,7 @@ CInlineLevelSdt.prototype.private_FillPlaceholderContent = function()
 		}
 	}
 
-	// В формах для плейсхолдера мы копируем настройки текста в сам плейсхолдер тоже
+	// In forms for a placeholder we copy the text settings into the placeholder itself too
 	if (this.IsForm())
 	{
 		for (var nIndex = 0, nCount = this.Content.length; nIndex < nCount; ++nIndex)
@@ -1974,7 +1989,7 @@ CInlineLevelSdt.prototype.RemoveLabelFromCheckBox = function()
 	this.private_UpdateCheckBoxContent();
 }
 //----------------------------------------------------------------------------------------------------------------------
-// Выставление настроек
+// Setting the settings
 //----------------------------------------------------------------------------------------------------------------------
 CInlineLevelSdt.prototype.GetContentControlType = function()
 {
@@ -2004,7 +2019,7 @@ CInlineLevelSdt.prototype.SetPr = function(oPr)
 		this.setDataBinding(oPr.DataBinding);
 };
 /**
- * Выставляем настройки текста по умолчанию для данного контрола
+ * Set the default text settings for this control
  * @param {CTextPr} oTextPr
  */
 CInlineLevelSdt.prototype.SetDefaultTextPr = function(oTextPr)
@@ -2016,7 +2031,7 @@ CInlineLevelSdt.prototype.SetDefaultTextPr = function(oTextPr)
 	}
 };
 /**
- * Получаем настройки для текста по умолчанию
+ * Get the default text settings
  * @returns {CTextPr}
  */
 CInlineLevelSdt.prototype.GetDefaultTextPr = function()
@@ -2151,7 +2166,7 @@ CInlineLevelSdt.prototype.GetContentControlPr = function()
 	return oPr;
 };
 /**
- * Можно ли удалить данный контейнер
+ * Whether this container can be deleted
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.CanBeDeleted = function()
@@ -2162,7 +2177,7 @@ CInlineLevelSdt.prototype.CanBeDeleted = function()
 	return (undefined === this.Pr.Lock || c_oAscSdtLockType.Unlocked === this.Pr.Lock || c_oAscSdtLockType.ContentLocked === this.Pr.Lock);
 };
 /**
- * Можно ли редактировать данный контейнер
+ * Whether this container can be edited
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.CanBeEdited = function()
@@ -2177,7 +2192,7 @@ CInlineLevelSdt.prototype.CanBeEdited = function()
 	return (undefined === this.Pr.Lock || c_oAscSdtLockType.Unlocked === this.Pr.Lock || c_oAscSdtLockType.SdtLocked === this.Pr.Lock);
 };
 /**
- * Проверяем, залочена ли данная форма
+ * Check whether this form is locked
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.IsFormLocked = function()
@@ -2185,15 +2200,15 @@ CInlineLevelSdt.prototype.IsFormLocked = function()
 	return !(undefined === this.Pr.Lock || c_oAscSdtLockType.Unlocked === this.Pr.Lock || c_oAscSdtLockType.ContentLocked === this.Pr.Lock);
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции совместного редактирования
+// Co-editing functions
 //----------------------------------------------------------------------------------------------------------------------
 CInlineLevelSdt.prototype.Write_ToBinary2 = function(Writer)
 {
 	Writer.WriteLong(AscDFH.historyitem_type_InlineLevelSdt);
 
 	// String : Id
-	// Long   : Количество элементов
-	// Array of Strings : массив с Id элементов
+	// Long   : Number of elements
+	// Array of Strings : array with the Ids of the elements
 
 	Writer.WriteString2(this.Id);
 
@@ -2205,8 +2220,8 @@ CInlineLevelSdt.prototype.Write_ToBinary2 = function(Writer)
 CInlineLevelSdt.prototype.Read_FromBinary2 = function(Reader)
 {
 	// String : Id
-	// Long   : Количество элементов
-	// Array of Strings : массив с Id элементов
+	// Long   : Number of elements
+	// Array of Strings : array with the Ids of the elements
 
 	this.Id = Reader.GetString2();
 
@@ -2254,7 +2269,7 @@ CInlineLevelSdt.prototype.CanAddComment = function()
 	return CParagraphContentWithParagraphLikeContent.prototype.CanAddComment.apply(this, arguments);
 };
 /**
- * Проверяем выделен ли только данный элемент
+ * Check whether only this element is selected
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.IsSelectedOnlyThis = function()
@@ -2268,7 +2283,7 @@ CInlineLevelSdt.prototype.IsSelectedOnlyThis = function()
 	return false;
 };
 /**
- * Проверяем, является ли данный контейнер чекбоксом
+ * Check whether this container is a checkbox
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.IsCheckBox = function()
@@ -2276,7 +2291,7 @@ CInlineLevelSdt.prototype.IsCheckBox = function()
 	return !!(this.Pr.CheckBox);
 };
 /**
- * Применяем заданные настройки для чекобокса
+ * Apply the given settings for the checkbox
  * @param {CSdtCheckBoxPr} oCheckBoxPr
  * @param {CTextPr} oTextPr
  */
@@ -2304,7 +2319,7 @@ CInlineLevelSdt.prototype.ApplyCheckBoxPr = function(oCheckBoxPr, oTextPr)
 	}
 };
 /**
- * Выставляем настройки чекбокса
+ * Set the checkbox settings
  * @param {CSdtCheckBoxPr} oCheckBoxPr
  */
 CInlineLevelSdt.prototype.SetCheckBoxPr = function(oCheckBoxPr)
@@ -2323,7 +2338,7 @@ CInlineLevelSdt.prototype.SetCheckBoxPr = function(oCheckBoxPr)
 	}
 };
 /**
- * Получаем настройки для чекбокса
+ * Get the checkbox settings
  * @returns {?CSdtCheckBoxPr}
  */
 CInlineLevelSdt.prototype.GetCheckBoxPr = function()
@@ -2331,7 +2346,7 @@ CInlineLevelSdt.prototype.GetCheckBoxPr = function()
 	return this.Pr.CheckBox;
 };
 /**
- * Выставляем состояние чекбокса
+ * Set the checkbox state
  * @param {boolean|undefined} [isChecked=undefined]
  */
 CInlineLevelSdt.prototype.ToggleCheckBox = function(isChecked)
@@ -2368,7 +2383,7 @@ CInlineLevelSdt.prototype.SetCheckBoxChecked = function(isChecked)
 	this.private_UpdateCheckBoxContent();
 };
 /**
- * Выключаем проверку невозможности редактирования данного объекта, из-за того что специальный контейнер
+ * Turn off the check for the impossibility of editing this object, because it is a special container
  * @param isSkip {boolean}
  */
 CInlineLevelSdt.prototype.SkipSpecialContentControlLock = function(isSkip)
@@ -2386,7 +2401,7 @@ CInlineLevelSdt.prototype.IsSkipSpecialContentControlLock = function()
 	return !!this.SkipSpecialLock;
 };
 /**
- * Выключаем проверку невозможности редактирования формы в обычном режиме редактирования
+ * Turn off the check for the impossibility of editing the form in normal editing mode
  * @param isSkip
  */
 CInlineLevelSdt.prototype.SkipFillingFormModeCheck = function(isSkip)
@@ -2459,15 +2474,7 @@ CInlineLevelSdt.prototype.private_UpdateCheckBoxContent = function()
 	}
 };
 /**
- * Проверяем, является ли данный класс специальным контейнером для картинки
- * @returns {boolean}
- */
-CInlineLevelSdt.prototype.IsPicture = function()
-{
-	return (!!this.Pr.Picture);
-};
-/**
- * Выставляем настройку того, что это контент контрол с картинкой
+ * Set the setting that this is a content control with a picture
  * @param isPicture {boolean}
  */
 CInlineLevelSdt.prototype.SetPicturePr = function(isPicture)
@@ -2526,10 +2533,10 @@ CInlineLevelSdt.prototype.private_UpdatePictureContent = function(_nW, _nH)
 	oRun.AddToContent(0, oDrawing);
 };
 /**
- * Применяме к данному контейнеру настройку того, что это специальный контейнер для картинок
+ * Apply to this container the setting that it is a special container for pictures
  * @param isPicture {boolean}
- * @param [nW=-1] {number} если не задано (или значение не положительное), тогда используется стандартное значение
- * @param [nH=-1] {number} если не задано (или значение не положительное), тогда используется стандартное значение
+ * @param [nW=-1] {number} if not set (or the value is not positive), then the standard value is used
+ * @param [nH=-1] {number} if not set (or the value is not positive), then the standard value is used
  */
 CInlineLevelSdt.prototype.ApplyPicturePr = function(isPicture, nW, nH)
 {
@@ -2537,7 +2544,7 @@ CInlineLevelSdt.prototype.ApplyPicturePr = function(isPicture, nW, nH)
 	this.private_UpdatePictureContent(nW, nH);
 };
 /**
- * Выделяем изображение, если это специальный контейнер для изображения
+ * Select the image if this is a special container for an image
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.SelectPicture = function()
@@ -2553,7 +2560,7 @@ CInlineLevelSdt.prototype.SelectPicture = function()
 	return true;
 };
 /**
- * Проверяем, является ли данный класс специальной формой для картинок
+ * Check whether this class is a special form for pictures
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.IsPictureForm = function()
@@ -2561,7 +2568,7 @@ CInlineLevelSdt.prototype.IsPictureForm = function()
 	return (this.IsForm() && this.IsPicture() && undefined !== this.Pr.PictureFormPr);
 };
 /**
- * Выставляем настройк для формы с картинкой
+ * Set the settings for a form with a picture
  * @param oPr {AscWord.CSdtPictureFormPr}
  */
 CInlineLevelSdt.prototype.SetPictureFormPr = function(oPr)
@@ -2574,7 +2581,7 @@ CInlineLevelSdt.prototype.SetPictureFormPr = function(oPr)
 	}
 };
 /**
- * Получаем настройки для картиночной формы
+ * Get the settings for a picture form
  * @returns {?AscWord.CSdtPictureFormPr}
  */
 CInlineLevelSdt.prototype.GetPictureFormPr = function()
@@ -2626,7 +2633,7 @@ CInlineLevelSdt.prototype.GetDropDownListPr = function()
 	return this.Pr.DropDown;
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контйенер для поля со списком
+ * Apply to this container the settings that it is a special container for a combo box
  * @param oPr {AscWord.CSdtComboBoxPr}
  */
 CInlineLevelSdt.prototype.ApplyComboBoxPr = function(oPr)
@@ -2639,7 +2646,7 @@ CInlineLevelSdt.prototype.ApplyComboBoxPr = function(oPr)
 	this.SelectListItem();
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контейнер для выпадающего списка
+ * Apply to this container the settings that it is a special container for a drop-down list
  * @param oPr {AscWord.CSdtComboBoxPr}
  */
 CInlineLevelSdt.prototype.ApplyDropDownListPr = function(oPr)
@@ -2652,7 +2659,7 @@ CInlineLevelSdt.prototype.ApplyDropDownListPr = function(oPr)
 	this.SelectListItem();
 };
 /**
- * Заполняем контейнер текстом в зависимости от выбранного элемента в списке
+ * Fill the container with text depending on the selected item in the list
  * @param sValue {string}
  */
 CInlineLevelSdt.prototype.SelectListItem = function(sValue)
@@ -2758,7 +2765,7 @@ CInlineLevelSdt.prototype.GetDatePickerPr = function()
 	return this.Pr.Date;
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контйенер для даты
+ * Apply to this container the settings that it is a special container for a date
  * @param oPr {AscWord.CSdtDatePickerPr}
  * @param updateValue {boolean}
  */
@@ -2847,7 +2854,7 @@ CInlineLevelSdt.prototype.private_UpdateDatePickerContent = function()
 	}
 };
 /**
- * Является ли данный контейнер специальной текстовой формой
+ * Whether this container is a special text form
  * @returns {boolean}
  */
 CInlineLevelSdt.prototype.IsTextForm = function()
@@ -2870,7 +2877,7 @@ CInlineLevelSdt.prototype.GetTextFormPr = function()
 	return this.Pr.TextForm;
 };
 /**
- * Применяем к данному контейнеру настройки того, что это специальный контйенер для даты
+ * Apply to this container the settings that it is a special container for a date
  * @param oPr {AscWord.CSdtDatePickerPr}
  * @param {boolean} [keepContent=false]
  */
@@ -2955,10 +2962,10 @@ CInlineLevelSdt.prototype.Document_Is_SelectionLocked = function(CheckType)
 			return AscCommon.CollaborativeEditing.Add_CheckLock(true);
 		}
 
-		// Если действие происходит на удалении (del/backspace), тогда мы должны проверить, что это не PlaceHolder
-		// и что элемент может быть отредактирован и что выделен только данный элемент. (для тех случаев, когда
-		// элемент можно привести к PlaceHolder через удаление)
-		// Если это происходит на добавлении текста, тогда проверяем, что выделен только данный элемент
+		// If the action happens on deletion (del/backspace), then we must check that this is not a PlaceHolder
+		// and that the element can be edited and that only this element is selected. (for those cases when
+		// the element can be turned into a PlaceHolder through deletion)
+		// If this happens on adding text, then check that only this element is selected
 		if ((!this.IsPlaceHolder() && this.CanBeEdited()) || (AscCommon.changestype_Remove !== CheckType && AscCommon.changestype_Delete !== CheckType))
 		{
 			var oInfo = this.Paragraph.LogicDocument.GetSelectedElementsInfo();
@@ -2990,7 +2997,7 @@ CInlineLevelSdt.prototype.Document_Is_SelectionLocked = function(CheckType)
 	}
 };
 /**
- * Получаем типа данного контейнера
+ * Get the type of this container
  * @returns {Asc.c_oAscContentControlSpecificType}
  */
 CInlineLevelSdt.prototype.GetSpecificType = function()
@@ -3396,7 +3403,7 @@ CInlineLevelSdt.prototype.IsFormFilled = function()
 	}
 	else if (this.IsPicture())
 	{
-		// Мы уже проверили, что тут не Placeholder, значит форма заполнена
+		// We have already checked that there is no Placeholder here, which means the form is filled
 		return true;
 	}
 	else if (this.IsCheckBox() && !this.IsRadioButton())
@@ -3456,21 +3463,21 @@ CInlineLevelSdt.prototype.ConvertFormToFixed = function(nW, nH)
 		nH = _nH;
 	}
 	
-	// Для текстовых форм делаем по умолчанию размер как в Адобе 150ptх22pt
+	// For text forms we make the default size as in Adobe 150ptx22pt
 	if (!this.IsPictureForm() && !this.IsCheckBox())
 	{
 		nW = Math.max(nW, 150 * g_dKoef_pt_to_mm);
 		nH = Math.max(nH, 22 * g_dKoef_pt_to_mm);
 	}
 	
-	// TODO: Разобраться, почему мы посылаем useWrap=true, хотя по факту не true
-	// Обязательно вызываем до любого изменения параграфа
+	// TODO: Find out why we send useWrap=true, although in fact it is not true
+	// Be sure to call before any change of the paragraph
 	let layout = oParagraph ? oParagraph.GetLayout(this.GetStartPosInParagraph(), true) : null;
 	
-	// Удаляем переносы строк и все лишнее, т.к. изначально конвертим в однострочную форму
+	// Remove line breaks and everything extra, since we initially convert to a single-line form
 	this.CorrectSingleLineFormContent();
 	
-	// Для билдера, чтобы мы могли конвертить форму, даже если она нигде не лежит
+	// For the builder, so that we can convert a form even if it is not placed anywhere
 	if (!oParent)
 		return this.private_ConvertFormToFixed(nW, nH);
 
@@ -3510,9 +3517,9 @@ CInlineLevelSdt.prototype.ConvertFormToFixed = function(nW, nH)
 	var oRun = new ParaRun(oParagraph, false);
 	oRun.AddToContent(0, drawing);
 
-	// Этот код выравнивает позицию рана по вертикали, чтобы после конвертации типа формы текст внутри автофигуры
-	// визуально оставался на месте, но сама настройка позиции по вертикали вызывает много непонятных ситуаций у
-	// пользователей (баг 55524)
+	// This code aligns the vertical position of the run so that after converting the form type the text inside the autoshape
+	// visually stays in place, but the vertical position setting itself causes many confusing situations for
+	// users (bug 55524)
 	//
 	// if (this.Content.length > 0 && this.Content[0] instanceof ParaRun)
 	// {
@@ -3649,7 +3656,7 @@ CInlineLevelSdt.prototype.ConvertFormToInline = function()
 	var oRun = oParaDrawing.GetRun();
 	if (!oRun || !oRun.GetParent())
 	{
-		// Это специальная ветка для билдера, чтобы дать возможность конвертить форму, даже если она никуда не добавлена
+		// This is a special branch for the builder, to make it possible to convert a form even if it has not been added anywhere
 		oParent.RemoveFromContent(nPosInParent, 1, true);
 		this.SetParent(null);
 		this.SetParagraph(null);
@@ -3744,8 +3751,13 @@ CInlineLevelSdt.prototype.StretchFormToCell = function()
 
 	if (!docContent.Pages || !docContent.Pages.length)
 		return null;
-
-	let cellBounds = docContent.GetParent().GetPageBounds(0);
+	
+	let cell = docContent.GetParent();
+	if (!cell || !(cell instanceof AscWord.TableCell))
+		return null;
+	
+	let startPage = docContent.GetRelativePage();
+	let cellBounds = cell.GetPageBounds(startPage);
 	let h = cellBounds.Bottom - cellBounds.Top;
 	let w = cellBounds.Right - cellBounds.Left;
 	
@@ -3928,7 +3940,7 @@ CInlineLevelSdt.prototype.ProcessAutoFitContent = function(isFastRecalc)
 			oParagraph.recalculateRangeFast(0, 0);
 		}
 	}
-	// Восстанавливаем старое значение, чтобы в историю все правильно записалось
+	// Restore the old value so that everything is recorded correctly in the history
 	oRun.SetFontSize(nFontSize);
 
 	nNewFontSize = ((nNewFontSize * 100) | 0) / 100;

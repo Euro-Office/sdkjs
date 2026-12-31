@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -294,7 +309,7 @@ CFraction.prototype.drawFractionalLine = function(PDSE, x1, y1, x2, y2)
 
         PDSE.Graphics.df();
     }
-    else  // чтобы линии были четкие как и раньше, рисуем линию заданной толщины (не в textArt)
+    else  // so that the lines are crisp as before, we draw a line of the given thickness (not in textArt)
     {
         var intGrid = PDSE.Graphics.GetIntegerGrid();
         PDSE.Graphics.SetIntegerGrid(true);
@@ -351,15 +366,15 @@ CFraction.prototype.PreRecalc = function(Parent, ParaMath, ArgSize, RPI, GapsInf
     var bInlineBarFaction = RPI.bInline == true && (this.Pr.type === BAR_FRACTION || this.Pr.type == NO_BAR_FRACTION),
         bReduceSize       = (RPI.bSmallFraction || RPI.bDecreasedComp == true) && true == oMathSettings.Get_SmallFrac();
 
-    if(bInlineBarFaction || bReduceSize) // уменьшае размер числителя и знаменателя
+    if(bInlineBarFaction || bReduceSize) // reduce the size of the numerator and denominator
     {
-        ArgSzNumDen.Decrease();        // для контентов числителя и знаменателя
-        this.ArgSize.SetValue(-1);     // для CtrPrp
+        ArgSzNumDen.Decrease();        // for the contents of the numerator and denominator
+        this.ArgSize.SetValue(-1);     // for CtrPrp
     }
-    else if(RPI.bDecreasedComp == true)    // уменьшаем  расстояние между числителем и знаменателем (размер FontSize для TxtPr ControlLetter)
-                                            // this.ArgSize отвечает за TxtPr ControlLetter
+    else if(RPI.bDecreasedComp == true)    // reduce the distance between the numerator and denominator (the FontSize size for TxtPr ControlLetter)
+                                            // this.ArgSize is responsible for TxtPr ControlLetter
     {
-        this.ArgSize.SetValue(-1); // для CtrPrp
+        this.ArgSize.SetValue(-1); // for CtrPrp
     }
     else
     {
@@ -378,7 +393,7 @@ CFraction.prototype.PreRecalc = function(Parent, ParaMath, ArgSize, RPI, GapsInf
 
     RPI.bSmallFraction = true;
 
-    // setGaps обязательно после того как смержили CtrPrp (Set_CompiledCtrPrp)
+    // setGaps must be after we have merged CtrPrp (Set_CompiledCtrPrp)
 
     if(this.bInside == false)
         GapsInfo.setGaps(this, this.TextPrControlLetter.FontSize);
@@ -391,7 +406,7 @@ CFraction.prototype.PreRecalc = function(Parent, ParaMath, ArgSize, RPI, GapsInf
 };
 CFraction.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
-    var WordLen = PRS.WordLen; // запоминаем, чтобы внутр мат объекты не увеличили WordLen
+    var WordLen = PRS.WordLen; // remember, so that inner math objects do not increase WordLen
     var bContainCompareOper = PRS.bContainCompareOper;
 
     var bOneLine = PRS.bMath_OneLine;
@@ -403,7 +418,7 @@ CFraction.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
     PRS.bMath_OneLine = this.bOneLine;
 
-    this.Numerator.Recalculate_Reset(PRS.Range, PRS.Line, PRS); // обновим StartLine и StartRange
+    this.Numerator.Recalculate_Reset(PRS.Range, PRS.Line, PRS); // update StartLine and StartRange
     this.Numerator.Recalculate_Range(PRS, ParaPr, Depth);
 
     var bNumBarFraction = PRS.bSingleBarFraction;

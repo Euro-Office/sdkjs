@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -249,7 +264,7 @@ ParaFieldChar.prototype.GetTopDocumentContent = function()
 	return oParagraph.Parent.GetTopDocumentContent();
 };
 /**
- * Специальная функция для работы с полями PAGE NUMPAGES в колонтитулах
+ * A special function for working with the PAGE NUMPAGES fields in headers/footers
  * @param value {number}
  * @param numFormat {Asc.c_oAscNumberingFormat}
  */
@@ -273,7 +288,7 @@ ParaFieldChar.prototype.IsHiddenValue = function()
 	return this.hidden;
 };
 /**
- * Специальная функция для работы с полями FORUMULA в колонтитулах
+ * A special function for working with the FORMULA fields in headers/footers
  * @param value {number|string}
  */
 ParaFieldChar.prototype.SetFormulaValue = function(value)
@@ -364,7 +379,7 @@ ParaFieldChar.prototype.private_UpdateWidth = function()
 		let textHeight = AscCommon.g_oTextMeasurer.GetHeight();
 		totalWidth = (textHeight * AscWord.TEXTWIDTH_DIVIDER) | 0;
 		
-		// Для совместимости при работе с RecalcObject
+		// For compatibility when working with RecalcObject
 		this.graphemes = [];
 		this.widths    = [];
 		this.ascent    = (AscCommon.g_oTextMeasurer.GetAscender() * AscWord.TEXTWIDTH_DIVIDER) | 0;
@@ -477,7 +492,7 @@ function FieldCharRecalculateObject(type, numText, checkBox, graphemes, widths, 
 }
 
 /**
- * Класс представляющий символ инструкции сложного поля
+ * A class representing the character of a complex field instruction
  * @param {Number} nCharCode
  * @constructor
  */
@@ -489,7 +504,7 @@ function ParaInstrText(nCharCode)
 	this.Width        = 0x00000000 | 0;
 	this.WidthVisible = 0x00000000 | 0;
 	this.Run          = null;
-	this.Replacement  = null; // Используется, когда InstrText идет в неположенном месте и должно восприниматься как обычный текст
+	this.Replacement  = null; // Used when InstrText is in an improper place and must be perceived as ordinary text
 }
 ParaInstrText.prototype = Object.create(AscWord.CRunElementBase.prototype);
 ParaInstrText.prototype.constructor = ParaInstrText;
@@ -677,7 +692,7 @@ CComplexField.prototype.Update = function(isCreateHistoryPoint, isNeedRecalculat
 	if (!this.Instruction || !this.IsValid())
 		return false;
 	
-	// TODO: Нужно добавить разделитель, если его нет. Пока не обновляем такие поля
+	// TODO: Need to add a separator if there is none. For now we do not update such fields
 	if (!this.HaveValuePart())
 		return false;
 
@@ -920,13 +935,13 @@ CComplexField.prototype.private_UpdateTOC = function()
 {
 	this.LogicDocument.GetBookmarksManager().RemoveTOCBookmarks();
 
-	var nTabPos = 9345 / 20 / 72 * 25.4; // Стандартное значение для A4 и обычных полей 3см и 2см
+	var nTabPos = 9345 / 20 / 72 * 25.4; // The standard value for A4 and ordinary margins is 3 cm and 2 cm
 	var oSectPr = this.LogicDocument.GetCurrentSectionPr();
 	if (oSectPr)
 	{
 		if (oSectPr.GetColumnCount() > 1)
 		{
-			// TODO: Сейчас забирается ширина текущей колонки. По правильному надо читать поля от текущего места
+			// TODO: Currently the width of the current column is taken. Properly, the margins should be read from the current place
 			nTabPos = Math.max(0, Math.min(oSectPr.GetColumnWidth(0), oSectPr.GetPageWidth(), oSectPr.GetContentFrameWidth()));
 		}
 		else
@@ -1061,7 +1076,7 @@ CComplexField.prototype.private_UpdateTOC = function()
 				Color     : null
 			});
 
-			// Дополнительно очищаем текстовые настройки, которые были заданы непосредственно в самом стиле
+			// Additionally clear the text settings that were set directly in the style itself
 			var oSrcPStylePr = oStyles.Get_Pr(oSrcParagraph.Style_Get(), styletype_Paragraph, oSrcParagraph.Parent.Get_TableStyleForPara(), oSrcParagraph.Parent.Get_ShapeStyleForPara()).TextPr;
 			var oDefaultPr   = oStyles.Get_Pr(oStyles.GetDefaultParagraph(), styletype_Paragraph, null, null).TextPr;
 
@@ -1093,7 +1108,7 @@ CComplexField.prototype.private_UpdateTOC = function()
 				var oHyperlink = new ParaHyperlink();
 				for (var nParaPos = 0, nParaCount = oPara.Content.length - 1; nParaPos < nParaCount; ++nParaPos)
 				{
-					// TODO: Проверить, нужно ли проставлять этот стиль во внутренние раны
+					// TODO: Check whether this style needs to be set in the inner runs
 					if (oPara.Content[0] instanceof ParaRun)
 						oPara.Content[0].Set_RStyle(sHyperlinkStyleId);
 
@@ -1144,8 +1159,8 @@ CComplexField.prototype.private_UpdateTOC = function()
 				}
 				else if (Asc.c_oAscNumberingSuff.Tab === nNumSuff)
 				{
-					// Выставление родительского класса нужно для правильного расчета ширины рана с учетом того,
-					// что используемые шрифты могут быть заданы в темах
+					// Setting the parent class is needed for the correct calculation of the run width, taking into account
+					// that the fonts used may be set in themes
 					oPara.SetParent(oSrcParagraph.GetParent());
 					
 					numTabPos = 0;
@@ -1159,16 +1174,16 @@ CComplexField.prototype.private_UpdateTOC = function()
 				}
 			}
 
-			// Word добавляет табы независимо о наличия Separator и PAGEREF
+			// Word adds tabs regardless of the presence of Separator and PAGEREF
 			oTabs = new CParaTabs();
 			oTabs.Add(oTab);
 
 			if ((!isPreserveTabs && oPara.RemoveTabsForTOC()) || null !== numTabPos)
 			{
-				// В данной ситуации ворд делает следующим образом: он пробегает по параграфу и смотрит, если там есть
-				// табы (в контенте, а не в свойствах), тогда он первый таб оставляет, а остальные заменяет на пробелы,
-				// при этом в список табов добавляется новый левый таб без заполнителя, отступающий на 1,16 см от левого
-				// поля параграфа, т.е. позиция таба зависит от стиля.
+				// In this situation Word does the following: it goes through the paragraph and looks whether there are
+				// tabs (in the content, not in the properties), then it leaves the first tab, and replaces the others with spaces,
+				// and a new left tab without a leader is added to the tab list, indented by 1.16 cm from the left
+				// margin of the paragraph, i.e. the tab position depends on the style.
 
 				var nFirstTabPos = 11.6;
 				var sTOCStyleId  = this.LogicDocument.GetStyles().GetDefaultTOC(arrOutline[nIndex].Lvl);
@@ -1992,8 +2007,8 @@ CComplexField.prototype.RemoveFieldChars = function()
 	}
 };
 /**
- * Выставляем свойства для данного поля
- * @param oPr (зависит от типа данного поля)
+ * Set the properties for this field
+ * @param oPr (depends on the type of this field)
  */
 CComplexField.prototype.SetPr = function(oPr)
 {
@@ -2020,7 +2035,7 @@ CComplexField.prototype.SetPr = function(oPr)
 	this.InstructionItems = oRun.AddInstrText(sNewInstruction, nInRunPos);
 };
 /**
- * Изменяем строку инструкции у поля
+ * Change the instruction string of the field
  * @param {string} sNewInstruction
  */
 CComplexField.prototype.ChangeInstruction = function(sNewInstruction)
@@ -2055,7 +2070,7 @@ CComplexField.prototype.CheckType = function(type)
 	if (!instruction)
 		return false;
 	
-	// TODO: По-хорошему надо сделать мап типов, которые могут идти без разделителя, и какие не могут
+	// TODO: Ideally we should make a map of types that can go without a separator, and which cannot
 	return instruction.GetType() === type;
 };
 CComplexField.prototype.IsAddin = function()
@@ -2126,8 +2141,8 @@ CComplexField.prototype.ToggleFormCheckBox = function()
 	this.ReplaceChar(newChar);
 };
 /**
- * Получаем список связанных параграфов с данным полем (параграфы содержащие метки поля, это не обязательно будут
- * все параграфы между метками начала и конца)
+ * Get the list of paragraphs related to this field (paragraphs containing the field marks, these will not necessarily be
+ * all the paragraphs between the start and end marks)
  * @ returns {Array[AscWord.Paragraph]}
  */
 CComplexField.prototype.GetRelatedParagraphs = function()

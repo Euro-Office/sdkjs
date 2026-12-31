@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -96,7 +111,7 @@
 		return Info;
 	};
 	/**
-	 * Получаем имя пользователя
+	 * Get the user name
 	 * @returns {string}
 	 */
 	ReviewInfo.prototype.GetUserName = function()
@@ -104,7 +119,7 @@
 		return this.UserName;
 	};
 	/**
-	 * Получаем дату-время изменения
+	 * Get the date-time of the change
 	 * @returns {number}
 	 */
 	ReviewInfo.prototype.GetDateTime = function()
@@ -172,7 +187,7 @@
 		return true;
 	};
 	/**
-	 * Получаем идентификатор пользователя
+	 * Get the user identifier
 	 * @returns {string}
 	 */
 	ReviewInfo.prototype.GetUserId = function()
@@ -188,7 +203,7 @@
 		this.Read_FromBinary(oReader);
 	};
 	/**
-	 * Сохраняем предыдущее действие (обычно это добавление, а новое - удаление)
+	 * Save the previous action (usually this is an addition, and the new one is a deletion)
 	 * @param {number} nType
 	 */
 	ReviewInfo.prototype.SavePrev = function(nType)
@@ -207,7 +222,7 @@
 		last.PrevInfo = oInfo;
 	};
 	/**
-	 * Данная функция запрашивает было ли ранее произведено добавление
+	 * This function asks whether an addition was made earlier
 	 * @returns {?ReviewInfo}
 	 */
 	ReviewInfo.prototype.GetPrevAdded = function()
@@ -228,7 +243,7 @@
 		return null;
 	};
 	/**
-	 * Данная функция запрашивает было ли ранее произведено добавление текущим пользователем
+	 * This function asks whether an addition was made earlier by the current user
 	 * @returns {?ReviewInfo}
 	 */
 	ReviewInfo.prototype.IsPrevAddedByCurrentUser = function()
@@ -244,7 +259,7 @@
 		return this.Get_Color();
 	};
 	/**
-	 * Выставляем тип переноса
+	 * Set the move type
 	 * @param {Asc.c_oAscRevisionsMove} nType
 	 */
 	ReviewInfo.prototype.SetMove = function(nType)
@@ -252,7 +267,7 @@
 		this.MoveType = nType;
 	};
 	/**
-	 * Добавленный текст во время переноса?
+	 * Text added during a move?
 	 * @returns {boolean}
 	 */
 	ReviewInfo.prototype.IsMovedTo = function()
@@ -260,7 +275,7 @@
 		return this.MoveType === Asc.c_oAscRevisionsMove.MoveTo;
 	};
 	/**
-	 * Удаленный текст во время переноса?
+	 * Text deleted during a move?
 	 * @returns {boolean}
 	 */
 	ReviewInfo.prototype.IsMovedFrom = function()
@@ -268,7 +283,7 @@
 		return this.MoveType === Asc.c_oAscRevisionsMove.MoveFrom;
 	};
 	/**
-	 * Сравнение информации об изменениях
+	 * Compare the change information
 	 * @returns {boolean}
 	 */
 	ReviewInfo.prototype.IsEqual = function(oAnotherReviewInfo, bIsMergingDocuments)

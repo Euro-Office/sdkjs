@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -53,9 +68,9 @@ CMathBreak.prototype.Copy = function()
 };
 CMathBreak.prototype.Get_AlignBrk = function()
 {
-    // undefined - break отсутствует
-    // 0         - break присутствует, alnAt = undefined
-    // Number    = break присутствует, alnAt = Number
+    // undefined - break is absent
+    // 0         - break is present, alnAt = undefined
+    // Number    = break is present, alnAt = Number
 
     return this.alnAt !== undefined ? this.alnAt : 0;
 };
@@ -505,20 +520,20 @@ CBorderBox.prototype.Apply_MenuProps = function(Props)
 			this.raw_SetRight(Props.HideRight);
 		}
 
-		if (Props.HideHor !== undefined && Props.HideHor == this.Pr.strikeH) // strikeH - нарисовать горизонтальную линию
+		if (Props.HideHor !== undefined && Props.HideHor == this.Pr.strikeH) // strikeH - draw a horizontal line
 		{
 			History.Add(new CChangesMathBorderBoxHor(this, this.Pr.strikeH, !Props.HideHor));
 			this.raw_SetHor(!Props.HideHor);
 		}
 
-		if (Props.HideVer !== undefined && Props.HideVer == this.Pr.strikeV) // strikeV - нарисовать вертикальную линию
+		if (Props.HideVer !== undefined && Props.HideVer == this.Pr.strikeV) // strikeV - draw a vertical line
 		{
 			History.Add(new CChangesMathBorderBoxVer(this, this.Pr.strikeV, !Props.HideVer));
 			this.raw_SetVer(!Props.HideVer);
 		}
 
-		if (Props.HideTopLTR !== undefined && Props.HideTopLTR == this.Pr.strikeTLBR) // strikeTLBR - нарисовать диагональ из
-																			  // верхнего угла слева направо
+		if (Props.HideTopLTR !== undefined && Props.HideTopLTR == this.Pr.strikeTLBR) // strikeTLBR - draw a diagonal from
+																			  // the top corner left to right
 		{
 			History.Add(new CChangesMathBorderBoxTopLTR(this, this.Pr.strikeTLBR, !Props.HideTopLTR));
 			this.raw_SetTopLTR(!Props.HideTopLTR);
@@ -527,10 +542,10 @@ CBorderBox.prototype.Apply_MenuProps = function(Props)
 		if (Props.HideTopRTL !== undefined && Props.HideTopRTL == this.Pr.strikeBLTR)
 		{
 			History.Add(new CChangesMathBorderBoxTopRTL(this, this.Pr.strikeBLTR, !Props.HideTopRTL)); // strikeBLTR -
-																									   // нарисовать
-																									   // диагональ из
-																									   // нижнего угла
-																									   // слева направо
+																									   // draw
+																									   // a diagonal from
+																									   // the bottom corner
+																									   // left to right
 			this.raw_SetTopRTL(!Props.HideTopRTL);
 		}
 	}
@@ -880,7 +895,7 @@ CBox.prototype.getBase = function()
 CBox.prototype.UpdatePRS_OneLine = function(PRS, WordLen, MathFirstItem)
 {
     PRS.WordLen   = WordLen;
-    PRS.MathFirstItem = MathFirstItem; // вернем MathFirstItem, который был до расчета Box, т.к . при расчете он мог измениться (при наличии внутри Box др мат объектов)
+    PRS.MathFirstItem = MathFirstItem; // return the MathFirstItem that was there before the Box calculation, since during the calculation it could change (if there are other math objects inside the Box)
 };
 CBox.prototype.IsOperatorEmulator = function()
 {
@@ -898,9 +913,9 @@ CBox.prototype.IsForcedBreak = function()
 };
 CBox.prototype.Get_AlignBrk = function()
 {
-    // null      - break отсутствует
-    // 0         - break присутствует, alnAt = undefined
-    // Number    = break присутствует, alnAt = Number
+    // null      - break is absent
+    // 0         - break is present, alnAt = undefined
+    // Number    = break is present, alnAt = Number
 
     return false == this.private_CanUseForcedBreak() ? null : this.Pr.Get_AlignBrk();
 };
@@ -935,8 +950,8 @@ CBox.prototype.Can_ModifyArgSize = function()
 };
 CBox.prototype.Apply_MenuProps = function(Props)
 {
-    // не проверяем изменения на тип !
-    // потому что может прийти свойства из другого (вложенного в Box) мат объекта, но при этом есть возможность вставить/удалить  принудительный перенос для Box
+    // we do not check for changes by type !
+    // because properties may come from another math object (nested in the Box), but there is still a possibility to insert/delete a forced break for the Box
 
     if(Props.Action & c_oMathMenuAction.InsertForcedBreak && true == this.Can_InsertForcedBreak())
     {
@@ -993,8 +1008,8 @@ CBox.prototype.Apply_ForcedBreak = function(Props)
 {
     this.Apply_MenuProps(Props);
 
-    // исключаем из Props, чтобы не применить к операторам внути Box
-    // иначе при Drag'n'Drop оператора получим неочевидный результат :  принудительный перенос
+    // exclude from Props, so as not to apply to the operators inside the Box
+    // otherwise, when dragging and dropping an operator, we would get a non-obvious result: forced break
     if(Props.Action & c_oMathMenuAction.InsertForcedBreak)
         Props.Action ^= c_oMathMenuAction.InsertForcedBreak;
 

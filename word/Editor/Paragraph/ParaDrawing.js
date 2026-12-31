@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -40,7 +55,7 @@ var c_oAscAlignH         = Asc.c_oAscAlignH;
 var c_oAscAlignV         = Asc.c_oAscAlignV;
 
 /**
- * Оберточный класс для автофигур и картинок. Именно он непосредственно лежит в ране.
+ * A wrapper class for autoshapes and pictures. It is the one that directly lies in a run.
  * @constructor
  * @extends {AscWord.CRunElementBase}
  */
@@ -52,7 +67,7 @@ function ParaDrawing(W, H, GraphicObj, DrawingDocument, DocumentContent, Parent)
 	this.DrawingType = drawing_Inline;
 	this.GraphicObj  = GraphicObj;
 
-	this.Form = false; // Флаг, означающий, является ли данная автофигура контейнером для специальной формой
+	this.Form = false; // A flag meaning whether this autoshape is a container for a special form
 
 	this.X      = 0;
 	this.Y      = 0;
@@ -75,7 +90,7 @@ function ParaDrawing(W, H, GraphicObj, DrawingDocument, DocumentContent, Parent)
 	if (!this.LogicDocument && Asc.editor)
 		this.LogicDocument = Asc.editor.getLogicDocument();
 	
-	// Расстояние до окружающего текста
+	// Distance to the surrounding text
 	this.Distance = {
 		T : 0,
 		B : 0,
@@ -83,7 +98,7 @@ function ParaDrawing(W, H, GraphicObj, DrawingDocument, DocumentContent, Parent)
 		R : 0
 	};
 
-	// Расположение в таблице
+	// Placement in a table
 	this.LayoutInCell = true;
 
 	// Z-order
@@ -96,7 +111,7 @@ function ParaDrawing(W, H, GraphicObj, DrawingDocument, DocumentContent, Parent)
 		Y   : 0
 	};
 
-	// Ширина и высота
+	// Width and height
 	this.Extent = {
 		W : W,
 		H : H
@@ -117,37 +132,37 @@ function ParaDrawing(W, H, GraphicObj, DrawingDocument, DocumentContent, Parent)
 
 	this.AllowOverlap = true;
 
-	//привязка к параграфу
+	// anchoring to a paragraph
 	this.Locked = false;
 
-	//скрытые drawing'и
+	// hidden drawings
 	this.Hidden = null;
 
-	// Позиция по горизонтали
+	// Horizontal position
 	this.PositionH = {
-		RelativeFrom : c_oAscRelativeFromH.Column, // Относительно чего вычисляем координаты
-		Align        : false,                      // true : В поле Value лежит тип прилегания, false - в поле Value
-												   // лежит точное значени
+		RelativeFrom : c_oAscRelativeFromH.Column, // Relative to what we calculate the coordinates
+		Align        : false,                      // true : the Value field holds the alignment type, false - the Value field
+												   // holds the exact value
 		Value        : 0,                          //
-		Percent      : false                       // Значение Valuе задано в процентах
+		Percent      : false                       // The Value is set in percent
 	};
 
-	// Позиция по горизонтали
+	// Vertical position
 	this.PositionV = {
-		RelativeFrom : c_oAscRelativeFromV.Paragraph, // Относительно чего вычисляем координаты
-		Align        : false,                         // true : В поле Value лежит тип прилегания, false - в поле Value
-													  // лежит точное значени
+		RelativeFrom : c_oAscRelativeFromV.Paragraph, // Relative to what we calculate the coordinates
+		Align        : false,                         // true : the Value field holds the alignment type, false - the Value field
+													  // holds the exact value
 		Value        : 0,                             //
-		Percent      : false                          // Значение Valuе задано в процентах
+		Percent      : false                          // The Value is set in percent
 	};
 
-	// Данный поля используются для перемещения Flow-объекта
+	// These fields are used for moving a Flow object
 	this.PositionH_Old = undefined;
 	this.PositionV_Old = undefined;
 
 	this.Internal_Position = new CAnchorPosition();
 
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
 	//--------------------------------------------------------
 	this.wrappingType = WRAPPING_TYPE_THROUGH;
 	this.useWrap      = true;
@@ -452,7 +467,7 @@ ParaDrawing.prototype.Get_Props = function(OtherProps)
 
 	if (null != OtherProps && undefined != OtherProps)
 	{
-		// Соединяем
+		// Join
 		if (undefined === OtherProps.Width || 0.001 > Math.abs(Props.Width - OtherProps.Width))
 			Props.Width = undefined;
 
@@ -1436,17 +1451,8 @@ ParaDrawing.prototype.Update_Position = function(Paragraph, ParaLayout, PageLimi
 	this.Internal_Position.Calculate_X(bInline, this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value, this.PositionH.Percent);
 	this.Internal_Position.Calculate_Y(bInline, this.PositionV.RelativeFrom, this.PositionV.Align, this.PositionV.Value, this.PositionV.Percent, isInTable);
 
-
-	let bCorrect = false;
-	if(oDocumentContent && oDocumentContent.IsTableCellContent && oDocumentContent.IsTableCellContent(false))
-	{
-		bCorrect = true;
-	}
-	if(this.PositionH.RelativeFrom !== c_oAscRelativeFromH.Page || this.PositionV.RelativeFrom !== c_oAscRelativeFromV.Page)
-	{
-		bCorrect = true;
-	}
-	this.Internal_Position.Correct_Values(bInline, PageLimits, this.AllowOverlap, this.Use_TextWrap(), floatObjectsOnPage, bCorrect);
+	
+	this.Internal_Position.Correct_Values(bInline, PageLimits, this.AllowOverlap, this.IsUseTextWrap(), floatObjectsOnPage, this.CanBeBeyondPage());
 	this.GraphicObj.bounds.l = this.GraphicObj.bounds.x + this.Internal_Position.CalcX;
 	this.GraphicObj.bounds.r =  this.GraphicObj.bounds.x  + this.GraphicObj.bounds.w + this.Internal_Position.CalcX;
 	this.GraphicObj.bounds.t = this.GraphicObj.bounds.y + this.Internal_Position.CalcY;
@@ -1460,31 +1466,31 @@ ParaDrawing.prototype.Update_Position = function(Paragraph, ParaLayout, PageLimi
 
 	if (undefined != this.PositionH_Old)
 	{
-		// Восстанови старые значения, чтобы в историю изменений все нормально записалось
+		// Restore the old values so that everything is written properly to the change history
 		this.PositionH.RelativeFrom = this.PositionH_Old.RelativeFrom;
 		this.PositionH.Align        = this.PositionH_Old.Align;
 		this.PositionH.Value        = this.PositionH_Old.Value;
 		this.PositionH.Percent      = this.PositionH_Old.Percent;
 
-		// Рассчитаем сдвиг с учетом старой привязки
+		// Calculate the shift taking the old anchoring into account
 		var Value = this.Internal_Position.Calculate_X_Value(this.PositionH_Old.RelativeFrom);
 		this.Set_PositionH(this.PositionH_Old.RelativeFrom, false, Value, false);
-		// На всякий случай пересчитаем заново координату
+		// Just in case, recalculate the coordinate again
 		this.X = this.Internal_Position.Calculate_X(bInline, this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value, this.PositionH.Percent);
 	}
 
 	if (undefined != this.PositionV_Old)
 	{
-		// Восстанови старые значения, чтобы в историю изменений все нормально записалось
+		// Restore the old values so that everything is written properly to the change history
 		this.PositionV.RelativeFrom = this.PositionV_Old.RelativeFrom;
 		this.PositionV.Align        = this.PositionV_Old.Align;
 		this.PositionV.Value        = this.PositionV_Old.Value;
 		this.PositionV.Percent      = this.PositionV_Old.Percent;
 
-		// Рассчитаем сдвиг с учетом старой привязки
+		// Calculate the shift taking the old anchoring into account
 		var Value = this.Internal_Position.Calculate_Y_Value(this.PositionV_Old.RelativeFrom, isInTable);
 		this.Set_PositionV(this.PositionV_Old.RelativeFrom, false, Value, false);
-		// На всякий случай пересчитаем заново координату
+		// Just in case, recalculate the coordinate again
 		this.Y = this.Internal_Position.Calculate_Y(bInline, this.PositionV.RelativeFrom, this.PositionV.Align, this.PositionV.Value, this.PositionV.Percent, isInTable);
 	}
 	this.OrigX = this.X;
@@ -1571,7 +1577,7 @@ ParaDrawing.prototype.updatePosition3 = function(pageIndex, x, y, oldPageNum)
 	{
 		if (!(bIsHfdFtr && oDocContent && oDocContent.GetAbsoluteStartPage() !== pageIndex))
 		{
-			// TODO: ситуацию в колонтитуле с привязкой к полю нужно отдельно обрабатывать через дополнительные пересчеты
+			// TODO: the situation in a header/footer with anchoring to the margin must be handled separately via additional recalculations
 			if (!(bIsHfdFtr && this.GetPositionV().RelativeFrom !== Asc.c_oAscRelativeFromV.Margin))
 			{
 				this.graphicObjects.addObjectOnPage(pageIndex, this.GraphicObj);
@@ -1667,7 +1673,7 @@ ParaDrawing.prototype.IsMoveWithTextVertically = function()
 };
 ParaDrawing.prototype.IsLayoutInCell = function()
 {
-	// Начиная с 15-ой версии Word автофигуры всегда считает расположенными внутри ячейки, и данный флаг считается как true
+	// Starting from version 15 of Word, autoshapes are always considered to be located inside a cell, and this flag is considered true
 	if (this.LogicDocument && this.LogicDocument.GetCompatibilityMode() >= AscCommon.document_compatibility_mode_Word15)
 		return true;
 
@@ -1754,35 +1760,26 @@ ParaDrawing.prototype.Set_XY = function(X, Y, Paragraph, PageNum, bResetAlign)
 };
 ParaDrawing.prototype.private_SetXYByLayout = function(X, Y, PageNum, Layout, bChangeX, bChangeY)
 {
-	if(!Layout)
-	{
+	if (!Layout)
 		return;
-	}
+	
 	this.PageNum = PageNum;
 	this.Internal_Position.SetScaleFactor(this.GetScaleCoefficient());
 	this.Internal_Position.Set(this.GraphicObj.extX, this.GraphicObj.extY, this.getXfrmRot(), this.EffectExtent, this.YOffset, Layout.ParagraphLayout, Layout.PageLimitsOrigin);
 	this.Internal_Position.Calculate_X(false, c_oAscRelativeFromH.Page, false, X - Layout.PageLimitsOrigin.X / this.Internal_Position.ScaleFactor, false);
 	this.Internal_Position.Calculate_Y(false, c_oAscRelativeFromV.Page, false, Y - Layout.PageLimitsOrigin.Y / this.Internal_Position.ScaleFactor, false);
-	let bCorrect = false;
-	if(this.isTableCellChild(false))
-	{
-		bCorrect = true;
-	}
-	if(this.PositionH.RelativeFrom !== c_oAscRelativeFromH.Page || this.PositionV.RelativeFrom !== c_oAscRelativeFromV.Page)
-	{
-		bCorrect = true;
-	}
-	this.Internal_Position.Correct_Values(false, Layout.PageLimits, this.AllowOverlap, this.Use_TextWrap(), [], bCorrect);
-
+	
+	this.Internal_Position.Correct_Values(false, Layout.PageLimits, this.AllowOverlap, this.IsUseTextWrap(), [], this.CanBeBeyondPage());
+	
 	if (true === bChangeX)
 	{
 		this.X = this.Internal_Position.CalcX;
 
-		// Рассчитаем сдвиг с учетом старой привязки
+		// Calculate the shift taking the old anchoring into account
 		var ValueX = this.Internal_Position.Calculate_X_Value(this.PositionH.RelativeFrom);
 		this.Set_PositionH(this.PositionH.RelativeFrom, false, ValueX, false);
 
-		// На всякий случай пересчитаем заново координату
+		// Just in case, recalculate the coordinate again
 		this.X = this.Internal_Position.Calculate_X(false, this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value, this.PositionH.Percent);
 	}
 
@@ -1790,11 +1787,11 @@ ParaDrawing.prototype.private_SetXYByLayout = function(X, Y, PageNum, Layout, bC
 	{
 		this.Y = this.Internal_Position.CalcY;
 
-		// Рассчитаем сдвиг с учетом старой привязки
+		// Calculate the shift taking the old anchoring into account
 		var ValueY = this.Internal_Position.Calculate_Y_Value(this.PositionV.RelativeFrom);
 		this.Set_PositionV(this.PositionV.RelativeFrom, false, ValueY, false);
 
-		// На всякий случай пересчитаем заново координату
+		// Just in case, recalculate the coordinate again
 		this.Y = this.Internal_Position.Calculate_Y(false, this.PositionV.RelativeFrom, this.PositionV.Align, this.PositionV.Value, this.PositionV.Percent);
 	}
 };
@@ -1883,8 +1880,8 @@ ParaDrawing.prototype.Use_TextWrap = function()
 	if (this.IsInline())
 		return false;
 	
-	// TODO: Проверить, возможно данную проверку можно заменить на Paragraph.IsInline()
-	// Если автофигура привязана к параграфу с рамкой, обтекание не делается
+	// TODO: Check, maybe this check can be replaced with Paragraph.IsInline()
+	// If the autoshape is anchored to a paragraph with a frame, wrapping is not done
 	if (!this.Parent
 		|| !this.Parent.GetFramePr
 		|| (this.Parent.GetFramePr() && !this.Parent.GetFramePr().IsInline()))
@@ -1893,13 +1890,26 @@ ParaDrawing.prototype.Use_TextWrap = function()
 	if (this.forceNoWrap)
 		return false;
 
-	// здесь должна быть проверка, нужно ли использовать обтекание относительно данного объекта,
-	// или он просто лежит над или под текстом.
+	// there should be a check here whether wrapping relative to this object needs to be used,
+	// or it simply lies above or below the text.
 	return ( drawing_Anchor === this.DrawingType && !(this.wrappingType === WRAPPING_TYPE_NONE) );
 };
 ParaDrawing.prototype.IsUseTextWrap = function()
 {
 	return this.Use_TextWrap();
+};
+ParaDrawing.prototype.CanBeBeyondPage = function()
+{
+	if (!this.IsUseTextWrap())
+		return true;
+	
+	if (this.isTableCellChild())
+		return false;
+	
+	if (this.isHdrFtrChild())
+		return true;
+	
+	return (Asc.c_oAscRelativeFromV.Paragraph !== this.PositionV.RelativeFrom && Asc.c_oAscRelativeFromV.Line !== this.PositionV.RelativeFrom);
 };
 ParaDrawing.prototype.Draw_Selection = function()
 {
@@ -1929,7 +1939,7 @@ ParaDrawing.prototype.Draw_Selection = function()
 };
 ParaDrawing.prototype.CanInsertToPos = function(oAnchorPos)
 {
-	// Автофигуры не вставляем в другие автофигуры, сноски и концевые сноски
+	// We do not insert autoshapes into other autoshapes, footnotes and endnotes
 	if (!oAnchorPos || !oAnchorPos.Paragraph || !oAnchorPos.Paragraph.Parent)
 		return false;
 
@@ -1968,14 +1978,14 @@ ParaDrawing.prototype.OnEnd_MoveInline = function(NearPos)
 		}
 	}
 
-	// Ничего никуда не переносим в такой ситуации
+	// We do not move anything anywhere in such a situation
 	if (!oDstRun || (oPictureCC && oDstRun === oRun) || oDstRun.GetParentForm())
 	{
 		NearPos.Paragraph.Clear_NearestPosArray();
 		return;
 	}
 
-	// При переносе всегда создаем копию, чтобы в совместном редактировании не было проблем
+	// On move we always create a copy, so that there are no problems in co-editing
 	var NewParaDrawing = this.Copy();
 	var RunPr = this.Remove_FromDocument(false);
 
@@ -2223,7 +2233,7 @@ ParaDrawing.prototype.CheckRecalcAutoFit = function(oSectPr)
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Undo/Redo функции
+// Undo/Redo functions
 //----------------------------------------------------------------------------------------------------------------------
 ParaDrawing.prototype.Get_ParentObject_or_DocumentPos = function()
 {
@@ -2288,7 +2298,7 @@ ParaDrawing.prototype.Refresh_RecalcData2 = function(Data)
 		return oRun.Refresh_RecalcData2();
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для совместного редактирования
+// Functions for co-editing
 //----------------------------------------------------------------------------------------------------------------------
 ParaDrawing.prototype.hyperlinkCheck = function(bCheck)
 {
@@ -2443,7 +2453,7 @@ ParaDrawing.prototype.getNearestPos = function(x, y, pageIndex)
 	return null;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Функции для записи/чтения в поток
+// Functions for writing/reading to a stream
 //----------------------------------------------------------------------------------------------------------------------
 ParaDrawing.prototype.Write_ToBinary = function(Writer)
 {
@@ -3177,7 +3187,7 @@ ParaDrawing.prototype.RestartSpellCheck = function()
 	this.GraphicObj && this.GraphicObj.RestartSpellCheck && this.GraphicObj.RestartSpellCheck();
 };
 /**
- * Проверяем является ли данная автофигура формулой в старом формате
+ * Check whether this autoshape is a formula in the old format
  * @returns {boolean}
  */
 ParaDrawing.prototype.IsMathEquation = function()
@@ -3188,8 +3198,8 @@ ParaDrawing.prototype.IsMathEquation = function()
 	return false;
 };
 /**
- * Конвертируем данную автофигуру, представляющую формулу в старом формате, в новый формат
- * @param {boolean} isUpdatePos - обновлять или нет позицию документа
+ * Convert this autoshape, representing a formula in the old format, to the new format
+ * @param {boolean} isUpdatePos - whether to update the document position or not
  */
 ParaDrawing.prototype.ConvertToMath = function(isUpdatePos)
 {
@@ -3213,7 +3223,7 @@ ParaDrawing.prototype.ConvertToMath = function(isUpdatePos)
 	var nBotElementPos = oParaContentPos.Get(nDepth);
 	var oTopElement    = oParagraph.Content[nTopElementPos];
 
-	// Уменьшаем глубину на 1, чтобы получить позицию родительского класса
+	// Decrease the depth by 1 to get the position of the parent class
 	var oRunPos = oParaContentPos.Copy();
 	oRunPos.DecreaseDepth(1);
 
@@ -3222,19 +3232,19 @@ ParaDrawing.prototype.ConvertToMath = function(isUpdatePos)
 	if (!oTopElement || !oTopElement.Content || !(oRun instanceof ParaRun))
 		return;
 
-	// Коректируем формулу после конвертации
+	// Correct the formula after the conversion
 	this.ParaMath.Correct_AfterConvertFromEquation();
 	this.ParaMath.ProcessingOldEquationConvert();
 
-	// Сначала удаляем Drawing из рана
+	// First delete the Drawing from the run
 	oRun.RemoveFromContent(nBotElementPos, 1);
 
-	// TODO: Тут возможно лучше взять настройки предыдущего элемента, но пока просто удалим самое неприятное
-	// свойство.
+	// TODO: Here it might be better to take the settings of the previous element, but for now we just delete the most unpleasant
+	// property.
 	if (true === oRun.IsEmpty())
 		oRun.Set_Position(undefined);
 
-	// Теперь разделяем параграф по заданной позиции и добавляем туда новую формулу.
+	// Now split the paragraph at the given position and add the new formula there.
 	var oRightElement = oTopElement.Split(oParaContentPos, 1);
 	oParagraph.AddToContent(nTopElementPos + 1, oRightElement);
 	oParagraph.AddToContent(nTopElementPos + 1, this.ParaMath);
@@ -3328,7 +3338,7 @@ ParaDrawing.prototype.CheckDeletingLock = function()
 	
 	if (logicDocument && logicDocument.IsDocumentEditor())
 	{
-		// Если в форму зайти нельзя, то проверяем можно ли удалять её внутреннюю часть
+		// If the form cannot be entered, then check whether its inner part can be deleted
 		if (form && this.IsForm() && !form.CanPlaceCursorInside())
 		{
 			if (Asc.c_oAscSdtLockType.SdtLocked === form.GetContentControlLock() || Asc.c_oAscSdtLockType.SdtContentLocked === form.GetContentControlLock())
@@ -3339,7 +3349,7 @@ ParaDrawing.prototype.CheckDeletingLock = function()
 		
 		if (!this.LogicDocument.CanEdit() || this.LogicDocument.IsFillingFormMode())
 		{
-			// В формах мы не удаляем ничего, а чистим форму, если нужно
+			// In forms we do not delete anything, but clear the form, if needed
 			if (this.IsForm() && form && !form.IsPlaceHolder())
 				return;
 			
@@ -3378,7 +3388,7 @@ ParaDrawing.prototype.GetAllSeqFieldsByType = function(sType, aFields)
 	}
 };
 /**
- * Является ли данная автофигура картинкой
+ * Whether this autoshape is a picture
  * @returns {boolean}
  */
 ParaDrawing.prototype.IsPicture = function()
@@ -3386,7 +3396,7 @@ ParaDrawing.prototype.IsPicture = function()
 	return (this.GraphicObj.getObjectType() === AscDFH.historyitem_type_ImageShape);
 };
 /**
- * Получаем объект картинки, если автофигура является картинкой
+ * Get the picture object, if the autoshape is a picture
  * @returns {?CImageShape}
  */
 ParaDrawing.prototype.GetPicture = function()
@@ -3399,7 +3409,7 @@ ParaDrawing.prototype.GetPictureUrl = function()
 	return (oPicture ? oPicture.getImageUrl() : null);
 };
 /**
- * Является ли объект фигурой
+ * Whether the object is a shape
  * @returns {boolean}
  */
 ParaDrawing.prototype.IsShape = function()
@@ -3407,7 +3417,7 @@ ParaDrawing.prototype.IsShape = function()
 	return (this.GraphicObj.getObjectType() === AscDFH.historyitem_type_Shape);
 };
 /**
- * Является ли объект группой
+ * Whether the object is a group
  * @returns {boolean}
  */
 ParaDrawing.prototype.IsGroup = function()
@@ -3453,7 +3463,7 @@ ParaDrawing.prototype.CheckRunContent = function(fCheck)
 	}
 };
 /**
- * Класс, описывающий текущее положение параграфа при рассчете позиции автофигуры.
+ * A class describing the current position of the paragraph when calculating the autoshape position.
  * @constructor
  */
 function CParagraphLayout(X, Y, PageNum, LastItemW, ColumnStartX, ColumnEndX, Left_Margin, Right_Margin, Page_W, Top_Margin, Bottom_Margin, Page_H, MarginH, MarginV, LineTop, ParagraphTop)
@@ -3476,24 +3486,24 @@ function CParagraphLayout(X, Y, PageNum, LastItemW, ColumnStartX, ColumnEndX, Le
 	this.ParagraphTop  = ParagraphTop;
 }
 /**
- * Класс, описывающий позицию автофигуры на странице
+ * A class describing the position of the autoshape on the page
  * @constructor
  */
 function CAnchorPosition()
 {
-	// Данный коэффициент говорит нам насколько изменены все относительные позиции
-	// Используется в режиме чтения, когда реальный размер страницы, на которой мы рисуем, меньшее, чем тот,
-	// что задан в настройках
+	// This coefficient tells us how much all the relative positions are changed
+	// Used in read mode, when the real size of the page on which we draw is smaller than the one
+	// set in the settings
 	this.ScaleFactor   = 1;
 
-	// Рассчитанные координаты
+	// Calculated coordinates
 	this.CalcX         = 0;
 	this.CalcY         = 0;
 
-	// Данные для Inline-объектов
+	// Data for Inline objects
 	this.YOffset       = 0;
 
-	// Данные для Flow-объектов
+	// Data for Flow objects
 	this.W             = 0;
 	this.H             = 0;
 	this.X             = 0;
@@ -3587,14 +3597,14 @@ CAnchorPosition.prototype.Calculate_X = function(bInline, RelativeFrom, bAlign, 
 				_RelativeFrom = c_oAscRelativeFromH.LeftMargin;
 		}
 
-		// Вычисляем координату по X
+		// Calculate the X coordinate
 		switch (_RelativeFrom)
 		{
 			case c_oAscRelativeFromH.Character:
 			{
-				// Почему то Word при позиционировании относительно символа использует не
-				// текущуюю позицию, а позицию предыдущего элемента (именно для этого мы
-				// храним параметр LastItemW).
+				// For some reason, when positioning relative to a character, Word uses not
+				// the current position, but the position of the previous element (this is exactly why we
+				// store the LastItemW parameter).
 
 				var _X = this.X - this.LastItemW;
 
@@ -3875,7 +3885,7 @@ CAnchorPosition.prototype.Calculate_Y = function(bInline, RelativeFrom, bAlign, 
 	}
 	else
 	{
-		// Вычисляем координату по Y
+		// Calculate the Y coordinate
 		switch (RelativeFrom)
 		{
 			case c_oAscRelativeFromV.BottomMargin:
@@ -4044,8 +4054,8 @@ CAnchorPosition.prototype.Calculate_Y = function(bInline, RelativeFrom, bAlign, 
 
 			case c_oAscRelativeFromV.Paragraph:
 			{
-				// Почему то Word не дает возможности использовать прилегание
-				// относительно абзаца, только абсолютные позиции
+				// For some reason Word does not allow using alignment
+				// relative to the paragraph, only absolute positions
 				var _Y = this.ParagraphTop;
 
 				if (true === bAlign)
@@ -4113,7 +4123,7 @@ CAnchorPosition.prototype.Update_PositionYHeaderFooter = function(TopMarginY, Bo
 	this.Top_Margin    = TopY;
 	this.Bottom_Margin = this.Page_H - BottomY;
 };
-CAnchorPosition.prototype.Correct_Values = function(bInline, PageLimits, AllowOverlap, UseTextWrap, OtherFlowObjects, bCorrect)
+CAnchorPosition.prototype.Correct_Values = function(bInline, PageLimits, AllowOverlap, useTextWrap, OtherFlowObjects, canBeBeyondPage)
 {
 	if (true != bInline)
 	{
@@ -4135,9 +4145,9 @@ CAnchorPosition.prototype.Correct_Values = function(bInline, PageLimits, AllowOv
 			for (var Index = 0; Index < OtherFlowObjects.length; Index++)
 			{
 				var Drawing = OtherFlowObjects[Index];
-				if (( false === AllowOverlap || false === Drawing.AllowOverlap ) && true === Drawing.Use_TextWrap() && true === UseTextWrap && ( CurX <= Drawing.X + Drawing.W && CurX + W >= Drawing.X && CurY <= Drawing.Y + Drawing.H && CurY + H >= Drawing.Y ))
+				if (( false === AllowOverlap || false === Drawing.AllowOverlap ) && true === Drawing.Use_TextWrap() && true === useTextWrap && ( CurX <= Drawing.X + Drawing.W && CurX + W >= Drawing.X && CurY <= Drawing.Y + Drawing.H && CurY + H >= Drawing.Y ))
 				{
-					// Если убирается справа, размещаем справа от картинки
+					// If it fits on the right, place it to the right of the picture
 					if (Drawing.X + Drawing.W < X_max - W - 0.001)
 						CurX = Drawing.X + Drawing.W + 0.001;
 					else
@@ -4151,10 +4161,10 @@ CAnchorPosition.prototype.Correct_Values = function(bInline, PageLimits, AllowOv
 			}
 		}
 
-		// Автофигуры с обтеканием за/перед текстом могут лежать где угодно
-		if (true === UseTextWrap && true === bCorrect)
+		// Autoshapes with wrapping behind/in front of text can lie anywhere
+		if (!canBeBeyondPage)
 		{
-			// Скорректируем рассчитанную позицию, так чтобы объект не выходил за заданные пределы
+			// Correct the calculated position so that the object does not go beyond the given limits
 			var _W, _H;
 			if(AscFormat.checkNormalRotate(this.Rot))
 			{
@@ -4178,7 +4188,7 @@ CAnchorPosition.prototype.Correct_Values = function(bInline, PageLimits, AllowOv
 				CurX += (X_min - Left);
 			}
 
-			// Скорректируем рассчитанную позицию, так чтобы объект не выходил за заданные пределы
+			// Correct the calculated position so that the object does not go beyond the given limits
 			var Bottom = CurY + this.H / 2.0 + _H / 2.0 + this.EffectExtentB;
 			if (Bottom > Y_max)
 			{
@@ -4203,9 +4213,9 @@ CAnchorPosition.prototype.Calculate_X_Value = function(RelativeFrom)
 	{
 		case c_oAscRelativeFromH.Character:
 		{
-			// Почему то Word при позиционировании относительно символа использует не
-			// текущуюю позицию, а позицию предыдущего элемента (именно для этого мы
-			// храним параметр LastItemW).
+			// For some reason, when positioning relative to a character, Word uses not
+			// the current position, but the position of the previous element (this is exactly why we
+			// store the LastItemW parameter).
 			Value = this.CalcX - this.X + this.LastItemW;
 
 			break;

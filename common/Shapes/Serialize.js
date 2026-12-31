@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -63,7 +78,7 @@ function CBuilderImages(blip_fill, full_url, image_shape, sp_pr, ln, text_pr, pa
     this.Run        = run;
     this.Paragraph  = paragraph;
     this.Bullet = bullet;
-    this.AdditionalUrls = [];//для wmf, ole
+    this.AdditionalUrls = [];// for wmf, ole
 }
 CBuilderImages.prototype =
 {
@@ -318,7 +333,7 @@ function BinaryPPTYLoader()
 
     this.LoadDocument = function()
     {
-        // чтение формата ppty
+        // reading the ppty format
         var _main_tables = {};
         var s = this.stream;
         var err = 0;
@@ -509,7 +524,7 @@ function BinaryPPTYLoader()
                 var _nm_count = s.GetULong();
                 for (var i = 0; i < _nm_count; i++){
                     this.presentation.notesMasters[i] = this.ReadNoteMaster();
-                    this.presentation.notesMasters[i].setTheme(this.aThemes[0]);//TODO: убрать после того как будут сделаны рельсы
+                    this.presentation.notesMasters[i].setTheme(this.aThemes[0]);// TODO: remove after the rails are done (?)
                 }
             }
 
@@ -524,7 +539,7 @@ function BinaryPPTYLoader()
             }
         }
 
-        // теперь нужно прочитать используемые в презентации шрифты и картинки
+        // now we need to read the fonts and images used in the presentation
         if (null == this.ImageMapChecker)
         {
             if (undefined != _main_tables["42"])
@@ -591,7 +606,7 @@ function BinaryPPTYLoader()
             }
         }
 
-        // все загружено, осталось расставить связи и загрузить картинки тем и шаблонов
+        // everything is loaded, what remains is to set up the links and load the images of the themes and templates
         if (undefined != _main_tables["41"])
         {
             s.Seek2(_main_tables["41"]);
@@ -2686,55 +2701,7 @@ function BinaryPPTYLoader()
             }
             case 24:
             {
-                s.GetLong();
-                s.GetUChar();
-                nRecStart = s.cur;
-                nRecLen = s.GetLong();
-                nRecEnd = nRecStart + nRecLen + 4;
-                oEffect = new AscFormat.CEffectContainer();
-                s.Skip2(1);
-
-                while (true)
-                {
-                    var _at = s.GetUChar();
-                    if (_at == g_nodeAttributeEnd)
-                        break;
-
-                    switch (_at)
-                    {
-                        case 0:
-                            oEffect.name = s.GetString2(); break;
-                        case 1:
-                        {
-                            oEffect.type = (s.GetUChar());
-                        }break;
-                    }
-                }
-                while (s.cur < nRecEnd)
-                {
-                    var _at = s.GetUChar();
-                    switch (_at)
-                    {
-                        case 0:
-                        {
-                            var count_effects2 = s.GetULong();
-                            for (var _eff2 = 0; _eff2 < count_effects2; ++_eff2)
-                            {
-                                s.Skip2(1); // type
-                                var eff2 = this.ReadEffect();
-                                if(!eff2)
-                                {
-                                    oEffect.effectList.push(eff2);
-                                }
-                            }
-                        }break;
-                        default:
-                            break;
-                    }
-                }
-
-
-                s.Seek2(nRecEnd);
+                oEffect = this.ReadEffectDag();
                 break;//var  EFFECT_TYPE_DAG			=
             }
             case 25:
@@ -2745,14 +2712,7 @@ function BinaryPPTYLoader()
                 nRecLen = s.GetLong();
                 nRecEnd = nRecStart + nRecLen + 4;
                 oEffect = new AscFormat.CFillEffect();
-                s.Skip2(1); // start attributes
-
-                while (true)
-                {
-                    var _at = s.GetUChar();
-                    if (_at == g_nodeAttributeEnd)
-                        break;
-                }
+                this.SkipEmptyEffectAttributes();
 
                 while (s.cur < nRecEnd)
                 {
@@ -2780,14 +2740,7 @@ function BinaryPPTYLoader()
                 nRecLen = s.GetLong();
                 nRecEnd = nRecStart + nRecLen + 4;
                 oEffect = new AscFormat.CClrRepl();
-                s.Skip2(1);
-
-                while (true)
-                {
-                    var _at = s.GetUChar();
-                    if (_at == g_nodeAttributeEnd)
-                        break;
-                }
+                this.SkipEmptyEffectAttributes();
                 while (s.cur < nRecEnd)
                 {
                     var _at = s.GetUChar();
@@ -2858,14 +2811,7 @@ function BinaryPPTYLoader()
                 nRecLen = s.GetLong();
                 nRecEnd = nRecStart + nRecLen + 4;
                 oEffect = new AscFormat.CAlphaInv();
-                s.Skip2(1);
-
-                while (true)
-                {
-                    var _at = s.GetUChar();
-                    if (_at == g_nodeAttributeEnd)
-                        break;
-                }
+                this.SkipEmptyEffectAttributes();
                 while (s.cur < nRecEnd)
                 {
                     var _at = s.GetUChar();
@@ -2892,14 +2838,7 @@ function BinaryPPTYLoader()
                 nRecLen = s.GetLong();
                 nRecEnd = nRecStart + nRecLen + 4;
                 oEffect = new AscFormat.CAlphaMod();
-                s.Skip2(1);
-
-                while (true)
-                {
-                    var _at = s.GetUChar();
-                    if (_at == g_nodeAttributeEnd)
-                        break;
-                }
+                this.SkipEmptyEffectAttributes();
                 while (s.cur < nRecEnd)
                 {
                     var _at = s.GetUChar();
@@ -2966,6 +2905,26 @@ function BinaryPPTYLoader()
         return oEffect;
     };
 
+    // Older core and sdkjs versions wrote these effects without the (always empty) attribute block
+    this.SkipEmptyEffectAttributes = function()
+    {
+        var s = this.stream;
+        if (s.data[s.cur] === AscCommon.g_nodeAttributeStart)
+            s.Skip2(2);
+    };
+
+    // Core writes the effects as a nested record: the record size comes first, then an id and the count
+    this.ReadEffectDagCount = function(nDagEnd)
+    {
+        var s = this.stream;
+        var nCount = s.GetULong();
+        if (nCount === 0 || nCount !== nDagEnd - s.cur)
+            return nCount;
+
+        s.Skip2(1);
+        return s.GetULong();
+    };
+
     this.ReadEffectDag = function ()
     {
         var s = this.stream;
@@ -2973,12 +2932,12 @@ function BinaryPPTYLoader()
         s.GetUChar();
         var _start_pos = s.cur;
         var _end_rec = _start_pos + s.GetLong() + 4;
-        s.Skip(1);
+        s.Skip2(1);
 
         var ret = new AscFormat.CEffectContainer();
         while (true)
         {
-            var _at = s.GetUChar();
+            var _at = s.GetUChar_TypeNode();
             if (_at == g_nodeAttributeEnd)
                 break;
 
@@ -3001,8 +2960,8 @@ function BinaryPPTYLoader()
             {
                 case 0:
                 {
-                    var count_effects = s.GetULong();
-                    for (var _eff = 0; _eff < count_effects; ++_eff)
+                    var count_effects = this.ReadEffectDagCount(_end_rec);
+                    for (var _eff = 0; _eff < count_effects && s.cur < _end_rec; ++_eff)
                     {
                         s.Skip2(1); // type
                         var effect = this.ReadEffect();
@@ -3017,7 +2976,7 @@ function BinaryPPTYLoader()
             }
         }
 
-        s.Seek(_end_rec);
+        s.Seek2(_end_rec);
         return ret;
     };
 
@@ -3340,7 +3299,7 @@ function BinaryPPTYLoader()
                             }
                             default:
                             {
-                                // пока никаких настроек градиента нет
+                                // there are no gradient settings yet
                                 var _len = s.GetULong();
                                 s.Skip2(_len);
                             }
@@ -3437,7 +3396,7 @@ function BinaryPPTYLoader()
                             }
                             default:
                             {
-                                // пока никаких настроек градиента нет
+                                // there are no gradient settings yet
                                 var _len = s.GetULong();
                                 s.Skip2(_len);
                             }
@@ -3447,7 +3406,7 @@ function BinaryPPTYLoader()
                     }
                     if (null != uni_fill.fill.lin && null != uni_fill.fill.path)
                     {
-                        // ms office не открывает такие файлы.
+                        // ms office does not open such files.
                         uni_fill.fill.setPath(null);
                     }
 
@@ -3509,7 +3468,7 @@ function BinaryPPTYLoader()
                             }
                             default:
                             {
-                                // пока никаких настроек градиента нет
+                                // there are no gradient settings yet
                                 s.SkipRecord();
                             }
                         }
@@ -4469,7 +4428,7 @@ function BinaryPPTYLoader()
             }
             else if (2 == _at)
             {
-                _transition.TransitionDuration = s.GetULong();
+                _transition.put_TransitionDuration(s.GetULong());
                 _presentDuration = true;
             }
             else if (3 == _at)
@@ -8376,7 +8335,7 @@ function BinaryPPTYLoader()
 				s.Skip2(1);
 				this.ReadCell(row.Content[i]);
 
-				// удаляем
+				// deleting
 				row.Remove_Cell(i);
 				i--;
 				_count--;
@@ -9342,7 +9301,7 @@ function BinaryPPTYLoader()
     this.CorrectBodyPr = function(bodyPr)
     {
 
-        //TODO: сделать через методы
+        // TODO: do it through methods
         var s = this.stream;
         var _end_rec = s.cur + s.GetULong() + 4;
 
@@ -10167,7 +10126,7 @@ function BinaryPPTYLoader()
 
         if(b_bullet)
             para_pr.Bullet = bullet;
-        // пока записи не поддерживаем
+        // we do not support records yet
         s.Seek2(_end_rec);
         return para_pr;
     };
@@ -11907,7 +11866,7 @@ function BinaryPPTYLoader()
 
         this.Clear = function(bClearStreamOnly)
         {
-            //вызывается пока только перед вставкой
+            // for now called only before insertion
             this.Reader.stream = null;
             this.stream = null;
             this.BaseReader = null;

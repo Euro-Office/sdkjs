@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -48,22 +63,22 @@
 
 		var pHText = [];
 
-		pHText[AscFormat.phType_body] = "Slide text";             //"Текст слайда" ;                              ;
-		pHText[AscFormat.phType_chart] = "Chart";         // "Диаграмма" ;                                     ;
-		pHText[AscFormat.phType_clipArt] = "Clip Art";// "Текст слайда" ; //(Clip Art)                   ;
-		pHText[AscFormat.phType_ctrTitle] = "Slide title";// "Заголовок слайда" ; //(Centered Title)     ;
-		pHText[AscFormat.phType_dgm] = "Diagram";// "Диаграмма";// (Diagram)                        ;
-		pHText[AscFormat.phType_dt] = "Date and time";// "Дата и время";// (Date and Time)         ;
-		pHText[AscFormat.phType_ftr] = "Footer";// "Нижний колонтитул";// (Footer)                  ;
-		pHText[AscFormat.phType_hdr] = "Header";// "Верхний колонтитул"; //(Header)                 ;
-		pHText[AscFormat.phType_media] = "Media";// "Текст слайда"; //(Media)                         ;
-		pHText[AscFormat.phType_obj] = "Slide text";// "Текст слайда"; //(Object)                   ;
-		pHText[AscFormat.phType_pic] = "Picture";// "Вставка рисунка"; //(Picture)                  ;
-		pHText[AscFormat.phType_sldImg] = "Image";// "Вставка рисунка"; //(Slide Image)                ;
-		pHText[AscFormat.phType_sldNum] = "Slide number";// "Номер слайда"; //(Slide Number)           ;
-		pHText[AscFormat.phType_subTitle] = "Slide subtitle";// "Подзаголовок слайда"; //(Subtitle)      ;
-		pHText[AscFormat.phType_tbl] = "Table";// "Таблица"; //(Table)                              ;
-		pHText[AscFormat.phType_title] = "Slide title";// "Заголовок слайда" ;  //(Title)             ;
+		pHText[AscFormat.phType_body] = "Slide text";             // "Slide text" ;                              ;
+		pHText[AscFormat.phType_chart] = "Chart";         // "Chart" ;                                     ;
+		pHText[AscFormat.phType_clipArt] = "Clip Art";// "Slide text" ; //(Clip Art)                   ;
+		pHText[AscFormat.phType_ctrTitle] = "Slide title";// "Slide title" ; //(Centered Title)     ;
+		pHText[AscFormat.phType_dgm] = "Diagram";// "Chart";// (Diagram)                        ;
+		pHText[AscFormat.phType_dt] = "Date and time";// "Date and time";// (Date and Time)         ;
+		pHText[AscFormat.phType_ftr] = "Footer";// "Footer";// (Footer)                  ;
+		pHText[AscFormat.phType_hdr] = "Header";// "Header"; //(Header)                 ;
+		pHText[AscFormat.phType_media] = "Media";// "Slide text"; //(Media)                         ;
+		pHText[AscFormat.phType_obj] = "Slide text";// "Slide text"; //(Object)                   ;
+		pHText[AscFormat.phType_pic] = "Picture";// "Insert picture"; //(Picture)                  ;
+		pHText[AscFormat.phType_sldImg] = "Image";// "Insert picture"; //(Slide Image)                ;
+		pHText[AscFormat.phType_sldNum] = "Slide number";// "Slide number"; //(Slide Number)           ;
+		pHText[AscFormat.phType_subTitle] = "Slide subtitle";// "Slide subtitle"; //(Subtitle)      ;
+		pHText[AscFormat.phType_tbl] = "Table";// "Table"; //(Table)                              ;
+		pHText[AscFormat.phType_title] = "Slide title";// "Slide title" ;  //(Title)             ;
 
 		var c_oAscFill = Asc.c_oAscFill;
 
@@ -219,12 +234,12 @@
 				radius = global_mouseEvent.AscHitToHandlesEpsilon;
 			}
 
-			// чтобы не считать корни
+			// so as not to calculate the roots
 			radius *= radius;
 
-			// считаем ближайший маркер, так как окрестность может быть большой, и пересекаться.
+			// we calculate the nearest marker, since the neighborhood may be large and overlap.
 
-			var _min_dist = 2 * radius; // главное что больше
+			var _min_dist = 2 * radius; // the main thing is that it is greater
 			var _ret_value = -1;
 
 			var check_line = CheckObjectLine(object);
@@ -308,7 +323,7 @@
 				}
 			}
 
-			// теперь смотрим расстояние до центра фигуры, чтобы можно было двигать маленькую
+			// now we look at the distance to the center of the shape, so that a small one can be moved
 			dist_x = t_x - hc;
 			dist_y = t_y - vc;
 			_tmp_dist = dist_x * dist_x + dist_y * dist_y;
@@ -977,8 +992,8 @@
 			this.txBody = null;
 			this.bodyPr = null;
 			this.textBoxContent = null;
-			this.drawingBase = null;//DrawingBase в Excell'е
-			this.bWordShape = null;//если этот флаг стоит в true то автофигура имеет формат как в редакторе документов
+			this.drawingBase = null;// DrawingBase in Excell
+			this.bWordShape = null;// if this flag is true, the autoshape has the format as in the document editor
 			this.bCheckAutoFitFlag = false;
 			this.signatureLine = null;
 			this.txXfrm = null;
@@ -2391,19 +2406,19 @@
 									break;
 								}
 								case 1:    //ctr
-								case 2:    //dist TODO: пока выравнивание  по центру. Переделать!
-								case 3:    //just TODO: пока выравнивание  по центру. Переделать!
+								case 2:    // dist TODO: for now alignment is at the center. Rework!
+								case 3:    // just TODO: for now alignment is at the center. Rework!
 									// (Text Anchor Enum ( Center ))
 									_vertical_shift = (_text_rect_height - _content_height) * 0.5;
 									break;
 
 								// case 2: //dist
-								// {// (Text Anchor Enum ( Distributed )) TODO: пока выравнивание  по центру. Переделать!
+								// {// (Text Anchor Enum ( Distributed )) TODO: for now alignment is at the center. Rework!
 								//     _vertical_shift = (_text_rect_height - _content_height) * 0.5;
 								//     break;
 								// }
 								// case 3: //just
-								// {// (Text Anchor Enum ( Justified )) TODO: пока выравнивание  по центру. Переделать!
+								// {// (Text Anchor Enum ( Justified )) TODO: for now alignment is at the center. Rework!
 								//     _vertical_shift = (_text_rect_height - _content_height) * 0.5;
 								//     break;
 								// }
@@ -3751,8 +3766,8 @@
 						}
 					}
 
-					if (!this.bWordShape || this.group)//в презентациях и в таблицах изменям позицию: по горизонтали - в зависимости от выравнивания первого параграфа в контенте,
-						// по вертикали - в зависимости от вертикального выравнивания контента.
+					if (!this.bWordShape || this.group)// in presentations and in tables we change the position: horizontally - depending on the alignment of the first paragraph in the content,
+						// vertically - depending on the vertical alignment of the content.
 					{
 						var dSin = Math.sin(this.rot), dCos = Math.cos(this.rot);
 						var oContent = this.getDocContent();
@@ -4754,7 +4769,7 @@
 			return widthOfContent > sizesOfTextRectContent.width;
 		};
 		CShape.prototype.checkFitContentForSmartArt = function () {
-			// почему-то у майков не подбирается шрифт для ширины, если вставлено только уравнение
+			// for some reason the font is not fitted to the width for Microsoft if only an equation is inserted
 			const oContent = this.getCurrentDocContentInSmartArt();
 			if (oContent) {
 				for (let i = 0; i < oContent.Content.length; i += 1) {
@@ -5384,16 +5399,16 @@
 					}
 					drawing_document.UpdateTargetTransform(oMatrix);
 					if (true === content.IsSelectionUse()) {
-						// Выделение нумерации
+						// Numbering selection
 						if (selectionflag_Numbering == content.Selection.Flag) {
 							drawing_document.TargetEnd();
 							drawing_document.SelectEnabled(true);
 							drawing_document.SelectClear();
 							drawing_document.SelectShow();
 						}
-						// Обрабатываем движение границы у таблиц
+						// Handle moving of the border in tables
 						else if (null != content.Selection.Data && true === content.Selection.Data.TableBorder && type_Table == content.Content[content.Selection.Data.Pos].GetType()) {
-							// Убираем курсор, если он был
+							// Remove the cursor if there was one
 							drawing_document.TargetEnd();
 						} else {
 							if (false === content.IsSelectionEmpty()) {
@@ -6715,7 +6730,7 @@
 			}
 		};
 
-		CShape.prototype.Refresh_RecalcData2 = function (pageIndex/*для текста*/) {
+		CShape.prototype.Refresh_RecalcData2 = function (pageIndex/*for text*/) {
 			this.recalcContent();
 			this.recalcContent2 && this.recalcContent2();
 			this.recalcTransformText();

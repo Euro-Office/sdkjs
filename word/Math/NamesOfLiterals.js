@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -1572,6 +1587,95 @@
 	TokenText.prototype = Object.create(LexerLiterals.prototype)
 	TokenText.prototype.constructor = TokenText;
 
+	function TokenOpScript()
+	{
+		this.id = 36;
+		this.Unicode = {
+			"'" : 1,
+			"′" : 1,
+			"″" : 1,
+			"⁗" : 1,
+			"!" : 1,
+			"‼" : 1,
+			"₀" : 1,
+			"₁" : 1,
+			"₂" : 1,
+			"₃" : 1,
+			"₄" : 1,
+			"₅" : 1,
+			"₆" : 1,
+			"₇" : 1,
+			"₈" : 1,
+			"₉" : 1,
+			"₊" : 1,
+			"₋" : 1,
+			"₌" : 1,
+			"₍" : 1,
+			"₎" : 1,
+			"ₐ" : 1,
+			"ₑ" : 1,
+			"ₕ" : 1,
+			"ᵢ" : 1,
+			"ⱼ" : 1,
+			"ₖ" : 1,
+			"ₗ" : 1,
+			"ₘ" : 1,
+			"ₙ" : 1,
+			"ₒ" : 1,
+			"ₚ" : 1,
+			"ᵣ" : 1,
+			"ₛ" : 1,
+			"ₜ" : 1,
+			"ᵤ" : 1,
+			"ᵥ" : 1,
+			"ₓ" : 1,
+			"⁰" : 1,
+			"¹" : 1,
+			"²" : 1,
+			"³" : 1,
+			"⁴" : 1,
+			"⁵" : 1,
+			"⁶" : 1,
+			"⁷" : 1,
+			"⁸" : 1,
+			"⁹" : 1,
+			"ᵃ" : 1,
+			"ᵇ" : 1,
+			"ᶜ" : 1,
+			"ᵈ" : 1,
+			"ᵉ" : 1,
+			"ᶠ" : 1,
+			"ᵍ" : 1,
+			"ʰ" : 1,
+			"ⁱ" : 1,
+			"ʲ" : 1,
+			"ᵏ" : 1,
+			"ˡ" : 1,
+			"ᵐ" : 1,
+			"ⁿ" : 1,
+			"ᵒ" : 1,
+			"ᵖ" : 1,
+			"ʳ" : 1,
+			"ˢ" : 1,
+			"ᵗ" : 1,
+			"ᵘ" : 1,
+			"ᵛ" : 1,
+			"ʷ" : 1,
+			"ˣ" : 1,
+			"ʸ" : 1,
+			"ᶻ" : 1,
+			"⁺" : 1,
+			"⁻" : 1,
+			"⁼" : 1,
+			"⁽" : 1,
+			"⁾" : 1
+		};
+		this.LaTeX = {};
+		this.LaTeXSpecial = {};
+	}
+	TokenOpScript.prototype = Object.create(LexerLiterals.prototype)
+	TokenOpScript.prototype.constructor = TokenOpScript;
+
 	//---------------------------------------Initialize data for Tokenizer----------------------------------------------
 
 	// List of tokens types for parsers processing
@@ -1591,6 +1695,7 @@
 		rBrackets: 		new TokenCloseBrackets(),
 		lBrackets: 		new TokenOpenBrackets(),
 		operand:		new TokenOperand(),
+		opScript:		new TokenOpScript(),
 		operator:		new TokenOperators(),
 		space: 			new TokenSpace(),
 		accent: 		new TokenAccent(),
@@ -2287,6 +2392,12 @@
 			oContext.ConcatToContent(oContext.Content.length, arrContentAfterConvert);
 		}
 	}
+	// Style of a script, scripts without own style get the default one
+	function GetScriptStyle(oTokens)
+	{
+		oTokens.style = oTokens.style || {};
+		return oTokens.style.subStyle || oTokens.style.supStyle || new MathTextAdditionalData();
+	}
 	// Find token in all types for convert
 	function SelectObject (oTokens, oContext)
 	{
@@ -2456,7 +2567,7 @@
 				case MathStructures.sub_sub:
 					if (oTokens.value && oTokens.value.type === MathStructures.func)
 					{
-						let oStyle		= oTokens.value.style.style
+						let oStyle		= oTokens.value.style ? oTokens.value.style.style : new CTextPr();
 						let oFunc		= oContext.Add_Function({ctrPrp: oStyle}, null, null);
 						let oFuncName	= oFunc.getFName();
 
@@ -2596,7 +2707,7 @@
 						let isSubSup = ((Array.isArray(oTokens.up) && oTokens.up.length > 0) || (!Array.isArray(oTokens.up) && oTokens.up !== undefined)) &&
 							((Array.isArray(oTokens.down) && oTokens.down.length > 0) || (!Array.isArray(oTokens.down) && oTokens.down !== undefined))
 
-						let oCurrentStyle = oTokens.style.subStyle ? oTokens.style.subStyle : oTokens.style.supStyle;
+						let oCurrentStyle = GetScriptStyle(oTokens);
 						let Pr = {};
 						Pr.ctrPrp = oCurrentStyle.style;
 
@@ -4377,8 +4488,8 @@
 			this._content 	= oCMathContent.Content;
 			this._paraRun 	= null;
 			this._nParaRun	= 0;
-			this._index 	= oCMathContent.Content.length - 1; // индекс текущего элемента
-			this.counter 	= 0; 								// количество отданных элементов
+			this._index 	= oCMathContent.Content.length - 1; // index of the current element
+			this.counter 	= 0; 								// number of elements returned
 			this.currentEl 	= null;
 		}
 	}
@@ -4401,7 +4512,7 @@
 
 			if (!oCurrentContent instanceof ParaRun)
 			{
-				// прерываем обработку здесь точно не слово для автокоррекции
+				// interrupt processing; this is definitely not a word for autocorrection
 				return false;
 			}
 			else
@@ -4425,7 +4536,7 @@
 			this._nParaRun--;
 			let oMathText = this._paraRun.GetElement(this._nParaRun + 1);
 
-			// если не текст просто прерываем обработку, здесь точно не слово для автокоррекции
+			// if it is not text, simply interrupt processing; this is definitely not a word for autocorrection
 			if (!(oMathText instanceof CMathText))
 				return false;
 
@@ -5004,7 +5115,7 @@
 	/**
 	 *
 	 * @param oContent
-	 * @param isNew {boolean} - Нужно ли отделять текущий контент в отдельный MathTextAndStyles
+	 * @param isNew {boolean} - Whether the current content needs to be separated into a separate MathTextAndStyles
 	 * @param [Wrap] {number|Array} Unicode: 0 - not wrap; 1 - special wrap; LaTeX: 1 - wrap
 	 * @param isSelectedText
 	 * @return {PosInMathText|false}
@@ -5276,8 +5387,8 @@
 		else
 			oToken = this.GetExact(oPos);
 
-		// при получении линейного математического текста можно получить не MathTextAndStyles, а MathText
-		// что бы иметь возможность обрамления создаем MathTextAndStyles с MathText внутри
+		// when getting linear math text, one can get not a MathTextAndStyles but a MathText
+		// in order to be able to wrap it, we create a MathTextAndStyles with a MathText inside
 		if (oToken instanceof MathText)
 			oToken = this.ConvertTextToMathTextAndStyles(oPos);
 
@@ -5839,6 +5950,7 @@
 		MathLiterals.special,
 		MathLiterals.subSup,
 		MathLiterals.of,
+		MathLiterals.opScript
 	];
 	const TokenSearch_NotBrackets = [
 		MathLiterals.operator,
@@ -5963,18 +6075,18 @@
 			let intPrevType  	= oPrevContent.GetType();
 			let intCurrentType 	= oPos.GetType();
 
-			// если открывающая скобка:  ) ] } ...
+			// if an opening bracket:  ) ] } ...
 			if (intCurrentType === MathLiterals.rBrackets.id || oIsOpenOrClose.isClose === true)
 			{
 				this.Add(oPos);
 				this.intCounter++;
 			}
-			// если закрывающая скобка ( [ { ...
+			// if a closing bracket ( [ { ...
 			else if (intCurrentType === MathLiterals.lBrackets.id || oIsOpenOrClose.isOpen === true)
 			{
 				if (intPrevType === MathLiterals.rBrackets.id || intPrevType === MathLiterals.lrBrackets.id || intPrevType === MathLiterals.specialBrac.id)
 				{
-					// нашли скобку
+					// found a bracket
 					this.AddBracket(oPrevContent, oPos);
 					this.intCounter--;
 					this.Shift();
@@ -6177,7 +6289,8 @@
 			|| MathLiterals.of.id			=== nId
 			|| MathLiterals.specialBrac.id	=== nId
 			|| MathLiterals.hbrack.id		=== nId
-			|| MathLiterals.invisible.id	=== nId;
+			|| MathLiterals.invisible.id	=== nId
+			|| MathLiterals.opScript.id		=== nId;
 	};
 	/**
 	 * Check is given id is brackets id
@@ -6454,16 +6567,16 @@
 		let oAbsolutePLastId	= this.GetAbsolutePreLast();
 		let oFuncNamePos		= CheckFunctionOnCursor(this.oCMathContent);
 
-		if (this.oAbsoluteLastId === oAbsolutePLastId && this.oAbsoluteLastId === MathLiterals.space.id) // подряд два пробела, не начинам коррекцию
+		if (this.oAbsoluteLastId === oAbsolutePLastId && this.oAbsoluteLastId === MathLiterals.space.id) // two spaces in a row, do not start the correction
 			return false;
 
-		// если нажали пробел после названия функции (cos, sin, lim, log, ...), то
-		// нужно добавить символ \funcapply после и инициировать конвертацию
+		// if a space was pressed after a function name (cos, sin, lim, log, ...), then
+		// the \funcapply symbol needs to be added after it and the conversion initiated
 		if (!oRuleLast && oFuncNamePos && this.oAbsoluteLastId === MathLiterals.space.id)
 		{
-			// последний элемент для получения стиля
+			// last element to get the style
 			let oLastMath		= this.GetAbsolutLastObject();
-			// получаем контент и удаляем пробел
+			// get the content and delete the space
 
 			let oParamsCutContent	= {
 				oDelMark			: oFuncNamePos,
@@ -6474,15 +6587,18 @@
 			let oMathContent		= CutContentFromEnd(this.oCMathContent, oParamsCutContent);
 
 			let oFuncName			= oMathContent.GetFirstContent();
+			if (!oFuncName)
+				return false;
+			
 			let oAddDataFuncName	= oFuncName.GetAdditionalData();
 			let mPrp				= oAddDataFuncName.mathPrp;
 			mPrp.SetStyle(false, false);
 
-			//добавляем символ funcapply
+			// add the funcapply symbol
 			let oFuncApply		= new MathText(String.fromCodePoint(8289), oLastMath.additionalMathData);
 			oMathContent.AddText(oFuncApply);
 
-			//конвертируем в профф. формат
+			// convert to professional format
 			GetConvertContent(0, oMathContent, this.oCMathContent);
 			this.SetCursorByConvertedData(this.oCMathContent);
 			return true
@@ -6495,7 +6611,7 @@
 			};
 			let oMathContentSubSup			= CutContentFromEnd(this.oCMathContent, oParamsCutContentSubSup);
 
-			// последний элемент для получения стиля
+			// last element to get the style
 			let oLastMath			= this.GetAbsolutLastObject();
 
 			let oEndPos				= GetEndCurPos(oRuleLast);
@@ -6507,11 +6623,14 @@
 			let oMathContent		= CutContentFromEnd(this.oCMathContent, oParamsCutContent);
 
 			let oFuncName			= oMathContent.GetFirstContent();
+			if (!oFuncName)
+				return false;
+			
 			let oAddDataFuncName	= oFuncName.GetAdditionalData();
 			let mPrp				= oAddDataFuncName.mathPrp;
 			mPrp.SetStyle(false, false);
 
-			//добавляем символ funcapply
+			// add the funcapply symbol
 			let oFuncApply			= new MathText(String.fromCodePoint(8289), oLastMath.additionalMathData);
 			oMathContent.AddText(oFuncApply);
 			let oSubSup				= new MathText(oMathContentSubSup.GetText(), oLastMath.additionalMathData);
@@ -6519,12 +6638,12 @@
 
 			this.oCMathContent.AddDataFromFlatMathTextAndStyles(oMathContent.Flat());
 
-			//конвертируем в профф. формат
+			// convert to professional format
 			this.SetCursorByConvertedData(this.oCMathContent);
-			return true
+			return true;
 		}
 
-		// конвертация контента ВНУТРИ скобки, при закрытии скобки
+		// conversion of the content INSIDE the bracket, when the bracket is closed
 		if (this.IsBracketContentConvert())
 		{
 			let isResult = this.ConvertBracketContent();
@@ -6532,19 +6651,25 @@
 				return isResult;
 		}
 
-		//конвертация контента перед символом деления "1_2/" -> СDegree block "1_2" + "/"
+		// conversion of the content before the division symbol "1_2/" -> CDegree block "1_2" + "/"
 		if (MathLiterals.divide.id === this.oAbsoluteLastId && true === this.ProceedBeforeDivide(oRuleLast))
 		{
 			return true;
 		}
 
-		//при написании оператора нужно конвертировать всю формулу до оператора (или до первой открывающей скобки)
+		if (oRuleLast && oRuleLast.type === MathLiterals.opScript.id && this.IsConvertible(oRuleLast))
+		{
+			this.BIFunctionProcessing(oRuleLast);
+			return true
+		}
+
+		// when an operator is written, the whole formula up to the operator (or up to the first opening bracket) needs to be converted
 		if (this.IsRecursiveTrigger(this.oAbsoluteLastId))
 		{
 			if (true === this.ConvertByOperator())
 				return true;
 		}
-		else if (this.IsTrigger(this.oAbsoluteLastId) && oRuleLast && oRuleLast.type === MathLiterals.of.id) // сначала пытаемся преобразовать все что находится после "▒"
+		else if (this.IsTrigger(this.oAbsoluteLastId) && oRuleLast && oRuleLast.type === MathLiterals.of.id) // first we try to convert everything that is after "▒"
 		{
 			let oMathContentTemp = AscFormat.ExecuteNoHistory(
 				function (oRuleLast)
@@ -6566,7 +6691,7 @@
 				[oRuleLast]
 			);
 
-			if (!this.CompareMathContent(oMathContentTemp)) // если контент изменился, то преобразуем все после ▒
+			if (!this.CompareMathContent(oMathContentTemp)) // if the content changed, then we convert everything after ▒
 			{
 				let oParamsCutContent	= {
 					oDelMark			: oRuleLast,
@@ -6579,7 +6704,7 @@
 				this.SetCursorByConvertedData(this.oCMathContent);
 				return true;
 			}
-			// если остался прежним и есть большой оператор -> преобразуем весь контент до оператора включительно
+			// if it stayed the same and there is a large operator -> convert all the content up to and including the operator
 			else if (this.Tokens[MathLiterals.nary.id] && this.Tokens[MathLiterals.nary.id].length > 0)
 			{
 				let oStartPos	= this.Tokens[MathLiterals.nary.id][0].data;
@@ -6629,7 +6754,7 @@
 			return true;
 		}
 
-		//конвертация самих скобок
+		// conversion of the brackets themselves
 		if (this.IsBracketConvert(oAbsolutePLastId) && !this.IsPreScript())
 		{
 			ConvertBracket(this.Tokens.brackets, this.oCMathContent);
@@ -6787,7 +6912,7 @@
 	};
 	ProceedTokens.prototype.ConvertBracketContent = function ()
 	{
-		// проверяем что первый символ внутри скобки это не _ или ^ для обработки pre-script
+		// check that the first symbol inside the bracket is not _ or ^, to handle pre-script
 		let oLastBracketBlock = this.Tokens.brackets.Pairs[this.Tokens.brackets.Pairs.length - 1];
 
 		if (oLastBracketBlock)
@@ -7090,7 +7215,7 @@
 							end: oTempStartPos
 						}
 					}
-					else if (oEndPos.GetType() === MathLiterals.subSup.id && !isNary) // если _ или ^, то прерываемся
+					else if (oEndPos.GetType() === MathLiterals.subSup.id && !isNary) // if _ or ^, then we interrupt
 					{
 						if (isSubSup)
 						{
@@ -7156,8 +7281,8 @@
 	{
 		let oConvertPos = this.GetContentBlockAfter(oLast);
 
-		// если найдется другой тип триггерного элемента, то
-		// лучше выделить нахождение блока скобки до/после триггерного токена в отдельный метод
+		// if another type of trigger element is found, then
+		// it is better to move finding the bracket block before/after the trigger token into a separate method
 
 		if (oConvertPos)
 		{
@@ -7173,7 +7298,7 @@
 
 				let arrPos				= oStartPos.position;
 
-				// если после матрицы есть скобка
+				// if there is a bracket after the matrix
 				if (arrPos[0] === arrLastPos[0] && arrPos[1] === arrLastPos[1])
 				{
 					let oParamsCutContent	= {
@@ -7395,6 +7520,48 @@
 
 		this.SetCursorByConvertedData(this.oCMathContent);
 	};
+	/**
+	 * Check that a trigger was typed and, on a copy, that converting the block changes more than its spaces
+	 *
+	 * @param {PositionIsCMathContent} oLast
+	 * @returns {boolean}
+	 */
+	ProceedTokens.prototype.IsConvertible = function(oLast)
+	{
+		if (!this.IsTrigger(this.oAbsoluteLastId))
+			return false;
+
+		let oPreContent	= this.GetContentBlockBefore(oLast);
+		let oEndPos		= oPreContent.end.GetCopy();
+		oEndPos.IncreasePositionToCurPos();
+
+		try
+		{
+			let oMathCopy = AscFormat.ExecuteNoHistory(
+				function ()
+				{
+					let oCopy	= this.oCMathContent.Copy();
+					let oCurPos	= new AscWord.CParagraphContentPos();
+					this.oCMathContent.Get_ParaContentPos(false, false, oCurPos);
+					oCopy.Set_ParaContentPos(oCurPos, 0);
+
+					let oMathContent = CutContentFromEnd(oCopy, {oDelMark : oPreContent.start, oEndDelMark : oEndPos});
+					GetConvertContent(0, oMathContent, oCopy);
+					return oCopy;
+				},
+				this,
+				[]
+			);
+
+			return GetContentSignature(oMathCopy) !== GetContentSignature(this.oCMathContent);
+		}
+		catch (oError)
+		{
+			// Only the copy is broken: keep the typed content as it is
+			console.error(oError);
+			return false;
+		}
+	};
 	ProceedTokens.prototype.ProceedPreScript = function (oLast, oStartPos)
 	{
 		let oLastTemp = oLast.GetCopy();
@@ -7460,6 +7627,21 @@
 		return oNewPos;
 	}
 
+	/**
+	 * Kinds of the math elements and the text without spaces
+	 *
+	 * @param {CMathContent} oMathContent
+	 * @returns {string}
+	 */
+	function GetContentSignature(oMathContent)
+	{
+		return oMathContent.Content
+			.map(function(oElement) {
+				let strText = oElement.GetTextOfElement().GetText().replaceAll(" ", "");
+				return oElement.Type === para_Math_Run ? strText : "[" + oElement.kind + ":" + strText + "]";
+			})
+			.join("");
+	}
 	/**
 	 * Deletes letters at the given position
 	 * @param	{CMathContent} oContent - Content that will proceed.
@@ -7583,9 +7765,9 @@
 				let oMath		= oMathTextAndStyles.AddContainer();
 				oCurrentElement.GetTextOfElement(oMath);
 
-				// При автокоррекции контент лучше оборачивать в спец. скобки,
-				// что бы не было поведения по типу CFraction 1/2"_x" -> CFraction 1/(2_x),
-				// а должно быть 1/2"_x" -> СDegree (1/2)_x
+				// During autocorrection it is better to wrap the content in special brackets,
+				// so that there is no behavior like CFraction 1/2"_x" -> CFraction 1/(2_x),
+				// but it should be 1/2"_x" -> CDegree (1/2)_x
 				if (!(oCurrentElement instanceof CDelimiter))
 				{
 					let oFirstPos	= oMath.Positions[0];

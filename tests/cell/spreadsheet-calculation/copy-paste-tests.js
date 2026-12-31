@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 $(function () {
@@ -978,6 +993,64 @@ $(function () {
 			assert.strictEqual(result.content[0][0].content[0].text.length, maxLength,
 				mode + " still enforces the cell length limit");
 		});
+	});
+
+	QUnit.test("Test: links pasted into a chart become plain text spans", function (assert) {
+		let node = document.createElement("div");
+		node.innerHTML = '<a href="https://example.com" style="font-weight: bold">&lt;img src="x"&gt;text</a>';
+		document.body.appendChild(node);
+
+		AscCommonExcel.g_clipboardExcel.pasteProcessor._changeHtmlTag(node.querySelectorAll("a"));
+
+		let span = node.querySelector("span");
+		assert.strictEqual(node.querySelector("a"), null, "link is replaced");
+		assert.strictEqual(node.querySelector("img"), null, "link text is not parsed as HTML");
+		assert.strictEqual(span.textContent, '<img src="x">text', "link text is kept as text");
+		assert.strictEqual(span.style.fontWeight, "bold", "font weight is kept");
+		node.remove();
+	});
+
+	QUnit.test("Test: paste a row onto a sheet with a volatile expression conditional format", function (assert) {
+		ws.getRange2("A30").setValue("a");
+		ws.getRange2("G30").setValue("1");
+
+		let rule = new AscCommonExcel.CConditionalFormattingRule();
+		rule.asc_setType(Asc.c_oAscCFType.expression);
+		let fillColor = new Asc.asc_CColor();
+		fillColor.put_r(255);
+		fillColor.put_g(199);
+		fillColor.put_b(206);
+		let xfs = new Asc.asc_CellXfs();
+		xfs.asc_setFillColor(fillColor);
+		rule.asc_setDxf(xfs);
+		rule.asc_setValue1('=INDIRECT("G"&ROW())>0');
+		rule.asc_setLocation("$A$30:$F$40");
+		api.asc_setCF([rule]);
+		ws.setDirtyConditionalFormatting(new AscCommonExcel.MultiplyRange([getRange(0, 29, 5, 39)]));
+		ws.getCompiledStyle(29, 0);
+
+		let selection = ws.selectionRange.ranges;
+		try {
+			ws.selectionRange.ranges = [getRange(0, 29, AscCommon.gc_nMaxCol0, 29)];
+			let base64 = AscCommonExcel.g_clipboardExcel.copyProcessor.getBinaryForCopy(ws, wsView.objectRender);
+			ws.selectionRange.ranges = [getRange(0, 30, AscCommon.gc_nMaxCol0, 30)];
+			let error = null;
+			try {
+				AscCommonExcel.g_clipboardExcel.pasteData(wsView, AscCommon.c_oAscClipboardDataFormat.Internal, base64);
+			} catch (e) {
+				error = e;
+			}
+			assert.strictEqual(error && error.toString(), null, "pasting the row recalculates without an error");
+			assert.strictEqual(ws.getRange2("G31").getValue(), "1", "the row is pasted");
+
+			let style = ws.getCompiledStyle(30, 0);
+			let bg = style && style.fill && style.fill.bg();
+			assert.deepEqual(bg && [bg.getR(), bg.getG(), bg.getB()], [255, 199, 206], "the pasted row is highlighted");
+		} finally {
+			ws.selectionRange.ranges = selection;
+			ws.clearConditionalFormattingRulesByRanges([getRange(0, 29, 5, 39)]);
+			ws.removeRows(29, 30, false);
+		}
 	});
 
 	QUnit.module("CopyPaste");

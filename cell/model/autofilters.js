@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -798,7 +813,7 @@
 		/** @constructor */
 		function AutoFilters(currentSheet) {
 			this.worksheet = currentSheet;
-			//флаг для того, чтобы применять скрытые строки к текущему вью
+			// flag for applying hidden rows to the current view
 			this.useViewLocalChange = null;
 
 			this.applyCollaborativeChangedColumnsArr = [];
@@ -806,8 +821,8 @@
 
 			this.m_oColor = new AscCommon.CColor(120, 120, 120);
 
-			//при добавлении строки итогов не нужно чтобы на ней распространялось, допустим, УФ
-			//добавляю флаг, чтобы не протаскивать через несколько функций
+			// when adding a totals row it is not needed that, say, conditional formatting extends to it
+			// adding a flag so as not to pass it through several functions
 			this.isAddTotalRow = null;
 
 			this.redoColumnName = null;
@@ -843,7 +858,7 @@
 
 				//*****callBack on add filter
 				var addFilterCallBack = function () {
-					//TODO воможно стоит добавлять точку в историю в верхних функциях
+					// TODO maybe a history point should be added in the upper-level functions
 					History.Create_NewPoint();
 					History.StartTransaction();
 
@@ -1065,8 +1080,8 @@
 				var activeNamedSheetViewName = activeNamedSheetView ? activeNamedSheetView.name : null;
 				var isEqualView = activeNamedSheetViewId !== null && activeNamedSheetViewName === redoNamedSheetViewName;
 				if (bCollaborativeChanges && isEqualView) {
-					//если находимся в одном вью - изменения в одном фильтре от чужого пользователя не принимаем
-					//сохраняем те, которые пришли последними
+					// if we are in the same view - we do not accept changes to one filter from another user
+					// we keep those that arrived last
 					if (this._checkCollaborativeActiveOnFilterApply(autoFiltersObject)) {
 						return;
 					}
@@ -1102,7 +1117,7 @@
 				var newFilterColumn, filterRange;
 
 				//TODO activeNamedSheetView ?
-				//byCurCell - если пользователь нажимает на конкретной ячейке - скрыть данное значение - для а/ф с мерженным заголвком
+				// byCurCell - if the user clicks on a specific cell - hide this value - for an autofilter with a merged header
 				if (byCurCell && filterObj.ColId >= 0 && filterObj.startColId >= 0 && filterObj.ColId !== filterObj.startColId) {
 
 					newFilterColumn = new window['AscCommonExcel'].FilterColumn();
@@ -1139,7 +1154,7 @@
 
 					if (nsvFilter) {
 						oldFilter = nsvFilter.clone();
-						//TODO перепроверить. соответствует ли индекс?
+						// TODO double-check. does the index match?
 						newFilterColumn = nsvFilter.getColumnFilterByColId(filterObj.ColId, true);
 
 						if (!newFilterColumn) {
@@ -1194,7 +1209,7 @@
 					}
 				}
 
-				//автоматическое расширение диапазона а/ф
+				// automatic expansion of the autofilter range
 				if (autoFiltersObject.automaticRowCount && filterObj.filter && filterObj.filter.Ref &&
 					filterObj.filter.isAutoFilter() /*&& !nsvFilter*/) {
 					var currentDiff = filterObj.filter.Ref.r2 - filterObj.filter.Ref.r1;
@@ -1214,12 +1229,12 @@
 						History.LocalChange = true;
 					}
 
-					//при принятии изменений от других пользователей не скрываем строки
+					// when accepting changes from other users we do not hide rows
 					if (!(bCollaborativeChanges && activeNamedSheetView !== null) || isEqualView) {
-						//TODO пересмотреть временную подмену флага
-						//заменяю потому что в случае одинаковых вью изменения о скрытии строчек нужно
-						//записывать во временный флаг(новый флаг о скрытии строчек)
-						//по общей схеме при принятии измений - записывается с использованием основного флага
+						// TODO reconsider the temporary substitution of the flag
+						// substituting because in the case of identical views the changes about hiding rows need to be
+						// written to a temporary flag (a new flag about hiding rows)
+						// by the general scheme when accepting changes it is written using the main flag
 						if (isEqualView && bCollaborativeChanges) {
 							this.worksheet.workbook.bCollaborativeChanges = false;
 						}
@@ -1268,8 +1283,8 @@
 				let res = autoFiltersObject;
 
 				if (autoFiltersObject.filter && Asc.c_oAscAutoFilterTypes.CustomFilters === autoFiltersObject.filter.type && autoFiltersObject.filter.filter) {
-					//посколько ms применяет в данном случае не кастомный фильтр
-					//кастомный применяется в случае, если открытые значения отсутсвуют
+					// because in this case ms applies not a custom filter
+					// a custom one is applied if there are no open values
 					let allHideVal = true;
 					let individualMap = [];
 					let values = [];
@@ -1483,9 +1498,9 @@
 					}
 				}
 
-				//если выделена часть форматир. таблицы, то отправляем -2
-				//если форматировання таблица содержит данный диапазон, то id
-				//если диапазон не затрагивает форматированную таблицу, то -1
+				// if a part of a formatted table is selected, we send -2
+				// if the formatted table contains this range, then id
+				// if the range does not affect a formatted table, then -1
 				return containRangeId;
 			},
 
@@ -1556,10 +1571,10 @@
 					}
 				}
 
-				//данная функция возвращает false в двух случаях - при смене стиля ф/т или при поптыке добавить ф/т к части а/ф
+				// this function returns false in two cases - when changing the style of a formatted table or when trying to add a formatted table to a part of an autofilter
 
-				//TODO переделать взаимодействие с меню. если находимся внутри ф/т - вызывать сразу из меню смену стиля ф/т. 
-				//для проверки возможности добавить ф/т - попробовать использовать parserHelper.checkDataRange
+				// TODO redo the interaction with the menu. if we are inside a formatted table - call the formatted table style change directly from the menu. 
+				// to check whether a formatted table can be added - try using parserHelper.checkDataRange
 				var bIsInFilter = this._searchRangeInFilters(activeCells);
 				var addRange;
 
@@ -1573,7 +1588,7 @@
 					if (bIsInFilter && !bIsInFilter.isAutoFilter() && bIsInFilter.Ref.containsRange(activeCells)) {
 						res.asc_setRange(bIsInFilter.DisplayName);
 					} else {
-						if (activeCells.r1 === activeCells.r2 && activeCells.c1 === activeCells.c2 && !userRange)//если ячейка выделенная одна
+						if (activeCells.r1 === activeCells.r2 && activeCells.c1 === activeCells.c2 && !userRange)// if a single cell is selected
 						{
 							addRange = this.expandRange(activeCells);
 						} else {
@@ -1584,13 +1599,13 @@
 					}
 				} else {
 					if (null === bIsInFilter || isPivot) {
-						if (activeCells.r1 === activeCells.r2 && activeCells.c1 === activeCells.c2 && !userRange)//если ячейка выделенная одна
+						if (activeCells.r1 === activeCells.r2 && activeCells.c1 === activeCells.c2 && !userRange)// if a single cell is selected
 						{
 							addRange = this.expandRange(activeCells);
 						} else {
 							addRange = activeCells;
 						}
-					} else//range внутри а/ф или ф/т
+					} else// range inside an autofilter or a formatted table
 					{
 						if (bIsInFilter.isAutoFilter()) {
 							addRange = bIsInFilter.Ref;
@@ -1652,6 +1667,8 @@
 							var redrawTablesArr;
 							if (data.type === true) {
 								redrawTablesArr = this.insertLastTableColumn(data.displayName, data.activeCells);
+							} else if (data.type === undefined) {
+								redrawTablesArr = this.insertFirstTableColumn(data.displayName, data.activeCells);
 							} else if (data.type === false) {
 								redrawTablesArr = this.insertLastTableRow(data.displayName, data.activeCells);
 							}
@@ -1722,13 +1739,13 @@
 								cloneData.oldFilter.DisplayName === worksheet.TableParts[l].DisplayName) {
 								worksheet.changeTablePart(l, cloneData.oldFilter.clone(null), false);
 
-								//чистим стиль от старой таблицы
+								// clearing the style from the old table
 								var clearRange = new AscCommonExcel.Range(worksheet, cloneData.newFilterRef.r1, cloneData.newFilterRef.c1, cloneData.newFilterRef.r2, cloneData.newFilterRef.c2);
 								clearRange.clearTableStyle();
 
 								t._setColorStyleTable(cloneData.oldFilter.Ref, cloneData.oldFilter, null, true);
 
-								//если на месте того, где находилась Ф/т находится другая, то применяем к ней стили
+								// if another one is located where the formatted table was, we apply styles to it
 								t._setStyleTables(cloneData.newFilterRef);
 
 								//event
@@ -1760,7 +1777,7 @@
 									}
 									_doAdd = true;
 
-									//перерисовываем фильтры, находящиеся на одном уровне с данным фильтром
+									// redrawing the filters located at the same level as this filter
 									t._resetTablePartStyle(worksheet.TableParts[l].Ref);
 									t.updateSlicer(worksheet.TableParts[l].DisplayName);
 									break;
@@ -1768,7 +1785,7 @@
 							}
 						}
 
-						if (!_doAdd)//добавляем фильтр
+						if (!_doAdd)// adding a filter
 						{
 							if (cloneData.TableStyleInfo) {
 								worksheet.addTablePart(cloneData);
@@ -1783,8 +1800,8 @@
 				};
 
 				var undo_do = function () {
-					//сортировка
-					//ипользуется целиком объект фт(cloneData)
+					// sorting
+					// the whole formatted table object is used (cloneData)
 					if (worksheet.AutoFilter && cloneData.oldFilter.isAutoFilter()) {
 						worksheet.AutoFilter = cloneData.oldFilter.clone(null);
 					} else if (worksheet.TableParts) {
@@ -1813,20 +1830,20 @@
 						undo_do();
 						break;
 					case AscCH.historyitem_AutoFilter_Empty:
-						//было удаление, на undo добавляем
-						//ипользуется целиком объект фильтра/фт(cloneData)
+						// there was a deletion, on undo we add
+						// the whole filter/formatted table object is used (cloneData)
 						undo_empty();
 						break;
 					/*case AscCH.historyitem_AutoFilter_Apply:
 						break;*/
 					case AscCH.historyitem_AutoFilter_Move:
-						//ипользуется moveFrom, moveTo + FilterColumns(data)
+						// moveFrom, moveTo + FilterColumns(data) are used
 						this._moveAutoFilters(null, null, data);
 						break;
 					/*case AscCH.historyitem_AutoFilter_CleanAutoFilter:
 						break;*/
 					case AscCH.historyitem_AutoFilter_Change:
-						//ипользуется целиком объект фильтра/фт(cloneData)
+						// the whole filter/formatted table object is used (cloneData)
 						undo_change();
 						break;
 					case AscCH.historyitem_AutoFilter_ChangeTableInfo:
@@ -1842,19 +1859,19 @@
 						undo_do();
 						break;*/
 					case AscCH.historyitem_AutoFilter_ChangeColumnName:
-						//ипользуется объект c полями val, formula, nCol, nRow(undoData)
+						// an object with the fields val, formula, nCol, nRow (undoData) is used
 						this.renameTableColumn(null, null, undoData);
 						break;
 					case AscCH.historyitem_AutoFilter_ChangeTotalRow:
-						//ипользуется объект c полями val, formula, nCol, nRow(undoData)
+						// an object with the fields val, formula, nCol, nRow (undoData) is used
 						this.renameTableColumn(null, null, undoData);
 						break;
 					default:
 						if (cloneData.FilterColumns || cloneData.AutoFilter || cloneData.TableColumns || (cloneData.Ref && (cloneData instanceof AscCommonExcel.AutoFilter || cloneData instanceof AscCommonExcel.TablePart))) {
-							//заходим для случаев type === AscCH.historyitem_AutoFilter_Apply
-							//заходим для случаев type === historyitem_AutoFilter_CleanAutoFilter
+							// we enter for the cases type === AscCH.historyitem_AutoFilter_Apply
+							// we enter for the cases type === historyitem_AutoFilter_CleanAutoFilter
 							//AscCH.historyitem_AutoFilter_ClearFilterColumn
-							//ипользуется целиком объект фильтра/фт(cloneData)
+							// the whole filter/formatted table object is used (cloneData)
 							undo_apply();
 						} else if (cloneData.columnsFilter) {
 							//undo view filter
@@ -1885,7 +1902,7 @@
 				var tableParts = worksheet.TableParts;
 				if (tableParts) {
 					if (range === null && row !== undefined) {
-						//TODO передавать wsview
+						// TODO pass wsview
 						range = new Asc.Range(0, row, worksheet.nColsCount - 1, row);
 					}
 
@@ -1894,14 +1911,14 @@
 						if (currentFilter && currentFilter.Ref) {
 							var tableRange = currentFilter.Ref;
 
-							//проверяем, попадает хотя бы одна ячейка из диапазона в область фильтра
+							// checking whether at least one cell of the range falls into the filter area
 							if (range.isIntersect(tableRange)) {
 								this._setColorStyleTable(tableRange, currentFilter);
 
-								//добавил сюда обновление срезав первую очередь по причине того, что мы
-								//не можем обновить срез после table->apply->undo(ракрытие/скрытие строк при undo делается
-								//позже чем происходит добавления в модель фильтра)
-								//TODO стоит пересмотреть - возможно стоит обновлять только для случая изменения строк
+								// added the slicer update here first of all, because we
+								// cannot update the slicer after table->apply->undo (opening/hiding rows on undo is done
+								// later than the addition to the filter model happens)
+								// TODO should be reconsidered - maybe update only for the case of row changes
 								this.updateSlicer(currentFilter.DisplayName);
 							}
 						}
@@ -1917,11 +1934,11 @@
 				var DeleteColumns = !!(insertType && (insertType === c_oAscDeleteOptions.DeleteColumns || insertType === c_oAscInsertOptions.InsertColumns));
 				var DeleteRows = !!(insertType && (insertType === c_oAscDeleteOptions.DeleteRows || insertType === c_oAscInsertOptions.InsertRows));
 
-				if (DeleteColumns)//в случае, если удаляем столбцы, тогда расширяем активную область область по всем строкам
+				if (DeleteColumns)// if we are deleting columns, then we expand the active area over all rows
 				{
 					activeCells.r1 = 0;
 					activeCells.r2 = AscCommon.gc_nMaxRow - 1;
-				} else if (DeleteRows)//в случае, если удаляем строки, тогда расширяем активную область область по всем столбцам
+				} else if (DeleteRows)// if we are deleting rows, then we expand the active area over all columns
 				{
 					activeCells.c1 = 0;
 					activeCells.c2 = AscCommon.gc_nMaxCol - 1;
@@ -1936,7 +1953,7 @@
 
 					var bbox = oRange.getBBox0();
 
-					//смотрим находится ли фильтр(первая его строчка) внутри выделенного фрагмента
+					// checking whether the filter (its first row) is inside the selected fragment
 					if ((activeCells.containsFirstLineRange(bbox) && !isTablePart) || (isTablePart && activeCells.containsRange(bbox))) {
 
 						t.updateNamedSheetViewAfterDeleteFilter(oldFilter);
@@ -1949,7 +1966,7 @@
 							worksheet.AutoFilter = null;
 						}
 
-						//открываем скрытые строки
+						// opening hidden rows
 						if (oldFilter.isApplyAutoFilter()) {
 							var sheetViewId = worksheet.getActiveNamedSheetViewId();
 							worksheet.setActiveNamedSheetView(null);
@@ -1957,7 +1974,7 @@
 							worksheet.setActiveNamedSheetView(sheetViewId);
 						}
 
-						//заносим в историю
+						// putting into history
 						if (isTablePart) {
 							if (!worksheet.workbook.bUndoChanges && !worksheet.workbook.bRedoChanges) {
 								worksheet.workbook.deleteSlicersByTable(oldFilter.DisplayName);
@@ -2186,7 +2203,7 @@
 								}
 							};
 
-							//так же необходимл сдвинуть фильтры во всех вью
+							// also need to shift the filters in all views
 							var viewActive = worksheet.getActiveNamedSheetViewId();
 							if (Asc.CT_NamedSheetView.prototype.getNsvFiltersByTableId) {
 								worksheet.forEachView(function (curView, isActive) {
@@ -2274,6 +2291,43 @@
 				return redrawTablesArr;
 			},
 
+			insertFirstTableColumn: function (displayNameFormatTable, activeRange) {
+				var worksheet = this.worksheet;
+				var t = this;
+				var bUndoChanges = worksheet.workbook.bUndoChanges;
+				var bRedoChanges = worksheet.workbook.bRedoChanges;
+
+				var redrawTablesArr = [];
+
+				var changeFilter = function (filter) {
+					var oldFilter = filter.clone(null);
+					filter.addTableFirstColumn(t);
+					filter.changeRef(-1, null, true);
+
+					//History
+					if (!bUndoChanges && !bRedoChanges && oldFilter) {
+						var changeElement = {
+							oldFilter: oldFilter, newFilterRef: filter.Ref.clone()
+						};
+						let historyObj = t._getHistoryObj(changeElement, AscCH.historyitem_AutoFilter_Change,
+							{displayName: displayNameFormatTable, activeCells: activeRange}, false,
+							oldFilter.Ref, null, activeRange);
+						History.Add(AscCommonExcel.g_oUndoRedoAutoFilters, AscCH.historyitem_AutoFilter_Change, worksheet.getId(), worksheet.selectionRange.getLast().clone(),
+							historyObj);
+					}
+
+					redrawTablesArr.push({oldfilterRef: oldFilter.Ref, newFilter: filter});
+				};
+
+				var tablePart = t._getFilterByDisplayName(displayNameFormatTable);
+
+				if (tablePart) {
+					changeFilter(tablePart);
+				}
+
+				return redrawTablesArr;
+			},
+
 			insertRows: function (type, activeRange, insertType, displayNameFormatTable) {
 				var worksheet = this.worksheet;
 				var t = this;
@@ -2293,7 +2347,7 @@
 					this.applyCollaborativeChangedRowsArr.push({range: activeRange, offset: diff});
 				}
 
-				if (DeleteRows)//в случае, если удаляем строки, тогда расширяем активную область область по всем столбцам
+				if (DeleteRows)// if we are deleting rows, then we expand the active area over all columns
 				{
 					activeRange.c1 = 0;
 					activeRange.c2 = AscCommon.gc_nMaxCol - 1;
@@ -2327,9 +2381,9 @@
 						}
 					}
 
-					//для случая, когда вставляем последнюю строку в ф/т, не добавляю эти сдвиги в историю
-					//это делается при undo в функции _shiftCellsBottom
-					//2 раза дублировать сдвиги не нужно
+					// for the case when we insert the last row into a formatted table, these shifts are not added to history
+					// this is done on undo in the _shiftCellsBottom function
+					// there is no need to duplicate the shifts 2 times
 					if (!bUndoChanges && !bRedoChanges /*&& !notAddToHistory*/ && oldFilter && !(displayNameFormatTable && insertType === c_oAscInsertOptions.InsertCellsAndShiftDown)) {
 						var changeElement = {
 							oldFilter: oldFilter, newFilterRef: filter.Ref.clone()
@@ -2400,7 +2454,7 @@
 			},
 
 			sortColFilter: function (type, cellId, activeRange, sortProps, displayName, color) {
-				//TODO возвращаю старую версию функции(для истории использую весь объект а/ф). есть проблемы в undo при сортировке. позже пересмотреть новую версию.
+				// TODO returning the old version of the function (the whole autofilter object is used for history). there are problems in undo when sorting. reconsider the new version later.
 
 				var curFilter, filterRef, startCol, maxFilterRow;
 				var t = this;
@@ -2422,7 +2476,7 @@
 
 					var oldFilter = curFilter.clone(null);
 
-					//изменяем содержимое фильтра
+					// changing the filter contents
 					if (!curFilter.SortState) {
 						var sortStateRange = new Asc.Range(curFilter.Ref.c1, curFilter.Ref.r1, curFilter.Ref.c2, maxFilterRow);
 						if (bIsAutoFilter || (!bIsAutoFilter && null === curFilter.HeaderRowCount)) {
@@ -2463,7 +2517,7 @@
 
 					var oldFilter = curFilter.clone(null);
 
-					//изменяем содержимое фильтра
+					// changing the filter contents
 					if (!curFilter.SortState) {
 						var sortStateRange = new Asc.Range(curFilter.Ref.c1, curFilter.Ref.r1, curFilter.Ref.c2, maxFilterRow);
 						if (bIsAutoFilter || (!bIsAutoFilter && null === curFilter.HeaderRowCount)) {
@@ -2546,19 +2600,19 @@
 					}
 				} else {
 					var filter = t.searchRangeInTableParts(activeRange);
-					if (filter === -2)//если захвачена часть ф/т
+					if (filter === -2)// if a part of a formatted table is captured
 					{
 						return false;
 					}
 
-					if (filter === -1)//если нет ф/т в выделенном диапазоне
+					if (filter === -1)// if there is no formatted table in the selected range
 					{
 						if (worksheet.AutoFilter && worksheet.AutoFilter.Ref) {
 							curFilter = worksheet.AutoFilter;
 							filterRef = curFilter.Ref;
 						}
 
-						//в данному случае может быть захвачен а/ф, если он присутвует(надо проверить), либо нажата кнопка а/ф
+						// in this case an autofilter may be captured, if it is present (needs checking), or the autofilter button was pressed
 						if (curFilter && (filterRef.isEqual(activeRange) || cellId !== '' ||
 							(activeRange.isOneCell() && filterRef.containsRange(activeRange)))) {
 							if (cellId !== '' && !isCellIdString) {
@@ -2570,12 +2624,12 @@
 							if (startCol === undefined) {
 								startCol = activeRange.c1;
 							}
-						} else//внутри а/ф либо без а/ф либо часть а/ф(делаем ws.setSelectionInfo("sort", resType);)
+						} else// inside an autofilter, or without an autofilter, or a part of an autofilter (we do ws.setSelectionInfo("sort", resType);)
 						{
 							return null;
 						}
 					} else {
-						//получаем данную ф/т
+						// getting this formatted table
 						curFilter = worksheet.TableParts[filter];
 						filterRef = curFilter.Ref;
 
@@ -2588,9 +2642,9 @@
 
 				var ascSortRange = curFilter.getRangeWithoutHeaderFooter();
 				maxFilterRow = ascSortRange.r2;
-				if (curFilter.isAutoFilter() && curFilter.isApplyAutoFilter() === false)//нужно подхватить нижние ячейки в случае, если это не применен а/ф
+				if (curFilter.isAutoFilter() && curFilter.isApplyAutoFilter() === false)// need to pick up the cells below in case this is not an applied autofilter
 				{
-					//TODO стоит заменить на expandRange ?
+					// TODO should it be replaced with expandRange ?
 					var automaticRange = this.expandRange(curFilter.Ref, true);
 					var automaticRowCount = automaticRange.r2;
 
@@ -2610,7 +2664,7 @@
 				};
 			},
 
-			//2 parameter - clean from found filter FilterColumns и SortState
+			// 2 parameter - clean from found filter FilterColumns and SortState
 			isApplyAutoFilterInCell: function (activeCell, clean, viewId) {
 				var worksheet = this.worksheet;
 				var autoFilter;
@@ -2620,7 +2674,7 @@
 						tablePart = worksheet.TableParts[i];
 						autoFilter = this.getAutoFilter(tablePart, viewId);
 
-						//если применен фильтр или сортировка
+						// if a filter or sorting is applied
 						if ((autoFilter && autoFilter.isApplyAutoFilter()) || tablePart.isApplySortConditions()) {
 							if (tablePart.Ref.containsRange(activeCell)) {
 								if (clean) {
@@ -2645,7 +2699,7 @@
 				return false;
 			},
 
-			//на вход - таблица или а/ф. отдаёт либо autoFilter, либо nsvFilter
+			// input - a table or an autofilter. returns either autoFilter or nsvFilter
 			getAutoFilter: function (obj, viewId) {
 				if (!obj) {
 					return null;
@@ -2662,9 +2716,9 @@
 				return filter;
 			},
 
-			//если активный диапазон захватывает части нескольких табли, либо часть одной таблицы и одну целую
+			// if the active range captures parts of several tables, or a part of one table and one whole one
 			isRangeIntersectionSeveralTableParts: function (activeRange) {
-				//TODO сделать общую функцию с isActiveCellsCrossHalfFTable
+				// TODO make a common function with isActiveCellsCrossHalfFTable
 				var worksheet = this.worksheet;
 				var tableParts = worksheet.TableParts;
 
@@ -2696,7 +2750,7 @@
 					}
 				}
 
-				//пересекается, но не содержит фильтрованный диапазону. если содержит + строки первые совпадают - то фильтр превращается в таблицу
+				// intersects but does not contain the filtered range. if it contains + the first rows match - then the filter turns into a table
 				var filterRef = worksheet.AutoFilter && worksheet.AutoFilter.Ref;
 				var contains = filterRef && range.containsRange(filterRef) && range.r1 === filterRef.r1;
 				return filterRef && range.intersection(filterRef) && !contains;
@@ -2717,7 +2771,7 @@
 					}
 				}
 
-				//пересекается, но не равен фильтрованному диапазону. если равен - то фильтр превращается в таблицу
+				// intersects but is not equal to the filtered range. if equal - then the filter turns into a table
 				if (worksheet.AutoFilter && worksheet.AutoFilter.Ref &&
 					startRange.intersection(worksheet.AutoFilter.Ref)) {
 					res = -1;
@@ -2778,7 +2832,7 @@
 			},
 
 			_moveAutoFilters: function (arnTo, arnFrom, data, copyRange, offLock, activeRange, wsTo) {
-				//проверяем покрывает ли диапазон хотя бы один автофильтр
+				// checking whether the range covers at least one autofilter
 				var worksheet = this.worksheet;
 				var isUpdate = null;
 
@@ -2872,7 +2926,7 @@
 					fromFilter = moveFilter.clone(null);
 
 					t.isEmptyAutoFilters(fromFilter.Ref, null, null, true);
-					if (moveFilter.isAutoFilter()) {//а/ф не переносятся с листа на лист, переносятся только данные
+					if (moveFilter.isAutoFilter()) {// autofilters are not moved from sheet to sheet, only the data is moved
 						return;
 					}
 
@@ -2882,7 +2936,7 @@
 					diffCol = tablePartRange.c1 - refInsertBinary.c1 + arnTo.c1;
 					range = wsTo.getRange3(diffRow, diffCol, diffRow + (tablePartRange.r2 - tablePartRange.r1), diffCol + (tablePartRange.c2 - tablePartRange.c1));
 
-					//TODO использовать bWithoutFilter из tablePart
+					// TODO use bWithoutFilter from tablePart
 					var bWithoutFilter = false;
 					if (!fromFilter.AutoFilter) {
 						bWithoutFilter = true;
@@ -2907,13 +2961,13 @@
 				} else {
 					var findFilters = this._searchFiltersInRange(arnFrom);
 					if (findFilters) {
-						//у найденных фильтров меняем Ref + скрытые строчки открываем
+						// for the found filters we change Ref + open the hidden rows
 						for (var i = 0; i < findFilters.length; i++) {
 							if (moveOneSheet) {
 								moveFilterOneSheet(findFilters[i]);
 							} else {
-								//перемещение с листа на лист
-								//сначала удаляем, затем создаём новый
+								// moving from sheet to sheet
+								// first we delete, then create a new one
 								moveTableSheetToSheet(findFilters[i]);
 							}
 						}
@@ -2936,8 +2990,8 @@
 			},
 
 			afterMoveAutoFilters: function (arnFrom, arnTo, opt_wsTo) {
-				//если переносим часть ф/т, применяем стиль к ячейкам arnTo
-				//todo пересмотреть перенос ячеек из ф/т. скорее всего нужно будет внести правки со стилями внутри moveRange
+				// if we move a part of a formatted table, we apply the style to the cells of arnTo
+				// todo reconsider moving cells from a formatted table. most likely fixes to styles inside moveRange will be needed
 				var worksheet = this.worksheet;
 
 				var wsTo = opt_wsTo && opt_wsTo.model ? opt_wsTo.model : worksheet;
@@ -2950,7 +3004,7 @@
 
 					if (refTable && !arnFrom.containsRange(refTable) && refTable.containsRange(arnFrom)) {
 						var intersection = refTable.intersection(arnFrom);
-						//проходимся по всем ячейкам
+						// iterating over all cells
 						var diffRow = arnTo.r1 - arnFrom.r1;
 						var diffCol = arnTo.c1 - arnFrom.c1;
 						var tempRange = worksheet.getRange3(intersection.r1, intersection.c1, intersection.r2, intersection.c2);
@@ -2983,14 +3037,14 @@
 				var tableRange;
 				var selectAllTable;
 				if (DeleteColumns || DeleteRows) {
-					//меняем активную область
+					// changing the active area
 					var newActiveRange;
 					if (DeleteRows) {
 						newActiveRange = new Asc.Range(0, activeCells.r1, AscCommon.gc_nMaxCol - 1, activeCells.r2);
 					} else {
 						newActiveRange = new Asc.Range(activeCells.c1, 0, activeCells.c2, AscCommon.gc_nMaxRow - 1);
 					}
-					//если активной областью захвачена полнотью форматированная таблица(или её часть) + часть форматированной таблицы - выдаём ошибку
+					// if the active area fully captures a formatted table (or a part of it) + a part of a formatted table - we give an error
 					if (tableParts) {
 						var selectTablePart = false;
 						selectAllTable = false;
@@ -2999,14 +3053,14 @@
 							var tablePart = tableParts[i];
 							var dataRange = tablePart.getRangeWithoutHeaderFooter();
 							tableRange = tablePart.Ref;
-							//если хотя бы одна ячейка активной области попадает внутрь форматированной таблицы
+							// if at least one cell of the active area falls inside a formatted table
 							if (newActiveRange.isIntersect(tableRange)) {
-								if (selectAllTable && selectTablePart)//часть + целая
+								if (selectAllTable && selectTablePart)// part + whole
 								{
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
 								} else if ((tablePart.isHeaderRow() || tablePart.isTotalsRow()) && dataRange.r1 === dataRange.r2 && activeCells.r1 === activeCells.r2 && dataRange.r1 === activeCells.r1) {
-									//если выделена одинственная строчка внутри таблицы (таблица состояит из заголовка+ 1 строчка)
+									// if a single row inside the table is selected (the table consists of a header + 1 row)
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
 								}
@@ -3020,7 +3074,7 @@
 								} else if (selectAllTable) {
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
-								} else if (selectTablePart)//уже часть захвачена + ещё одна часть
+								} else if (selectTablePart)// one part is already captured + one more part
 								{
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
@@ -3029,13 +3083,13 @@
 										worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 										return false;
 									} else if (activeCells.r1 < tableRange.r1 && activeCells.r2 >= tableRange.r1 &&
-										activeCells.r2 < tableRange.r2)//TODO заглушка!!!
+										activeCells.r2 < tableRange.r2)// TODO stub!!!
 									{
 										worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 										return false;
 									}
 								}
-								/*else if(DeleteColumns && activeCells.c1 < tableRange.c1 && activeCells.c2 >= tableRange.c1 && activeCells.c2 < tableRange.c2)//TODO заглушка!!!
+								/*else if(DeleteColumns && activeCells.c1 < tableRange.c1 && activeCells.c2 >= tableRange.c1 && activeCells.c2 < tableRange.c2)// TODO stub!!!
 								 {
 								 worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 								 return false;
@@ -3048,15 +3102,15 @@
 					return result;
 				}
 
-				//проверка на то, что захвачен кусок форматированной таблицы
-				if (tableParts)//при удалении в MS Excel ошибка может возникать только в случае форматированных таблиц
+				// checking that a piece of a formatted table is captured
+				if (tableParts)// on deletion in MS Excel an error can occur only in the case of formatted tables
 				{
 					for (var i = 0; i < tableParts.length; i++) {
 						tableRange = tableParts[i].Ref;
 						selectAllTable = false;
-						//если хотя бы одна ячейка активной области попадает внутрь форматированной таблицы
+						// if at least one cell of the active area falls inside a formatted table
 						if (activeCells.isIntersect(tableRange)) {
-							//если селектом засхвачена не вся таблица, то выдаём ошибку и возвращаем false
+							// if the selection captures not the whole table, we give an error and return false
 							if (activeCells.c1 <= tableRange.c1 && activeCells.r1 <= tableRange.r1 && activeCells.c2 >= tableRange.c2 && activeCells.r2 >= tableRange.r2) {
 								result = true;
 							} else {
@@ -3076,29 +3130,29 @@
 								}
 							}
 						} else {
-							//проверка на то, что хотим сдвинуть часть отфильтрованного диапазона
+							// checking that we want to shift a part of the filtered range
 							if (DeleteCellsAndShiftLeft) {
-								//если данный фильтр находится справа
+								// if this filter is on the right
 								if (tableRange.c1 > activeCells.c1 && (((tableRange.r1 <= activeCells.r1 && tableRange.r2 >= activeCells.r1) || (tableRange.r1 <= activeCells.r2 && tableRange.r2 >= activeCells.r2)) && !(tableRange.r1 == activeCells.r1 && tableRange.r2 == activeCells.r2))) {
 
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
 								}
 							} else if (DeleteCellsAndShiftTop) {
-								//если данный фильтр находится внизу
+								// if this filter is below
 								if (tableRange.r1 > activeCells.r1 && (((tableRange.c1 <= activeCells.c1 && tableRange.c2 >= activeCells.c1) || (tableRange.c1 <= activeCells.c2 && tableRange.c2 >= activeCells.c2)) && !(tableRange.c1 == activeCells.c1 && tableRange.c2 == activeCells.c2))) {
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
 								}
 
 							} else if (InsertCellsAndShiftRight) {
-								//если данный фильтр находится справа
+								// if this filter is on the right
 								if (tableRange.c1 > activeCells.c1 && (((tableRange.r1 <= activeCells.r1 && tableRange.r2 >= activeCells.r1) || (tableRange.r1 <= activeCells.r2 && tableRange.r2 >= activeCells.r2)) && !(tableRange.r1 == activeCells.r1 && tableRange.r2 == activeCells.r2))) {
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
 								}
 							} else {
-								//если данный фильтр находится внизу
+								// if this filter is below
 								if (tableRange.r1 > activeCells.r1 && (((tableRange.c1 <= activeCells.c1 && tableRange.c2 >= activeCells.c1) || (tableRange.c1 <= activeCells.c2 && tableRange.c2 >= activeCells.c2)) && !(tableRange.c1 >= activeCells.c1 && tableRange.c2 <= activeCells.c2))) {
 									worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 									return false;
@@ -3106,7 +3160,7 @@
 							}
 						}
 
-						//если сдвигаем данный фильтр
+						// if we are shifting this filter
 						if (DeleteCellsAndShiftLeft && tableRange.c1 > activeCells.c1 && tableRange.r1 >= activeCells.r1 && tableRange.r2 <= activeCells.r2) {
 							result = true;
 						} else if (DeleteCellsAndShiftTop && tableRange.r1 > activeCells.r1 && tableRange.c1 >= activeCells.c1 && tableRange.c2 <= activeCells.c2) {
@@ -3119,10 +3173,10 @@
 					}
 				}
 
-				//при вставке ошибка в MS Excel может возникать как в случае автофильтров, так и в случае форматированных таблиц
+				// on insertion an error in MS Excel can occur both in the case of autofilters and in the case of formatted tables
 				if ((DeleteCellsAndShiftLeft || DeleteCellsAndShiftTop || InsertCellsAndShiftDown || InsertCellsAndShiftRight) && autoFilter) {
 					tableRange = autoFilter.Ref;
-					//если хотя бы одна ячейка активной области попадает внутрь форматированной таблицы
+					// if at least one cell of the active area falls inside a formatted table
 					if (activeCells.isIntersect(tableRange)) {
 						if (activeCells.c1 <= tableRange.c1 && activeCells.r1 <= tableRange.r1 && activeCells.c2 >= tableRange.c2 && activeCells.r2 >= tableRange.r2) {
 							result = true;
@@ -3134,17 +3188,17 @@
 					}
 
 
-					//если данный фильтр находится внизу, то ошибка
+					// if this filter is below, then an error
 					if ((InsertCellsAndShiftDown || DeleteCellsAndShiftTop) && tableRange.r1 > activeCells.r1 && (((tableRange.c1 <= activeCells.c1 && tableRange.c2 >= activeCells.c1) || (tableRange.c1 <= activeCells.c2 && tableRange.c2 >= activeCells.c2)) && !(tableRange.c1 >= activeCells.c1 && tableRange.c2 <= activeCells.c2))) {
 						worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 						return false;
-					} else if (InsertCellsAndShiftRight && activeCells.c1 <= tableRange.c1 && ((activeCells.r1 >= tableRange.r1 && activeCells.r1 <= tableRange.r2) || (activeCells.r2 >= tableRange.r1 && activeCells.r2 <= tableRange.r2)) && !(activeCells.r1 <= tableRange.r1 && activeCells.r2 >= tableRange.r2))//если часть а/ф находится справа
+					} else if (InsertCellsAndShiftRight && activeCells.c1 <= tableRange.c1 && ((activeCells.r1 >= tableRange.r1 && activeCells.r1 <= tableRange.r2) || (activeCells.r2 >= tableRange.r1 && activeCells.r2 <= tableRange.r2)) && !(activeCells.r1 <= tableRange.r1 && activeCells.r2 >= tableRange.r2))// if a part of the autofilter is on the right
 					{
 						worksheet.workbook.handlers.trigger("asc_onError", c_oAscError.ID.AutoFilterChangeFormatTableError, c_oAscError.Level.NoCritical);
 						return false;
 					}
 
-					//если выделенная область находится до а/ф
+					// if the selected area is before the autofilter
 					if (activeCells.c2 < tableRange.c1 && activeCells.r1 <= tableRange.r1 && activeCells.r2 >= tableRange.r2 && (DeleteCellsAndShiftLeft || InsertCellsAndShiftRight)) {
 						result = true;
 					} else if (activeCells.r2 < tableRange.r1 && activeCells.c1 <= tableRange.c1 && activeCells.c2 >= tableRange.c2 && (InsertCellsAndShiftDown || DeleteCellsAndShiftTop)) {
@@ -3211,7 +3265,7 @@
 						break;
 					}
 					case c_oAscChangeTableStyleInfo.rowTotal: {
-						if (val === false)//снимаем галку - удаляем строку итогов
+						if (val === false)// unchecking the box - deleting the totals row
 						{
 							if (!this._isPartTablePartsUnderRange(tablePart.Ref) && !worksheet.checkShiftPivotTable(tablePart.Ref, new AscCommon.CellBase(1, 0))) {
 								AscFormat.ExecuteNoHistory(function () {
@@ -3231,10 +3285,10 @@
 								tablePart.changeRef(null, -1, null, true);
 							}
 						} else {
-							//если снизу пустая строка, то просто увеличиваем диапазон и меняем флаг
+							// if the row below is empty, we simply increase the range and change the flag
 							var rangeUnderTable = new Asc.Range(tablePart.Ref.c1, tablePart.Ref.r2 + 1, tablePart.Ref.c2, tablePart.Ref.r2 + 1);
 
-							//внизу часть форматированной таблицы - следовательно сдвигать нельзя, проверяем пустую строчку по ф/т
+							// below is a part of a formatted table - therefore shifting is not possible, we check for an empty row by the formatted table
 							if (this._isPartTablePartsUnderRange(tablePart.Ref) || worksheet.checkShiftPivotTable(tablePart.Ref, new AscCommon.CellBase(1, 0))) {
 								if (this._isEmptyRange(rangeUnderTable, 0)) {
 									isSetValue = true;
@@ -3269,7 +3323,7 @@
 						break;
 					}
 					case c_oAscChangeTableStyleInfo.rowHeader: {
-						if (val === false)//снимаем галку
+						if (val === false)// unchecking the box
 						{
 							clearRange = new AscCommonExcel.Range(worksheet, tablePart.Ref.r1, tablePart.Ref.c1, tablePart.Ref.r1, tablePart.Ref.c2);
 							this._clearRange(clearRange, true);
@@ -3282,7 +3336,7 @@
 								tablePart.AutoFilter = null;
 							}
 						} else {
-							//если сверху пустая строка, то просто увеличиваем диапазон и меняем флаг
+							// if the row above is empty, we simply increase the range and change the flag
 							var rangeUpTable = new Asc.Range(tablePart.Ref.c1, tablePart.Ref.r1 - 1, tablePart.Ref.c2, tablePart.Ref.r1 - 1);
 							if (rangeUpTable.r1 >= 0 && this._isEmptyRange(rangeUpTable, 0) && this.searchRangeInTableParts(rangeUpTable) === -1) {
 								isSetValue = true;
@@ -3315,7 +3369,7 @@
 						var description = val.asc_getDescription();
 						undoData = new AdvancedTableInfoSettings();
 
-						//если ничего не меняется в advancedSettings, не заносим точку в историю
+						// if nothing changes in advancedSettings, we do not put a point into history
 						bAddHistoryPoint = false;
 						if (undefined !== title) {
 							undoData.asc_setTitle(tablePart.altText);
@@ -3382,6 +3436,12 @@
 					return false;
 				}
 
+				// Prevent conflicts with existing tables or named ranges (case-insensitive)
+				if (newName && newName.toLowerCase() !== tableName.toLowerCase() &&
+					worksheet.workbook.dependencyFormulas.getDefNameByName(newName, null)) {
+					return false;
+				}
+
 				var oldFilter = tablePart.clone(null);
 				History.Create_NewPoint();
 				History.StartTransaction();
@@ -3402,6 +3462,7 @@
 				});
 
 				History.EndTransaction();
+				return true;
 			},
 
 			checkDeleteAllRowsFormatTable: function (range, emptyRange) {
@@ -3454,7 +3515,7 @@
 						var ref = table.Ref;
 
 						if (ref.c2 + 1 === range.c1 && range.r1 >= ref.r1 && range.r1 <= ref.r2) {
-							//вводим значение в ячейку справа от форматированной таблицы
+							// entering a value into the cell to the right of the formatted table
 							if (this._isEmptyCellsRightRange(ref, range, true)) {
 								res = {
 									name: table.DisplayName,
@@ -3463,7 +3524,7 @@
 							}
 							break;
 						} else if (!table.isTotalsRow() && ref.r2 + 1 === range.r1 && range.c1 >= ref.c1 && range.c1 <= ref.c2) {
-							//вводим значение в ячейку снизу от форматированной таблицы
+							// entering a value into the cell below the formatted table
 							if (this._isEmptyCellsUnderRange(ref, range, true)) {
 								res = {
 									name: table.DisplayName,
@@ -3510,7 +3571,7 @@
 				}
 			},
 
-			//TODO избавиться от split, передавать cellId и tableName
+			// TODO get rid of split, pass cellId and tableName
 			_getPressedFilter: function (activeRange, cellId) {
 				var worksheet = this.worksheet;
 
@@ -3564,10 +3625,9 @@
 				var worksheet = this.worksheet;
 				if (displayName === null) {
 					res = worksheet.AutoFilter;
-				} else if (worksheet.TableParts &&
-					worksheet.TableParts.length) {
+				} else if (worksheet.TableParts && worksheet.TableParts.length && displayName) {
 					for (var i = 0; i < worksheet.TableParts.length; i++) {
-						if (worksheet.TableParts[i].DisplayName === displayName) {
+						if (worksheet.TableParts[i].DisplayName.toLowerCase() === displayName.toLowerCase()) {
 							res = worksheet.TableParts[i];
 							break;
 						}
@@ -3624,7 +3684,7 @@
 				oHistoryObject.undo = oldObj;
 
 				if (redoObject) {
-					oHistoryObject.activeCells = redoObject.activeCells && redoObject.activeCells.clone();	// ToDo Слишком много клонирования, это долгая операция
+					oHistoryObject.activeCells = redoObject.activeCells && redoObject.activeCells.clone();	// ToDo too much cloning, this is a long operation
 					oHistoryObject.styleName = redoObject.styleName;
 					oHistoryObject.type = redoObject.type;
 					oHistoryObject.cellId = redoObject.cellId;
@@ -3677,7 +3737,7 @@
 
 				var isStartLockRecal = false;
 				if (worksheet.TableParts) {
-					//TODO проверить, возможно всегда стоит оборачивать в r1c1mode = false
+					// TODO check, maybe it should always be wrapped in r1c1mode = false
 
 					for (var i = 0; i < worksheet.TableParts.length; i++) {
 						var filter = worksheet.TableParts[i];
@@ -3686,11 +3746,11 @@
 						var tableRange = new Asc.Range(ref.c1, ref.r1, ref.c2, ref.r1);
 
 
-						//в этом случае нашли ячейки(ячейку), которая входит в состав заголовка фильтра
+						// in this case we found the cells (cell) that are part of the filter header
 						var intersection = range.intersection(tableRange);
 						if (null !== intersection && 0 !== filter.HeaderRowCount) {
 							var toHistory = [];
-							//проходимся по всем заголовкам
+							// iterating over all headers
 							for (var j = tableRange.c1; j <= tableRange.c2; j++) {
 								if (j < range.c1 || j > range.c2) {
 									continue;
@@ -3709,10 +3769,10 @@
 									cell.setValue(val);
 								}
 
-								//если не пустая изменяем TableColumns
+								// if not empty we change TableColumns
 								var oldVal = filter.TableColumns[j - tableRange.c1].getTableColumnName();
 								var newVal = null;
-								//проверка на повторение уже существующих заголовков
+								// check for repetition of already existing headers
 								if (val !== "" && checkRepeateColumnName(val, filter.TableColumns, j - tableRange.c1)) {
 									filter.TableColumns[j - tableRange.c1].setTableColumnName("");
 									generateName = this._generateNextColumnName(filter.TableColumns, val);
@@ -3725,15 +3785,15 @@
 								} else if (val !== "" && intersection.c1 <= j && intersection.c2 >= j) {
 									filter.TableColumns[j - tableRange.c1].setTableColumnName(val);
 									if (!bUndo) {
-										//если пытаемся вбить формулу в заголовок - оставляем только результат
-										//ms в данном случае генерирует новое имя, начинающееся с 0
-										//считаю, что результат формулы добавлять более логично
+										// if we try to enter a formula into the header - we keep only the result
+										// ms in this case generates a new name starting with 0
+										// adding the formula result seems more logical
 										var valueData = new AscCommonExcel.UndoRedoData_CellValueData(null, new AscCommonExcel.CCellValue({text: cell.getValueWithFormat()}));
 										cell.setValueData(valueData);
 										cell.setType(CellValueType.String);
 									}
 									newVal = val;
-								} else if (val === "")//если пустая изменяем генерируем имя и добавляем его в TableColumns
+								} else if (val === "")// if empty we generate a name and add it to TableColumns
 								{
 									filter.TableColumns[j - tableRange.c1].setTableColumnName("");
 									generateName = this._generateColumnName(filter.TableColumns);
@@ -3854,7 +3914,7 @@
 
 			_getAdjacentCellsAF2: function (ar) {
 				var ws = this.worksheet;
-				var cloneActiveRange = ar.clone(true); // ToDo слишком много клонирования
+				var cloneActiveRange = ar.clone(true); // ToDo too much cloning
 
 				var isEnd = false, cell, result;
 
@@ -3988,7 +4048,7 @@
 				}
 
 
-				//проверяем есть ли пустые строчки и столбцы в диапазоне
+				// checking whether there are empty rows and columns in the range
 				if (ar.r1 === cloneActiveRange.r1) {
 					for (var n = cloneActiveRange.c1; n <= cloneActiveRange.c2; n++) {
 						cell = ws.model.getRange3(cloneActiveRange.r1, n, cloneActiveRange.r1, n);
@@ -4034,7 +4094,7 @@
 					}
 				}
 
-				//проверяем не вошёл ли другой фильтр в область нового фильтра
+				// checking whether another filter has entered the area of the new filter
 				if (ws.AutoFilter || ws.TableParts) {
 					//var oldFilters = this.allAutoFilter;
 					var oldFilters = [];
@@ -4108,15 +4168,15 @@
 				}
 			},
 
-			//TODO пока включаю протестированную функцию. позже доработать функцию _getAdjacentCellsAF2, она работает быстрее!
+			// TODO for now the tested function is enabled. later finish the _getAdjacentCellsAF2 function, it works faster!
 			_getAdjacentCellsAF: function (ar, ignoreAutoFilter, doNotIncludeMergedCells, ignoreSpaceSymbols) {
 				var ws = this.worksheet;
-				var cloneActiveRange = ar.clone(true); // ToDo слишком много клонирования
+				var cloneActiveRange = ar.clone(true); // ToDo too much cloning
 
 				var isEnd = true, cell, merged, valueMerg, rowNum = cloneActiveRange.r1, isEmptyCell;
 
-				//есть ли вообще на странице мерженные ячейки
-				//TODO стоит пересмотреть проверку мерженных ячеек
+				// whether there are any merged cells on the sheet at all
+				// TODO the check for merged cells should be reconsidered
 				var allRange = ws.getRange3(0, 0, ws.nRowsCount, ws.nColsCount);
 				var isMergedCells = allRange.hasMerged();
 
@@ -4145,7 +4205,7 @@
 							continue;
 						}
 
-						//если находимся уже внутри выделенного фрагмента, то смысла его просматривать нет
+						// if we are already inside the selected fragment, there is no point in scanning it
 						if (k >= cloneActiveRange.c1 && k <= cloneActiveRange.c2 && n >= cloneActiveRange.r1 &&
 							n <= cloneActiveRange.r2) {
 							continue;
@@ -4166,7 +4226,7 @@
 							continue;
 						}
 
-						//если мерженная ячейка
+						// if a merged cell
 						if (!(n === ar.r1 && k === ar.c1) && isMergedCells != null && isEmptyCell) {
 							valueMerg = null;
 							if (merged) {
@@ -4204,7 +4264,7 @@
 							if (k < cloneActiveRange.c1) {
 								cloneActiveRange.c1 = k;
 								isEnd = false;
-								//TODO пересмотреть правку
+								// TODO reconsider the fix
 								k = k - 2;
 							} else if (k > cloneActiveRange.c2) {
 								cloneActiveRange.c2 = k;
@@ -4221,7 +4281,7 @@
 					}
 				}
 
-				//проверяем есть ли пустые строчки и столбцы в диапазоне
+				// checking whether there are empty rows and columns in the range
 				var mergeCells, n;
 				if (ar.r1 === cloneActiveRange.r1) {
 					for (n = cloneActiveRange.c1; n <= cloneActiveRange.c2; n++) {
@@ -4266,11 +4326,11 @@
 						}
 						if (n === cloneActiveRange.r2 && cloneActiveRange.c2 > cloneActiveRange.c1) {
 							mergeCells = ws.getRange3(n, cloneActiveRange.c2, n, cloneActiveRange.c2).hasMerged();
-							if (!mergeCells)//если не мерженная ячейка
+							if (!mergeCells)// if not a merged cell
 							{
 								cloneActiveRange.c2--;
 							} else if (ws.getRange3(mergeCells.r1, mergeCells.c1,
-								mergeCells.r2, mergeCells.c2).getValue() === "")//если мерженная ячейка пустая
+								mergeCells.r2, mergeCells.c2).getValue() === "")// if the merged cell is empty
 							{
 								cloneActiveRange.c2--;
 							}
@@ -4278,7 +4338,7 @@
 					}
 				}
 
-				//проверяем не вошёл ли другой фильтр в область нового фильтра
+				// checking whether another filter has entered the area of the new filter
 				if (ws.AutoFilter || ws.TableParts) {
 					//var oldFilters = this.allAutoFilter;
 					var oldFilters = [];
@@ -4325,7 +4385,7 @@
 								newRange.c2 = oldRange.c1 - 1;
 							}
 						} else if (intersection) {
-							if (intersection.r1 >= cloneActiveRange.r1 && intersection.r1 <= cloneActiveRange.r2)//место пересечения ниже
+							if (intersection.r1 >= cloneActiveRange.r1 && intersection.r1 <= cloneActiveRange.r2)// the intersection place is below
 							{
 								cloneActiveRange.r2 = intersection.r1 - 1;
 								if (cloneActiveRange.r2 < cloneActiveRange.r1) {
@@ -4474,7 +4534,7 @@
 			expandRange: function (activeRange, ignoreFilter, doNotCheckEmpty, checkLastEmpty) {
 				var ws = this.worksheet;
 
-				//если вдруг встретили мерженную ячейку в диапазоне, расширяем
+				// if we happen to meet a merged cell in the range, we expand
 				var mergeOffset = null;
 				var rangeAfterTableCrop;
 				var checkEmptyCell = function (row, col) {
@@ -4499,7 +4559,7 @@
 						return true;
 					}
 
-					//TODO в данной области могут быть несколько мерженных диапазонов
+					// TODO there may be several merged ranges in this area
 					mergeOffset = range3.hasMerged();
 					if (mergeOffset) {
 						var union = mergeOffset.union(range3.bbox);
@@ -4545,7 +4605,7 @@
 						if (countI > 10000000) {
 							break;
 						}
-						//идем влево
+						// going left
 						if (range.c1 >= 1 && !checkEmptyCell(range.r2, range.c1 - 1)) {
 							if (!changeMergeRange()) {
 								range.c1--;
@@ -4553,7 +4613,7 @@
 							continue;
 						}
 
-						//вниз
+						// down
 						if (!checkEmptyCell(range.r2 + 1, range.c1)) {
 							if (!changeMergeRange()) {
 								range.r2++;
@@ -4561,7 +4621,7 @@
 							continue;
 						}
 
-						//вправо
+						// right
 						if (!checkEmptyCell(range.r1, range.c2 + 1)) {
 							if (!changeMergeRange()) {
 								range.c2++;
@@ -4569,7 +4629,7 @@
 							continue;
 						}
 
-						//вверх
+						// up
 						if (range.r1 >= 1 && !checkEmptyCell(range.r1 - 1, range.c2)) {
 							if (!changeMergeRange()) {
 								range.r1--;
@@ -4577,8 +4637,8 @@
 							continue;
 						}
 
-						//проверяем диагональные элементы
-						//левый нижний
+						// checking the diagonal elements
+						// bottom left
 						if (range.c1 >= 1 && !checkEmptyCell(range.r2 + 1, range.c1 - 1)) {
 							if (!changeMergeRange()) {
 								range.c1--;
@@ -4586,7 +4646,7 @@
 							}
 							continue;
 						}
-						//левый верхний
+						// top left
 						if (range.c1 >= 1 && range.r1 >= 1 && !checkEmptyCell(range.r1 - 1, range.c1 - 1)) {
 							if (!changeMergeRange()) {
 								range.c1--;
@@ -4594,7 +4654,7 @@
 							}
 							continue;
 						}
-						//правый нижний
+						// bottom right
 						if (!checkEmptyCell(range.r2 + 1, range.c2 + 1)) {
 							if (!changeMergeRange()) {
 								range.c2++;
@@ -4602,7 +4662,7 @@
 							}
 							continue;
 						}
-						//правый верхний
+						// top right
 						if (range.r1 >= 1 && !checkEmptyCell(range.r1 - 1, range.c2 + 1)) {
 							if (!changeMergeRange()) {
 								range.c2++;
@@ -4611,28 +4671,28 @@
 							continue;
 						}
 
-						//проверяем сверху range
+						// checking range from above
 						if (range.r1 >= 1 && !checkEmptyRange(range.r1 - 1, range.c1, range.r1 - 1, range.c2)) {
 							if (!changeMergeRange()) {
 								range.r1--;
 							}
 							continue;
 						}
-						//проверяем снизу range
+						// checking range from below
 						if (!checkEmptyRange(range.r2 + 1, range.c1, range.r2 + 1, range.c2)) {
 							if (!changeMergeRange()) {
 								range.r2++;
 							}
 							continue;
 						}
-						//проверяем слева range
+						// checking range from the left
 						if (range.c1 >= 1 && !checkEmptyRange(range.r1, range.c1 - 1, range.r2, range.c1 - 1)) {
 							if (!changeMergeRange()) {
 								range.c1--;
 							}
 							continue;
 						}
-						//проверяем справа range
+						// checking range from the right
 						if (!checkEmptyRange(range.r1, range.c2 + 1, range.r2, range.c2 + 1)) {
 							if (!changeMergeRange()) {
 								range.c2++;
@@ -4644,14 +4704,14 @@
 					}
 				};
 
-				//проходимся первый раз
+				// going through for the first time
 				doExpand();
-				//далее необходимо найти пересечения со всеми ф/т и а/ф
+				// next we need to find intersections with all formatted tables and autofilters
 				var doCropRange = function (ref) {
 					var intersection = ref.intersection(range);
 					if (intersection) {
 						var tempRange;
-						//область слева
+						// area on the left
 						if (range.c1 < intersection.c1) {
 							tempRange = new Asc.Range(range.c1, range.r1, intersection.c1 - 1, range.r2);
 							if (tempRange.containsRange(activeRange)) {
@@ -4659,7 +4719,7 @@
 								return true;
 							}
 						}
-						//область справа
+						// area on the right
 						if (range.c2 > intersection.c2) {
 							tempRange = new Asc.Range(intersection.c2 + 1, range.r1, range.c2, range.r2);
 							if (tempRange.containsRange(activeRange)) {
@@ -4667,7 +4727,7 @@
 								return true;
 							}
 						}
-						//область сверху
+						// area above
 						if (range.r1 < intersection.r1) {
 							tempRange = new Asc.Range(range.c1, range.r1, range.c2, intersection.r1 - 1);
 							if (tempRange.containsRange(activeRange)) {
@@ -4675,7 +4735,7 @@
 								return true;
 							}
 						}
-						//область снизу
+						// area below
 						if (range.r2 > intersection.r2) {
 							tempRange = new Asc.Range(range.c1, intersection.r2 + 1, range.c2, range.r2);
 							if (tempRange.containsRange(activeRange)) {
@@ -4702,8 +4762,8 @@
 						bIsChangedRange = true;
 					}
 				}
-				//если диапазон поменялся после проверки на а/ф и ф/т
-				//необходимо ещё раз запустить цикл с начальной точки, но уже в рамках полученного диапазона
+				// if the range changed after the check for autofilters and formatted tables
+				// we need to run the loop again from the starting point, but now within the obtained range
 				if (bIsChangedRange) {
 					rangeAfterTableCrop = range.clone();
 					range = activeRange.clone();
@@ -4718,7 +4778,7 @@
 					}
 				}
 
-				//проверяем на наличие пустых колонок/строк
+				// checking for empty columns/rows
 				return doNotCheckEmpty ? range : this.checkEmptyAreas(range, rangeAfterTableCrop);
 			},
 
@@ -4739,7 +4799,7 @@
 						return true;
 					}
 
-					//TODO в данной области могут быть несколько мерженных диапазонов
+					// TODO there may be several merged ranges in this area
 					var mergeOffset = range3.hasMerged();
 					if (mergeOffset) {
 						var union = mergeOffset.union(range3.bbox);
@@ -4762,22 +4822,22 @@
 						break;
 					}
 					//TODO merge cells
-					//проверяем сверху range
+					// checking range from above
 					if (range.r1 < range.r2 && checkEmptyRange(range.r1, range.c1, range.r1, range.c2)) {
 						range.r1++;
 						continue;
 					}
-					//проверяем снизу range
+					// checking range from below
 					if (range.r1 < range.r2 && checkEmptyRange(range.r2, range.c1, range.r2, range.c2)) {
 						range.r2--;
 						continue;
 					}
-					//проверяем слева range
+					// checking range from the left
 					if (range.c1 < range.c2 && checkEmptyRange(range.r1, range.c1, range.r2, range.c1)) {
 						range.c1++;
 						continue;
 					}
-					//проверяем справа range
+					// checking range from the right
 					if (range.c1 < range.c2 && checkEmptyRange(range.r1, range.c2, range.r2, range.c2)) {
 						range.c2--;
 						continue;
@@ -4789,8 +4849,8 @@
 			},
 
 			checkExpandRangeForSort: function (range) {
-				//пока добавляю только исколючение для именованного диапазона
-				//TODO так же необходимо рассмотреть все возможные ситуации при расширении именованного диапазона в случае сортировки
+				// for now only the exception for a named range is added
+				// TODO also need to consider all possible situations when expanding a named range in the case of sorting
 				var ws = this.worksheet;
 				var filterDefName = ws.workbook.getDefinesNames("_xlnm._filterdatabase", ws.getId());
 				if (filterDefName) {
@@ -4804,7 +4864,7 @@
 							filterDefNameRef = filterDefNameRef.bbox;
 							if (range.intersection(filterDefNameRef)) {
 								if (range.containsRange(filterDefNameRef)) {
-									//обрезаем диапазон по первой строке именованного диапазона
+									// trimming the range by the first row of the named range
 									range = new Asc.Range(range.c1, filterDefNameRef.r1, range.c2, range.r2);
 								} else {
 									range = range.union(filterDefNameRef);
@@ -4872,13 +4932,13 @@
 					if (!worksheet.AutoFilter) {
 						newFilter = new AscCommonExcel.AutoFilter();
 
-						//добавляем особый именованный диапазон, так же как это делает MS
-						//без него при открытии файла в MS и последующей сортировке, будет падение
+						// adding a special named range, the same way MS does
+						// without it, opening the file in MS and then sorting will crash
 
-						//TODO только на сохранение добавляю данный именованный диапазон
-						//код ниже нуждается в доработке. addDefName - не добавляет в историю, editDefinesNames - не добавляет с подобными префиксами имена
+						// TODO this named range is added only on save
+						// the code below needs improvement. addDefName - does not add to history, editDefinesNames - does not add names with such prefixes
 
-						//1 вариант
+						// option 1
 						/*var defNameFilter = "_xlnm._FilterDatabase";
 						var oldDefName = this.worksheet.workbook.getDefinesNames(defNameFilter, this.worksheet.Id);
 						var defNameRef = AscCommon.parserHelp.get3DRef(this.worksheet.getName(), ref.getAbsName());
@@ -4888,7 +4948,7 @@
 							this.worksheet.workbook.dependencyFormulas.addDefName(defNameFilter, defNameRef, this.worksheet.Id, false);
 						}*/
 
-						//2 вариант
+						// option 2
 						/*var defNameFilter = "_xlnm._FilterDatabase";
 						var oldDefName = this.worksheet.workbook.getDefinesNames(defNameFilter, this.worksheet.Id);
 						var defNameRef = AscCommon.parserHelp.get3DRef(this.worksheet.getName(), ref.getAbsName());
@@ -4901,13 +4961,13 @@
 						worksheet.AutoFilter = newFilter;
 					}
 
-					//проходимся по 1 строчке в поиске мерженных областей
+					// iterating over row 1 looking for merged areas
 					var row = ref.r1;
 					var cell, filterColumn;
 					for (var col = ref.c1; col <= ref.c2; col++) {
 						cell = worksheet.getCell3(row, col);
 						var isMerged = cell.hasMerged();
-						var isMergedAllRow = isMerged && isMerged.c2 + 1 == AscCommon.gc_nMaxCol && isMerged.c1 === 0;//если замержена вся ячейка
+						var isMergedAllRow = isMerged && isMerged.c2 + 1 == AscCommon.gc_nMaxCol && isMerged.c1 === 0;// if the whole cell is merged
 
 						if ((isMerged && isMerged.c2 !== col && !isMergedAllRow && ref.c2 !== col) || (isMergedAllRow && col !== ref.c1)) {
 							filterColumn = worksheet.AutoFilter.addFilterColumn();
@@ -4960,7 +5020,7 @@
 
 					newFilter.TableColumns = tableColumns;
 					worksheet.addTablePart(newFilter, true);
-					//TODO возможно дублируется при всавке(ф-ия _pasteFromBinary) - пересмотреть
+					// TODO maybe duplicated on paste (the _pasteFromBinary function) - reconsider
 					if (tablePart) {
 						var renameParams = {};
 						renameParams.offset = offset;
@@ -4979,8 +5039,8 @@
 				let _hideValues = [], textIndexMapHideValues = {};
 
 				//FOR SLICER
-				//для срезов необходимо отображать все значения, в тч скрытые другими фильтрами в данной таблице
-				//флаг fullValues - для срезов
+				// for slicers all values must be displayed, including those hidden by other filters in this table
+				// the fullValues flag - for slicers
 				let hideItemsWithNoData = sortObj ? sortObj.hideItemsWithNoData : null;
 				let fullValues = sortObj ? sortObj.fullValues && !hideItemsWithNoData : null;
 				let isAscending = sortObj ? sortObj.sortOrder : true;
@@ -5042,13 +5102,13 @@
 					currentFilterColumn = null;
 				}
 
-				//если скрыты только пустые значение, игнорируем пользовательский фильтр при отображении в меню
+				// if only empty values are hidden, we ignore the custom filter when displaying in the menu
 				let ignoreCustomFilter = currentFilterColumn ? currentFilterColumn.isOnlyNotEqualEmpty() : null;
 				let isCustomFilter = currentFilterColumn && !ignoreCustomFilter && currentFilterColumn.isApplyCustomFilter();
 
-				if (!isTablePart /*&& filter.isApplyAutoFilter() === false*/)//нужно подхватить нижние ячейки
+				if (!isTablePart /*&& filter.isApplyAutoFilter() === false*/)// need to pick up the cells below
 				{
-					//TODO стоит заменить на expandRange ?
+					// TODO should it be replaced with expandRange ?
 					let automaticRange = this.expandRange(filter.Ref, true, true);
 					automaticRowCount = automaticRange.r2;
 
@@ -5147,7 +5207,7 @@
 							textIndexMap[textLowerCase] = count;
 							count++;
 						} else if (fullValues) {
-							//hiddenByOtherColumns - ввожу дополнительный тип для отображения значений в срезах
+							// hiddenByOtherColumns - introducing an additional type for displaying values in slicers
 							if (textIndexMapHideValues.hasOwnProperty(textLowerCase)) {
 								continue;
 							}
@@ -5227,7 +5287,7 @@
 			},
 
 			_getTrueColId: function (filter, colId, checkShowButton) {
-				//TODO - добавил условие, чтобы не было ошибки(bug 30007). возможно, второму пользователю нужно запретить все действия с измененной таблицей.
+				// TODO - added a condition to avoid an error (bug 30007). maybe the second user should be forbidden all actions with the changed table.
 				if (filter === null) {
 					return null;
 				}
@@ -5237,7 +5297,7 @@
 					return res;
 				}
 
-				//если находимся в мерженной ячейке, то возвращаем сдвинутый colId
+				// if we are in a merged cell, we return the shifted colId
 				var worksheet = this.worksheet;
 				var ref = filter.Ref;
 
@@ -5416,7 +5476,7 @@
 			},
 
 			_isAddNameColumn: function (range) {
-				//если в трёх первых строчках любых столбцов содержится текстовые данные
+				// if the first three rows of any columns contain text data
 				var result = false;
 				var worksheet = this.worksheet;
 				if (range.r1 !== range.r2) {
@@ -5446,7 +5506,7 @@
 				let values = valuesAndMap.values;
 				let length = values.length;
 				if (0 === length) {
-					// Выделили всю строку без значений
+					// Selected the whole row without values
 					length = ref.c2 - ref.c1 + 1;
 					emptyCells = true;
 				}
@@ -5568,7 +5628,7 @@
 				return res;
 			},
 
-			//TODO убрать начеркивание
+			// TODO remove the strikethrough
 			_setColorStyleTable: function (range, options, isOpenFilter, isSetVal, isSetTotalRowType) {
 				var worksheet = this.worksheet;
 				var bRedoChanges = worksheet.workbook.bRedoChanges;
@@ -5577,7 +5637,7 @@
 
 				var style = options.TableStyleInfo ? options.TableStyleInfo.clone() : null;
 				var styleForCurTable;
-				//todo из файла
+				// todo from the file
 				var headerRowCount = 1;
 				var totalsRowCount = 0;
 				if (null != options.HeaderRowCount) {
@@ -5588,7 +5648,7 @@
 				}
 
 				if (style && worksheet.workbook.TableStyles && worksheet.workbook.TableStyles.AllStyles) {
-					//заполняем названия столбцов
+					// filling in the column names
 					if (true !== isOpenFilter && isSetVal && !bRedoChanges) {
 						if ((headerRowCount > 0 || totalsRowCount > 0) && options.TableColumns) {
 							for (var ncol = bbox.c1; ncol <= bbox.c2; ncol++) {
@@ -5628,7 +5688,7 @@
 						return;
 					}
 
-					//заполняем стили
+					// filling in the styles
 					styleForCurTable.initStyle(worksheet.sheetMergedStyles, bbox, style, headerRowCount, totalsRowCount);
 					//expand init rows
 					if (bbox.r2 > worksheet.nRowsCount) {
@@ -5682,8 +5742,8 @@
 
 			//TODO CHANGE!!!
 			_reDrawCurrentFilter: function (fColumns, tableParts) {
-				//TODO сделать открытие и закрытие строк
-				//перерисовываем таблицу со стилем 
+				// TODO implement opening and closing of rows
+				// redrawing the table with the style 
 				if (tableParts) {
 					var ref = tableParts.Ref;
 					this._cleanStyleTable(ref);
@@ -5699,26 +5759,26 @@
 
 				var ref, moveRangeTo, i;
 				if (!copyRange) {
-					//находим а/ф и ф/т там откуда переносим
+					// finding the autofilters and formatted tables where we are moving from
 					var findFilters = this._searchFiltersInRange(arnFrom);
 					if (findFilters) {
 						var ws = opt_wsTo ? opt_wsTo.model : worksheet;
 						for (i = 0; i < findFilters.length; i++) {
 							ref = findFilters[i].Ref;
-							//range а/ф или ф/т со сдвигом(потенциальное место вставки)
+							// range of an autofilter or formatted table with a shift (potential insertion place)
 							moveRangeTo = new Asc.Range(ref.c1 + diffCol, ref.r1 + diffRow, ref.c2 + diffCol, ref.r2 + diffRow);
 
-							//если затрагиваем форматированной таблицей часть а/ф
-							//в данном случае, если вставлять в MS ф/т в а/ф с одного листа ну другой
-							//excel не убирает а/ф и в результате делает файл битым
-							//мы сделаем аналогично тому, как происходит в пределах одного листа
+							// if a formatted table affects a part of an autofilter
+							// in this case, if in MS a formatted table is pasted into an autofilter from one sheet to another
+							// excel does not remove the autofilter and as a result makes the file corrupted
+							// we will do it the same way as it happens within one sheet
 							if (ws.AutoFilter && ws.AutoFilter.Ref && moveRangeTo.intersection(ws.AutoFilter.Ref) && ws.AutoFilter !== findFilters[i]) {
 								ws.autoFilters.deleteAutoFilter(ws.AutoFilter.Ref);
 							}
 
-							//если область вставки содержит форматированную таблицу, которая пересекается с вставляемой форматированной таблицей
+							// if the paste area contains a formatted table that intersects with the pasted formatted table
 							var findFiltersFromTo = ws.autoFilters._intersectionRangeWithTableParts(moveRangeTo, opt_wsTo ? null : arnFrom);
-							if (findFiltersFromTo && findFiltersFromTo.length)//удаляем данный фильтр
+							if (findFiltersFromTo && findFiltersFromTo.length)// deleting this filter
 							{
 								this.isEmptyAutoFilters(ref);
 								continue;
@@ -5728,14 +5788,14 @@
 						}
 					}
 
-					//TODO пока будем всегда чистить фильтры, которые будут в месте вставки. Позже сделать аналогично MS либо пересмотреть все возможные ситуации.
+					// TODO for now we will always clear the filters that will be at the paste location. Later do it like MS or reconsider all possible situations.
 					var afTo = opt_wsTo && opt_wsTo.model ? opt_wsTo.model.autoFilters : this;
 					var findFiltersTo = afTo._searchFiltersInRange(arnTo);
 					if (arnTo && findFiltersTo) {
 						for (i = 0; i < findFiltersTo.length; i++) {
 							ref = findFiltersTo[i].Ref;
 
-							//если переносим просто данные, причём шапки совпадают, то фильтр не очищаем
+							// if we are just moving data, and the headers match, we do not clear the filter
 							if (!(arnTo.r1 === ref.r1 && arnTo.c1 === ref.c1) && !arnFrom.containsRange(ref)) {
 								afTo.isEmptyAutoFilters(ref, null, findFilters);
 							}
@@ -5816,7 +5876,7 @@
 				return result;
 			},
 
-			_intersectionRangeWithTableParts: function (range, exceptionRange)//находим таблицы, находящиеся в данном range
+			_intersectionRangeWithTableParts: function (range, exceptionRange)// finding the tables located in this range
 			{
 				var result = [];
 				var rangeFilter;
@@ -5826,7 +5886,7 @@
 					for (var k = 0; k < worksheet.TableParts.length; k++) {
 						if (worksheet.TableParts[k]) {
 							rangeFilter = worksheet.TableParts[k].Ref;
-							//TODO пересмотреть условие range.r1 === rangeFilter.r1 && range.c1 === rangeFilter.c1
+							// TODO reconsider the condition range.r1 === rangeFilter.r1 && range.c1 === rangeFilter.c1
 							if (range.intersection(rangeFilter) && !(range.containsRange(rangeFilter) && !(range.r1 === rangeFilter.r1 && range.c1 === rangeFilter.c1))) {
 								if (!exceptionRange || !(exceptionRange && exceptionRange.containsRange(rangeFilter))) {
 									result[result.length] = worksheet.TableParts[k];
@@ -5873,7 +5933,7 @@
 							bWithoutFilter = findFilters[i].AutoFilter === null;
 
 							if (!ref.intersection(newRange) && !this._intersectionRangeWithTableParts(newRange, arnFrom)) {
-								//TODO позже не копировать стиль при перемещении всей таблицы
+								// TODO later do not copy the style when moving the whole table
 								if (!bUndoRedoChanges) {
 									var cleanRange = new AscCommonExcel.Range(worksheet, newRange.r1, newRange.c1, newRange.r2, newRange.c2);
 									cleanRange.cleanFormat();
@@ -5888,7 +5948,7 @@
 				}
 			},
 
-			//с учётом последних скрытых строк
+			// taking the last hidden rows into account
 			_activeRangeContainsTablePart: function (activeRange, tablePartRef) {
 				var worksheet = this.worksheet;
 				var res = false;
@@ -6000,7 +6060,7 @@
 				var isEmptyCell = cell.isNullText();
 				var isEnd = true, merged, valueMerg;
 
-				//если мерженная ячейка
+				// if a merged cell
 				if (isEmptyCell) {
 					merged = cell.hasMerged();
 					valueMerg = null;
@@ -6056,7 +6116,7 @@
 			},
 
 			_isEmptyCellsUnderRange: function (range, exception, checkFilter) {
-				//если есть ячейки с непустыми значениями под активной областью, то возвращаем false
+				// if there are cells with non-empty values under the active area, we return false
 				var cell, isEmptyCell, result = true;
 				var worksheet = this.worksheet;
 
@@ -6085,7 +6145,7 @@
 			},
 
 			_isEmptyCellsRightRange: function (range, exception, checkFilter) {
-				//если есть ячейки с непустыми значениями под активной областью, то возвращаем false
+				// if there are cells with non-empty values under the active area, we return false
 				var cell, isEmptyCell, result = true;
 				var worksheet = this.worksheet;
 
@@ -6365,13 +6425,13 @@
 			},
 
 			_generateColumnName2: function (tableColumns) {
-				// ToDo почему 2 функции generateColumnName?
+				// ToDo why are there 2 generateColumnName functions?
 				let columnName = this._getColumnName();
-				//let indexColumn = name[1]; name - не определено!
+				// let indexColumn = name[1]; name - undefined!
 				let indexColumn = undefined;
 				let nextIndex;
 
-				//ищем среди tableColumns, возможно такое имя уже имеется
+				// looking among tableColumns, maybe such a name already exists
 				let tableColumnsNameMap = null;
 				let checkNextName = function () {
 					let nextName = columnName + nextIndex;
@@ -6389,7 +6449,7 @@
 					return true;
 				};
 
-				//если сменилась первая цифра
+				// if the first digit changed
 				let checkChangeIndex = function () {
 					if ((nextIndex + 1).toString().substr(0, 1) !== (indexColumn).toString().substr(0, 1)) {
 						return true;
@@ -6398,7 +6458,7 @@
 					}
 				};
 
-				if (indexColumn && !isNaN(indexColumn))//если нашли числовой индекс
+				if (indexColumn && !isNaN(indexColumn))// if we found a numeric index
 				{
 					indexColumn = parseFloat(indexColumn);
 					nextIndex = indexColumn + 1;
@@ -6420,7 +6480,7 @@
 						firstInput = false;
 					}
 
-				} else//если не нашли, то индекс начинаем с 1
+				} else// if not found, the index starts from 1
 				{
 					nextIndex = 1;
 					while (checkNextName() === false) {
@@ -6474,9 +6534,9 @@
 					filterRange = this.expandRange(tempRange);
 				} else {
 					if (!bTable) {
-						//меняем range в зависимости от последних ячеек со значениями
-						//ms ещё смотрит на аналогичные значения для начала диапазона
-						//TODO если будут такие переменные со значениями начала диапазона - сделать аналогично MS
+						// changing the range depending on the last cells with values
+						// ms also looks at similar values for the start of the range
+						// TODO if there are such variables with values of the range start - do the same as MS
 						let definedRange = new Asc.Range(0, 0, this.worksheet.nColsCount - 1, this.worksheet.nRowsCount - 1);
 						filterRange = tempRange.intersection(definedRange);
 						if (!filterRange) {
@@ -6579,7 +6639,7 @@
 			},
 
 			_checkCollaborativeActiveOnFilterApply: function (autoFiltersObject) {
-				//здесь проверяем массив aCollaborativeActions
+				// here we check the aCollaborativeActions array
 				var res = false;
 
 				var _setOffset = function (_val, arr, byCol) {
@@ -6604,9 +6664,9 @@
 						for (var j = 0; j < wb.aCollaborativeActions[i].length; j++) {
 							var action = wb.aCollaborativeActions[i][j];
 							if (action.oClass && AscCommonExcel.g_oUndoRedoAutoFilters.nType === action.oClass.nType && action.nActionType === AscCH.historyitem_AutoFilter_Apply) {
-								//сравниваю только по названию таблицы/фильтра
-								//если сравнивать ещё и наванию колонки, тогда не понятно как разруливать сдвиги
-								//в дальнейшем если перейти на айдишники колонок, то этот вопрос можно решить
+								// compare only by the table/filter name
+								// if the column name is compared as well, it is unclear how to resolve shifts
+								// in the future, if we switch to column ids, this question can be solved
 								var autoFiltersObjectAction = action && action.oData ? action.oData.autoFiltersObject : null;
 								if (autoFiltersObjectAction && autoFiltersObject && autoFiltersObject.displayName === autoFiltersObjectAction.displayName) {
 									var cellIdOther = autoFiltersObject.cellId.split('af')[0];
@@ -6664,8 +6724,8 @@
 										applyFilterIdRange = AscCommonExcel.g_oRangeCache.getAscRange(applyFilterId).clone();
 									});
 									if (applyFilterIdRange && applyFilterIdRange.c1 >= range.c1 && applyFilterIdRange.c1 <= range.c2) {
-										//удаляем изменение чтобы потом при его применении у другого пользователя не было
-										//конфликтов с несуществующим столбцом
+										// deleting the change so that later, when it is applied by another user, there are no
+										// conflicts with a nonexistent column
 										wb.aCollaborativeActions[i].splice(j, 1);
 										j--;
 									}
@@ -6702,7 +6762,7 @@
 				var openAndClosedValues = ws.autoFilters.getOpenAndClosedValues(filter, colId, null, null, tooltipPreview);
 				var values = openAndClosedValues.values;
 				var automaticRowCount = openAndClosedValues.automaticRowCount;
-				//для случае когда скрыто только пустое значение не отображаем customfilter
+				// for the case when only the empty value is hidden we do not display customfilter
 				var ignoreCustomFilter = openAndClosedValues.ignoreCustomFilter;
 				let isTimeFormat = openAndClosedValues.isTimeFormat;
 

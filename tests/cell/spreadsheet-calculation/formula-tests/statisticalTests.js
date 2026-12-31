@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2025
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -233,7 +248,7 @@ $(function () {
 		ws.getRange2("B101").setValue("4");
 		ws.getRange2("C101").setValue("5");
 
-		//формируем массив значений
+		// form an array of values
 		const randomArray = [];
 		let randomStrArray = "{";
 		let maxArg = 4;
@@ -723,6 +738,50 @@ $(function () {
 
 
 		testArrayFormula2(assert, "AVEDEV", 1, 8, null, true);
+	});
+
+	QUnit.test("Statistical functions with insufficient data", function (assert) {
+		ws.getRange2("H1:H3").cleanAll();
+		var formulas = [
+			"AVERAGE(H1:H3)", "AVERAGEA(H1:H3)", "STDEVPA(H1:H3)",
+			"STDEVA(H1:H3)", "KURT(H1:H3)", "VARA(5)", "STDEVA(5)", "KURT(1,2,3)", "CONFIDENCE.T(0.05,1,1)"
+		];
+
+		formulas.forEach(function (formula) {
+			var oParser = new parserFormula(formula, "A2", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), "#DIV/0!", formula);
+		});
+
+		var controls = [
+			["STDEVA(SQRT(-1),10)", "#NUM!"],
+			["AVERAGE(10,20,30)", 20],
+			["CONFIDENCE.T(0.05,1,0)", "#NUM!"]
+		];
+		controls.forEach(function (test) {
+			var oParser = new parserFormula(test[0], "A2", ws);
+			assert.ok(oParser.parse(), test[0]);
+			assert.strictEqual(oParser.calculate().getValue(), test[1], test[0]);
+		});
+	});
+
+	QUnit.test("STDEVA with text and errors in references and ranges", function (assert) {
+		ws.getRange2("H1").setValue("5");
+		ws.getRange2("H2").setValue("x");
+		ws.getRange2("H3").setValue("#DIV/0!");
+
+		var cases = [
+			["STDEVA(H1,H2)", Math.sqrt(12.5)],
+			["STDEVA(H1:H2)", Math.sqrt(12.5)],
+			["STDEVA(H3,5,6)", "#DIV/0!"],
+			["STDEVA(H1:H3,6)", "#DIV/0!"]
+		];
+		cases.forEach(function (test) {
+			var oParser = new parserFormula(test[0], "A2", ws);
+			assert.ok(oParser.parse(), test[0]);
+			assert.strictEqual(oParser.calculate().getValue(), test[1], test[0]);
+		});
+		ws.getRange2("H1:H3").cleanAll();
 	});
 
 	QUnit.test("Test: \"AVERAGE\"", function (assert) {
@@ -7711,7 +7770,7 @@ $(function () {
 
 		// Positive cases:
 
-		// Case #1: Number(3). Сonfidence interval for the mean of a population based on a sample size of 50, with a 5% significance level and a standard deviation of 1.
+		// Case #1: Number(3). Confidence interval for the mean of a population based on a sample size of 50, with a 5% significance level and a standard deviation of 1.
 		oParser = new parserFormula('CONFIDENCE.T(0.05,1,50)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula CONFIDENCE.T(0.05,1,50) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue().toFixed(9) - 0, 0.284196855, 'Test: Positive case: Number(3). Сonfidence interval for the mean of a population based on a sample size of 50, with a 5% significance level and a standard deviation of 1.');
@@ -9341,6 +9400,35 @@ $(function () {
         ws.getRange2("F4").setValue("Green"); // Restore original value
     });
 
+	QUnit.test("COUNTIF distinguishes a blank cell reference from an empty string", function (assert) {
+		ws.getRange2("CC21").setValue("0");
+		ws.getRange2("CC22").setValue("abc");
+		ws.getRange2("CC23").setValue("");
+		ws.getRange2("CC24").setValue("");
+		ws.getRange2("CD21").setValue("");
+		AscCommonExcel.g_oCountIfCache.clean();
+
+		var blankReference = new parserFormula("COUNTIF(CC21:CC24,CD21)", "C2", ws);
+		assert.ok(blankReference.parse());
+		assert.strictEqual(blankReference.calculate().getValue(), 1, "blank criteria references match zero");
+
+		var emptyString = new parserFormula('COUNTIF(CC21:CC24,"")', "C2", ws);
+		assert.ok(emptyString.parse());
+		assert.strictEqual(emptyString.calculate().getValue(), 2, "explicit empty strings still match blank cells");
+
+		var blankRange = new parserFormula("COUNTIF(CC21:CC24,CD21:CD21)", "C2", ws);
+		assert.ok(blankRange.parse());
+		assert.strictEqual(blankRange.calculate().getElementRowCol(0, 0).getValue(), 1, "a one-cell blank range matches zero");
+
+		var criteria = new parserFormula("SUMPRODUCT(COUNTIF(CC21:CC24,CC21:CC24))", "C2", ws);
+		assert.ok(criteria.parse());
+		assert.strictEqual(criteria.calculate().getValue(), 4, "each blank in the criteria range matches zero");
+
+		var noZero = new parserFormula("SUMPRODUCT(1/COUNTIF(CC22:CC24,CC22:CC24))", "C2", ws);
+		assert.ok(noZero.parse());
+		assert.strictEqual(noZero.calculate().getValue(), "#DIV/0!", "blank criteria have no matches without a zero");
+	});
+
 	QUnit.test("Test: \"COUNTIF\"", function (assert) {
 
 		ws.getRange2("A1:J210").cleanAll();
@@ -10002,6 +10090,11 @@ $(function () {
 		assert.ok(oParser.parse());
 		assert.strictEqual(oParser.calculate().getValue(), "#VALUE!");
 
+		// Case #8: Area3D, Number.
+		oParser = new parserFormula('COUNTIF(Sheet1:Sheet2!A1:B1, ">0")', "C2", ws);
+		assert.ok(oParser.parse());
+		assert.strictEqual(oParser.calculate().getValue(), "#VALUE!")
+
 		// Bounded Cases:
 		// Case #1: Area, String. Count errors greater than #N/A
 		AscCommonExcel.g_oCountIfCache.clean();
@@ -10414,6 +10507,73 @@ $(function () {
 		// Need to fix: entire column tests
 	});
 
+	QUnit.test("COVAR pairs cells by position, including gaps", function (assert) {
+		const sheet = new AscCommonExcel.Worksheet(wb, -1);
+		for (let row = 1; row <= 4; row++) {
+			sheet.getRange2("K" + row).setValue(String(row));
+		}
+		sheet.getRange2("M1").setValue("2");
+		sheet.getRange2("M2").setValue("4");
+		sheet.getRange2("M3").setValue("6");
+
+		function covariance(formula) {
+			const parser = new parserFormula(formula, "A2", sheet);
+			assert.ok(parser.parse(), formula);
+			return parser.calculate().getValue();
+		}
+
+		assert.strictEqual(covariance("COVAR(K1:K4,M1:M4)"), 4 / 3, "Ignore the unpaired final value");
+		assert.strictEqual(covariance("COVAR(K1:K4,M1:M3)"), "#N/A", "Check sizes before dropping blanks");
+		assert.strictEqual(covariance("COVAR(M1:M4,K1:K4)"), 4 / 3, "A blank in the first range also skips a pair");
+		assert.strictEqual(covariance("COVAR({1,2,3},M1:M3)"), 4 / 3, "Equal-length row and column vectors");
+		sheet.getRange2("N1").setValue("2");
+		sheet.getRange2("N3").setValue("6");
+		assert.strictEqual(covariance("COVAR(K1:K4,N1:N4)"), 2, "Pair K3 with N3 across an unset N2");
+
+		for (let row = 1; row <= 5; row++) {
+			sheet.getRange2("B" + row).setValue(String(row));
+			sheet.getRange2("C" + row).setValue(String(2 * row));
+			sheet.getRange2("D" + row).setValue("3");
+		}
+		assert.strictEqual(covariance("COVAR(TAKE(B1:D1000,,1),C1:C1000)"), 4);
+		assert.strictEqual(covariance("COVAR(C1:C5,TOCOL(B1:B5))"), 4);
+		assert.strictEqual(covariance("COVAR(C1:C1000,TOCOL(B1:B1000))"), "#N/A");
+		assert.strictEqual(covariance("COVAR(TOCOL(B1:B3),C1:C1000)"), "#N/A");
+		assert.strictEqual(covariance("COVAR(C1:C1000,TAKE(B1:D1000,3,1))"), "#N/A");
+		assert.strictEqual(covariance("COVAR(CHOOSECOLS(B1:D1000,2),B1:B1000)"), 4);
+		assert.strictEqual(covariance("COVAR(CHOOSECOLS(B1:D1000,2),B1:B999)"), "#N/A");
+	});
+
+	QUnit.test("Paired statistics with ranges on another sheet", function (assert) {
+		const sheet = getSecondSheet();
+		const units = [10, 25, 5, 0, 40, 15, 30, 12];
+		const values = [1, 2, 3, 5, 8, 13, 21, 34];
+		for (let i = 0; i < units.length; i++) {
+			sheet.getRange2("C" + (i + 2)).setValue(String(units[i]));
+			sheet.getRange2("G" + (i + 2)).setValue(String(values[i]));
+		}
+
+		const expected = {PEARSON: 0.127440648253, RSQ: 0.016241118827, STEYX: 14.446464884029, COVAR: 17.265625};
+		for (const name of Object.keys(expected)) {
+			const formula = name + "(Sheet2!C2:C9,Sheet2!G2:G9)";
+			const parser = new parserFormula(formula, "A1", ws);
+			assert.ok(parser.parse(), formula);
+			const actual = parser.calculate().getValue();
+			assert.ok(Math.abs(actual - expected[name]) < dif, formula + " returned " + actual);
+		}
+
+		sheet.getRange2("AA20").setValue("2");
+		sheet.getRange2("AA22").setValue("6");
+		for (const [formula, expectedValue] of [
+			["COVAR({1,2,3},Sheet2!AA20:AA22)", 2],
+			["COVAR(Sheet2!AA20:AA23,{1,2,3})", "#N/A"]
+		]) {
+			const parser = new parserFormula(formula, "A1", ws);
+			assert.ok(parser.parse(), formula);
+			assert.strictEqual(parser.calculate().getValue(), expectedValue, formula);
+		}
+	});
+
 	QUnit.test("Test: \"COVAR\"", function (assert) {
 
 		ws.getRange2("A1:J210").cleanAll();
@@ -10603,7 +10763,7 @@ $(function () {
 		// Case #1: Array, Array. Different array sizes returns #N/A
 		oParser = new parserFormula('COVAR({1,2,3},{4,5})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: Formula COVAR({1,2,3},{4,5}) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array, Array. Different array sizes returns #N/A');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array, Array. Different array sizes returns #N/A');
 		// Case #2: Array, Array. Empty first array
 		oParser = new parserFormula('COVAR({},{5,10,15})', 'A2', ws);
 		assert.strictEqual(oParser.parse(), false, 'Test: Formula COVAR({},{5,10,15}) isn\'t parsed.');
@@ -14852,7 +15012,7 @@ $(function () {
 	}
 
 	QUnit.test("Test: \"FORECAST.ETS\"", function (assert) {
-		//результаты данного теста соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this test match the LO results but differ from MS!!!
 
 		putDataForForecastEts();
 
@@ -15309,8 +15469,8 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: FORECAST.ETS(45658,{1E-307,2E-307,3E-307},{45655,45656,45657},2,1,6) is parsed.');
 		//? assert.strictEqual(oParser.calculate().getValue(), 4e-307, 'Test: Bounded case: Number. Minimum valid array sizes (3 elements) with smallest valid values, all optional arguments used. 6 of 6 arguments used.');
 
-		// TODO много проблем с результатами вычислений - ошибки и значения отличные от реузльтатов мс.
-		// TODO также отрицательное число в первом аргументе крашит редактор в мс
+		// TODO many problems with the calculation results - errors and values different from the ms results.
+		// TODO also a negative number in the first argument crashes the editor in ms
 		// Need to fix:ms result diff, error types diff
 		// Case #1: Date,Number. Basic valid input: date for target_date, arrays with 3 elements for values and timeline. 3 of 6 arguments used. - result diff
 		// Case #2: Number,Area. Area with 3 cells for values and timeline, numeric target_date. 3 of 6 arguments used. - result diff
@@ -15658,13 +15818,13 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: FORECAST.ETS.CONFINT(45658,{1E-307,2E-307,3E-307},{45655,45656,45657},2,1,6) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Bounded case: Number. Minimum valid array sizes (3 elements) with smallest valid values, all optional arguments used. 6 of 6 arguments used.');
 
-		// TODO множество расхождений в результатах в этой функции. Нужно пересмотреть алгоритм расчета для того набора данных что используется в тестах
+		// TODO many discrepancies in the results of this function. The calculation algorithm needs to be reviewed for the data set used in the tests
 		// Need to fix: error type diff, MS result diff, missmatch array sizes
 
 	});
 
 	QUnit.test("Test: \"FORECAST.ETS.SEASONALITY\"", function (assert) {
-		//результаты данного теста соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this test match the LO results but differ from MS!!!
 
 		putDataForForecastEts();
 
@@ -16174,7 +16334,7 @@ $(function () {
 	});
 
 	QUnit.test("Test: \"FORECAST.ETS.STAT\"", function (assert) {
-		//результаты данного теста соответсвуют результатам LO, но отличаются от MS!!!
+		// the results of this test match the LO results but differ from MS!!!
 
 		putDataForForecastEts();
 
@@ -16440,8 +16600,8 @@ $(function () {
 		//? assert.strictEqual(oParser.calculate().getValue(), 0.001, 'Test: Bounded case: Number. Minimum valid array sizes (3 elements) with smallest valid values, all optional arguments used. 6 of 6 arguments used.');
 
 
-		// TODO: ScETSForecastCalculation.prototype.prefillTrendData - добавить округление числа в this.mnSmplInPrd
-		// TODO множество расхождений в результатах в этой функции. Нужно пересмотреть алгоритм расчета для того набора данных что используется в тестах
+		// TODO: ScETSForecastCalculation.prototype.prefillTrendData - add rounding of the number in this.mnSmplInPrd
+		// TODO many discrepancies in the results of this function. The calculation algorithm needs to be reviewed for the data set used in the tests
 		// Need to fix: error types diff, MS result diff, array missmatch, Case #19 problem in tests
 
 	});
@@ -21315,7 +21475,7 @@ $(function () {
 
 		oParser = new parserFormula("KURT(10.5,12.4,19.4)", "A1", ws);
 		assert.ok(oParser.parse());
-		assert.strictEqual(oParser.calculate().getValue(), "#NUM!");
+		assert.strictEqual(oParser.calculate().getValue(), "#DIV/0!");
 
 
 		// Data for reference link. Use A100-A111
@@ -21363,19 +21523,19 @@ $(function () {
 		// Case #5: Array(3). Array input. 1 of 254 args used.
 		oParser = new parserFormula('KURT({1,2,3})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT({1,2,3}) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Array(3). Array input. 1 of 254 args used.');	//'#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Array(3). Array input. 1 of 254 args used.');
 		// Case #6: Formula(3). Formula arguments. 3 of 254 args used.
 		oParser = new parserFormula('KURT(SQRT(1),SQRT(4),SQRT(9))', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(SQRT(1),SQRT(4),SQRT(9)) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Formula(3). Formula arguments. 3 of 254 args used.');	// '#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Formula(3). Formula arguments. 3 of 254 args used.');
 		// Case #7: Number(3). Decimal numbers. 3 of 254 args used.
 		oParser = new parserFormula('KURT(1.1,2.2,3.3)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1.1,2.2,3.3) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Number(3). Decimal numbers. 3 of 254 args used.');	//'#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Number(3). Decimal numbers. 3 of 254 args used.');
 		// Case #8: Number(3). Negative numbers. 3 of 254 args used.
 		oParser = new parserFormula('KURT(-1,-2,-3)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(-1,-2,-3) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Number(3). Negative numbers. 3 of 254 args used.');	// '#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Number(3). Negative numbers. 3 of 254 args used.');
 		// Case #11: Array(1). Single value kurtosis calculation. Note: Excel requires minimum 4 values for proper kurtosis calculation, but accepts single value input.
 		oParser = new parserFormula('KURT({1;2;3;4;5;6})', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT({1;2;3;4;5;6}) is parsed.');
@@ -21383,7 +21543,7 @@ $(function () {
 		// Case #12: Defname. Defname link kurtosis calculation.
 		oParser = new parserFormula('KURT(TestName1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(TestName1) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Positive case: Defname(1). Defname link kurtosis calculation.');// '#DIV/0!'
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Positive case: Defname(1). Defname link kurtosis calculation.');
 
 		// Negative cases:
 		// Case #1: String(3). #VALUE! for non-coercible text. 3 of 254 args used.
@@ -21394,18 +21554,18 @@ $(function () {
 		oParser = new parserFormula('KURT(1/0,2,3)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1/0,2,3) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Error(3). #DIV/0! error propagation. 3 of 254 args used.');
-		// Case #3: Boolean(3). #VALUE! for booleans. 3 of 254 args used.
+		// Case #3: Boolean(3). Too few values. 3 of 254 args used.
 		oParser = new parserFormula('KURT(TRUE,FALSE,TRUE)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(TRUE,FALSE,TRUE) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Boolean(3). #VALUE! for booleans. 3 of 254 args used.');	// '#DIV/0!'
-		// Case #4: Empty. #NUM! for insufficient data (needs ?4). 0 of 254 args used.
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Boolean(3). Too few values. 3 of 254 args used.');
+		// Case #4: Empty. Too few values. 0 of 254 args used.
 		oParser = new parserFormula('KURT(,)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(,) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Empty. #NUM! for insufficient data (needs ?4). 0 of 254 args used.'); //#DIV/0!
-		// Case #5: Number(3). #DIV/0! for zero standard deviation. 3 of 254 args used.
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Empty. Too few values. 0 of 254 args used.');
+		// Case #5: Number(3). Too few values. 3 of 254 args used.
 		oParser = new parserFormula('KURT(1,1,1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(1,1,1) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Number(3). #DIV/0! for zero standard deviation. 3 of 254 args used.');//#DIV/0!
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Negative case: Number(3). Too few values. 3 of 254 args used.');
 
 		// Bounded cases:
 		// Case #1: Number(4). Max double-precision values. 4 of 254 args used.
@@ -21419,7 +21579,7 @@ $(function () {
 		// Case #3: Number(3). Smallest positive numbers. 3 of 254 args used.
 		oParser = new parserFormula('KURT(2.22507E-308,2.22507E-308,2.22507E-308)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: KURT(2.22507E-308,2.22507E-308,2.22507E-308) is parsed.');
-		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Bounded case: Number(3). Smallest positive numbers. 3 of 254 args used.');//#DIV/0!
+		assert.strictEqual(oParser.calculate().getValue(), '#DIV/0!', 'Test: Bounded case: Number(3). Smallest positive numbers. 3 of 254 args used.');
 
 		// Need to fix:
 		// Different result with MS
@@ -21592,7 +21752,7 @@ $(function () {
 		// Case #9: Empty, Number. Empty first argument - add empty args processing
 		// Case #10: Array, Empty. Empty k argument - - add empty args processing
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "LARGE", 2, 2)
 	});
 
@@ -22150,7 +22310,7 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 0).getValue().toFixed(8) - 0, 1.00732561);
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 1).getValue().toFixed(4) - 0, 133044.8167);
 
-		//todo необходимо перепроверить остальные значения в данном случае
+		// todo the remaining values in this case need to be rechecked
 		oParser = new parserFormula("LOGEST(B101:B112,A101:A112,,true)", "A2", ws);
 		assert.ok(oParser.parse());
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 0).getValue().toFixed(8) - 0, 1.00732561);
@@ -22161,7 +22321,7 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 0).getValue().toFixed(8) - 0, 1.00732561);
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 1).getValue().toFixed(4) - 0, 133044.8167);
 
-		//todo необходимо перепроверить остальные значения в данном случае
+		// todo the remaining values in this case need to be rechecked
 		oParser = new parserFormula("LOGEST(B101:B112,A101:A112,false,true)", "A2", ws);
 		assert.ok(oParser.parse());
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 0).getValue().toFixed(8) - 0, 4.15001464);
@@ -22186,7 +22346,7 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 0).getValue().toFixed(8) - 0, 1.0000838);
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 1).getValue().toFixed(4) - 0, 1);
 
-		//todo необходимо перепроверить остальные значения в данном случае
+		// todo the remaining values in this case need to be rechecked
 		oParser = new parserFormula("LOGEST(A101:B105,A106:B110,true,true)", "A2", ws);
 		assert.ok(oParser.parse());
 		assert.strictEqual(oParser.calculate().getElementRowCol(0, 0).getValue().toFixed(8) - 0, 1.00007701);
@@ -25766,7 +25926,7 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: MODE.MULT({1,1,2,2}) is parsed.');
 		assert.strictEqual(oParser.calculate().getElementRowCol(0,0).getValue(), 1, 'Test: Bounded case: Array. Array with equal frequency modes (Excel returns first mode). 1 argument used.');
 
-		// TODO должна ли функция всегда возвращать массив, даже при единичных значениях?
+		// TODO should the function always return an array, even for single values?
 		// Need to fix: error handle, error different types return
 		// Case #3: String. Numeric strings converted to numbers with a mode. 3 arguments used.
 		// Case #5: Reference link. References to cells with numbers having a mode. 3 arguments used.
@@ -28104,7 +28264,7 @@ $(function () {
 
 		function normsinv(x) {
 			if (x <= 0.0 || x >= 1.0) {
-				return "#N/A";
+				return "#NUM!";
 			} else {
 				return toFixed(AscCommonExcel.gaussinv(x));
 			}
@@ -28332,7 +28492,7 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: NORMSINV(SINGLE(Sheet2!A4:A5)) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: SINGLE Area3D. 3D multi-cell range returns #NUM!.');
 
-		let res = AscCommonExcel.bIsSupportDynamicArrays ? '#N/A' : '#VALUE!';
+		let res = AscCommonExcel.bIsSupportDynamicArrays ? '#NUM!' : '#VALUE!';
 		oParser = new parserFormula('NORMSINV(Sheet2!A4:A5)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: NORMSINV(Sheet2!A4:A5) is parsed.');
 		assert.strictEqual(oParser.calculate(null, null, null, null, null, null, true).getValue(), res, 'Test: Negative case: Area3D. 3D multi-cell range returns #NUM!.');
@@ -28569,7 +28729,7 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: NORM.S.INV(SINGLE(Sheet2!A4:A5)) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: SINGLE Area3D. 3D multi-cell range returns #NUM!.');
 
-		res = AscCommonExcel.bIsSupportDynamicArrays ? '#N/A' : '#VALUE!';
+		res = AscCommonExcel.bIsSupportDynamicArrays ? '#NUM!' : '#VALUE!';
 		oParser = new parserFormula('NORM.S.INV(Sheet2!A4:A5)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: NORM.S.INV(Sheet2!A4:A5) is parsed.');
 		assert.strictEqual(oParser.calculate(null, null, null, null, null, null, true).getValue(), res, 'Test: Negative case: Area3D. 3D multi-cell range returns #NUM!.');
@@ -29131,7 +29291,7 @@ $(function () {
 		// Case #18: Area3D, Number. 3D range with invalid data returns #VALUE!.
 		// Case #20: String, Number. Empty string in array returns #VALUE!.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "PERCENTILE", 2, 2, null, true);
 	});
 
@@ -29635,7 +29795,7 @@ $(function () {
 		// Case #20: String, Number. Empty string in array returns #VALUE!.
 		// Case #18: Number, Number. Small k value. Returns 1.2.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "PERCENTILE.EXC", 2, 2, null, true)
 	});
 
@@ -29911,7 +30071,7 @@ $(function () {
 		// Case #6: Area. Multi-cell range for x returns #VALUE!. 2 of 3 arguments used.
 		// Case #7: Boolean. Boolean array returns #N/A. 2 of 3 arguments used.
 
-		//TODO нужен другой тест
+		// TODO another test is needed
 		//testArrayFormula2(assert, "PERCENTRANK", 2, 3, null, true);
 	});
 
@@ -30156,7 +30316,7 @@ $(function () {
 		// Case #7: Boolean. Boolean array returns #N/A. 2 of 3 arguments used.
 
 
-		//TODO нужен другой тест
+		// TODO another test is needed
 		//testArrayFormula2(assert, "PERCENTRANK.EXC", 2, 3, null, true);
 	});
 
@@ -32268,7 +32428,7 @@ $(function () {
 		// Case #11: Ref3D, Number. 3D reference to non-numeric cell returns #VALUE!. 2 arguments used.
 		// Case #19: Name3D, Number. 3D named range with non-numeric data returns #VALUE!. 2 arguments used.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "QUARTILE", 2, 2)
 	});
 
@@ -32805,8 +32965,53 @@ $(function () {
 		// Case #1: Array, Number. Array with valid numbers, quart = 1 (first quartile). 2 arguments used.
 		// Case #22: Area3D, Number. 3D range with non-numeric data returns #VALUE!. 2 arguments used.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "QUARTILE.EXC", 2, 2)
+	});
+
+	QUnit.test("RANK functions return #N/A for a number missing from the range", function (assert) {
+		ws.getRange2("A2").setValue("5");
+		ws.getRange2("A3").setValue("10");
+
+		["RANK(7,A2:A3)", "RANK.EQ(7,A2:A3,1)", "RANK.AVG(7,A2:A3)", "RANK(11,A2:A3)", "RANK.AVG(4,A2:A3)"].forEach(function (formula) {
+			oParser = new parserFormula(formula, "A1", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), "#N/A", formula);
+		});
+	});
+
+	QUnit.test("RANK.AVG returns the average rank for tied values", function (assert) {
+		ws.getRange2("A2:A6").fillData([["7"], ["3.5"], ["3.5"], ["1"], ["2"]]);
+
+		[
+			["RANK.AVG(3.5,A2:A6,1)", 3.5],
+			["RANK.AVG(3.5,A2:A6,0)", 2.5],
+			["SUM(RANK.AVG({3.5,7},A2:A6))", 3.5]
+		].forEach(function ([formula, expected]) {
+			oParser = new parserFormula(formula, "A1", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), expected, formula);
+		});
+	});
+
+	QUnit.test("RANK.AVG ignores text cells in the range", function (assert) {
+		// "5" is a number stored as text
+		ws.getRange2("A714").setNumFormat("@");
+		ws.getRange2("A710:A715").fillData([["7"], ["abc"], ["3.5"], ["1"], ["5"], ["3.5"]]);
+		assert.strictEqual(ws.getRange2("A714").getType(), AscCommon.CellValueType.String, "A714 is a text cell");
+
+		[
+			["RANK.AVG(3.5,A710:A715,0)", 2.5],
+			["RANK.AVG(3.5,A710:A715,1)", 2.5],
+			["RANK.AVG(7,A710:A715,1)", 4],
+			["RANK.AVG(5,A710:A715,0)", "#N/A"]
+		].forEach(function ([formula, expected]) {
+			oParser = new parserFormula(formula, "A1", ws);
+			assert.ok(oParser.parse(), formula);
+			assert.strictEqual(oParser.calculate().getValue(), expected, formula);
+		});
+
+		ws.getRange2("A710:A715").cleanAll();
 	});
 
 	QUnit.test("Test: \"RANK\"", function (assert) {
@@ -32837,7 +33042,7 @@ $(function () {
 
 		// Table type. Use A601:L6**
 		getTableType(599, 0, 600, 0);
-		ws.getRange2("A601").setValue("1"); // Number (Column1)
+		ws.getRange2("A601").setValue("0.5"); // Number (Column1)
 		// 3D links. Use A1:Z10
 		let ws2 = getSecondSheet();
 		ws2.getRange2("A1").setValue("0.5");
@@ -32934,8 +33139,8 @@ $(function () {
 		assert.ok(oParser.parse(), 'Test: SUM(RANK(1,A100:A101,0),1) is parsed.');
 		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. RANK inside SUM formula. 3 of 3 arguments used.');
 		// Case #20: Number,Area3D,Number. 3D range as ref with number in range. 3 of 3 arguments used.
-		oParser = new parserFormula('RANK(1,Sheet2!A1:A2,0)', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK(1,Sheet2!A1:A2,0) is parsed.');
+		oParser = new parserFormula('RANK(0.5,Sheet2!A1:A2,0)', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK(0.5,Sheet2!A1:A2,0) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Positive case: Number,Area3D,Number. 3D range as ref with number in range. 3 of 3 arguments used.');
 		// Case #21: Number,Name,Number. Named range as ref with number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK(1,TestName1,0)', 'A2', ws);
@@ -33343,6 +33548,10 @@ $(function () {
 		ws.getRange2("A102").setValue("0.5");
 		ws.getRange2("A103").setValue("");
 		ws.getRange2("A105").setValue("1");
+		// Dates, stored as serial numbers
+		ws.getRange2("A106").setValue("1/1/2025");
+		ws.getRange2("A107").setValue("1/1/1900");
+		ws.getRange2("A108").setValue("12/31/9999");
 		ws.getRange2("A110").setValue("TRUE");
 		ws.getRange2("A111").setValue("FALSE");
 
@@ -33362,32 +33571,36 @@ $(function () {
 		ws.getRange2("A202").setValue("0.5"); // TestName1
 		ws.getRange2("A203").setValue("10.5"); // TestName2
 		ws2.getRange2("A11").setValue("-0.5"); // TestName3D
+		ws.getRange2("A206").setValue("0.5"); // TestNameArea
+		ws.getRange2("A207").setValue("1.5"); // TestNameArea
 		ws.getRange2("A208").setValue("0.8"); // TestNameArea2
 		ws.getRange2("B208").setValue("-0.8"); // TestNameArea2
+		ws2.getRange2("A16").setValue("0.5"); // TestNameArea3D
+		ws2.getRange2("A17").setValue("1.5"); // TestNameArea3D
 		ws2.getRange2("A18").setValue("0.8"); // TestNameArea3D2
 		ws2.getRange2("B18").setValue("-0.8"); // TestNameArea3D2
 
 		// Positive cases:
-		// Case #1: Number,Area,Number. Basic valid input: number in range, descending order. 3 of 3 arguments used.
+		// Case #1: Number,Area,Number. Descending order, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. Basic valid input: number in range, descending order. 3 of 3 arguments used.');
-		// Case #2: Number,Area,Number. Number in range, ascending order. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. Descending order, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #2: Number,Area,Number. Ascending order, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(2,A100:A101,1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(2,A100:A101,1) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. Number in range, ascending order. 3 of 3 arguments used.');
-		// Case #3: Number,Area. Number in range, order omitted (defaults to descending). 2 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. Ascending order, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #3: Number,Area. Order omitted (defaults to descending), number not in range returns #N/A. 2 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,A100:A101)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area. Number in range, order omitted (defaults to descending). 2 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area. Order omitted (defaults to descending), number not in range returns #N/A. 2 of 3 arguments used.');
 		// Case #4: String,Area,Number. String convertible to number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG("0.5",A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG("0.5",A100:A101,0) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Positive case: String,Area,Number. String convertible to number in range. 3 of 3 arguments used.');
-		// Case #5: Formula,Area,Number. Number from formula in range. 3 of 3 arguments used.
+		// Case #5: Formula,Area,Number. Number from formula, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(SQRT(4),A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(SQRT(4),A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Formula,Area,Number. Number from formula in range. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Formula,Area,Number. Number from formula, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #6: Reference link,Area,Number. Reference link to valid number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(A102,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(A102,A100:A101,0) is parsed.');
@@ -33396,58 +33609,58 @@ $(function () {
 		oParser = new parserFormula('RANK.AVG(A102:A102,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(A102:A102,A100:A101,0) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Positive case: Area,Area,Number. Single-cell range as number in range. 3 of 3 arguments used.');
-		// Case #8: Array,Area,Number. Single-element array as number in range. 3 of 3 arguments used.
+		// Case #8: Array,Area,Number. Single-element array as number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG({1},A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG({1},A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Array,Area,Number. Single-element array as number in range. 3 of 3 arguments used.');
-		// Case #9: Name,Area,Number. Named range as number in range. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Array,Area,Number. Single-element array as number, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #9: Name,Area,Number. Named range as number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(TestName,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(TestName,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Name,Area,Number. Named range as number in range. 3 of 3 arguments used.');
-		// Case #10: Name3D,Area,Number. 3D named range as number in range. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Name,Area,Number. Named range as number, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #10: Name3D,Area,Number. 3D named range as number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(TestName3D,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(TestName3D,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Name3D,Area,Number. 3D named range as number in range. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Name3D,Area,Number. 3D named range as number, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #11: Ref3D,Area,Number. 3D reference as number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(Sheet2!A1,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(Sheet2!A1,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Ref3D,Area,Number. 3D reference as number in range. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Positive case: Ref3D,Area,Number. 3D reference as number in range. 3 of 3 arguments used.');
 		// Case #12: Area3D,Area,Number. 3D single-cell range as number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(Sheet2!A1:A1,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(Sheet2!A1:A1,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Area3D,Area,Number. 3D single-cell range as number in range. 3 of 3 arguments used.');
-		// Case #13: Table,Area,Number. Table reference as number in range. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Positive case: Area3D,Area,Number. 3D single-cell range as number in range. 3 of 3 arguments used.');
+		// Case #13: Table,Area,Number. Table reference as number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(Table1[Column1],A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(Table1[Column1],A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Table,Area,Number. Table reference as number in range. 3 of 3 arguments used.');
-		// Case #14: Date,Area,Number. Date as serial number in range. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Table,Area,Number. Table reference as number, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #14: Date,Area,Number. Date as serial number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(DATE(2025,1,1),A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(DATE(2025,1,1),A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Date,Area,Number. Date as serial number in range. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Date,Area,Number. Date as serial number, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #15: Time,Area,Number. Time adjusted to valid number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(TIME(12,0,0)+1,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(TIME(12,0,0)+1,A100:A101,0) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), 1, 'Test: Positive case: Time,Area,Number. Time adjusted to valid number in range. 3 of 3 arguments used.');
-		// Case #16: Formula,Area,Number. Nested IF returning valid number in range. 3 of 3 arguments used.
+		// Case #16: Formula,Area,Number. Nested IF returning valid number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(IF(TRUE,1,2),A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(IF(TRUE,1,2),A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Formula,Area,Number. Nested IF returning valid number in range. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Formula,Area,Number. Nested IF returning valid number, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #17: Number,Array,Number. Array as ref with number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,{1,2},0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,{1,2},0) is parsed.');
 		//? assert.strictEqual(oParser.calculate().getValue(), '=RANK.AVG(1,{1,2},0)', 'Test: Positive case: Number,Array,Number. Array as ref with number in range. 3 of 3 arguments used.');
-		// Case #18: Formula,Area,Formula. Order from formula evaluating to 1. 3 of 3 arguments used.
-		oParser = new parserFormula('RANK.AVG(1,A100:A101,SUM(0,1))', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,SUM(0,1)) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Formula,Area,Formula. Order from formula evaluating to 1. 3 of 3 arguments used.');
+		// Case #18: Number,Area,Formula. Order from formula evaluating to 1, ascending. 3 of 3 arguments used.
+		oParser = new parserFormula('RANK.AVG(0.5,A100:A101,SUM(0,1))', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK.AVG(0.5,A100:A101,SUM(0,1)) is parsed.');
+		assert.strictEqual(oParser.calculate().getValue(), 1, 'Test: Positive case: Number,Area,Formula. Order from formula evaluating to 1, ascending. 3 of 3 arguments used.');
 		// Case #19: Number,Area,Number. RANK.AVG inside SUM formula. 3 of 3 arguments used.
 		oParser = new parserFormula('SUM(RANK.AVG(1,A100:A101,0),1)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: SUM(RANK.AVG(1,A100:A101,0),1) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. RANK.AVG inside SUM formula. 3 of 3 arguments used.');
-		// Case #20: Number,Area3D,Number. 3D range as ref with number in range. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area,Number. RANK.AVG inside SUM formula. 3 of 3 arguments used.');
+		// Case #20: Number,Area3D,Number. 3D range as ref, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,Sheet2!A1:A2,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,Sheet2!A1:A2,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Positive case: Number,Area3D,Number. 3D range as ref with number in range. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Positive case: Number,Area3D,Number. 3D range as ref, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #21: Number,Name,Number. Named range as ref with number in range. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,TestName1,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,TestName1,0) is parsed.');
@@ -33461,7 +33674,7 @@ $(function () {
 		// Case #1: Number,Area,Number. Number not in ref returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(3,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(3,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Number not in ref returns #N/A. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Number not in ref returns #N/A. 3 of 3 arguments used.');
 		// Case #2: Number,Empty,Number. Empty ref returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,,0) is parsed.');
@@ -33474,34 +33687,34 @@ $(function () {
 		oParser = new parserFormula('RANK.AVG(NA(),A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(NA(),A100:A101,0) is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Error,Area,Number. Error number propagates #N/A. 3 of 3 arguments used.');
-		// Case #5: Number,Area,Number. Invalid order (not 0 or 1) returns #NUM!. 3 of 3 arguments used.
-		oParser = new parserFormula('RANK.AVG(1,A100:A101,2)', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,2) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Invalid order (not 0 or 1) returns #NUM!. 3 of 3 arguments used.');
-		// Case #6: Number,Area,Boolean. Boolean order returns #NUM!. 3 of 3 arguments used.
-		oParser = new parserFormula('RANK.AVG(1,A100:A101,TRUE)', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,TRUE) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Boolean. Boolean order returns #NUM!. 3 of 3 arguments used.');
+		// Case #5: Number,Area,Number. Non-zero order treated as ascending. 3 of 3 arguments used.
+		oParser = new parserFormula('RANK.AVG(0.5,A100:A101,2)', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK.AVG(0.5,A100:A101,2) is parsed.');
+		assert.strictEqual(oParser.calculate().getValue(), 1, 'Test: Negative case: Number,Area,Number. Non-zero order treated as ascending. 3 of 3 arguments used.');
+		// Case #6: Number,Area,Boolean. TRUE order treated as 1, ascending. 3 of 3 arguments used.
+		oParser = new parserFormula('RANK.AVG(0.5,A100:A101,TRUE)', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK.AVG(0.5,A100:A101,TRUE) is parsed.');
+		assert.strictEqual(oParser.calculate().getValue(), 1, 'Test: Negative case: Number,Area,Boolean. TRUE order treated as 1, ascending. 3 of 3 arguments used.');
 		// Case #7: Number,Area,String. Non-numeric string order returns #VALUE!. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,A100:A101,"abc")', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,"abc") is parsed.');
 		assert.strictEqual(oParser.calculate().getValue(), '#VALUE!', 'Test: Negative case: Number,Area,String. Non-numeric string order returns #VALUE!. 3 of 3 arguments used.');
-		// Case #8: Number,Area,Empty. Empty order treated as 0, but valid. 3 of 3 arguments used.
-		oParser = new parserFormula('RANK.AVG(1,A100:A101,)', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Empty. Empty order treated as 0, but valid. 3 of 3 arguments used.');
-		// Case #9: Number,Area,Number. Ref with non-numeric values returns #VALUE!. 3 of 3 arguments used.
+		// Case #8: Number,Area,Empty. Empty order treated as 0, descending. 3 of 3 arguments used.
+		oParser = new parserFormula('RANK.AVG(0.5,A100:A101,)', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK.AVG(0.5,A100:A101,) is parsed.');
+		assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Negative case: Number,Area,Empty. Empty order treated as 0, descending. 3 of 3 arguments used.');
+		// Case #9: Number,Area,Number. Ref with empty cell, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,A102:A103,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A102:A103,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Ref with non-numeric values returns #VALUE!. 3 of 3 arguments used.');
-		// Case #10: Number,Name,Number. Named range with area (non-numeric) returns #VALUE!. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Ref with empty cell, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #10: Number,Name,Number. Named range with area, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,TestNameArea,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,TestNameArea,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), 2, 'Test: Negative case: Number,Name,Number. Named range with area (non-numeric) returns #VALUE!. 3 of 3 arguments used.');
-		// Case #11: Number,Name3D,Number. 3D named range with area (non-numeric) returns #VALUE!. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Name,Number. Named range with area, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #11: Number,Name3D,Number. 3D named range with area, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,TestNameArea3D,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,TestNameArea3D,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#NAME?', 'Test: Negative case: Number,Name3D,Number. 3D named range with area (non-numeric) returns #VALUE!. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Name3D,Number. 3D named range with area, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #12: Number,Ref3D,Number. 3D ref to non-numeric value returns #VALUE!. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,Sheet2!A3,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,Sheet2!A3,0) is parsed.');
@@ -33513,19 +33726,19 @@ $(function () {
 		// Case #15: Number,Area,Number. Number not in ref returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(0,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(0,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Number not in ref returns #N/A. 3 of 3 arguments used.');
-		// Case #16: Empty,Area,Number. Empty number returns #VALUE!. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Number not in ref returns #N/A. 3 of 3 arguments used.');
+		// Case #16: Empty,Area,Number. Empty number treated as 0, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Empty,Area,Number. Empty number returns #VALUE!. 3 of 3 arguments used.');
-		// Case #17: Number,Area,Number. Single-cell ref returns #N/A (needs at least 2 values). 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Empty,Area,Number. Empty number treated as 0, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #17: Number,Area,Number. Single-cell ref, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1,A100:A100,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A100,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Single-cell ref returns #N/A (needs at least 2 values). 3 of 3 arguments used.');
-		// Case #18: Array,Area,Number. Array with boolean number returns #VALUE!. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Number,Area,Number. Single-cell ref, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #18: Array,Area,Number. Array with boolean treated as 1, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG({TRUE},A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG({TRUE},A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array,Area,Number. Array with boolean number returns #VALUE!. 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Negative case: Array,Area,Number. Array with boolean treated as 1, number not in range returns #N/A. 3 of 3 arguments used.');
 		// Case #19: Area,Area,Number. Multi-cell range as number returns #VALUE!. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(A102:A103,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(A102:A103,A100:A101,0) is parsed.');
@@ -33536,41 +33749,33 @@ $(function () {
 		assert.strictEqual(oParser.calculate().getValue(), '#NUM!', 'Test: Negative case: Formula,Area,Number. Formula resulting in #NUM! propagates error. 3 of 3 arguments used.');
 
 		// Bounded cases:
-		// Case #1: Number,Area,Number. Smallest positive number in range. 3 of 3 arguments used.
+		// Case #1: Number,Area,Number. Smallest positive number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(1E-307,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(1E-307,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Number,Area,Number. Smallest positive number in range. 3 of 3 arguments used.');
-		// Case #2: Number,Area,Number. Largest valid number in range. 3 of 3 arguments used.
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Number,Area,Number. Smallest positive number, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #2: Number,Area,Number. Largest valid number, number not in range returns #N/A. 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(9.99999999999999E+307,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(9.99999999999999E+307,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Number,Area,Number. Largest valid number in range. 3 of 3 arguments used.');
-		// Case #3: Date,Area,Number. Minimum valid date serial (1/1/1900). 3 of 3 arguments used.
-		oParser = new parserFormula('RANK.AVG(1,A100:A101,0)', 'A2', ws);
-		assert.ok(oParser.parse(), 'Test: RANK.AVG(1,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Date,Area,Number. Minimum valid date serial (1/1/1900). 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Number,Area,Number. Largest valid number, number not in range returns #N/A. 3 of 3 arguments used.');
+		// Case #3: Date,Area,Number. Minimum valid date (1/1/1900) in a range of dates. 3 of 3 arguments used.
+		assert.strictEqual(ws.getRange2("A107").getValue(), "1", 'Test: 1/1/1900 is stored as serial number 1.');
+		oParser = new parserFormula('RANK.AVG(DATE(1900,1,1),A106:A108,0)', 'A2', ws);
+		assert.ok(oParser.parse(), 'Test: RANK.AVG(DATE(1900,1,1),A106:A108,0) is parsed.');
+		assert.strictEqual(oParser.calculate().getValue(), 3, 'Test: Bounded case: Date,Area,Number. Minimum valid date (1/1/1900) in a range of dates. 3 of 3 arguments used.');
 		// Case #4: Date,Area,Number. Maximum valid date serial (12/31/9999). 3 of 3 arguments used.
 		oParser = new parserFormula('RANK.AVG(2958465.99999,A100:A101,0)', 'A2', ws);
 		assert.ok(oParser.parse(), 'Test: RANK.AVG(2958465.99999,A100:A101,0) is parsed.');
-		//? assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Date,Area,Number. Maximum valid date serial (12/31/9999). 3 of 3 arguments used.');
+		assert.strictEqual(oParser.calculate().getValue(), '#N/A', 'Test: Bounded case: Date,Area,Number. Maximum valid date serial (12/31/9999). 3 of 3 arguments used.');
 
 		// TODO warning window in ref argument and many different error types
 		// Need to fix: diff error types, diff results from ms
-		// Case #3: Number,Area. Number in range, order omitted (defaults to descending). 2 of 3 arguments used.
-		// Case #8: Array,Area,Number. Single-element array as number in range. 3 of 3 arguments used.
-		// Case #11: Ref3D,Area,Number. 3D reference as number in range. 3 of 3 arguments used.
-		// Case #12: Area3D,Area,Number. 3D single-cell range as number in range. 3 of 3 arguments used.
-		// Case #16: Formula,Area,Number. Nested IF returning valid number in range. 3 of 3 arguments used.
 		// Case #17: Number,Array,Number. Array as ref with number in range. 3 of 3 arguments used. - should be Warning window
-		// Case #18: Formula,Area,Formula. Order from formula evaluating to 1. 3 of 3 arguments used.
-		// Case #19: Number,Area,Number. RANK inside SUM formula. 3 of 3 arguments used.
+		// Case #21: Number,Name,Number. Named range as ref with number in range. 3 of 3 arguments used.
 		// Case #22: String,Area,String. String number and order convertible to valid values. 3 of 3 arguments used.
-		// Case #5: Number,Area,Number. Invalid order (not 0 or 1) returns #NUM!. 3 of 3 arguments used.
-		// Case #6: Number,Area,Boolean. Boolean order returns #NUM!. 3 of 3 arguments used.
-		// Case #10: Number,Name,Number. Named range with area (non-numeric) returns #VALUE!. 3 of 3 arguments used.
-		// Case #18: Array,Area,Number. Array with boolean number returns #VALUE!. 3 of 3 arguments used.
-		// Case #19: Area,Area,Number. Multi-cell range as number returns #VALUE!. 3 of 3 arguments used.
-		// Case #3: Date,Area,Number. Minimum valid date serial (1/1/1900). 3 of 3 arguments used.
 		// Case #2: Number,Empty,Number. Empty ref returns #N/A. 3 of 3 arguments used. - should be Warning window
+		// Case #12: Number,Ref3D,Number. 3D ref to non-numeric value returns #VALUE!. 3 of 3 arguments used.
+		// Case #13: Number,Area3D,Number. 3D range with non-numeric value returns #VALUE!. 3 of 3 arguments used.
+		// Case #19: Area,Area,Number. Multi-cell range as number returns #VALUE!. 3 of 3 arguments used.
 
 	});
 
@@ -34949,7 +35154,7 @@ $(function () {
 		// Case #19: Number, String. Non-numeric string for k returns #VALUE!. 2 arguments used.
 		// Case #20: Array, Array. Multi-element array for k returns #NUM!. 2 arguments used.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "SMALL", 2, 2)
 	});
 
@@ -39162,7 +39367,7 @@ $(function () {
 		// Case #1: Array, Number. Largest valid array value, smallest valid percent. 2 arguments used.
 		// Case #2: Array, Number. Smallest valid array value, largest valid percent. 2 arguments used.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "TRIMMEAN", 2, 2);
 	});
 
@@ -39861,7 +40066,7 @@ $(function () {
 		// Case #19: Ref3D, Ref3D, Number, Number. 3D references with invalid data, returns #VALUE!. 4 of 4 arguments used.
 
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "TTEST", 4, 4, null, true);
 	});
 
@@ -42420,7 +42625,7 @@ $(function () {
 		// Case #18: String. Date string converting to negative number, returns #VALUE!. 3 of 3 arguments used.
 
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "Z.TEST", 2, 3, null, true);
 	});
 
@@ -42687,7 +42892,7 @@ $(function () {
 		// Case #15: Array. Array with boolean, returns #VALUE!. 3 of 3 arguments used.
 		// Case #18: String. Date string converting to negative number, returns #VALUE!. 3 of 3 arguments used.
 
-		//TODO нужна другая функция для тестирования
+		// TODO another function is needed for testing
 		//testArrayFormula2(assert, "Z.TEST", 2, 3, null, true);
 	});
 

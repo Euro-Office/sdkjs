@@ -1,48 +1,52 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
 
 window['AscCommon'] = window['AscCommon'] || {};
 
-window['AscCommon']['spellcheckGetLanguages']=function(){return {"10241":{"hyphen":false,"name":"ar"},"1025":{"hyphen":false,"name":"ar"},"1026":{"hyphen":true,"name":"bg_BG"},"10266":{"hyphen":true,"name":"sr_Cyrl_RS"},"1027":{"hyphen":true,"name":"ca_ES"},"1029":{"hyphen":true,"name":"cs_CZ"},"1030":{"hyphen":true,"name":"da_DK"},"1031":{"hyphen":true,"name":"de_DE"},"1032":{"hyphen":true,"name":"el_GR"},"1033":{"hyphen":true,"name":"en_US"},"1036":{"hyphen":true,"name":"fr_FR"},"1038":{"hyphen":true,"name":"hu_HU"},"1040":{"hyphen":true,"name":"it_IT"},"1042":{"hyphen":false,"name":"ko_KR"},"1043":{"hyphen":true,"name":"nl_NL"},"1044":{"hyphen":true,"name":"nb_NO"},"1045":{"hyphen":true,"name":"pl_PL"},"1046":{"hyphen":true,"name":"pt_BR"},"1048":{"hyphen":true,"name":"ro_RO"},"1049":{"hyphen":true,"name":"ru_RU"},"1050":{"hyphen":true,"name":"hr_HR"},"1051":{"hyphen":true,"name":"sk_SK"},"1053":{"hyphen":true,"name":"sv_SE"},"1055":{"hyphen":false,"name":"tr_TR"},"1057":{"hyphen":true,"name":"id_ID"},"1058":{"hyphen":true,"name":"uk_UA"},"1060":{"hyphen":true,"name":"sl_SI"},"1062":{"hyphen":true,"name":"lv_LV"},"1063":{"hyphen":false,"name":"lt_LT"},"1066":{"hyphen":false,"name":"vi_VN"},"1068":{"hyphen":false,"name":"az_Latn_AZ"},"1069":{"hyphen":false,"name":"eu_ES"},"1087":{"hyphen":false,"name":"kk_KZ"},"1091":{"hyphen":false,"name":"uz_Latn_UZ"},"1104":{"hyphen":true,"name":"mn_MN"},"1110":{"hyphen":true,"name":"gl_ES"},"11265":{"hyphen":false,"name":"ar"},"1134":{"hyphen":false,"name":"lb_LU"},"1154":{"hyphen":false,"name":"oc_FR"},"12289":{"hyphen":false,"name":"ar"},"13313":{"hyphen":false,"name":"ar"},"14337":{"hyphen":false,"name":"ar"},"15361":{"hyphen":false,"name":"ar"},"16385":{"hyphen":false,"name":"ar"},"2049":{"hyphen":false,"name":"ar"},"2051":{"hyphen":false,"name":"ca_ES_valencia"},"2055":{"hyphen":true,"name":"de_CH"},"2057":{"hyphen":true,"name":"en_GB"},"2067":{"hyphen":true,"name":"nl_NL"},"2068":{"hyphen":true,"name":"nn_NO"},"2070":{"hyphen":true,"name":"pt_PT"},"2115":{"hyphen":false,"name":"uz_Cyrl_UZ"},"3073":{"hyphen":false,"name":"ar"},"3079":{"hyphen":true,"name":"de_AT"},"3081":{"hyphen":true,"name":"en_AU"},"3082":{"hyphen":true,"name":"es_ES"},"4097":{"hyphen":false,"name":"ar"},"4105":{"hyphen":false,"name":"en_CA"},"5121":{"hyphen":false,"name":"ar"},"6145":{"hyphen":false,"name":"ar"},"7169":{"hyphen":false,"name":"ar"},"7177":{"hyphen":false,"name":"en_ZA"},"8193":{"hyphen":false,"name":"ar"},"9217":{"hyphen":false,"name":"ar"},"9242":{"hyphen":true,"name":"sr_Latn_RS"}}};
+window['AscCommon']['spellcheckGetLanguages']=function(){return {"10241":{"hyphen":false,"name":"ar"},"10249":{"hyphen":true,"name":"en_GB"},"1025":{"hyphen":false,"name":"ar"},"10250":{"hyphen":true,"name":"es_ES"},"1026":{"hyphen":true,"name":"bg_BG"},"10266":{"hyphen":true,"name":"sr_Cyrl_RS"},"1027":{"hyphen":true,"name":"ca_ES"},"1029":{"hyphen":true,"name":"cs_CZ"},"1030":{"hyphen":true,"name":"da_DK"},"1031":{"hyphen":true,"name":"de_DE"},"1032":{"hyphen":true,"name":"el_GR"},"1033":{"hyphen":true,"name":"en_US"},"1034":{"hyphen":true,"name":"es_ES"},"1036":{"hyphen":true,"name":"fr_FR"},"1038":{"hyphen":true,"name":"hu_HU"},"1040":{"hyphen":true,"name":"it_IT"},"1042":{"hyphen":false,"name":"ko_KR"},"1043":{"hyphen":true,"name":"nl_NL"},"1044":{"hyphen":true,"name":"nb_NO"},"1045":{"hyphen":true,"name":"pl_PL"},"1046":{"hyphen":true,"name":"pt_BR"},"1048":{"hyphen":true,"name":"ro_RO"},"1049":{"hyphen":true,"name":"ru_RU"},"1050":{"hyphen":true,"name":"hr_HR"},"1051":{"hyphen":true,"name":"sk_SK"},"1053":{"hyphen":true,"name":"sv_SE"},"1055":{"hyphen":false,"name":"tr_TR"},"1057":{"hyphen":true,"name":"id_ID"},"1058":{"hyphen":true,"name":"uk_UA"},"1060":{"hyphen":true,"name":"sl_SI"},"1062":{"hyphen":true,"name":"lv_LV"},"1063":{"hyphen":false,"name":"lt_LT"},"1066":{"hyphen":false,"name":"vi_VN"},"1068":{"hyphen":false,"name":"az_Latn_AZ"},"1069":{"hyphen":false,"name":"eu_ES"},"1087":{"hyphen":false,"name":"kk_KZ"},"1091":{"hyphen":false,"name":"uz_Latn_UZ"},"1104":{"hyphen":true,"name":"mn_MN"},"1110":{"hyphen":true,"name":"gl_ES"},"11265":{"hyphen":false,"name":"ar"},"11273":{"hyphen":true,"name":"en_GB"},"11274":{"hyphen":true,"name":"es_ES"},"1134":{"hyphen":false,"name":"lb_LU"},"1154":{"hyphen":false,"name":"oc_FR"},"12289":{"hyphen":false,"name":"ar"},"12297":{"hyphen":true,"name":"en_GB"},"12298":{"hyphen":true,"name":"es_ES"},"13313":{"hyphen":false,"name":"ar"},"13321":{"hyphen":true,"name":"en_US"},"13322":{"hyphen":true,"name":"es_ES"},"14337":{"hyphen":false,"name":"ar"},"14346":{"hyphen":true,"name":"es_ES"},"15361":{"hyphen":false,"name":"ar"},"15370":{"hyphen":true,"name":"es_ES"},"16385":{"hyphen":false,"name":"ar"},"16393":{"hyphen":true,"name":"en_GB"},"16394":{"hyphen":true,"name":"es_ES"},"17417":{"hyphen":true,"name":"en_GB"},"17418":{"hyphen":true,"name":"es_ES"},"18441":{"hyphen":true,"name":"en_GB"},"18442":{"hyphen":true,"name":"es_ES"},"19466":{"hyphen":true,"name":"es_ES"},"2049":{"hyphen":false,"name":"ar"},"20490":{"hyphen":true,"name":"es_ES"},"2051":{"hyphen":false,"name":"ca_ES_valencia"},"2055":{"hyphen":true,"name":"de_CH"},"2057":{"hyphen":true,"name":"en_GB"},"2058":{"hyphen":true,"name":"es_ES"},"2060":{"hyphen":true,"name":"fr_FR"},"2064":{"hyphen":true,"name":"it_IT"},"2067":{"hyphen":true,"name":"nl_NL"},"2068":{"hyphen":true,"name":"nn_NO"},"2070":{"hyphen":true,"name":"pt_PT"},"2077":{"hyphen":true,"name":"sv_SE"},"2115":{"hyphen":false,"name":"uz_Cyrl_UZ"},"21514":{"hyphen":true,"name":"es_ES"},"22538":{"hyphen":true,"name":"es_ES"},"3073":{"hyphen":false,"name":"ar"},"3079":{"hyphen":true,"name":"de_AT"},"3081":{"hyphen":true,"name":"en_AU"},"3082":{"hyphen":true,"name":"es_ES"},"3084":{"hyphen":true,"name":"fr_FR"},"4097":{"hyphen":false,"name":"ar"},"4103":{"hyphen":true,"name":"de_DE"},"4105":{"hyphen":false,"name":"en_CA"},"4106":{"hyphen":true,"name":"es_ES"},"4108":{"hyphen":true,"name":"fr_FR"},"5121":{"hyphen":false,"name":"ar"},"5127":{"hyphen":true,"name":"de_CH"},"5129":{"hyphen":true,"name":"en_GB"},"5130":{"hyphen":true,"name":"es_ES"},"5132":{"hyphen":true,"name":"fr_FR"},"6145":{"hyphen":false,"name":"ar"},"6153":{"hyphen":true,"name":"en_GB"},"6154":{"hyphen":true,"name":"es_ES"},"6156":{"hyphen":true,"name":"fr_FR"},"7169":{"hyphen":false,"name":"ar"},"7177":{"hyphen":false,"name":"en_ZA"},"7178":{"hyphen":true,"name":"es_ES"},"8193":{"hyphen":false,"name":"ar"},"8201":{"hyphen":true,"name":"en_GB"},"8202":{"hyphen":true,"name":"es_ES"},"9217":{"hyphen":false,"name":"ar"},"9225":{"hyphen":true,"name":"en_GB"},"9226":{"hyphen":true,"name":"es_ES"},"9242":{"hyphen":true,"name":"sr_Latn_RS"}}};
 window['AscCommon'].spellcheckGetLanguages = window['AscCommon']['spellcheckGetLanguages'];
 
 function CSpellchecker(settings)
 {
-	this.useWasm = false;
-	var webAsmObj = window["WebAssembly"];
-	if (typeof webAsmObj === "object")
-	{
-		if (typeof webAsmObj["Memory"] === "function")
-		{
-			if ((typeof webAsmObj["instantiateStreaming"] === "function") || (typeof webAsmObj["instantiate"] === "function"))
-				this.useWasm = true;
-		}
-	}
-
 	this.enginePath = "./spell/";
 	if (settings && settings.enginePath)
 	{
@@ -96,8 +100,7 @@ function CSpellchecker(settings)
 	{
 		this.stop();
 
-		var worker_src = this.useWasm ? "spell.js" : "spell_ie.js";
-		worker_src = this.enginePath + worker_src;
+		var worker_src = this.enginePath + "spell.js";
 
 		if (this.isUseSharedWorker)
 		{
@@ -124,22 +127,14 @@ function CSpellchecker(settings)
 		{
 			this.worker = new Worker(worker_src);
 
-			var _t = this;
-
-			// для "обычного воркера" - обрабатываем ошибку, чтобы он не влиял на работу редактора
-			// и если ошибка из wasm модуля - то просто попробуем js версию - и рестартанем
+			// keep worker errors away from the editor
 			this.worker.onerror = function(e) {
 				if (e.preventDefault)
 					e.preventDefault();
 				if (e.stopPropagation)
 					e.stopPropagation();
-				
-				if (_t.useWasm)
-				{
-					_t.useWasm = false;
-					_t.restart();
-					_t.restartCallback && _t.restartCallback();
-				}
+
+				console.error("spellcheck worker error", e.message);
 			};
 
 			this._start(this.worker);

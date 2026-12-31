@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -55,7 +70,7 @@ AscDFH.changesFactory[AscDFH.historyitem_Table_TableCaption]          = CChanges
 AscDFH.changesFactory[AscDFH.historyitem_Table_TableGridChange]       = CChangesTableTableGridChange;
 AscDFH.changesFactory[AscDFH.historyitem_Table_PrChange]              = CChangesTablePrChange;
 //----------------------------------------------------------------------------------------------------------------------
-// Карта зависимости изменений
+// Map of change dependencies
 //----------------------------------------------------------------------------------------------------------------------
 AscDFH.changesRelationMap[AscDFH.historyitem_Table_TableW]                = [
 	AscDFH.historyitem_Table_TableW,
@@ -182,7 +197,7 @@ AscDFH.changesRelationMap[AscDFH.historyitem_Table_PrChange] = [
 ];
 
 /**
- * Общая функция объединения изменений, которые зависят только от себя и AscDFH.historyitem_Table_Pr
+ * Common function for merging changes that depend only on themselves and AscDFH.historyitem_Table_Pr
  * @param oChange
  * @returns {boolean}
  */
@@ -198,7 +213,7 @@ function private_TableChangesOnMergePr(oChange)
 }
 
 /**
- * Универсальная функция для проверки лока для всех изменений связанных с таблицей
+ * Universal function for checking the lock for all changes related to the table
  * @param lockData
  */
 function private_TableChangesCheckLock(lockData)
@@ -267,14 +282,14 @@ CChangesTableTableCellMar.prototype.WriteToBinary = function(Writer)
 	// 6-bit : Is Old.Top undefined?
 	// 7-bit : Is Old.Right undefined?
 	// 8-bit : Is Old.Bottom undefined?
-	// Variable(?CTableMeasurement) : New.Left (1 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Top (2 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Right (3 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Bottom (4 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Left (5 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Top (6 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Right (7 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Bottom (8 бит нулевой)
+	// Variable(?CTableMeasurement) : New.Left (bit 1 is zero)
+	// Variable(?CTableMeasurement) : New.Top (bit 2 is zero)
+	// Variable(?CTableMeasurement) : New.Right (bit 3 is zero)
+	// Variable(?CTableMeasurement) : New.Bottom (bit 4 is zero)
+	// Variable(?CTableMeasurement) : Old.Left (bit 5 is zero)
+	// Variable(?CTableMeasurement) : Old.Top (bit 6 is zero)
+	// Variable(?CTableMeasurement) : Old.Right (bit 7 is zero)
+	// Variable(?CTableMeasurement) : Old.Bottom (bit 8 is zero)
 
 	var nFlags = 0;
 
@@ -325,14 +340,14 @@ CChangesTableTableCellMar.prototype.ReadFromBinary = function(Reader)
 	// 6-bit : Is Old.Top undefined?
 	// 7-bit : Is Old.Right undefined?
 	// 8-bit : Is Old.Bottom undefined?
-	// Variable(?CTableMeasurement) : New.Left (1 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Top (2 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Right (3 бит нулевой)
-	// Variable(?CTableMeasurement) : New.Bottom (4 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Left (5 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Top (6 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Right (7 бит нулевой)
-	// Variable(?CTableMeasurement) : Old.Bottom (8 бит нулевой)
+	// Variable(?CTableMeasurement) : New.Left (bit 1 is zero)
+	// Variable(?CTableMeasurement) : New.Top (bit 2 is zero)
+	// Variable(?CTableMeasurement) : New.Right (bit 3 is zero)
+	// Variable(?CTableMeasurement) : New.Bottom (bit 4 is zero)
+	// Variable(?CTableMeasurement) : Old.Left (bit 5 is zero)
+	// Variable(?CTableMeasurement) : Old.Top (bit 6 is zero)
+	// Variable(?CTableMeasurement) : Old.Right (bit 7 is zero)
+	// Variable(?CTableMeasurement) : Old.Bottom (bit 8 is zero)
 
 	this.New = {};
 	this.Old = {};

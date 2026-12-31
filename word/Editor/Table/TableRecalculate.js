@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -29,7 +44,7 @@ var c_oPresentationMinRowHeight = 25400 / 36000;
 CTable.prototype.Recalculate_Page = function(PageIndex)
 {
 	//-------------------------------------------------------------------------------------------------------------
-	// Обрабатываем настройку "не отрывать от следующего"
+	// Process the "keep with next" setting
 	//-------------------------------------------------------------------------------------------------------------
 	let result = this.RecalculateKeepNext(PageIndex);
 	if (result !== recalcresult_NextElement)
@@ -39,8 +54,8 @@ CTable.prototype.Recalculate_Page = function(PageIndex)
 
 	if (0 === PageIndex)
 	{
-		// TODO: Внутри функции private_RecalculateBorders происходит персчет метрик каждой ячейки, это надо бы
-		//       вынести в отдельную функцию. Из-за этого функцию private_RecalculateHeader приходится запускать позже.
+		// TODO: Inside the private_RecalculateBorders function the metrics of each cell are recalculated; this should be
+		//       moved to a separate function. Because of this, the private_RecalculateHeader function has to be run later.
 
 		this.private_RecalculateGrid();
 		this.private_RecalculateBorders();
@@ -54,7 +69,21 @@ CTable.prototype.Recalculate_Page = function(PageIndex)
 
 	this.private_RecalculatePositionX(PageIndex);
 	
+	// Laying out the page again adds the footnotes of its rows again, so they are restored before each new run. Unlike
+	// the row-level runs in private_RecalculatePage, this also applies to a table in a table cell: it moves on its own.
+	let topDocument    = this.Parent.Is_TopDocument(true);
+	let footnotes      = topDocument instanceof CDocument ? topDocument.Footnotes : null;
+	let pageAbs        = this.GetAbsolutePage(PageIndex);
+	let columnAbs      = this.GetAbsoluteColumn(PageIndex);
+	let footnotesState = footnotes ? footnotes.SaveRecalculateObject(pageAbs, columnAbs) : null;
 	result = this.private_RecalculatePage(PageIndex);
+	while (!(result & recalcresult_CurPage) && this.private_RecalculateMoveBelowFlowTables(PageIndex))
+	{
+		if (footnotesState)
+			footnotes.LoadRecalculateObject(pageAbs, columnAbs, footnotesState);
+		result = this.private_RecalculatePage(PageIndex);
+	}
+
 	if (result & recalcresult_CurPage)
 		return result;
 
@@ -80,7 +109,7 @@ CTable.prototype.Recalculate_SkipPage = function(PageIndex)
 	{
 		var PrevPage = this.Pages[PageIndex - 1];
 
-		var LastRow      = Math.max(PrevPage.FirstRow, PrevPage.LastRow); // На случай, если предыдущая страница тоже пустая
+		var LastRow      = Math.max(PrevPage.FirstRow, PrevPage.LastRow); // In case the previous page is empty too
 		var NewPage      = new CTablePage(PrevPage.X, PrevPage.Y, PrevPage.XLimit, PrevPage.YLimit, LastRow, PrevPage.MaxTopBorder);
 		NewPage.FirstRow = LastRow;
 		NewPage.LastRow  = LastRow - 1;
@@ -154,7 +183,7 @@ CTable.prototype.StartFromNewPage = function()
 	this.RowsInfo[0] = new CTableRowsInfo();
 	this.RowsInfo[0].Init();
 
-	// Обнуляем таблицу суммарных высот ячеек
+	// Reset the table of total cell heights
 	for (var Index = -1; Index < this.Content.length; Index++)
 	{
 		this.TableRowsBottom[Index]    = [];
@@ -176,11 +205,11 @@ CTable.prototype.StartFromNewPage = function()
 	}
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Приватные функции связанные с расчетом таблицы
+// Private functions related to table calculation
 //----------------------------------------------------------------------------------------------------------------------
 CTable.prototype.private_RecalculateCheckPageColumnBreak = function(CurPage)
 {
-    if (true !== this.Is_Inline()) // Случай Flow разбирается в Document.js
+    if (true !== this.Is_Inline()) // The Flow case is handled in Document.js
         return true;
 	
 	let logicDocument = this.GetLogicDocument();
@@ -224,7 +253,7 @@ CTable.prototype.private_RecalculateCheckPageColumnBreak = function(CurPage)
         }
     }
 
-    // ColumnBreak для случая CurPage > 0 не разбираем здесь, т.к. он срабатывает автоматически
+    // We do not handle ColumnBreak here for the CurPage > 0 case, since it works automatically
     if (0 === CurPage && null !== PrevElement && type_Paragraph === PrevElement.Get_Type())
     {
         var EndLine = PrevElement.Pages[PrevElement.Pages.length - 1].EndLine;
@@ -280,7 +309,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 		return;
 
 	//---------------------------------------------------------------------------
-	// 1 часть пересчета ширины таблицы : Рассчитываем фиксированную ширину
+	// Part 1 of the table width recalculation: calculate the fixed width
 	//---------------------------------------------------------------------------
 	var TablePr = this.Get_CompiledPr(false).TablePr;
 
@@ -296,7 +325,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 		this.RecalcInfo.TableGrid    = true;
 		this.RecalcInfo.TableBorders = true;
 
-		// Запускаем пересчет границ, потому что там пересчитываются метрики ячеек, которые зависят от X, XLimit
+		// Run the border recalculation, because the cell metrics that depend on X, XLimit are recalculated there
 	}
 	
 	if (this.RecalcInfo.TableGrid)
@@ -345,7 +374,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 			var oRow = this.GetRow(nCurRow);
 			oRow.SetIndex(nCurRow);
 
-			// Смотрим на ширину пропущенных колонок сетки в начале строки
+			// Look at the width of the skipped grid columns at the start of the row
 			var oBeforeInfo = oRow.GetBefore();
 			nCurGridCol     = oBeforeInfo.Grid;
 
@@ -377,7 +406,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 				{
 					for (var nAddIndex = arrSumGrid.length; nAddIndex <= nCurGridCol + nGridSpan - 1; ++nAddIndex)
 					{
-						// Добавляем столбик шириной в 2 см
+						// Add a column 2 cm wide
 						arrSumGrid[nAddIndex] = arrSumGrid[nAddIndex - 1] + 20;
 					}
 				}
@@ -414,13 +443,13 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 				nCurGridCol += nGridSpan;
 			}
 
-			// Смотрим на ширину пропущенных колонок сетки в конце строки
+			// Look at the width of the skipped grid columns at the end of the row
 			var oAfterInfo = oRow.GetAfter();
 			if (nCurGridCol + oAfterInfo.Grid - 1 > arrSumGrid.length)
 			{
 				for (var nAddIndex = arrSumGrid.length; nAddIndex <= nCurGridCol + oAfterInfo.Grid - 1; ++nAddIndex)
 				{
-					// Добавляем столбик шириной в 2 см
+					// Add a column 2 cm wide
 					arrSumGrid[nAddIndex] = arrSumGrid[nAddIndex - 1] + 20;
 				}
 			}
@@ -435,17 +464,17 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 			}
 		}
 
-		// TODO: разобраться с минимальной шириной таблицы и ячеек
+		// TODO: sort out the minimum width of the table and cells
 
-		// Задана общая ширина таблицы и последняя ячейка вышла за пределы
-		// данной ширины. Уменьшаем все столбцы сетки пропорционально, чтобы
-		// суммарная ширина стала равной заданной ширине таблицы.
+		// The total table width is set and the last cell went beyond
+		// this width. Reduce all grid columns proportionally so that
+		// the total width becomes equal to the specified table width.
 		if (nTableW > 0 && Math.abs(arrSumGrid[arrSumGrid.length - 1] - nTableW) > 0.01)
 			arrSumGrid = this.Internal_ScaleTableWidth(arrSumGrid, nTableW);
 		else if (MinWidth > arrSumGrid[arrSumGrid.length - 1])
 			arrSumGrid = this.Internal_ScaleTableWidth(arrSumGrid, arrSumGrid[arrSumGrid.length - 1]);
 
-		// По массиву SumGrid восстанавливаем ширины самих колонок
+		// Restore the widths of the columns themselves from the SumGrid array
 		this.TableGridCalc    = [];
 		this.TableGridCalc[0] = arrSumGrid[0];
 		for (var nIndex = 1, nCount = arrSumGrid.length; nIndex < nCount; ++nIndex)
@@ -466,16 +495,16 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 	if ((null === TopTable && tbllayout_AutoFit === TablePr.TableLayout) || (null != TopTable && tbllayout_AutoFit === TopTable.Get_CompiledPr(false).TablePr.TableLayout))
 	{
 		//---------------------------------------------------------------------------
-		// 2 часть пересчета ширины таблицы : Рассчитываем ширину по содержимому
+		// Part 2 of the table width recalculation: calculate the width based on content
 		//---------------------------------------------------------------------------
 
-		// 1. Расчитаем минимальные и максимальные значения ширины для всех колонок, а также минимальное значение
-		//    отступов и предпочитаемую ширину колонок
+		// 1. Calculate the minimum and maximum width values for all columns, as well as the minimum value
+		//    of the margins and the preferred width of the columns
 		var arrMinMargin  = [],
 			arrMinContent = [],
 			arrMaxContent = [],
-			arrPreferred  = [], // 0 - ориентируемся на содержимое ячеек, > 0 - ориентируемся только на ширину ячеек записанную в свойствах
-			arrMinNoPref  = []; // минимальное значение контента, только без учета предпочитаемы ширин
+			arrPreferred  = [], // 0 - rely on the cell content, > 0 - rely only on the cell width written in the properties
+			arrMinNoPref  = []; // minimum content value, only without taking preferred widths into account
 
 		var nColsCount = this.TableGridCalc.length;
 		for (var nCurCol = 0; nCurCol < nColsCount; ++nCurCol)
@@ -488,7 +517,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 		}
 		this.private_RecalculateGridMinContent(PctWidth, arrMinMargin, arrMinContent, arrMaxContent, arrPreferred, arrMinNoPref);
 
-		// 2. Проследим, чтобы значения arrMinContent и arrMaxContent не превосходили значение 55,87см(так работает Word)
+		// 2. Make sure the arrMinContent and arrMaxContent values do not exceed 55.87 cm (this is how Word works)
 		for (var nCurCol = 0; nCurCol < nColsCount; ++nCurCol)
 		{
 			if (arrMaxContent[nCurCol] < arrMinContent[nCurCol])
@@ -504,7 +533,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 				arrMaxContent[nCurCol] = 558.7;
 		}
 
-		// 3. Рассчитаем максимально допустимую ширину под всю таблицу
+		// 3. Calculate the maximum allowed width for the whole table
 		
 		var oPageFields;
 		if (pageFields)
@@ -527,7 +556,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 		}
 		else
 		{
-			// Случай, когда таблица лежит внутри CBlockLevelSdt
+			// The case when the table lies inside a CBlockLevelSdt
 			if (this.Parent instanceof CDocumentContent && this.LogicDocument && this.Parent.IsBlockLevelSdtContent() && this.Parent.GetTopDocumentContent() === this.LogicDocument && !this.Parent.IsTableCellContent())
 				oPageFields = this.LogicDocument.GetColumnFields(this.GetAbsolutePage(this.PageNum), this.GetAbsoluteColumn(this.PageNum), this.GetAbsoluteSection(this.PageNum));
 
@@ -572,7 +601,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 
 		var nMaxTableW = oPageFields.XLimit - oPageFields.X - TablePr.TableInd - this.GetTableOffsetCorrection() + this.GetRightTableOffsetCorrection();
 
-		// 4. Рассчитаем желаемую ширину таблицы таблицы
+		// 4. Calculate the desired table width
 		var arrMaxOverMin  = [],
 			nSumMaxOverMin = 0,
 			nSumMin        = 0,
@@ -610,8 +639,8 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 				}
 			}
 
-			// Если у таблицы задана ширина, тогда ориентируемся по ширине, а если нет, тогда ориентируемся по
-			// максимальным значениям.
+			// If the table has a width set, then rely on the width, and if not, then rely on
+			// the maximum values.
 			if (TablePr.TableW.IsMM() || TablePr.TableW.IsPercent())
 			{
 				if (nSumMin < 0.001 && nSumMax < 0.001)
@@ -651,9 +680,9 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 				}
 				else
 				{
-					// nSumMin < nMaxTableW, значит у нас есть свободное пространство для распределения
-					// Колонки, у которых задана предпочитаемая ширина не трогаем, с одним исключением, когда
-					// такие колонки все, в этом случае растягиваем их пропрорционально
+					// nSumMin < nMaxTableW, which means we have free space to distribute
+					// Columns that have a preferred width set are not touched, with one exception: when
+					// all columns are like that, in which case we stretch them proportionally
 
 					var nSumMaxOverMin      = 0,
 						isAllPreferred      = true,
@@ -685,9 +714,9 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 					}
 
 
-					// Если данное условие выполняется, значит у нас все ячейки с предпочитаемыми значениями, тогда
-					// мы растягиваем все ячейки равномерно. Если не выполняется, значит есть ячейки, в которых
-					// предпочитаемое значение не задано, и тогда растягиваем только такие ячейки.
+					// If this condition holds, all cells have preferred values, so
+					// we stretch all cells evenly. If it does not hold, there are cells for which
+					// no preferred value is set, and then we stretch only those cells.
 					if (isAllPreferred)
 					{
 						for (var nCurCol = 0; nCurCol < nColsCount; ++nCurCol)
@@ -724,16 +753,16 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 					}
 					else
 					{
-						// Такого быть не должно
+						// This should not happen
 					}
 				}
 			}
 		}
 		else
 		{
-			// Если в таблице сделать все ячейки нулевой ширины (для контента), и все равно она получается шире
-			// максимальной допустимой ширины, тогда выставляем ширины всех колоно по минимальному значению
-			// маргинов и оставляем так как есть
+			// If all cells of the table are made zero width (for content), and it still turns out wider than
+			// the maximum allowed width, then set the widths of all columns to the minimum value of
+			// the margins and leave it as is
 			if (nMaxTableW - nSumMinMargin < 0.001)
 			{
 				for (var nCurCol = 0; nCurCol < nColsCount; ++nCurCol)
@@ -784,14 +813,14 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 						}
 						else
 						{
-							// Такого быть не должно, т.к. мы в ветке nMaxTableW > nSumMinMargin + 0.001 && nSumMinContent > nMaxTableW
+							// This should not happen, since we are in the branch nMaxTableW > nSumMinMargin + 0.001 && nSumMinContent > nMaxTableW
 						}
 					}
 				}
 				else
 				{
-					// Если попали в эту ветку, то это может означать только одно, что у нас есть ячейки с заданной
-					// шириной, превышающей минимальное значения ширины контента
+					// If we get into this branch, it can only mean one thing: there are cells with an explicitly set
+					// width that exceeds the minimum content width
 
 					if ((TablePr.TableW.IsMM() || TablePr.TableW.IsPercent()) && nTableW < nSumMinContent)
 					{
@@ -822,7 +851,7 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
 						}
 						else
 						{
-							// Такого быть не должно
+							// This should not happen
 							for (var nCurCol = 0; nCurCol < nColsCount; ++nCurCol)
 							{
 								this.TableGridCalc[nCurCol] = arrMinNoPref[nCurCol];
@@ -843,7 +872,7 @@ CTable.prototype.private_GetAdjustedTableGridToCells = function()
 	let pctWidth = this.private_RecalculatePercentWidth();
 	let tableGrid = [];
 	
-	// 1. На первом этапе заполним колонки максимальной шириной ячеек с gridSpan = 1
+	// 1. At the first stage, fill the columns with the maximum width of cells with gridSpan = 1
 	for (let iRow = 0, nRows = this.GetRowsCount(); iRow < nRows; ++iRow)
 	{
 		let row = this.GetRow(iRow);
@@ -876,7 +905,7 @@ CTable.prototype.private_GetAdjustedTableGridToCells = function()
 	while (tableGrid.length < this.TableGrid.length)
 		tableGrid.push(0);
 	
-	// 2. В колонках, где не было желаемой ширины проставим ширины из изначальной сетки
+	// 2. For columns where there was no desired width, set the widths from the original grid
 	for (let gridCol = 0, gridCount = this.TableGrid.length; gridCol < gridCount; ++gridCol)
 	{
 		if (0 === tableGrid[gridCol])
@@ -886,18 +915,18 @@ CTable.prototype.private_GetAdjustedTableGridToCells = function()
 };
 CTable.prototype.private_RecalculateGridMinContent = function(nPctWidth, arrMinMargins, arrMinContent, arrMaxContent, arrPreferred, arrMinNoPreferred)
 {
-	// Сначала мы высчитываем минимальный и максимальный контент для всех ячеек с GridSpan=1, ячейки
-	// у которых GridSpan > 1 заносим в массив arrMergedColumns.
-	// После обработки всех ячеек с GridSpan=1, мы пробегаемся по массиву arrMergedPreferred, это ячейки, у которых
-	// GridSpan > 1 и у которых задана предпочтительная ширина. Далее на основе этих ячееки высчитываем предпочтительную
-	// ширину колонок. Причем делаем это начиная с ячеек с наименьшим GridSpan.
-	// Далее пробегаемся по arrMergedCells и если какой-нибудь отрезок из колонок (StartGrid, StartGrid+GridSpan)
-	// по ширине занимает место больше, чем эти колонки по отдельности, тогда мы добавочное место распределяем среди
-	// колонок  с сохранением соотношения их ширины, как частный случай, если у нас встретилась колонка нулевой ширины,
-	// например, у которой вообще не было целой ячейки внутри колонки, тогда она так и останется нулевой ширины
-	// после распределения. Причем тут важно, что мы пробегаемся по массиву подряд, а не на основе GridSpan, как
-	// у arrMergedPreferred, поэтому результат для одной и той же таблицы, с переставленными двумя строками может
-	// быть разным.
+	// First we calculate the minimum and maximum content for all cells with GridSpan=1; cells
+	// with GridSpan > 1 are put into the arrMergedColumns array.
+	// After processing all cells with GridSpan=1, we go through the arrMergedPreferred array; these are cells with
+	// GridSpan > 1 that have a preferred width set. Then, based on these cells, we calculate the preferred
+	// width of the columns. We do this starting with the cells with the smallest GridSpan.
+	// Then we go through arrMergedCells, and if some span of columns (StartGrid, StartGrid+GridSpan)
+	// takes up more width than these columns individually, then we distribute the extra space among
+	// the columns while preserving the ratio of their widths; as a special case, if we come across a zero-width column,
+	// for example one that had no whole cell inside the column at all, then it will stay zero width
+	// after the distribution. It is important here that we go through the array in order, and not by GridSpan as
+	// with arrMergedPreferred, so the result for the same table with two rows swapped may
+	// be different.
 	
 	let layoutCoeff = this.getLayoutScaleCoefficient();
 
@@ -1157,7 +1186,7 @@ CTable.prototype.private_RecalculateGridMinContent = function(nPctWidth, arrMinM
 		{
 			if (nSumSpanMin < 0.001)
 			{
-				// Такого не должно быть, но на всякий случай в данной ситуации делаем равномерное распределение
+				// This should not happen, but just in case, in this situation we do an even distribution
 				for (var nCurSpan = nStart; nCurSpan < nStart + nGridSpan; ++nCurSpan)
 				{
 					arrMinContent[nCurSpan] = nMin / nGridSpan;
@@ -1192,11 +1221,11 @@ CTable.prototype.private_RecalculateGridMinContent = function(nPctWidth, arrMinM
 
 		if (nMax > nSumSpanMax)
 		{
-			// Если у нас в объединении несколько колонок, тогда явно записанная ширина ячейки не
-			// перекрывает ширину ни одной из колонок, она всего лишь учавствует в определении
-			// максимальной ширины.
+			// If a merge contains several columns, then the explicitly written cell width does not
+			// override the width of any of the columns; it only participates in determining the
+			// maximum width.
 
-			// Высчитываем сумму максимумов по колонкам, у которых стоит флаг false
+			// Calculate the sum of the maximums over the columns that have the flag set to false
 			var nSumSpanMax2 = 0;
 			for (var nCurSpan = nStart; nCurSpan < nStart + nGridSpan; ++nCurSpan)
 			{
@@ -1204,8 +1233,8 @@ CTable.prototype.private_RecalculateGridMinContent = function(nPctWidth, arrMinM
 					nSumSpanMax2 += arrMaxContent[nCurSpan];
 			}
 
-			// Если nSumSpanMax2=0, тогда во всех колонках выставлен флаг=true и мы должны учитывать
-			// уже имеющиеся там значения, а текущее значение будет проигнорировано
+			// If nSumSpanMax2=0, then the flag=true is set in all columns and we must take into account
+			// the values already there, and the current value will be ignored
 			if (nSumSpanMax2 > 0.001)
 			{
 				for (var nCurSpan = nStart; nCurSpan < nStart + nGridSpan; ++nCurSpan)
@@ -1227,15 +1256,15 @@ CTable.prototype.private_RecalculateBorders = function()
     if ( true != this.RecalcInfo.TableBorders )
         return;
 
-    // Обнуляем таблицу суммарных высот ячеек
+    // Reset the table of total cell heights
     for ( var Index = -1; Index < this.Content.length; Index++ )
     {
         this.TableRowsBottom[Index] = [];
         this.TableRowsBottom[Index][0] = 0;
     }
 
-    // Изначально найдем верхние границы и (если нужно) нижние границы
-    // для каждой ячейки.
+    // First we find the top borders and (if needed) the bottom borders
+    // for each cell.
     var MaxTopBorder = [];
     var MaxBotBorder = [];
     var MaxBotMargin = [];
@@ -1263,9 +1292,9 @@ CTable.prototype.private_RecalculateBorders = function()
         var AfterInfo  = Row.Get_After();
         var CurGridCol = BeforeInfo.GridBefore;
 
-        // Нам нужно пробежаться по текущей строке и выяснить максимальное значение ширины верхней
-        // границы и ширины нижней границы, заодно рассчитаем вид границы у каждой ячейки,
-        // также надо рассчитать максимальное значение нижнего отступа всей строки.
+        // We need to run through the current row and find the maximum width of the top
+        // border and the width of the bottom border, and at the same time calculate the border type of each cell,
+        // and also calculate the maximum value of the bottom margin of the whole row.
 
         var bSpacing_Top = false;
         var bSpacing_Bot = false;
@@ -1302,8 +1331,8 @@ CTable.prototype.private_RecalculateBorders = function()
 
             Row.Set_CellInfo( CurCell, CurGridCol, 0, 0, 0, 0, 0, 0 );
 
-            // Bug 32418 ячейки, участвующие в вертикальном объединении, все равно участвуют в определении границы
-            // строки, поэтому здесь мы их не пропускаем.
+            // Bug 32418: cells participating in a vertical merge still participate in determining the border
+            // of the row, so we do not skip them here.
 
             var VMergeCount = this.Internal_GetVertMergeCount( CurRow, CurGridCol, GridSpan );
 
@@ -1336,7 +1365,7 @@ CTable.prototype.private_RecalculateBorders = function()
             {
                 if ( 0 === CurRow )
                 {
-                    // Сравним границы
+                    // Compare the borders
                     var Result_Border = this.private_ResolveBordersConflict( TableBorders.Top, CellBorders.Top, true, false );
                     if ( border_Single === Result_Border.Value && MaxTopBorder[CurRow] < Result_Border.Size )
                         MaxTopBorder[CurRow] = Result_Border.Size;
@@ -1364,7 +1393,7 @@ CTable.prototype.private_RecalculateBorders = function()
             var CellBordersBottom = CellBorders.Bottom;
             if (VMergeCount > 1 && !this.bPresentation)
             {
-                // Берем нижнюю границу нижней ячейки вертикального объединения.
+                // Take the bottom border of the bottom cell of the vertical merge.
                 var BottomCell = this.Internal_Get_EndMergedCell(CurRow, CurGridCol, GridSpan);
                 if (null !== BottomCell)
                     CellBordersBottom = BottomCell.Get_Borders().Bottom;
@@ -1381,7 +1410,7 @@ CTable.prototype.private_RecalculateBorders = function()
             {
                 if ( this.Content.length - 1 === CurRow + VMergeCount - 1 )
                 {
-                    // Сравним границы
+                    // Compare the borders
                     var Result_Border = this.private_ResolveBordersConflict( TableBorders.Bottom, CellBordersBottom, true, false );
 
                     if ( border_Single === Result_Border.Value && Result_Border.Size > MaxBotBorder[CurRow + VMergeCount - 1] )
@@ -1397,11 +1426,11 @@ CTable.prototype.private_RecalculateBorders = function()
                 }
                 else
                 {
-                    // Мы должны проверить нижнюю границу ячейки, на предмет того, что со следующей строкой
-                    // она может пересекаться по GridBefore и/или GridAfter. Везде в таких местах мы должны
-                    // нарисовать нижнюю границу. Пересечение с ячейками нам неинтересено, потому что этот
-                    // случай будет учтен при обсчете следующей строки (там будет случай bSpacing_Top = false
-                    // и 0 != CurRow )
+                    // We must check the bottom border of the cell for the case where it
+                    // may intersect with the next row by GridBefore and/or GridAfter. Everywhere in such places we must
+                    // draw the bottom border. Intersection with cells is of no interest to us, because this
+                    // case will be handled when calculating the next row (there will be the case bSpacing_Top = false
+                    // and 0 != CurRow )
 
                     var Next_Row = this.Content[CurRow + VMergeCount];
                     var Next_CellsCount = Next_Row.Get_CellsCount();
@@ -1410,7 +1439,7 @@ CTable.prototype.private_RecalculateBorders = function()
 
                     var Border_Bottom_Info = [];
 
-                    // Сначала посмотрим пересечение с GridBefore предыдущей строки
+                    // First look at the intersection with the GridBefore of the previous row
                     var BeforeCount = 0;
                     if ( CurGridCol <= Next_BeforeInfo.GridBefore - 1 )
                     {
@@ -1429,7 +1458,7 @@ CTable.prototype.private_RecalculateBorders = function()
                         Next_GridCol += Next_GridSpan;
                     }
 
-                    // Посмотрим пересечение с GridAfter предыдущей строки
+                    // Look at the intersection with the GridAfter of the previous row
                     var AfterCount = 0;
                     if ( Next_AfterInfo.GridAfter > 0 )
                     {
@@ -1458,7 +1487,7 @@ CTable.prototype.private_RecalculateBorders = function()
 	
 	let layoutCoeff = this.getLayoutScaleCoefficient();
 
-    // Также для каждой ячейки обсчитаем ее метрики и левую и правую границы
+    // Also, for each cell calculate its metrics and the left and right borders
     for ( var CurRow = 0; CurRow < this.Content.length; CurRow++  )
     {
         var Row         = this.Content[CurRow];
@@ -1478,11 +1507,11 @@ CTable.prototype.private_RecalculateBorders = function()
             var GridSpan = Cell.Get_GridSpan();
             var Vmerge   = Cell.GetVMerge();
 
-            // начальная и конечная точки данного GridSpan'a
+            // start and end points of this GridSpan
             var X_grid_start = this.TableSumGrid[CurGridCol - 1];
             var X_grid_end   = this.TableSumGrid[CurGridCol + GridSpan - 1];
 
-            // границы самой ячейки
+            // borders of the cell itself
             var X_cell_start = X_grid_start;
             var X_cell_end   = X_grid_end;
 
@@ -1534,11 +1563,11 @@ CTable.prototype.private_RecalculateBorders = function()
 
             var VMergeCount = this.Internal_GetVertMergeCount( CurRow, CurGridCol, GridSpan );
 
-            // начальная и конечная точка для содержимого данной ячейки
+            // start and end point for the content of this cell
             var X_content_start = X_cell_start;
             var X_content_end   = X_cell_end;
 
-            // Левая и правая границы ячейки рисуются вовнутрь ячейки, если Spacing != null.
+            // The left and right borders of the cell are drawn inside the cell if Spacing != null.
             var CellBorders = Cell.Get_Borders();
             if ( null != CellSpacing )
             {
@@ -1558,9 +1587,9 @@ CTable.prototype.private_RecalculateBorders = function()
                     X_content_start += CellMar.Left.W * layoutCoeff;
                     X_content_end   -= CellMar.Right.W * layoutCoeff;
 					
-					// Границы для этих ячеек рассчитываются во время расчета границ первой ячейки в вертикальном
-					// объединении. Но может случиться, что если что-то пошло не так и у нас первая же ячейка первой строки
-					// идет с флагом vmerge_Continue. Защищаемся от этого плохого случая
+					// The borders for these cells are calculated while calculating the borders of the first cell in the vertical
+					// merge. But it may happen that, if something goes wrong, the very first cell of the first row
+					// comes with the vmerge_Continue flag. We guard against this bad case
 					if (!Cell.GetBorderInfoLeft())
 					{
 						let leftBorder = Cell.GetBorders().Left;
@@ -1575,14 +1604,14 @@ CTable.prototype.private_RecalculateBorders = function()
                 }
                 else
                 {
-                    // Линии правой и левой границы рисуются ровно по сетке
-                    // (середина линии(всмысле толщины линии) совпадает с линией сетки).
-                    // Мы должны найти максимальную толщину линии, участвущую в правой/левой
-                    // границах. Если данная толщина меньше соответствующего отступа, тогда
-                    // она не влияет на расположение содержимого ячейки, в противном случае,
-                    // максимальная толщина линии и задает отступ для содержимого.
+                    // The right and left border lines are drawn exactly along the grid
+                    // (the middle of the line (in terms of line thickness) coincides with the grid line).
+                    // We must find the maximum line thickness participating in the right/left
+                    // borders. If this thickness is less than the corresponding margin, then
+                    // it does not affect the placement of the cell content; otherwise,
+                    // the maximum line thickness sets the margin for the content.
 
-                    // Поэтому первым шагом определим максимальную толщину правой и левой границ.
+                    // Therefore, as a first step, determine the maximum thickness of the right and left borders.
 
                     var Max_r_w = 0;
                     var Max_l_w = 0;
@@ -1609,7 +1638,7 @@ CTable.prototype.private_RecalculateBorders = function()
 							oTempCellBorders = oTempCell.GetBorders();
 						}
 
-						// Обработка левой границы
+						// Process the left border
 						if (0 === nTempCurCell)
 						{
 							var oLeftBorder = this.private_ResolveBordersConflict(TableBorders.Left, oTempCellBorders.Left, true, false);
@@ -1634,7 +1663,7 @@ CTable.prototype.private_RecalculateBorders = function()
 							Borders_Info.Left.push(oLeftBorder);
 						}
 
-						// Обработка правой границы
+						// Process the right border
 						if (oTempRow.GetCellsCount() - 1 === nTempCurCell)
 						{
 							var oRightBorder = this.private_ResolveBordersConflict(TableBorders.Right, oTempCellBorders.Right, true, false);
@@ -1728,7 +1757,7 @@ CTable.prototype.private_RecalculateBorders = function()
 };
 CTable.prototype.private_RecalculateCellTopBorder = function(oPrevRow, nCurRow, nCurGridCol, nGridSpan, oTableBorders, oCellBorders)
 {
-	// Ищем в предыдущей строке первую ячейку, пересекающуюся с [nCurGridCol, nCurGridCol + nGridSpan]
+	// Look in the previous row for the first cell intersecting with [nCurGridCol, nCurGridCol + nGridSpan]
 
 	var nPrevCellsCount = oPrevRow.GetCellsCount();
 	var oPrevBefore     = oPrevRow.GetBefore();
@@ -1754,7 +1783,7 @@ CTable.prototype.private_RecalculateCellTopBorder = function(oPrevRow, nCurRow, 
 	var arrBorderTopInfo = [];
 	var nMaxTopBorder    = 0;
 
-	// Сначала посмотрим пересечение с Before.Grid предыдущей строки
+	// First look at the intersection with Before.Grid of the previous row
 	if (nCurGridCol <= oPrevBefore.Grid - 1)
 	{
 		var oBorder  = this.private_ResolveBordersConflict(oTableBorders.Left, oCellBorders.Top, true, false);
@@ -1773,10 +1802,10 @@ CTable.prototype.private_RecalculateCellTopBorder = function(oPrevRow, nCurRow, 
 			var oPrevCell     = oPrevRow.GetCell(nPrevPos);
 			var nPrevGridSpan = oPrevCell.GetGridSpan();
 
-			// Если данная ячейка участвует в вертикальном объединении, тогда нам нужно использовать нижнюю ячейку
-			// в этом объединении, но в не в случае, когда мы расчитываем границу соприкасающуюся с заголовком таблицы
-			// TODO: Надо проверить, зачем вообще это тут добавлено, т.к. ячейка предыдущей строки по логике
-			//       не должны быть не последней в своем вертикальном объединении
+			// If this cell participates in a vertical merge, then we need to use the bottom cell
+			// in this merge, but not in the case when we are calculating the border adjoining the table header
+			// TODO: Need to check why this was added here at all, since the cell of the previous row by logic
+			//       should not be non-last in its vertical merge
 			if (oPrevRow === this.GetRow(nCurRow - 1) && vmerge_Continue === oPrevCell.GetVMerge()) {
 				if (this.bPresentation)
 				{
@@ -1788,7 +1817,7 @@ CTable.prototype.private_RecalculateCellTopBorder = function(oPrevRow, nCurRow, 
 				}
 			}
 			let bCheckPrevTopMergedCell = false;
-			// Надо добавить столько раз, сколько колонок находится в пересечении этих двух ячееки
+			// It must be added as many times as there are columns in the intersection of these two cells
 			var nGridCount = 0;
 			if (nPrevGridCol >= nCurGridCol)
 			{
@@ -1835,7 +1864,7 @@ CTable.prototype.private_RecalculateCellTopBorder = function(oPrevRow, nCurRow, 
 		}
 	}
 
-	// Посмотрим пересечение с GridAfter предыдущей строки
+	// Look at the intersection with the GridAfter of the previous row
 	if (oPrevAfter.Grid > 0)
 	{
 		var nStartAfterGrid = oPrevRow.GetCellInfo(nPrevCellsCount - 1).StartGridCol + oPrevRow.GetCell(nPrevCellsCount - 1).GetGridSpan();
@@ -1858,15 +1887,15 @@ CTable.prototype.private_RecalculateCellTopBorder = function(oPrevRow, nCurRow, 
 };
 CTable.prototype.private_RecalculateHeader = function()
 {
-    // Если у нас таблица внутри таблицы, тогда в ней заголовочных строк не должно быть,
-    // потому что так делает Word.
+    // If we have a table inside a table, then it must not have header rows,
+    // because that is what Word does.
     if (!this.Parent || true === this.Parent.IsTableCellContent())
     {
         this.HeaderInfo.Count = 0;
         return;
     }
 
-    // Здесь мы подготавливаем информацию для пересчета заголовка таблицы
+    // Here we prepare the information for recalculating the table header
     var Header_RowsCount = 0;
     var Rows_Count = this.Content.length;
     for ( var Index = 0; Index < Rows_Count; Index++ )
@@ -1878,8 +1907,8 @@ CTable.prototype.private_RecalculateHeader = function()
         Header_RowsCount++;
     }
 
-    // Избавимся от строк, в которых есть вертикально объединенные ячейки, которые одновременно есть в заголовке
-    // и не в заголовке
+    // Get rid of rows that have vertically merged cells that are both in the header
+    // and not in the header
     for ( var CurRow = Header_RowsCount - 1; CurRow >= 0; CurRow-- )
     {
         var Row = this.Content[CurRow];
@@ -1893,8 +1922,8 @@ CTable.prototype.private_RecalculateHeader = function()
             var CurGridCol  = Cell.Metrics.StartGridCol;
             var VMergeCount = this.Internal_GetVertMergeCount( CurRow, CurGridCol, GridSpan );
 
-            // В данной строке нашли вертикально объединенную ячейку с ячейкой не из заголовка
-            // Поэтому выкидываем данную строку и проверяем предыдущую
+            // In this row we found a vertically merged cell merged with a cell that is not from the header
+            // So we throw this row out and check the previous one
             if ( VMergeCount > 1 )
             {
                 Header_RowsCount--;
@@ -1905,8 +1934,8 @@ CTable.prototype.private_RecalculateHeader = function()
 
         if ( true != bContinue )
         {
-            // Если дошли до этого места, значит данная строка, а, следовательно, и все строки выше
-            // нормальные в плане объединенных вертикально ячеек.
+            // If we got to this point, then this row, and therefore all rows above,
+            // are fine in terms of vertically merged cells.
             break;
         }
     }
@@ -2000,7 +2029,7 @@ CTable.prototype.private_RecalculatePositionX = function(CurPage)
             this.X = this.X_origin + OffsetCorrection_Left;
             this.AnchorPosition.Set_X(this.TableSumGrid[this.TableSumGrid.length - 1], this.X_origin, PageFields.X + OffsetCorrection_Left, PageFields.XLimit + OffsetCorrection_Right, LD_PageLimits.XLimit, PageLimits.X + OffsetCorrection_Left, PageLimits.XLimit + OffsetCorrection_Right);
 
-            // Непонятно по какой причине, но Word для плавающих таблиц добаляется значение TableInd
+            // For some unknown reason, Word adds the TableInd value for floating tables
 			this.AnchorPosition.Calculate_X(this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value);
 			this.AnchorPosition.CalcX += tableInd;
 
@@ -2009,16 +2038,16 @@ CTable.prototype.private_RecalculatePositionX = function(CurPage)
 
 			if (undefined != this.PositionH_Old)
             {
-                // Восстанови старые значения, чтобы в историю изменений все нормально записалось
+                // Restore the old values so that everything is recorded properly in the change history
                 this.PositionH.RelativeFrom = this.PositionH_Old.RelativeFrom;
                 this.PositionH.Align        = this.PositionH_Old.Align;
                 this.PositionH.Value        = this.PositionH_Old.Value;
 
-                // Рассчитаем сдвиг с учетом старой привязки
+                // Calculate the shift taking the old anchoring into account
                 var Value = this.AnchorPosition.Calculate_X_Value(this.PositionH_Old.RelativeFrom);
                 this.Set_PositionH(this.PositionH_Old.RelativeFrom, false, Value);
 
-                // На всякий случай пересчитаем заново координату
+                // Just in case, recalculate the coordinate again
 				this.X        = this.AnchorPosition.Calculate_X(this.PositionH.RelativeFrom, this.PositionH.Align, this.PositionH.Value);
                 this.X_origin = this.X - OffsetCorrection_Left;
 
@@ -2051,7 +2080,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
     var ResetStartElement = false;
     if ( 0 === CurPage )
     {
-        // Обнуляем таблицу суммарных высот ячеек
+        // Reset the table of total cell heights
         for ( var Index = -1; Index < this.Content.length; Index++ )
         {
             this.TableRowsBottom[Index] = [];
@@ -2151,7 +2180,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
         this.HeaderInfo.Pages[CurPage].RowsInfo = [];
         var HeaderPage = this.HeaderInfo.Pages[CurPage];
 
-        // Рисуем ли заголовок на данной странице
+        // Whether we draw the header on this page
         HeaderPage.Draw = true;
 
 		this.LogicDocument.RecalcTableHeader = true;
@@ -2174,11 +2203,11 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             var BeforeInfo  = Row.Get_Before();
             var CurGridCol  = BeforeInfo.GridBefore;
 
-            // Добавляем ширину верхней границы у текущей строки (используем MaxTopBorder самой таблицы)
+            // Add the width of the top border of the current row (use MaxTopBorder of the table itself)
             Y           += MaxTopBorder[CurRow];
             TableHeight += MaxTopBorder[CurRow];
 
-            // Если таблица с расстоянием между ячейками, тогда добавляем его
+            // If the table has spacing between cells, then add it
             if ( 0 === CurRow )
             {
                 if ( null != CellSpacing )
@@ -2224,11 +2253,11 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             if ( -1 === X_max || Row_x_max > X_max )
                 X_max = Row_x_max;
 
-            // Дополнительный параметр для случая, если данная строка начнется с новой страницы.
-            // Мы запоминаем максимальное значение нижней границы(первой страницы (текущей)) у ячеек,
-            // объединенных вертикально так, чтобы это объединение заканчивалось на данной строке.
-            // И если данная строка начнется сразу с новой страницы (Pages > 0, FirstPage = false), тогда
-            // мы должны данный параметр сравнить со значением нижней границы предыдущей строки.
+            // An additional parameter for the case when this row starts on a new page.
+            // We remember the maximum value of the bottom border (of the first (current) page) of the cells
+            // merged vertically such that this merge ends on this row.
+            // And if this row starts right on a new page (Pages > 0, FirstPage = false), then
+            // we must compare this parameter with the bottom border value of the previous row.
             var MaxBotValue_vmerge = -1;
 
             var RowH = Row.Get_Height();
@@ -2251,8 +2280,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 var Y_content_start = Y + CellMar.Top.W;
                 var Y_content_end   = this.Pages[CurPage].YLimit;
 
-                // TODO: При расчете YLimit для ячейки сделать учет толщины нижних
-                //       границ ячейки и таблицы
+                // TODO: When calculating YLimit for a cell, take into account the thickness of the bottom
+                //       borders of the cell and the table
                 if ( null != CellSpacing )
                 {
                     if ( this.Content.length - 1 === CurRow )
@@ -2265,9 +2294,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 var BottomMargin = this.MaxBotMargin[CurRow + VMergeCount - 1];
                 Y_content_end -= BottomMargin;
 
-                // Такие ячейки мы обсчитываем, если либо сейчас происходит переход на новую страницу, либо
-                // это последняя ячейка в объединении.
-                // Обсчет такик ячеек произошел ранее
+                // We calculate such cells if either a transition to a new page is happening right now, or
+                // this is the last cell in the merge.
+                // The calculation of such cells was done earlier
 
                 Cell.Temp.Y = Y_content_start;
 
@@ -2278,10 +2307,10 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 }
                 else
                 {
-                    // Возьмем верхнюю ячейку теккущего объединения
+                    // Take the top cell of the current merge
                     if ( vmerge_Restart != Vmerge )
                     {
-                        // Найдем ячейку в самой таблице, а дальше по индексам ячейки и строки получим ее в скопированном заголовке
+                        // Find the cell in the table itself, and then by the cell and row indices get it in the copied header
                         Cell    = this.Internal_Get_StartMergedCell( CurRow, CurGridCol, GridSpan );
                         var cIndex = Cell.Index;
                         var rIndex = Cell.Row.Index;
@@ -2327,7 +2356,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 CurGridCol += GridSpan;
             }
 
-            // Если заголовок целиком на странице не убирается, тогда мы его попросту не рисуем на данной странице
+            // If the header does not fit on the page entirely, then we simply do not draw it on this page
             if ( true === bHeaderNextPage )
             {
                 Y = StartPos.Y;
@@ -2337,10 +2366,10 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             }
 
 
-            // Здесь мы выставляем только начальную координату строки (для каждой страницы)
-            // высоту строки(для каждой страницы) мы должны обсчитать после общего цикла, т.к.
-            // в одной из следйющих строк может оказаться ячейка с вертикальным объединением,
-            // захватывающим данную строку. Значит, ее содержимое может изменить высоту нашей строки.
+            // Here we set only the starting coordinate of the row (for each page);
+            // the row height (for each page) must be calculated after the main loop, since
+            // one of the following rows may contain a cell with a vertical merge
+            // that captures this row. This means its content may change the height of our row.
             var TempY            = Y;
             var TempMaxTopBorder = MaxTopBorder[CurRow];
 
@@ -2365,14 +2394,14 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
             var CellHeight = HeaderPage.RowsInfo[CurRow].TableRowsBottom - Y;
 
-            // TODO: улучшить проверку на высоту строки (для строк разбитых на страницы)
+            // TODO: improve the row height check (for rows split across pages)
             if (false === bHeaderNextPage && (Asc.linerule_AtLeast === RowH.HRule || Asc.linerule_Exact === RowH.HRule) && CellHeight < RowH.Value - MaxTopBorder[CurRow])
             {
                 CellHeight = RowH.Value - MaxTopBorder[CurRow];
                 HeaderPage.RowsInfo[CurRow].TableRowsBottom = Y + CellHeight;
             }
 
-            // Рассчитываем ячейки с вертикальным текстом
+            // Calculate cells with vertical text
             var CellsCount2 = VerticallCells.length;
             for (var TempCellIndex = 0; TempCellIndex < CellsCount2; TempCellIndex++)
             {
@@ -2381,7 +2410,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 var GridSpan   = Cell.Get_GridSpan();
                 var CurGridCol = Cell.Metrics.StartGridCol;
 
-                // Возьмем верхнюю ячейку текущего объединения
+                // Take the top cell of the current merge
                 Cell = this.Internal_Get_StartMergedCell(CurRow, CurGridCol, GridSpan);
                 var cIndex = Cell.Index;
                 var rIndex = Cell.Row.Index;
@@ -2395,8 +2424,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 var Y_content_start = Cell.Temp.Y;
                 var Y_content_end   = HeaderPage.RowsInfo[CurRow].TableRowsBottom;
 
-                // TODO: При расчете YLimit для ячейки сделать учет толщины нижних
-                //       границ ячейки и таблицы
+                // TODO: When calculating YLimit for a cell, take into account the thickness of the bottom
+                //       borders of the cell and the table
                 if (null != CellSpacing)
                 {
                     if (this.Content.length - 1 === CurRow)
@@ -2423,9 +2452,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 Cell.Temp.Y_cell_end   = Y_content_end + BottomMargin;
 
 
-                // Какие-то ячейки в строке могут быть не разбиты на строки, а какие то разбиты.
-                // Здесь контролируем этот момент, чтобы у тех, которые не разбиты не вызывать
-                // Recalculate_Page от несуществующих страниц.
+                // Some cells in the row may not be split into lines, and some may be.
+                // Here we control this so that, for those that are not split, we do not call
+                // Recalculate_Page for nonexistent pages.
                 var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
                 if (0 === CellPageIndex)
                 {
@@ -2446,16 +2475,16 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             Y           += MaxBotBorder[CurRow];
             TableHeight += MaxBotBorder[CurRow];
 
-            // Сделаем вертикальное выравнивание ячеек в таблице. Делаем как Word, если ячейка разбилась на несколько
-            // страниц, тогда вертикальное выравнивание применяем только к первой странице.
+            // Make the vertical alignment of cells in the table. We do it like Word: if a cell is split across several
+            // pages, then vertical alignment is applied only to the first page.
         }
 
         if ( false === bHeaderNextPage )
         {
-            // Сделаем вертикальное выравнивание ячеек в таблице. Делаем как Word, если ячейка разбилась на несколько
-            // страниц, тогда вертикальное выравнивание применяем только к первой странице.
-            // Делаем это не в общем цикле, потому что объединенные вертикально ячейки могут вносить поправки в значения
-            // this.TableRowsBottom, в последней строке.
+            // Make the vertical alignment of cells in the table. We do it like Word: if a cell is split across several
+            // pages, then vertical alignment is applied only to the first page.
+            // We do not do this in the main loop, because vertically merged cells may make corrections to the values of
+            // this.TableRowsBottom in the last row.
             for ( var CurRow = 0; CurRow < this.HeaderInfo.Count; CurRow++ )
             {
                 var Row = HeaderPage.Rows[CurRow];
@@ -2470,7 +2499,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                     else
                     {
                         var Vmerge = Cell.GetVMerge();
-                        // Возьмем верхнюю ячейку теккущего объединения
+                        // Take the top cell of the current merge
                         if ( vmerge_Restart != Vmerge )
                         {
                             Cell = this.Internal_Get_StartMergedCell( CurRow, Cell.Metrics.StartGridCol, Cell.Get_GridSpan() );
@@ -2488,14 +2517,14 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                     if ( CellPageIndex >= Cell.PagesCount )
                         continue;
 
-                    // Для прилегания к верху или для второй страницы ничего не делаем (так изначально рассчитывалось)
+                    // For top alignment or for the second page we do nothing (this is how it was originally calculated)
                     if ( vertalignjc_Top === VAlign || CellPageIndex > 1 )
                     {
                         Cell.Temp.Y_VAlign_offset[CellPageIndex] = 0;
                         continue;
                     }
 
-                    // Рассчитаем имеющуюся в распоряжении высоту ячейки
+                    // Calculate the available cell height
                     var TempCurRow = Cell.Row.Index;
                     var TempCellSpacing = HeaderPage.Rows[TempCurRow].Get_CellSpacing();
                     var Y_0 = HeaderPage.RowsInfo[TempCurRow].Y;
@@ -2547,7 +2576,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
     var bNextPage = false;
 
-    // Блок переменных для учета сносок
+    // A block of variables for accounting for footnotes
 	var nFootnotesHeight     = 0;
 	var arrSavedY            = [];
 	var arrSavedTableHeight  = [];
@@ -2589,9 +2618,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
         var AfterInfo   = Row.Get_After();
         var CurGridCol  = BeforeInfo.GridBefore;
 		
-		// Данная ширина используется для проверки влезает ли строка на страницу, т.к. если данная строка последняя
-		// и нужно нарисовать границу у данной строки, то мы можем не убраться именно из-за толщины нижней границы
-		// MaxBotBorder - это расчитанная ширина нижней границы строки, если не учитывать разбивку на страницы
+		// This width is used to check whether the row fits on the page, since if this row is the last one
+		// and we need to draw the border of this row, we may fail to fit precisely because of the thickness of the bottom border
+		// MaxBotBorder is the calculated width of the bottom border of the row, not taking page breaking into account
 		let rowMaxBotBorder = 0;
 
         var nMaxTopBorder = MaxTopBorder[CurRow];
@@ -2620,14 +2649,14 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 			continue;
 		}
 
-        // Добавляем ширину верхней границы у текущей строки
+        // Add the width of the top border of the current row
         if(!this.bPresentation)
         {
 	        Y           += nMaxTopBorder;
 	        TableHeight += nMaxTopBorder;
         }
 
-        // Если таблица с расстоянием между ячейками, тогда добавляем его
+        // If the table has spacing between cells, then add it
         if (FirstRow === CurRow)
         {
             if (null != CellSpacing)
@@ -2710,15 +2739,15 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 			CurGridCol = OldGridCol;
 		if(!this.bPresentation)
 		{
-			// В данном значении не учитываются маргины
+			// This value does not take margins into account
 			RowHValue = RowH.Value + this.MaxBotMargin[CurRow] + MaxTopMargin;
 		}
 
-		// В таблице с отступами размер отступа входит в значение высоты строки
+		// In a table with spacing, the size of the spacing is included in the row height value
 		if (null !== CellSpacing)
 			RowHValue -= CellSpacing;
 
-		// Для строк с точной высотой строк значение высоты считается вместе с шириной верхней границы
+		// For rows with exact height, the height value is counted together with the width of the top border
 		if (Asc.linerule_Exact === RowH.HRule)
 			RowHValue -= nMaxTopBorder;
 
@@ -2727,11 +2756,11 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 			oFootnotes.PushCellLimit(Y + RowHValue);
 		}
 
-        // Дополнительный параметр для случая, если данная строка начнется с новой страницы.
-        // Мы запоминаем максимальное значение нижней границы(первой страницы (текущей)) у ячеек,
-        // объединенных вертикально так, чтобы это объединение заканчивалось на данной строке.
-        // И если данная строка начнется сразу с новой страницы (Pages > 0, FirstPage = false), тогда
-        // мы должны данный параметр сравнить со значением нижней границы предыдущей строки.
+        // An additional parameter for the case when this row starts on a new page.
+        // We remember the maximum value of the bottom border (of the first (current) page) of the cells
+        // merged vertically such that this merge ends on this row.
+        // And if this row starts right on a new page (Pages > 0, FirstPage = false), then
+        // we must compare this parameter with the bottom border value of the previous row.
         var MaxBotValue_vmerge = -1;
 
         var Merged_Cell  = [];
@@ -2757,10 +2786,10 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 					const TopCell = this.Internal_Get_StartMergedCell( CurRow, CurGridCol, GridSpan );
 					Row.Update_CellInfo(CurCell);
 	
-			// Обновляем сразу EndInfo, т.к. мы можем начать пересчет следующей ячейки, до окончания полного пересчета
-			// предыдущей ячейки в строке. Кроме того пересчет EndInfo внутри параграфа, в любом случае, выполняется
-			// не более одного раза за текущий Document.RecalcId, поэтому, можем не боятся, что пересчет EndInfo
-			// вызовется несколько раз для параграфа
+			// Update EndInfo right away, since we may start recalculating the next cell before the full recalculation of
+			// the previous cell in the row is finished. Besides, the EndInfo recalculation inside a paragraph is in any case performed
+			// no more than once per current Document.RecalcId, so we need not fear that the EndInfo recalculation
+			// will be called several times for a paragraph
 			Cell.Content.RecalculateEndInfo();
 
             var CellMetrics   = Row.Get_CellInfo( CurCell );
@@ -2776,8 +2805,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 						}
             var Y_content_end   = Y_content_end_row;
 
-            // TODO: При расчете YLimit для ячейки сделать учет толщины нижних
-            //       границ ячейки и таблицы
+            // TODO: When calculating YLimit for a cell, take into account the thickness of the bottom
+            //       borders of the cell and the table
 
             var VMergeCount = this.Internal_GetVertMergeCount( CurRow, CurGridCol, GridSpan );
 					let BottomMargin = 0;
@@ -2790,9 +2819,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 					}
             Y_content_end -= BottomMargin;
 
-            // Такие ячейки мы обсчитываем, если либо сейчас происходит переход на новую страницу, либо
-            // это последняя ячейка в объединении.
-            // Обсчет такик ячеек произошел ранее
+            // We calculate such cells if either a transition to a new page is happening right now, or
+            // this is the last cell in the merge.
+            // The calculation of such cells was done earlier
 			
 			let clipTop    = undefined;
 			let clipBottom = undefined;
@@ -2807,7 +2836,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 			Cell.Temp.ClipBottom = Y + RowHValue;
 			Cell.Temp.ClipPage   = CurPage;
 			
-            // Сохраняем ссылку на исходную ячейку
+            // Save a reference to the original cell
 			var oOriginCell = Cell;
             if ( VMergeCount > 1 )
             {
@@ -2817,7 +2846,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             }
             else
             {
-                // Возьмем верхнюю ячейку текущего объединения
+                // Take the top cell of the current merge
                 if ( vmerge_Restart != Vmerge )
                 {
                     Cell = TopCell;
@@ -2838,8 +2867,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 											this.TableRowsBottom[CurRow][CurPage] = TempRowsBottom;
 										}
 									}
-					// TODO: Клип пока выставляем для первой страницы ячейки, по логике надо просто выставлять клип на
-					//       ячейку на текущей странице
+					// TODO: For now we set the clip for the first page of the cell; logically we should simply set the clip for
+					//       the cell on the current page
 					if (undefined !== Cell.Temp.ClipTop && CurPage === Cell.Temp.ClipPage)
 					{
 						clipTop = Cell.Temp.ClipTop;
@@ -2857,8 +2886,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 continue;
             }
 			
-			// Для случая, когда смерженная вертикально ячейка идет в строке не с точной высотой, а заканчивается
-			// в строке с точной высотой строки
+			// For the case when a vertically merged cell goes in a row that does not have exact height but ends
+			// in a row with exact row height
 			if (Asc.linerule_Exact === RowH.HRule)
 				Cell.Temp.UseClip = true;
 			
@@ -2885,13 +2914,13 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                     var X_content_end_old    = Cell.Content.Pages[0].XLimit;
                     var Y_content_height_old = Cell.Content.Pages[0].Bounds.Bottom - Cell.Content.Pages[0].Bounds.Top;
 
-					// Проверим по X, Y
+					// Check by X, Y
 					if (Math.abs(X_content_start - X_content_start_old) < 0.001 && Math.abs(X_content_end_old - X_content_end) < 0.001 && Y_content_start + Y_content_height_old < Y_content_end)
                     {
                         bCanShift = true;
                         ShiftDy   = -Cell.Content.Pages[0].Y + Y_content_start;
 
-						// Если в ячейке есть ссылки на сноски, тогда такую ячейку нужно пересчитывать
+						// If the cell contains footnote references, then such a cell needs to be recalculated
 						var arrFootnotes = Cell.Content.GetFootnotesList(null, null, false);
 						var arrEndnotes  = Cell.Content.GetFootnotesList(null, null, true);
 						if ((arrFootnotes && arrFootnotes.length > 0)
@@ -2909,9 +2938,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 Cell.Content.Reset(X_content_start, Y_content_start, X_content_end, Y_content_end);
             }
 
-            // Какие-то ячейки в строке могут быть не разбиты на строки, а какие то разбиты.
-            // Здесь контролируем этот момент, чтобы у тех, которые не разбиты не вызывать
-            // Recalculate_Page от несуществующих страниц.
+            // Some cells in the row may not be split into lines, and some may be.
+            // Here we control this so that, for those that are not split, we do not call
+            // Recalculate_Page for nonexistent pages.
 			
             var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
             Cell.Content.Set_ClipInfo(CellPageIndex, Page.X + CellMetrics.X_cell_start, Page.X + CellMetrics.X_cell_end, clipTop, clipBottom);
@@ -2946,7 +2975,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 					}
 					else if (recalcresult2_End & RecalcResult)
 					{
-						// Ничего не делаем
+						// Do nothing
 					}
                 }
 
@@ -2995,7 +3024,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
         if (undefined === this.TableRowsBottom[CurRow][CurPage])
             this.TableRowsBottom[CurRow][CurPage] = Y;
 		
-        // Если в строке все ячейки с вертикальным выравниванием
+        // If all cells in the row have vertical alignment
         if (bAllCellsVertical && Asc.linerule_Auto === RowH.HRule)
             this.TableRowsBottom[CurRow][CurPage] = Y + 4.5 + this.MaxBotMargin[CurRow] + MaxTopMargin;
 		
@@ -3016,7 +3045,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
                 var VMergeCount = this.Internal_GetVertMergeCount( CurRow, Cell.Metrics.StartGridCol, Cell.Get_GridSpan() );
 
-                // Проверяем только начальные ячейки вертикального объединения..
+                // Check only the starting cells of the vertical merge..
                 if ( vmerge_Continue === Vmerge || VMergeCount > 1 )
                     continue;
 
@@ -3025,16 +3054,16 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             }
         }
 
-        // Данная строка разбилась на несколько страниц. Нам нужно сделать несколько дополнительных действий:
-        // 1. Проверяем есть ли хоть какой-либо контент данной строки на первой странице, т.е. реально данная
-        //    строка начинается со 2-ой страницы.
-        // 2. Пересчитать все смерженные вертикально ячейки, которые также разбиваются на несколько страниц,
-        //    но у которых вертикальное объединение не заканчивается на данной странице.
+        // This row was split across several pages. We need to do a few additional actions:
+        // 1. Check whether there is any content of this row at all on the first page, i.e. whether this
+        //    row really starts on the 2nd page.
+        // 2. Recalculate all vertically merged cells that are also split across several pages,
+        //    but whose vertical merge does not end on this page.
         if ( true === bNextPage )
         {
-			// TODO: Здесь происходит расчет параметра FirstPage для строки, на которой произошел разрыв страницы
-			//       Непонятная ситуация, если строка разывается и на следующей странице, то параметр высчитывается
-			//       зачем-то заново с учетом текущей, хотя он имеет смысл только для первой страницы. Надо разобраться
+			// TODO: Here the FirstPage parameter is calculated for the row on which the page break occurred.
+			//       An unclear situation: if the row breaks on the next page too, the parameter is for some reason recalculated again
+			//       taking the current one into account, although it only makes sense for the first page. Need to figure this out
 			
             var bContentOnFirstPage   = false;
             var bNoContentOnFirstPage = false;
@@ -3045,7 +3074,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
                 var VMergeCount = this.Internal_GetVertMergeCount( CurRow, Cell.Metrics.StartGridCol, Cell.Get_GridSpan() );
 
-                // Проверяем только начальные ячейки вертикального объединения..
+                // Check only the starting cells of the vertical merge..
                 if ( vmerge_Continue === Vmerge || VMergeCount > 1 )
                     continue;
 
@@ -3074,7 +3103,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
                     var VMergeCount = this.Internal_GetVertMergeCount( CurRow, Cell.Metrics.StartGridCol, Cell.Get_GridSpan() );
 
-                    // Проверяем только начальные ячейки вертикального объединения..
+                    // Check only the starting cells of the vertical merge..
                     if ( vmerge_Continue === Vmerge || VMergeCount > 1 )
                         continue;
 
@@ -3087,20 +3116,20 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
             this.RowsInfo[CurRow].FirstPage = bContentOnFirstPage;
 
-            // Не сраниваем MaxBotValue_vmerge с -1, т.к. значения в this.TableRowsBottom в любом случае неотрицательные
+            // We do not compare MaxBotValue_vmerge with -1, since the values in this.TableRowsBottom are non-negative in any case
             if ( 0 != CurRow && false === this.RowsInfo[CurRow].FirstPage )
             {
                 if ( this.TableRowsBottom[CurRow - 1][CurPage] < MaxBotValue_vmerge )
                 {
-                    // Поскольку мы правим настройку не текущей строки, надо подправить и
-                    // запись о рассчитанной высоте строки
+                    // Since we are changing the setting of a row that is not the current one, we must also correct
+                    // the record of the calculated row height
                     var Diff = MaxBotValue_vmerge - this.TableRowsBottom[CurRow - 1][CurPage];
                     this.TableRowsBottom[CurRow - 1][CurPage] = MaxBotValue_vmerge;
                     this.RowsInfo[CurRow - 1].H[CurPage] += Diff;
                 }
             }
 
-            // Здесь мы должны рассчитать ячейки, которые попали в вертикальное объединение и из-за этого не были рассчитаны
+            // Here we must calculate the cells that got into a vertical merge and because of that were not calculated
             var CellsCount2 = Merged_Cell.length;
             var bFootnoteBreak = false;
             for (var TempCellIndex = 0; TempCellIndex < CellsCount2; TempCellIndex++)
@@ -3110,7 +3139,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 var GridSpan = Cell.Get_GridSpan();
                 var CurGridCol = Cell.Metrics.StartGridCol;
 
-                // Возьмем верхнюю ячейку теккущего объединения
+                // Take the top cell of the current merge
                 Cell = this.Internal_Get_StartMergedCell(CurRow, CurGridCol, GridSpan);
 
                 if (true === Cell.IsVerticalText())
@@ -3126,13 +3155,13 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 var X_content_start = Page.X + CellMetrics.X_content_start;
                 var X_content_end   = Page.X + CellMetrics.X_content_end;
 
-                // Если в текущей строке на данной странице не убралось ничего из других ячеек, тогда
-                // рассчитываем вертикально объединенные ячейки до начала данной строки.
+                // If nothing from the other cells fit in the current row on this page, then
+                // calculate the vertically merged cells up to the start of this row.
                 var Y_content_start = Cell.Temp.Y;
                 var Y_content_end   = false === bContentOnFirstPage ? Y : this.Pages[CurPage].YLimit - nFootnotesHeight;
 
-                // TODO: При расчете YLimit для ячейки сделать учет толщины нижних
-                //       границ ячейки и таблицы
+                // TODO: When calculating YLimit for a cell, take into account the thickness of the bottom
+                //       borders of the cell and the table
                 if (null != CellSpacing)
                 {
                     if (this.Content.length - 1 === CurRow)
@@ -3152,9 +3181,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                     Cell.Content.Reset(X_content_start, Y_content_start, X_content_end, Y_content_end);
                 }
 
-                // Какие-то ячейки в строке могут быть не разбиты на строки, а какие то разбиты.
-                // Здесь контролируем этот момент, чтобы у тех, которые не разбиты не вызывать
-                // Recalculate_Page от несуществующих страниц.
+                // Some cells in the row may not be split into lines, and some may be.
+                // Here we control this so that, for those that are not split, we do not call
+                // Recalculate_Page for nonexistent pages.
                 var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
                 if (CellPageIndex < Cell.PagesCount)
                 {
@@ -3171,8 +3200,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                     {
                         if (this.TableRowsBottom[CurRow - 1][CurPage] < CellContentBounds_Bottom)
                         {
-                            // Поскольку мы правим настройку не текущей строки, надо подправить и
-                            // запись о рассчитанной высоте строки
+                            // Since we are changing the setting of a row that is not the current one, we must also correct
+                            // the record of the calculated row height
                             var Diff = CellContentBounds_Bottom - this.TableRowsBottom[CurRow - 1][CurPage];
                             this.TableRowsBottom[CurRow - 1][CurPage] = CellContentBounds_Bottom;
                             this.RowsInfo[CurRow - 1].H[CurPage] += Diff;
@@ -3185,7 +3214,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                     }
                 }
 
-				// Проверяем наличие сносок, т.к. они могли появится в смерженных ячейках
+				// Check for the presence of footnotes, since they could have appeared in the merged cells
 				var nCurFootnotesHeight = oFootnotes ? oFootnotes.GetHeight(nPageAbs, nColumnAbs) : 0;
 				if (oFootnotes && nCurFootnotesHeight > nFootnotesHeight + 0.001 && Cell.Row.Index >= FirstRow)
 				{
@@ -3210,14 +3239,14 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 				continue;
 
 
-            // Еще раз обновляем параметр, есть ли текст на первой странице
+            // Update the parameter of whether there is text on the first page once more
             bContentOnFirstPage = false;
             for ( var CurCell = 0; CurCell < CellsCount; CurCell++ )
             {
                 var Cell   = Row.Get_Cell( CurCell );
                 var Vmerge = Cell.GetVMerge();
 
-                // Проверяем только начальные ячейки вертикального объединения..
+                // Check only the starting cells of the vertical merge..
                 if ( vmerge_Continue === Vmerge )
                     continue;
 
@@ -3237,14 +3266,14 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             this.RowsInfo[CurRow].FirstPage = bContentOnFirstPage;
         }
 
-        // Выставляем так, чтобы высота была равна 0
+        // Set it so that the height is equal to 0
         if (true !== this.RowsInfo[CurRow].FirstPage && CurPage === this.RowsInfo[CurRow].StartPage)
             this.TableRowsBottom[CurRow][CurPage] = Y;
 
-        // Здесь мы выставляем только начальную координату строки (для каждой страницы)
-        // высоту строки(для каждой страницы) мы должны обсчитать после общего цикла, т.к.
-        // в одной из следйющих строк может оказаться ячейка с вертикальным объединением,
-        // захватывающим данную строку. Значит, ее содержимое может изменить высоту нашей строки.
+        // Here we set only the starting coordinate of the row (for each page);
+        // the row height (for each page) must be calculated after the main loop, since
+        // one of the following rows may contain a cell with a vertical merge
+        // that captures this row. This means its content may change the height of our row.
         var TempY            = Y;
         var TempMaxTopBorder = nMaxTopBorder;
 
@@ -3278,8 +3307,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
         var CellHeight = this.TableRowsBottom[CurRow][CurPage] - Y;
 
-		// TODO: улучшить проверку на высоту строки (для строк разбитых на страницы)
-		// Условие Y + RowHValue < Y_content_end добавлено из-за сносок.
+		// TODO: improve the row height check (for rows split across pages)
+		// The condition Y + RowHValue < Y_content_end was added because of footnotes.
 		if (false === bNextPage
 			&& (Asc.linerule_AtLeast === RowH.HRule || Asc.linerule_Exact === RowH.HRule)
 			&& CellHeight < RowHValue
@@ -3289,7 +3318,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 			this.TableRowsBottom[CurRow][CurPage] = Y + CellHeight;
 		}
 
-        // Рассчитываем ячейки с вертикальным текстом
+        // Calculate cells with vertical text
         var CellsCount2 = VerticallCells.length;
         for (var TempCellIndex = 0; TempCellIndex < CellsCount2; TempCellIndex++)
         {
@@ -3298,7 +3327,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             var GridSpan   = Cell.Get_GridSpan();
             var CurGridCol = Cell.Metrics.StartGridCol;
 
-            // Возьмем верхнюю ячейку текущего объединения
+            // Take the top cell of the current merge
             Cell = this.Internal_Get_StartMergedCell(CurRow, CurGridCol, GridSpan);
 
             var CellMar     = Cell.GetMargins();
@@ -3309,8 +3338,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             var Y_content_start = Cell.Temp.Y;
             var Y_content_end   = this.TableRowsBottom[CurRow][CurPage];
 
-            // TODO: При расчете YLimit для ячейки сделать учет толщины нижних
-            //       границ ячейки и таблицы
+            // TODO: When calculating YLimit for a cell, take into account the thickness of the bottom
+            //       borders of the cell and the table
             if (null != CellSpacing)
             {
                 if (this.Content.length - 1 === CurRow)
@@ -3325,7 +3354,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
             if ((0 === Cell.Row.Index && true === this.Check_EmptyPages(CurPage - 1)) || Cell.Row.Index > FirstRow || (Cell.Row.Index === FirstRow && true === ResetStartElement))
             {
-                // TODO: Здесь надо сделать, чтобы ячейка не билась на страницы
+                // TODO: Here we need to make it so that the cell is not split across pages
                 Cell.PagesCount = 1;
                 Cell.Content.Set_StartPage(CurPage);
                 Cell.Content.Reset(0, 0, Y_content_end - Y_content_start, 10000);
@@ -3340,9 +3369,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 Cell.Temp.Y_cell_end   = Y_content_end + BottomMargin;
             }
 
-            // Какие-то ячейки в строке могут быть не разбиты на строки, а какие то разбиты.
-            // Здесь контролируем этот момент, чтобы у тех, которые не разбиты не вызывать
-            // Recalculate_Page от несуществующих страниц.
+            // Some cells in the row may not be split into lines, and some may be.
+            // Here we control this so that, for those that are not split, we do not call
+            // Recalculate_Page for nonexistent pages.
             var CellPageIndex = CurPage - Cell.Content.GetRelativeStartPage();
             if (0 === CellPageIndex)
             {
@@ -3350,7 +3379,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             }
         }
 
-		// Еще раз проверим, были ли сноски
+		// Check again whether there were footnotes
 		var nCurFootnotesHeight = oFootnotes ? oFootnotes.GetHeight(nPageAbs, nColumnAbs) : 0;
 		if (oFootnotes && nCurFootnotesHeight > nFootnotesHeight + 0.001)
 		{
@@ -3420,10 +3449,10 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
         }
     }
 	
-    // Сделаем вертикальное выравнивание ячеек в таблице. Делаем как Word, если ячейка разбилась на несколько
-    // страниц, тогда вертикальное выравнивание применяем только к первой странице.
-    // Делаем это не в общем цикле, потому что объединенные вертикально ячейки могут вносить поправки в значения
-    // this.TableRowsBottom, в последней строке.
+    // Make the vertical alignment of cells in the table. We do it like Word: if a cell is split across several
+    // pages, then vertical alignment is applied only to the first page.
+    // We do not do this in the main loop, because vertically merged cells may make corrections to the values of
+    // this.TableRowsBottom in the last row.
     for ( var CurRow = FirstRow; CurRow <= LastRow; CurRow++ )
     {
         var Row = this.Content[CurRow];
@@ -3438,7 +3467,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             else
             {
                 var Vmerge = Cell.GetVMerge();
-                // Возьмем верхнюю ячейку текущего объединения
+                // Take the top cell of the current merge
                 if ( vmerge_Restart != Vmerge )
                 {
                     Cell = this.Internal_Get_StartMergedCell( CurRow, Cell.Metrics.StartGridCol, Cell.Get_GridSpan() );
@@ -3453,10 +3482,10 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
             if ( CellPageIndex >= Cell.PagesCount )
                 continue;
 
-            // Рассчитаем имеющуюся в распоряжении высоту ячейки
+            // Calculate the available cell height
             var TempCurRow = Cell.Row.Index;
 
-            // Для прилегания к верху или для второй страницы ничего не делаем (так изначально рассчитывалось)
+            // For top alignment or for the second page we do nothing (this is how it was originally calculated)
 			let topAlign = (vertalignjc_Top === VAlign);
 			if (!topAlign)
 			{
@@ -3501,9 +3530,9 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 CellHeight = CellMetrics.X_cell_end - CellMetrics.X_cell_start - CellMar.Left.W - CellMar.Right.W;
             }
 
-			// В версиях совместимости до 14, если текст в ячейке повернут, то выравнивание идет по центру, даже если
-			// содержимое не убирается в пределах ячейки. В более поздних версиях всегда к верху выравнивание, в такой
-			// ситуации
+			// In compatibility versions before 14, if the text in a cell is rotated, the alignment is centered, even if
+			// the content does not fit within the cell. In later versions, in such a
+			// situation the alignment is always to the top
             if (CellHeight - ContentHeight > 0.001
 				|| (nCompatibilityMode <= AscCommon.document_compatibility_mode_Word14 && Cell.IsVerticalText()))
             {
@@ -3520,18 +3549,18 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
     }
 
 
-    // Просчитаем нижнюю границу таблицы на данной странице
+    // Calculate the bottom border of the table on this page
     var CurRow = LastRow;
     if ( 0 === CurRow && false === this.RowsInfo[CurRow].FirstPage && 0 === CurPage )
     {
-        // Таблица сразу переносится на следующую страницу
+        // The table is moved to the next page right away
         this.Pages[0].MaxBotBorder = 0;
         this.Pages[0].BotBorders   = [];
     }
     else
     {
-        // Если последняя строка на данной странице не имеет контента, тогда рассчитываем
-        // границу у предыдущей строки.
+        // If the last row on this page has no content, then calculate
+        // the border of the previous row.
         if ( false === this.RowsInfo[CurRow].FirstPage && CurPage === this.RowsInfo[CurRow].StartPage )
             CurRow--;
 
@@ -3540,10 +3569,10 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
         if (CurRow >= this.Pages[CurPage].FirstRow)
         {
-            // Для ряда CurRow вычисляем нижнюю границу
+            // Calculate the bottom border for row CurRow
             if (this.Content.length - 1 === CurRow)
             {
-                // Для последнего ряда уже есть готовые нижние границы
+                // For the last row the bottom borders are already ready
                 var Row        = this.Content[CurRow];
                 var CellsCount = Row.Get_CellsCount();
                 for (var CurCell = 0; CurCell < CellsCount; CurCell++)
@@ -3572,8 +3601,8 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
                 if (null != CellSpacing)
                 {
-                    // BotBorders можно не заполнять, т.к. у каждой ячейки своя граница,
-                    // нам надо только посчитать максимальную толщину.
+                    // BotBorders need not be filled, since each cell has its own border,
+                    // we only need to calculate the maximum thickness.
                     for (var CurCell = 0; CurCell < CellsCount; CurCell++)
                     {
                         var Cell   = Row.Get_Cell(CurCell);
@@ -3585,7 +3614,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
                 }
                 else
                 {
-                    // Сравниваем нижнюю границу ячейки и нижнюю границу таблицы
+                    // Compare the bottom border of the cell and the bottom border of the table
                     for (var CurCell = 0; CurCell < CellsCount; CurCell++)
                     {
                         var Cell = Row.Get_Cell(CurCell);
@@ -3602,7 +3631,7 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
 
                         var Border = Cell.Get_Borders().Bottom;
 
-                        // Сравним границы
+                        // Compare the borders
                         var Result_Border = this.private_ResolveBordersConflict(Border, TableBorders.Bottom, false, true);
                         if (border_Single === Result_Border.Value && MaxBotBorder < Result_Border.Size)
                             MaxBotBorder = Result_Border.Size;
@@ -3639,6 +3668,63 @@ CTable.prototype.private_RecalculatePage = function(CurPage)
         return recalcresult_NextPage;
     else
         return recalcresult_NextElement;
+};
+/**
+ * An inline table must not overlap a floating table. private_RecalculatePage only checks the top edge of the table,
+ * but a floating table placed directly before this table starts at the same position plus tblpY (and the 1 twip
+ * added by CFlowTable), so it is found only after the first row has been laid out. Moves the table on this page
+ * below the floating tables that its first row overlaps.
+ * @param {number} curPage
+ * @returns {boolean} true if the table was moved and the page has to be calculated again
+ */
+CTable.prototype.private_RecalculateMoveBelowFlowTables = function(curPage)
+{
+	let logicDocument = this.GetLogicDocument();
+	if (!logicDocument || !logicDocument.IsDocumentEditor() || !this.IsInline() || !this.Parent)
+		return false;
+
+	let page     = this.Pages[curPage];
+	let firstRow = page.FirstRow;
+	if (firstRow < 0
+		|| firstRow > page.LastRow
+		|| !this.TableRowsBottom[firstRow]
+		|| undefined === this.TableRowsBottom[firstRow][curPage])
+		return false;
+
+	let graphicPage = logicDocument.DrawingObjects.graphicPages[this.GetAbsolutePage(curPage)];
+	if (graphicPage && this.Parent.IsHdrFtr(true))
+		graphicPage = graphicPage.hdrFtrPage;
+
+	if (!graphicPage)
+		return false;
+
+	let top    = page.Y;
+	let bottom = this.TableRowsBottom[firstRow][curPage];
+	let left   = page.Bounds.Left;
+	let right  = page.Bounds.Right;
+	let newTop = top;
+	for (let index = 0, count = graphicPage.flowTables.length; index < count; ++index)
+	{
+		// Floating tables nested in this table belong to the content of a cell and are skipped here
+		let flowTable = graphicPage.flowTables[index];
+		if (!flowTable.IsFlowTable() || !flowTable.CheckDocumentContent(this.Parent))
+			continue;
+
+		// As in Word, the distance from text is not part of the overlap, it only adds to the shift
+		if (flowTable.Y < bottom
+			&& flowTable.Y + flowTable.H > top
+			&& flowTable.X < right
+			&& flowTable.X + flowTable.W > left)
+			newTop = Math.max(newTop, flowTable.Y + flowTable.H + flowTable.Get_Distance().B);
+	}
+
+	if (newTop <= top)
+		return false;
+
+	let shift = newTop + 0.001 - top;
+	page.Y          += shift;
+	page.Bounds.Top += shift;
+	return true;
 };
 CTable.prototype.private_RecalculatePrepareHeaderPageRows = function(headerPage)
 {
@@ -3695,15 +3781,15 @@ CTable.prototype.private_RecalculatePositionY = function(CurPage)
 
         if ( undefined != this.PositionV_Old )
         {
-            // Восстанови старые значения, чтобы в историю изменений все нормально записалось
+            // Restore the old values so that everything is recorded properly in the change history
             this.PositionV.RelativeFrom = this.PositionV_Old.RelativeFrom;
             this.PositionV.Align        = this.PositionV_Old.Align;
             this.PositionV.Value        = this.PositionV_Old.Value;
 
-            // Рассчитаем сдвиг с учетом старой привязки
+            // Calculate the shift taking the old anchoring into account
             var Value = this.AnchorPosition.Calculate_Y_Value(this.PositionV_Old.RelativeFrom);
             this.Set_PositionV( this.PositionV_Old.RelativeFrom, false, Value );
-            // На всякий случай пересчитаем заново координату
+            // Just in case, recalculate the coordinate again
             this.AnchorPosition.Calculate_Y(this.PositionV.RelativeFrom, this.PositionV.Align, this.PositionV.Value);
 
             this.PositionV_Old = undefined;
@@ -3775,7 +3861,7 @@ CTable.prototype.private_IsVMergedRow = function(iRow)
 	return true;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Класс CTablePage
+// Class CTablePage
 //----------------------------------------------------------------------------------------------------------------------
 function CTablePage(X, Y, XLimit, YLimit, FirstRow, MaxTopBorder)
 {
@@ -3811,7 +3897,7 @@ CTablePage.prototype.GetLastRow = function()
 	return this.LastRow;
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Класс CTableRecalcInfo
+// Class CTableRecalcInfo
 //----------------------------------------------------------------------------------------------------------------------
 function CTableRecalcInfo()
 {
@@ -3848,7 +3934,7 @@ CTableRecalcInfo.prototype.Reset = function(isNeedRecalculate)
     this.CellsToRecalc = {};
 };
 //----------------------------------------------------------------------------------------------------------------------
-// Класс CTableRecalculateObject
+// Class CTableRecalculateObject
 //----------------------------------------------------------------------------------------------------------------------
 function CTableRecalculateObject()
 {

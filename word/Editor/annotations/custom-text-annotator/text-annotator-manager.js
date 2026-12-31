@@ -12,15 +12,27 @@
  * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
  * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
  *
+ * You can contact Ascensio System SIA at 20A-6 Ernesta Birznieka-Upish
+ * street, Riga, Latvia, EU, LV-1050.
+ *
  * The  interactive user interfaces in modified source and object code versions
  * of the Program must display Appropriate Legal Notices, as required under
  * Section 5 of the GNU AGPL version 3.
+ *
+ * Pursuant to Section 7(b) of the License you must retain the original Product
+ * logo when distributing the program. Pursuant to Section 7(e) we decline to
+ * grant you any rights under trademark law for use of our trademarks.
  *
  * All the Product's GUI elements, including illustrations and icon sets, as
  * well as technical writing content are licensed under the terms of the
  * Creative Commons Attribution-ShareAlike 4.0 International. See the License
  * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
  *
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -47,7 +59,7 @@
 		this.curRanges    = null;
 		
 		this.plugins = {};
-		this.startedPlugins = {}; // По ключу-гуиду плагину храним параграфы, которые нужно обработать после загрузки плагина
+		this.startedPlugins = {}; // Paragraphs that need to be processed after the plugin is loaded are stored by the plugin's guid key
 	}
 	TextAnnotatorEventManager.prototype.init = function()
 	{
@@ -68,7 +80,7 @@
 		
 		this.sendPara[paraId] = "" + this.logicDocument.GetRecalcId();
 		
-		// Не посылаем сразу сообщение, чтобы не посылать их на каждое действие при быстром наборе
+		// We do not send the message immediately, so as not to send them on every action during fast typing
 		if (this.waitPara[paraId])
 			clearTimeout(this.waitPara[paraId]);
 		
@@ -83,11 +95,11 @@
 		if (!this.hasPluginListeners())
 			return;
 		
-		// TODO: Надо проверить, нужно ли вообще ивент отправлять
+		// TODO: Need to check whether the event needs to be sent at all
 		
-		// Чтобы не было моргания при быстром изменении параграфа, мы не чистим метки сразу при изменении.
-		// Поэтому, отправляем в плагин новые позиции меток, чтобы плагин сам решал обновить всю разметку или
-		// просто удалить какие-то метки
+		// To avoid flickering during fast paragraph changes, we do not clear the marks immediately on change.
+		// Therefore, we send the plugin the new positions of the marks so that the plugin itself decides whether to update the whole markup or
+		// just remove some marks
 		
 		let obj = this.textAnnotator.getEventObject(paragraph);
 		let paraId = paragraph.GetId();

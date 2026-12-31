@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -388,10 +403,10 @@ function CRPI()
     this.bDecreasedComp            = false;
     this.bInline                   = false;
     this.bChangeInline             = false;
-    this.bNaryInline               = false; /*для CDegreeSupSub внутри N-арного оператора, этот флаг необходим, чтобы итераторы максимально близко друг к другу расположить*/
-    this.bEqArray                  = false; /*для амперсанда*/
+    this.bNaryInline               = false; /*for CDegreeSupSub inside an N-ary operator, this flag is needed to place the iterators as close to each other as possible*/
+    this.bEqArray                  = false; /*for the ampersand*/
     this.bMathFunc                 = false;
-    this.bRecalcCtrPrp             = false; // пересчет ctrPrp нужен, когда на Undo и тп изменился размер первого Run, а ctrPrp уже для мат объектов пересчитались
+    this.bRecalcCtrPrp             = false; // recalculation of ctrPrp is needed when, on Undo etc., the size of the first Run changed while ctrPrp for the math objects have already been recalculated
     this.bCorrect_ConvertFontSize  = false;
     this.bSmallFraction            = false;
 }
@@ -444,7 +459,7 @@ CMathPointInfo.prototype.GetAlign = function()
         var GWidth = this.InfoPoints.GWidths[this.CurrPoint],
             GPoint = this.InfoPoints.GPoints[this.CurrPoint];
 
-        if(this.CurrPoint == Len - 1 && Point.odd == -1) // то есть последняя точка четная, выравнивание по центру
+        if(this.CurrPoint == Len - 1 && Point.odd == -1) // i.e. the last point is even, center alignment
         {
             var GMaxDimWidth = this.InfoPoints.GMaxDimWidths[this.CurrPoint];
 
@@ -511,7 +526,7 @@ CMathPosition.prototype.Set = function(Pos)
 
 function AmperWidths()
 {
-    this.bEven     = true; // является ли текущая точка нечетной
+    this.bEven     = true; // whether the current point is odd
     this.Widths    = [];
 }
 AmperWidths.prototype.UpdatePoint = function(value)
@@ -520,7 +535,7 @@ AmperWidths.prototype.UpdatePoint = function(value)
 
     if(len == 0)
     {
-        // дефолтное значение bEven true, для случая если первый элемент в контенте будет Ampersand
+        // the default value of bEven is true, for the case when the first element in the content is an Ampersand
         var NewPoint = new CMathPoint();
         NewPoint.even = value;
         this.Widths.push(NewPoint);
@@ -601,7 +616,7 @@ function CCoeffGaps()
 }
 CCoeffGaps.prototype =
 {
-    getCoeff: function(codeCurr, codeLR , direct) // obj - либо codeChar, либо мат объект
+    getCoeff: function(codeCurr, codeLR , direct) // obj - either codeChar or a math object
     {
         var operator = null;
 
@@ -617,7 +632,7 @@ CCoeffGaps.prototype =
         var part = direct == -1 ? operator.left : operator.right;
 
         var coeff = 0;
-        if(codeLR == -1) // мат объект
+        if(codeLR == -1) // math object
             coeff = part.letters;
         else if(this.checkOperSign(codeLR))
             coeff = part.sign;
@@ -776,10 +791,10 @@ CMathArgSize.prototype =
 
 function CMathGapsInfo(argSize)
 {
-    this.argSize = argSize; // argSize выставляем один раз для всего контента
+    this.argSize = argSize; // argSize is set once for the whole content
 
-    this.Left    = null;    // элемент слева
-    this.Current = null;    // текущий элемент
+    this.Left    = null;    // element on the left
+    this.Current = null;    // current element
 
     this.LeftFontSize    = null;
     this.CurrentFontSize = null;
@@ -875,7 +890,7 @@ CMathGapsInfo.prototype =
             }
 
             var LGapSign = 0.1513*this.CurrentFontSize;
-            this.Current.GapLeft = (leftCoeff*LGapSign*100 | 0)/100; // если ни один случай не выполнился, выставляем "нулевые" gaps (default): необходимо, если что-то удалили и объект стал первый или последним в контенте
+            this.Current.GapLeft = (leftCoeff*LGapSign*100 | 0)/100; // if no case applies, set "zero" gaps (default): needed if something was deleted and the object became first or last in the content
 
             if(this.Left !== null)
             {
@@ -956,13 +971,13 @@ function CMPrp()
     this.lit      = false;*/
 
     // TXT_NORMAL
-    // если normal == false, то берем TextPrp отсюда (в wRunPrp bold/italic не учитываем, выставляем отсюда)
-    // если normal == true, то их Word не учитывает и берет TextPr из wRunPrp
+    // if normal == false, then take TextPrp from here (in wRunPrp bold/italic are not taken into account, they are set from here)
+    // if normal == true, then Word does not take them into account and takes TextPr from wRunPrp
 
     // TXT_PLAIN
-    // если plain == true
-    // буквы берутся обычные, не специальные для Cambria Math : то есть как для TXT_NORMAL
-    // отличие от TXT_NORMAL w:rPrp в этом случае не учитываются !
+    // if plain == true
+    // ordinary letters are taken, not the special ones for Cambria Math: i.e. as for TXT_NORMAL
+    // the difference from TXT_NORMAL is that w:rPrp are not taken into account in this case !
 
 }
 CMPrp.prototype =
@@ -1057,7 +1072,7 @@ CMPrp.prototype =
 
         return {nor: nor, scr: scr, sty: sty};
     },
-    SetStyle: function(Bold, Italic) /// из ctrPrp получить style для MathPrp
+    SetStyle: function(Bold, Italic) /// get the style for MathPrp from ctrPrp
     {
         if(Bold == true && Italic == true)
             this.sty = STY_BI;
@@ -1200,7 +1215,7 @@ function CMathContent()
 
     this.Type = para_Math_Content;
     this.CurPos = 0;
-    this.pos    = new CMathPosition();   // относительная позиция
+    this.pos    = new CMathPosition();   // relative position
 
     //  Properties
     this.ParaMath       = null;
@@ -1240,9 +1255,9 @@ function CMathContent()
 
     this.size = new CMathSize();
 
-	this.m_oContentChanges = new AscCommon.CContentChanges(); // список изменений(добавление/удаление элементов)
+	this.m_oContentChanges = new AscCommon.CContentChanges(); // list of changes (adding/removing elements)
 	
-	// Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+	// Add this class to the Id table (must be at the end of the constructor)
     AscCommon.g_oTableId.Add( this, this.Id );
 }
 CMathContent.prototype = Object.create(CParagraphContentWithParagraphLikeContent.prototype);
@@ -1316,7 +1331,7 @@ CMathContent.prototype.Math_UpdateGaps = function(_CurLine, _CurRange)
 
     if(StartPos !== undefined && EndPos !== undefined && CurLine < this.protected_GetLinesCount())
     {
-        if(CurLine > 0 && StartPos !== EndPos) // выставим объект, который будет Left для первого элемента в текущей строке
+        if(CurLine > 0 && StartPos !== EndPos) // set the object that will be Left for the first element in the current line
         {
             var EndPosPrev   = this.protected_GetRangeEndPos(CurLine - 1, CurRange);
             this.Content[EndPosPrev].UpdLastElementForGaps(_CurLine - 1, _CurRange, GapsInfo);
@@ -1351,7 +1366,7 @@ CMathContent.prototype.Get_CompiledArgSize = function()
 {
     return this.Compiled_ArgSz;
 };
-CMathContent.prototype.getGapsInside = function(GapsInfo) // учитываем gaps внутренних объектов
+CMathContent.prototype.getGapsInside = function(GapsInfo) // take into account the gaps of the inner objects
 {
     var gaps = {left: 0, right: 0};
     var bFirstComp = false,
@@ -1362,9 +1377,9 @@ CMathContent.prototype.getGapsInside = function(GapsInfo) // учитываем 
     if(len > 1)
     {
         var bFRunEmpty = this.Content[0].Is_Empty();
-        bFirstComp = bFRunEmpty && this.Content[1].Type == para_Math_Composition; // первый всегда идет Run
+        bFirstComp = bFRunEmpty && this.Content[1].Type == para_Math_Composition; // the first one is always a Run
 
-        var bLastRunEmpty = this.Content[len - 1].Is_Empty(); // т.к. после мат. объекта стоит пустой Run
+        var bLastRunEmpty = this.Content[len - 1].Is_Empty(); // since after a math object there is an empty Run
         bLastComp = bLastRunEmpty && this.Content[len - 2].Type == para_Math_Composition;
     }
 
@@ -1495,7 +1510,7 @@ CMathContent.prototype.ApplyPoints = function(WidthsPoints, Points, MaxDimWidths
     this.InfoPoints.GWidths       = WidthsPoints;
     this.InfoPoints.GPoints       = Points;
     this.InfoPoints.GMaxDimWidths = MaxDimWidths;
-    // точки выравнивания данного контента содержатся в ContentPoints
+    // the alignment points of this content are contained in ContentPoints
 
     var PosInfo = new CMathPointInfo();
     PosInfo.SetInfoPoints(this.InfoPoints);
@@ -1684,9 +1699,9 @@ CMathContent.prototype.GetArgSize = function()
 {
     return this.ArgSize.value;
 };
-/////////   Перемещение     ////////////
+/////////   Movement     ////////////
 
-// Поиск позиции, селект
+// Position search, select
 CMathContent.prototype.IsSelectedAll = function(Props)
 {
     var bFirst = false, bEnd = false;
@@ -1748,7 +1763,7 @@ CMathContent.prototype.private_CorrectContent = function()
             CurrPos += 2;
 
         }
-        else if(bDeleteEmptyRun && false == Current.Is_CheckingNearestPos()) // если NearPosArray не нулевой длины, то это вызов происходит на InsertContent, не удаляем пустые Run
+        else if(bDeleteEmptyRun && false == Current.Is_CheckingNearestPos()) // if NearPosArray is not of zero length, then this call happens on InsertContent, do not delete empty Runs
         {
             var tempPos = this.CurPos;
             this.Remove_FromContent(CurrPos, 1);
@@ -1801,7 +1816,7 @@ CMathContent.prototype.Correct_Content = function(bInnerCorrection)
 
     this.private_CorrectContent();
 
-    // Если в контенте ничего нет, тогда добавляем пустой ран
+    // If there is nothing in the content, then add an empty run
     if (this.Content.length < 1)
     {
         var NewMathRun = new ParaRun(null, true);
@@ -1809,13 +1824,13 @@ CMathContent.prototype.Correct_Content = function(bInnerCorrection)
         this.Add_ToContent(0, NewMathRun);
     }
 
-	// Если единственный элемент данного контента ран и он пустой, заполняем его плейсхолдером
+	// If the only element of this content is a run and it is empty, fill it with a placeholder
 	if (1 === this.Content.length && para_Math_Run === this.Content[0].Type && true === this.Content[0].Is_Empty())
 	{
 		this.Content[0].AddMathPlaceholder();
 	}
 
-	// Возможна ситуация, когда у нас остались лишние плейсхолдеры (либо их слишком много, либо они вообще не нужны)
+	// A situation is possible where we have leftover placeholders (either there are too many of them, or they are not needed at all)
 	if (true !== this.IsPlaceholder())
 	{
 		var isEmptyContent = true;
@@ -1871,7 +1886,7 @@ CMathContent.prototype.Correct_ContentPos = function(nDirection)
     }
 };
 
-/// функции для работы с курсором
+/// functions for working with the cursor
 CMathContent.prototype.Cursor_Is_Start = function()
 {
     var result = false;
@@ -1924,7 +1939,7 @@ CMathContent.prototype.GetDirectTextPr = function()
 	
 	if (this.IsPlaceholder())
 	{
-		// ничего не делаем
+		// do nothing
 	}
 	else if (this.Selection.Use)
 	{
@@ -2003,20 +2018,20 @@ CMathContent.prototype.Get_CompiledTextPr = function(Copy, bAll)
         }
 
 
-        // пропускаем пустые рана только для случая, когда есть селект
+        // skip empty runs only for the case when there is a selection
 
         while ( null === TextPr && StartPos <= EndPos )
         {
             var bComp = this.Content[StartPos].Type == para_Math_Composition,
                 bEmptyRun = this.Content[StartPos].Type == para_Math_Run && true === this.Content[StartPos].IsSelectionEmpty();
 
-            if(bComp || !bEmptyRun || bAll)    //пропускаем пустые Run
+            if(bComp || !bEmptyRun || bAll)    // skip empty Runs
                 TextPr = this.Content[StartPos].Get_CompiledTextPr(true);
 
             StartPos++;
         }
 
-        while(this.Content[EndPos].Type == para_Math_Run && true === this.Content[EndPos].IsSelectionEmpty() && StartPos < EndPos + 1 && bAll == false) //пропускаем пустые Run
+        while(this.Content[EndPos].Type == para_Math_Run && true === this.Content[EndPos].IsSelectionEmpty() && StartPos < EndPos + 1 && bAll == false) // skip empty Runs
         {
             EndPos--;
         }
@@ -2081,7 +2096,7 @@ CMathContent.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll, 
         if(FirstPos == 0 && this.bRoot)
             this.ParaMath.SetRecalcCtrPrp(this.Content[0]);
 
-        if( ( !this.Selection.Use && !bMenu ) || (bSelectOneElement && this.Content[StartPos].Type == para_Math_Run) ) // TextPr меняем только в одном Run
+        if( ( !this.Selection.Use && !bMenu ) || (bSelectOneElement && this.Content[StartPos].Type == para_Math_Run) ) // change TextPr in only one Run
         {
             var Pos = !this.Selection.Use ? this.CurPos :  StartPos;
 
@@ -2109,7 +2124,7 @@ CMathContent.prototype.Apply_TextPr = function(TextPr, IncFontSize, ApplyToAll, 
             this.Selection.EndPos   = CRunPos;
 
         }
-        else if(bSelectOneElement && this.Content[StartPos].Type == para_Math_Composition)  // заселекчен только один мат. объект
+        else if(bSelectOneElement && this.Content[StartPos].Type == para_Math_Composition)  // only one math object is selected
         {
             this.Content[StartPos].Apply_TextPr(TextPr, IncFontSize, true);
         }
@@ -2267,7 +2282,7 @@ CMathContent.prototype.private_UpdatePosOnAdd = function(Pos, bUpdatePosition)
         this.private_CorrectCurPos();
     }
 
-    // Обновляем позиции в NearestPos
+    // Update the positions in NearestPos
     var NearPosLen = this.NearPosArray.length;
     for ( var Index = 0; Index < NearPosLen; Index++ )
     {
@@ -2384,7 +2399,7 @@ CMathContent.prototype.Remove_FromContent = function(Pos, Count)
 	var DeletedItems = this.Content.splice(Pos, Count);
 	AscCommon.History.Add(new CChangesMathContentRemoveItem(this, Pos, DeletedItems));
 
-	// Обновим текущую позицию
+	// Update the current position
 	if (this.CurPos > Pos + Count)
 		this.CurPos -= Count;
 	else if (this.CurPos > Pos)
@@ -2399,7 +2414,7 @@ CMathContent.prototype.Remove_Content = function(Pos, Count)
 };
 CMathContent.prototype.private_UpdatePosOnRemove = function(Pos, Count)
 {
-    // Обновим начало и конец селекта
+    // Update the start and end of the selection
     if (true === this.Selection.Use)
     {
         if (this.Selection.StartPos <= this.Selection.EndPos)
@@ -2431,7 +2446,7 @@ CMathContent.prototype.private_UpdatePosOnRemove = function(Pos, Count)
         this.Selection.EndPos   = Math.min(this.Content.length - 1, Math.max(0, this.Selection.EndPos));
     }
 
-    // Обновляем позиции в NearestPos
+    // Update the positions in NearestPos
     var NearPosLen = this.NearPosArray.length;
     for (var Index = 0; Index < NearPosLen; Index++)
     {
@@ -2547,7 +2562,7 @@ CMathContent.prototype.Read_FromBinary2 = function(Reader)
 CMathContent.prototype.Refresh_RecalcData = function()
 {
     if(this.ParaMath !== null)
-        this.ParaMath.Refresh_RecalcData(); // Refresh_RecalcData сообщает родительскому классу, что у него произошли изменения, нужно пересчитать
+        this.ParaMath.Refresh_RecalcData(); // Refresh_RecalcData tells the parent class that changes have occurred in it and a recalculation is needed
 };
 CMathContent.prototype.InsertMathContent = function(oMathContent, nPos, isSelect)
 {
@@ -2777,7 +2792,7 @@ CMathContent.prototype.private_LoadFromMenuSymbol = function(Type, Pr)
 		this.Correct_Content();
 	
 	let mathPr = undefined;
-	if (this.Content.length > 0 && this.Content[this.CurPos].Type == para_Math_Run && this.IsSelectionEmpty() == true) // находимся в Run, селект отсутствует
+	if (this.Content.length > 0 && this.Content[this.CurPos].Type == para_Math_Run && this.IsSelectionEmpty() == true) // we are in a Run, no selection
 		mathPr = this.Content[this.CurPos].GetMathPr();
 	
 	this.Add_Symbol(Code, Pr.ctrPrp, mathPr);
@@ -4197,8 +4212,8 @@ CMathContent.prototype.Set_ParaContentPos = function(ContentPos, Depth)
 {
     var CurPos = ContentPos.Get(Depth);
 
-    // Делаем такие проверки, потому что после совместного редактирования, позиция может остаться старой, а
-    // контент измениться.
+    // We do such checks because after co-editing the position may stay old while
+    // the content changes.
     if (undefined === CurPos || CurPos < 0)
     {
         this.CurPos = 0;
@@ -4266,7 +4281,7 @@ CMathContent.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseC
 
     if (false === UseContentPos && para_Math_Run === this.Content[this.Content.length - 1].Type)
     {
-        // При переходе в новый контент встаем в его конец
+        // When moving into a new content, we stand at its end
         var CurPos = this.Content.length - 1;
 		SearchPos.Pos.Update(CurPos, Depth);
         this.Content[CurPos].Get_EndPos(false, SearchPos.Pos, Depth + 1);
@@ -4287,7 +4302,7 @@ CMathContent.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseC
 
     if (true === UseContentPos && para_Math_Composition === this.Content[CurPos + 1].Type)
     {
-        // При выходе из формулы встаем в конец рана
+        // When leaving the formula, we stand at the end of the run
 		SearchPos.Pos.Update(CurPos, Depth);
         this.Content[CurPos].Get_EndPos(false, SearchPos.Pos, Depth + 1);
         SearchPos.Found = true;
@@ -4323,7 +4338,7 @@ CMathContent.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, Use
 
     if (false === UseContentPos && para_Math_Run === this.Content[0].Type)
     {
-        // При переходе в новый контент встаем в его начало
+        // When moving into a new content, we stand at its start
 		SearchPos.Pos.Update(0, Depth);
         this.Content[0].Get_StartPos(SearchPos.Pos, Depth + 1);
         SearchPos.Found = true;
@@ -4345,7 +4360,7 @@ CMathContent.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, Use
 
     if (true === UseContentPos && para_Math_Composition === this.Content[CurPos - 1].Type)
     {
-        // При выходе из формулы встаем в начало рана
+        // When leaving the formula, we stand at the start of the run
 		SearchPos.Pos.Update(CurPos, Depth);
         this.Content[CurPos].Get_StartPos(SearchPos.Pos, Depth + 1);
         SearchPos.Found = true;
@@ -4381,7 +4396,7 @@ CMathContent.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth,
 
 	if (false === UseContentPos && para_Math_Run === this.Content[this.Content.length - 1].Type)
 	{
-		// При переходе в новый контент встаем в его конец
+		// When moving into a new content, we stand at its end
 		var CurPos = this.Content.length - 1;
 		SearchPos.Pos.Update(CurPos, Depth);
 		this.Content[CurPos].Get_EndPos(false, SearchPos.Pos, Depth + 1);
@@ -4405,7 +4420,7 @@ CMathContent.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth,
 	var bStepStartRun = false;
 	if (true === UseContentPos && para_Math_Composition === this.Content[CurPos + 1].Type)
 	{
-		// При выходе из формулы встаем в конец рана
+		// When leaving the formula, we stand at the end of the run
 		SearchPos.Pos.Update(CurPos, Depth);
 		this.Content[CurPos].Get_EndPos(false, SearchPos.Pos, Depth + 1);
 		SearchPos.Found		= true;
@@ -4445,7 +4460,7 @@ CMathContent.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth,
 		}
 		else
 		{
-			// Встаем в начало рана перед формулой
+			// We stand at the start of the run before the formula
 			SearchPos.Pos.Update(CurPos + 1, Depth);
 			this.Content[CurPos + 1].Get_StartPos(SearchPos.Pos, Depth + 1);
 			SearchPos.Found		= true;
@@ -4457,7 +4472,7 @@ CMathContent.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth,
 
 	if (UseContentPos && !this.IsStartPos(ContentPos, Depth))
 	{
-		// Перед выходом из контента встаем в его начало
+		// Before leaving the content we stand at its start
 		SearchPos.Pos.Update(0, Depth);
 		this.Content[0].Get_StartPos(SearchPos.Pos, Depth + 1);
 		SearchPos.Found		= true;
@@ -4472,7 +4487,7 @@ CMathContent.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, U
 
 	if (false === UseContentPos && para_Math_Run === this.Content[0].Type)
 	{
-		// При переходе в новый контент встаем в его начало
+		// When moving into a new content, we stand at its start
 		SearchPos.Pos.Update(0, Depth);
 		this.Content[0].Get_StartPos(SearchPos.Pos, Depth + 1);
 		SearchPos.Found		= true;
@@ -4495,7 +4510,7 @@ CMathContent.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, U
 	var bStepEndRun = false;
 	if (true === UseContentPos && para_Math_Composition === this.Content[CurPos - 1].Type)
 	{
-		// При выходе из формулы встаем в начало рана
+		// When leaving the formula, we stand at the start of the run
 		SearchPos.Pos.Update(CurPos, Depth);
 		this.Content[CurPos].Get_StartPos(SearchPos.Pos, Depth + 1);
 		SearchPos.Found		= true;
@@ -4582,7 +4597,7 @@ CMathContent.prototype.Draw_HighLights = function(drawState)
 	let Y0 = drawState.Y0;
 	let Y1 = drawState.Y1;
 	
-	// TODO: Переделать тут. На самом деле если первый (в корне) непустой элемент идет с заливкой, то Word заливает всю формулу
+	// TODO: Redo this here. Actually, if the first (in the root) non-empty element comes with a fill, then Word fills the whole formula
 	let bounds = this.Get_LineBound(drawState.Line, drawState.Range);
 	if (!this.bRoot || !this.Content.length || !this.Content[rangeStart].IsShade())
 	{
@@ -4757,8 +4772,8 @@ CMathContent.prototype.Correct_Selection = function()
     if (true !== this.Selection.Use)
         return;
 
-    // Здесь мы делаем так, чтобы селект всегда начинался и заканчивался в ране.
-    // Предполагается, что контент скорректирован верно до выполнения данной функции.
+    // Here we make it so that the selection always starts and ends in a run.
+    // It is assumed that the content was corrected properly before this function is executed.
 
     var nContentLen = this.Content.length;
     var nStartPos = Math.max(0, Math.min(this.Selection.StartPos, nContentLen - 1));
@@ -4774,7 +4789,7 @@ CMathContent.prototype.Correct_Selection = function()
     var oStartElement = this.Content[nStartPos];
     if (para_Math_Run !== oStartElement.Type)
     {
-        // Предыдущий элемент должен быть раном
+        // The previous element must be a run
         this.Selection.StartPos = nStartPos - 1;
         this.Content[this.Selection.StartPos].Set_SelectionAtEndPos();
     }
@@ -4782,14 +4797,14 @@ CMathContent.prototype.Correct_Selection = function()
     var oEndElement = this.Content[nEndPos];
     if (para_Math_Run !== oEndElement.Type)
     {
-        // Следующий элемент должен быть раном
+        // The next element must be a run
         this.Selection.EndPos = nEndPos + 1;
         this.Content[this.Selection.EndPos].Set_SelectionAtStartPos();
     }
 };
 CMathContent.prototype.Create_FontMap = function(Map)
 {
-    // ArgSize компилируется только тогда, когда выставлены все ссылки на родительские классы
+    // ArgSize is compiled only when all references to the parent classes are set
     for (var nIndex = 0, nCount = this.Content.length; nIndex < nCount; nIndex++)
         this.Content[nIndex].Create_FontMap(Map);
 };
@@ -4842,9 +4857,9 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 {
     this.bOneLine = PRS.bMath_OneLine;
 
-    // для неинлайн формул:
-    // у операторов, находяхщихся на этом уровне (в Run) приоритет выше, чем у внутренних операторов (внутри мат объектов)
-    // возможен только принудительный разрыв
+    // for non-inline formulas:
+    // operators located at this level (in the Run) have higher priority than inner operators (inside math objects)
+    // only a forced break is possible
     var bOnlyForcedBreak = PRS.bOnlyForcedBreak;
     var bNoOneBreakOperator = PRS.bNoOneBreakOperator;
 
@@ -4862,13 +4877,13 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
     var ascent = 0, descent = 0;
     this.size.width = 0;
     var bInline = this.ParaMath.Is_Inline();
-    var bOperBefore = this.ParaMath.Is_BrkBinBefore(); // true - оператор находится в начале строки, false - оператор находится в конце строки
+    var bOperBefore = this.ParaMath.Is_BrkBinBefore(); // true - the operator is at the start of the line, false - the operator is at the end of the line
 
-    // для внутристроковой формулы : начало формулы - начало нового слова
+    // for an inline formula: the start of the formula is the start of a new word
     if(this.bRoot && bInline && true == this.IsStartRange(PRS.Line, PRS.Range) && PRS.Ranges.length == 0)
     {
         PRS.Update_CurPos(0, Depth);
-        PRS.Update_CurPos(0, Depth+1); // нулевой элемент всегда Run
+        PRS.Update_CurPos(0, Depth+1); // the zero element is always a Run
 
         PRS.Set_LineBreakPos(0);
 
@@ -4897,13 +4912,13 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
         PRS.bEndRunToContent = Pos == ContentLen - 1;
 
-        // для однострочных мат объектов обновляем CurLine и CurRange, Run в этом случае не могут разбиваться на несколько строк
+        // for single-line math objects we update CurLine and CurRange; Runs in this case cannot be split into several lines
         if (this.bOneLine || (0 === Pos && 0 === CurLine && 0 === CurRange ) || Pos !== RangeStartPos)
             Item.Recalculate_Reset( PRS.Range, PRS.Line, PRS );
 
         PRS.Update_CurPos( Pos, Depth );
 
-        if(this.bOneLine == true) // контент занимает всегда(!) одну строку
+        if(this.bOneLine == true) // the content always(!) occupies one line
         {
             Item.Recalculate_Range_OneLine(PRS, ParaPr, Depth + 1);
 
@@ -4952,9 +4967,9 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
             }
 
         }
-        else // контент может занимать несколько строк
+        else // the content can occupy several lines
         {
-            // запомним позицию конца Run перед тем как зайдем во внутр мат объект (конечная позиция Run может измениться при пересчете внутр мат объекта)
+            // remember the position of the end of the Run before we enter the inner math object (the end position of the Run may change when the inner math object is recalculated)
             var _Depth      = PRS.PosEndRun.Depth;
             var PrevLastPos = PRS.PosEndRun.Get(_Depth-1),
                 LastPos     = PRS.PosEndRun.Get(_Depth);
@@ -4968,18 +4983,18 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
             if(Type == para_Math_Composition)
             {
-                // перед мат объектом идет box break_operator и он не является первым элементом в строке
+                // before the math object there is a box break_operator and it is not the first element in the line
                 if(Item.kind == MATH_BOX)
                 {
                     PRS.MathFirstItem = MathFirstItem;
                     if(true == Item.IsForcedBreak())
                     {
-                        this.private_ForceBreakBox(PRS, Item, _Depth, PrevLastPos, LastPos); // _Depth, PrevLastPos, LastPos запоминаем до пересчета, поэтому передаем эти параметры в функцию
+                        this.private_ForceBreakBox(PRS, Item, _Depth, PrevLastPos, LastPos); // _Depth, PrevLastPos, LastPos are remembered before the recalculation, so we pass these parameters to the function
                         PRS.bBreakBox = true;
                     }
                     else if(true == Item.IsOperatorEmulator())
                     {
-                        this.private_BoxOperEmulator(PRS, Item, _Depth, PrevLastPos, LastPos); // _Depth, PrevLastPos, LastPos запоминаем до пересчета, поэтому передаем эти параметры в функцию
+                        this.private_BoxOperEmulator(PRS, Item, _Depth, PrevLastPos, LastPos); // _Depth, PrevLastPos, LastPos are remembered before the recalculation, so we pass these parameters to the function
                         PRS.bBreakBox = true;
                     }
                     else
@@ -5007,8 +5022,8 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                 }
                 else
                 {
-                    // Слово не убирается в отрезке. Переносим слово в следующий отрезок
-                    // FirstItemOnLine == false - слово оказалось не единственным элементом в промежутке, делаем перенос
+                    // The word does not fit in the segment. Move the word to the next segment
+                    // FirstItemOnLine == false - the word turned out not to be the only element in the interval, so we do the move
                     if(PRS.X + PRS.SpaceLen + PRS.WordLen > PRS.XEnd)
                     {
                         if (PRS.FirstItemOnLine == false)
@@ -5025,16 +5040,16 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
                     }
 
 
-                    // обновляем BreakPos на конец Run, т.к. внутри мат объекта BreakPos  может измениться на  if(true !== Word)
-                    // обновляем только в том случае, если Word = false, иначе можем здесь перебить корректный LineBreakPos
+                    // update BreakPos to the end of the Run, since inside the math object BreakPos may change on if(true !== Word)
+                    // update only if Word = false, otherwise we may override a correct LineBreakPos here
                     if(bCurInsideOper == true && PrevWord == false && bOperBefore == false && bNoOneBreakOperator == false && PRS.bInsideOper == false)
                     {
-                        // обновим : начало нового слова - конец предыдущего Run
+                        // update: the start of a new word is the end of the previous Run
 
                         PRS.Update_CurPos(PrevLastPos, _Depth-1);
                         PRS.Set_LineBreakPos(LastPos);
 
-                        if(PRS.NewRange == true) // делаем возврат к предыдущему оператору
+                        if(PRS.NewRange == true) // go back to the previous operator
                             PRS.MoveToLBP = true;
                     }
 
@@ -5109,7 +5124,7 @@ CMathContent.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
 
             bSingleBarFraction = true;
         }
-        else if( !(this.Content[Pos].Type == para_Math_Run && true == this.Content[Pos].Is_Empty()) ) // не пустой Run, другой мат объект
+        else if( !(this.Content[Pos].Type == para_Math_Run && true == this.Content[Pos].Is_Empty()) ) // non-empty Run, another math object
         {
             bSingleBarFraction = false;
             break;
@@ -5167,7 +5182,7 @@ CMathContent.prototype.private_BoxOperEmulator = function(PRS, Box, _Depth, Prev
 
     var bOverXEnd;
 
-    if(bOperBefore) // оператор находится в начале строки
+    if(bOperBefore) // the operator is at the start of the line
     {
         bOverXEnd = PRS.X + PRS.WordLen + PRS.SpaceLen > PRS.XEnd;
 
@@ -5185,7 +5200,7 @@ CMathContent.prototype.private_BoxOperEmulator = function(PRS, Box, _Depth, Prev
         else
         {
             PRS.X += PRS.SpaceLen + PRS.WordLen;
-            // обновим : начало нового слова - конец предыдущего Run
+            // update: the start of a new word is the end of the previous Run
             PRS.bInsideOper = true;
             PRS.FirstItemOnLine = false;
 
@@ -5204,8 +5219,8 @@ CMathContent.prototype.private_BoxOperEmulator = function(PRS, Box, _Depth, Prev
 
         PRS.OperGapRight = BoxGapRight;
 
-        // Слово не убирается в отрезке. Переносим слово в следующий отрезок
-        // FirstItemOnLine == false - слово оказалось не единственным элементом в промежутке, делаем перенос
+        // The word does not fit in the segment. Move the word to the next segment
+        // FirstItemOnLine == false - the word turned out not to be the only element in the interval, so we do the move
         if(PRS.FirstItemOnLine == false && bOverXEnd)
         {
             PRS.MoveToLBP = true;
@@ -5459,7 +5474,7 @@ CMathContent.prototype.Get_StartRangePos = function(_CurLine, _CurRange, SearchP
     if(this.Content[CurPos].Type == para_Math_Composition && bStartPos !== true)
     {
         bStart = bStart && CurPos == StartPos;
-        Result = this.Content[CurPos].Get_StartRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bStart); // пытаемся встать в начало внутреннего контента
+        Result = this.Content[CurPos].Get_StartRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bStart); // try to stand at the start of the inner content
 
         if ( true === Result )
         {
@@ -5484,7 +5499,7 @@ CMathContent.prototype.Get_StartRangePos = function(_CurLine, _CurRange, SearchP
         }
 
         if(this.Content[StartPos].Type == para_Math_Composition)
-            Result = this.Content[StartPos].Get_StartRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bStart); // может произойти, если мат объект разбивается на строки
+            Result = this.Content[StartPos].Get_StartRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bStart); // can happen if the math object is split into lines
         else
             Result = this.Content[StartPos].Math_Get_StartRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bStart);
 
@@ -5509,7 +5524,7 @@ CMathContent.prototype.Get_EndRangePos = function(_CurLine, _CurRange, SearchPos
 
     if(this.Content[CurPos].Type == para_Math_Composition && bEndPos !== true)
     {
-        Result = this.Content[CurPos].Get_EndRangePos(_CurLine, _CurRange, SearchPos, Depth + 1); // пытаемся встать в конец внутреннего контента
+        Result = this.Content[CurPos].Get_EndRangePos(_CurLine, _CurRange, SearchPos, Depth + 1); // try to stand at the end of the inner content
 
         if ( true === Result )
         {
@@ -5528,10 +5543,10 @@ CMathContent.prototype.Get_EndRangePos = function(_CurLine, _CurRange, SearchPos
     }
     else
     {
-        bEnd = this.bRoot && bLastRange ? true /*иначе после того как встанем после формулы перед знаком параграфа, на следующем End встанем перед формулой*/ : bEnd || CurPos < EndPos;
+        bEnd = this.bRoot && bLastRange ? true /*otherwise, after we stand after the formula before the paragraph mark, on the next End we would stand before the formula*/ : bEnd || CurPos < EndPos;
 
         if(this.Content[EndPos].Type == para_Math_Composition)
-            Result = this.Content[EndPos].Get_EndRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bEnd); // может произойти, если мат объект разбивается на строки
+            Result = this.Content[EndPos].Get_EndRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bEnd); // can happen if the math object is split into lines
         else
             Result = this.Content[EndPos].Math_Get_EndRangePos(_CurLine, _CurRange, SearchPos, Depth + 1, bEnd);
 
@@ -5568,7 +5583,7 @@ CMathContent.prototype.Get_AlignBrk = function(_CurLine, bBrkBefore)
     var RangesCount = this.protected_GetRangesCount(CurLine - 1);
     var EndPos = this.protected_GetRangeEndPos(CurLine - 1, RangesCount - 1);
 
-    if(CurLine !== 0) // получаем смещение до расчета Recalculate_Range
+    if(CurLine !== 0) // get the offset before the Recalculate_Range calculation
     {
         var bEndRun  = this.Content[EndPos].Type == para_Math_Run && true == this.Content[EndPos].Math_Is_End(_CurLine - 1, RangesCount - 1),
             bNextBox = EndPos < this.Content.length - 1 && this.Content[EndPos + 1].kind == MATH_BOX;
@@ -5771,9 +5786,9 @@ CMathContent.prototype.Set_MenuProps = function(Props)
     }
     else if(false == this.private_IsMenuPropsForContent(Props.Action) &&  true == this.Content[Pos].Can_ApplyMenuPropsToObject())
     {
-        // не нужно проходиться по вложенным элементам
-        // 1. уже применили изменения, продожать нет необходимости
-        // 2. потому что могут совпать типы текущего элемента и вложенного и тогда изменения применятся к обоим элементам
+        // there is no need to go through the nested elements
+        // 1. the changes have already been applied, no need to continue
+        // 2. because the types of the current element and the nested one may coincide, and then the changes would be applied to both elements
         if(false === this.Delete_ItemToContentThroughInterface(Props, Pos)) // try to delete
         {
             this.Content[Pos].Apply_MenuProps(Props);
@@ -5891,7 +5906,7 @@ CMathContent.prototype.Delete_ItemToContentThroughInterface = function(Props, Po
     {
         var Items = this.Content[Pos].Get_DeletedItemsThroughInterface();
 
-        if(Items == null) // такого не должно произойти
+        if(Items == null) // this should not happen
             return;
 
         this.Remove_FromContent(Pos, 1);
@@ -5941,7 +5956,7 @@ CMathContent.prototype.Get_MenuProps = function()
 };
 CMathContent.prototype.private_IsMenuPropsForContent = function(Action)
 {
-    // данные изменения могут прийти для любого типа изменений
+    // these changes may come for any type of changes
     var bInsertForcedBreak = Action & c_oMathMenuAction.InsertForcedBreak,
         bDeleteForcedBreak = Action & c_oMathMenuAction.DeleteForcedBreak,
         bIncreaseArgSize   = Action & c_oMathMenuAction.IncreaseArgumentSize,
@@ -6119,8 +6134,8 @@ CMathContent.prototype.SplitContentByPos = function (nPos, isCurPos)
 		}
 		else
 		{
-			// контент в котором мы находимся не является ParaRun
-			// значит делить не нужно т.к мы в обертке - выходим и отменяем автокоррекцию
+			// the content we are in is not a ParaRun
+			// which means there is no need to split since we are in a wrapper - exit and cancel the autocorrection
 			return false;
 		}
 	}
@@ -6288,9 +6303,9 @@ CMathContent.prototype.GetTextOfElement = function(oMathText, isDefaultText)
 		oMathText.Add(this.Content[i], false);
 		if (!oMathText.IsLaTeX())
 		{
-			if (!(this.Content[i] instanceof ParaRun)) // если текущий элемент математический объект
+			if (!(this.Content[i] instanceof ParaRun)) // if the current element is a math object
 			{
-				if (this.Content[i + 1] && !(this.Content[i + 1] instanceof ParaRun)) // если след эл. мат. объект
+				if (this.Content[i + 1] && !(this.Content[i + 1] instanceof ParaRun)) // if the next element is a math object
 				{
 					oMathText.AddText(new AscMath.MathText(" ", this.Content[i]));
 				}
@@ -6303,7 +6318,7 @@ CMathContent.prototype.GetTextOfElement = function(oMathText, isDefaultText)
 				else if (this.Content[i + 1]
                     && this.Content[i + 1] instanceof ParaRun
                     && !(this.Content[i] instanceof CDelimiter)
-                ) // если след элемент текстовый блок
+                ) // if the next element is a text block
 				{
 					let strText = this.Content[i + 1].GetTextOfElement().GetText();
 					if (!this.Content[i + 1].Is_Empty() && checkIsNotOperatorOrBracket(strText[0]))

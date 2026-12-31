@@ -1,27 +1,43 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 QUnit.config.autostart = false;
 $(function() {
 
@@ -6039,6 +6055,46 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
 		});
 	}
+	function testPivotSerializeDefaults() {
+		QUnit.test("Test: default data field attributes are not written", function(assert) {
+			const dataField = new Asc.CT_DataField(true);
+			const xml = getXml({toXml: function(writer) {dataField.toXml(writer, "dataField");}}, false);
+			assert.strictEqual(xml.indexOf("baseField"), -1, "no default baseField: " + xml);
+			assert.strictEqual(xml.indexOf("baseItem"), -1, "no default baseItem: " + xml);
+		});
+		QUnit.test("Test: pivot cache without records has no records link", function(assert) {
+			const pivot = api._asc_insertPivot(wb, dataRef, ws, reportRange);
+			const cache = pivot.cacheDefinition;
+			const records = cache.cacheRecords;
+			let writtenId;
+			cache.toXml = function() {
+				writtenId = this.id;
+				return Object.getPrototypeOf(this).toXml.apply(this, arguments);
+			};
+			new AscCommonExcel.BinaryFileWriter(wb).Write(true);
+			assert.strictEqual(writtenId, "rId1", "with records");
+			cache.cacheRecords = null;
+			new AscCommonExcel.BinaryFileWriter(wb).Write(true);
+			assert.strictEqual(writtenId, null, "without records");
+
+			cache.cacheRecords = records;
+			delete cache.toXml;
+			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
+		});
+		QUnit.test("Test: show values as without a base field", function(assert) {
+			const pivot = api._asc_insertPivot(wb, dataRef, ws, reportRange);
+			pivot.asc_addRowField(api, 0);
+			pivot.asc_addRowField(api, 2);
+			pivot.asc_addDataField(api, 5);
+			[Asc.c_oAscShowDataAs.PercentOfParent, Asc.c_oAscShowDataAs.Difference, Asc.c_oAscShowDataAs.Percent].forEach(function(showAs) {
+				const props = new Asc.CT_DataField();
+				props.setShowAs(showAs, -1, 1048832);
+				pivot.asc_getDataFields()[0].asc_set(api, pivot, 0, props);
+				assert.strictEqual(getReportValues(pivot).flat().indexOf("#N/A") >= 0, true, "show as " + showAs + " gives #N/A");
+			});
+			ws.deletePivotTables(new AscCommonExcel.MultiplyRange(pivot.getReportRanges()).getUnionRange());
+		});
+	}
 	QUnit.module("Pivot");
 
 	function startTests() {
@@ -6104,5 +6160,7 @@ var wb, ws, wsData, pivotStyle, tableName, defNameName, defNameLocalName, report
 		testPivotShowAs();
 
 		testPivotShowDetails();
+
+		testPivotSerializeDefaults();
 	}
 });

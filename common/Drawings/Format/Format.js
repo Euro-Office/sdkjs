@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -1279,7 +1294,7 @@
  map_color_scheme["tx2"]     = 16;
  */
 
-//Типы изменений в классе CTheme
+// Types of changes in the CTheme class
 
 		function CreateFontRef(idx, color) {
 			var ret = new FontRef();
@@ -1543,12 +1558,14 @@
 				b_table_id = true;
 			}
 
-			var ret = f.apply(oThis, args);
-			AscCommon.History.TurnOn && AscCommon.History.TurnOn();
-			if (b_table_id) {
-				g_oTableId.m_bTurnOff = false;
+			try {
+				return f.apply(oThis, args);
+			} finally {
+				AscCommon.History.TurnOn && AscCommon.History.TurnOn();
+				if (b_table_id) {
+					g_oTableId.m_bTurnOff = false;
+				}
 			}
-			return ret;
 		}
 
 
@@ -3140,7 +3157,7 @@
 			this.Mods.addMod(mod.createDuplicate());
 		};
 		CUniColor.prototype.check = function (theme, colorMap) {
-			if (this.color && this.color.check(theme, colorMap.color_map)/*возвращает был ли изменен RGBA*/) {
+			if (this.color && this.color.check(theme, colorMap.color_map)/*returns whether RGBA was changed*/) {
 				this.RGBA.R = this.color.RGBA.R;
 				this.RGBA.G = this.color.RGBA.G;
 				this.RGBA.B = this.color.RGBA.B;
@@ -4291,30 +4308,30 @@
 		};
 		function CAlphaInv() {
 			CBaseNoIdObject.call(this);
-			this.unicolor = null;
+			this.color = null;
 		}
 
 		InitClass(CAlphaInv, CBaseNoIdObject, 0);
 		CAlphaInv.prototype.Type = EFFECT_TYPE_ALPHAINV;
 		CAlphaInv.prototype.Write_ToBinary = function (w) {
 			w.WriteLong(EFFECT_TYPE_ALPHAINV);
-			if (this.unicolor) {
+			if (this.color) {
 				w.WriteBool(true);
-				this.unicolor.Write_ToBinary(w);
+				this.color.Write_ToBinary(w);
 			} else {
 				w.WriteBool(false);
 			}
 		};
 		CAlphaInv.prototype.Read_FromBinary = function (r) {
 			if (r.GetBool()) {
-				this.unicolor = new CUniColor();
-				this.unicolor.Read_FromBinary(r);
+				this.color = new CUniColor();
+				this.color.Read_FromBinary(r);
 			}
 		};
 		CAlphaInv.prototype.createDuplicate = function () {
 			var oCopy = new CAlphaInv();
-			if (this.unicolor) {
-				oCopy.unicolor = this.unicolor.createDuplicate();
+			if (this.color) {
+				oCopy.color = this.color.createDuplicate();
 			}
 			return oCopy;
 		};
@@ -4322,7 +4339,7 @@
 			if (this.Type !== oEffect.Type) {
 				return false;
 			}
-			if (!(this.unicolor && oEffect.unicolor && this.unicolor.IsIdentical(oEffect.unicolor) || !this.unicolor && !oEffect.unicolor)) {
+			if (!(this.color && oEffect.color && this.color.IsIdentical(oEffect.color) || !this.color && !oEffect.color)) {
 				return false;
 			}
 			return true;
@@ -4404,6 +4421,7 @@
 			this.cont.Write_ToBinary(w);
 		};
 		CAlphaMod.prototype.Read_FromBinary = function (r) {
+			r.GetLong(); // type of the container, written by its Write_ToBinary
 			this.cont.Read_FromBinary(r);
 		};
 		CAlphaMod.prototype.createDuplicate = function () {
@@ -4562,6 +4580,7 @@
 		};
 		CBlend.prototype.Read_FromBinary = function (r) {
 			this.blend = readLong(r);
+			r.GetLong(); // type of the container, written by its Write_ToBinary
 			this.cont.Read_FromBinary(r);
 		};
 		CBlend.prototype.createDuplicate = function () {
@@ -5877,7 +5896,7 @@
 
 		function CGradFill() {
 			CBaseFill.call(this);
-			// пока просто front color
+			// for now just front color
 			this.colors = [];
 
 			this.lin = null;
@@ -7212,9 +7231,9 @@
 		}
 
 // LN --------------------------
-// размеры стрелок;
+// arrow sizes;
 		var lg = 500, mid = 300, sm = 200;
-//типы стрелок
+// arrow types
 		var ar_arrow = 0, ar_diamond = 1, ar_none = 2, ar_oval = 3, ar_stealth = 4, ar_triangle = 5;
 
 		var LineEndType = {
@@ -9131,6 +9150,7 @@
 			var nFlags = r.GetLong();
 			if (nFlags & 1) {
 				this.EffectDag = new CEffectContainer();
+				r.GetLong();
 				this.EffectDag.Read_FromBinary(r);
 			}
 			if (nFlags & 2) {
@@ -12379,7 +12399,7 @@
 
 		function CompareBullets(bullet1, bullet2) {
 
-			//TODO: пока будем сравнивать только bulletType, т. к. эта функция используется для мержа свойств при отдаче в интерфейс, а для интерфейса bulletTyp'a достаточно. Если понадобится нужно сделать полное сравнение.
+			// TODO: for now we will compare only bulletType, since this function is used for merging properties when passing them to the interface, and for the interface bulletTyp is enough. If needed, a full comparison should be made.
 			//
 			if (bullet1.bulletType && bullet2.bulletType
 				&& bullet1.bulletType.type === bullet2.bulletType.type) {
@@ -16788,7 +16808,7 @@
 			return ret;
 		}
 
-// эта функция ДОЛЖНА минимизироваться
+// this function MUST be minimized
 		function CreateAscStroke(ln, _canChangeArrows) {
 			if (null == ln || null == ln.Fill || ln.Fill.fill == null)
 				return new Asc.asc_CStroke();
@@ -16965,7 +16985,7 @@
 			return ret;
 		}
 
-// эта функция ДОЛЖНА минимизироваться
+// this function MUST be minimized
 		function CreateAscShapeProp(shape) {
 			if (null == shape)
 				return new asc_CShapeProperty();
@@ -17111,7 +17131,7 @@
 						ret.color = new CSchemeColor();
 					}
 
-					// тут выставляется ТОЛЬКО из меню. поэтому:
+					// here it is set ONLY from the menu. therefore:
 					var _index = parseInt(asc_color.value);
 					if (isNaN(_index))
 						break;
@@ -17405,11 +17425,17 @@
 			oChartSpace.setBDeleted(false);
 			oChartSpace.extX = nW;
 			oChartSpace.extY = nH;
-			if (AscFormat.isRealNumber(nStyleIndex)) {
-				oChartSpace.setStyle(nStyleIndex);
-			}
+			AscFormat.applyChartStyle(oChartSpace, nStyleIndex);
 			AscFormat.CheckSpPrXfrm(oChartSpace);
 			return oChartSpace;
+		}
+
+		function applyChartStyle(oChartSpace, nStyleIndex) {
+			if (Number.isInteger(nStyleIndex) && nStyleIndex >= 1 && nStyleIndex <= 48) {
+				oChartSpace.setStyle(nStyleIndex);
+			} else {
+				oChartSpace.setStyle(2);
+			}
 		}
 
 		function builder_CreateGroup(aDrawings, oController) {
@@ -17566,44 +17592,61 @@
 			return oLn;
 		}
 
-		function builder_CreateChartTitle(sTitle, nFontSize, bIsBold, oDrawingDocument) {
+		function builder_CreateChartTitle(sTitle, oDrawingDocument) {
 			if (typeof sTitle === "string" && sTitle.length > 0) {
 				var oTitle = new AscFormat.CTitle();
 				oTitle.setOverlay(false);
 				oTitle.setTx(new AscFormat.CChartText());
-				var oTextBody = AscFormat.CreateTextBodyFromString(sTitle, oDrawingDocument, oTitle.tx);
-				if (AscFormat.isRealNumber(nFontSize)) {
-					oTextBody.content.SetApplyToAll(true);
-					oTextBody.content.AddToParagraph(new ParaTextPr({FontSize: nFontSize, Bold: bIsBold}));
-					oTextBody.content.SetApplyToAll(false);
-				}
-				oTitle.tx.setRich(oTextBody);
+				oTitle.tx.setRich(AscFormat.CreateTextBodyFromString(sTitle, oDrawingDocument, oTitle.tx));
 				return oTitle;
 			}
 			return null;
 		}
 
 
-		function builder_CreateTitle(sTitle, nFontSize, bIsBold, oChartSpace) {
+		function builder_CreateTitle(sTitle, oChartSpace) {
 			if (typeof sTitle === "string" && sTitle.length > 0) {
 				var oTitle = new AscFormat.CTitle();
 				oTitle.setOverlay(false);
 				oTitle.setTx(new AscFormat.CChartText());
-				var oTextBody = AscFormat.CreateTextBodyFromString(sTitle, oChartSpace.getDrawingDocument(), oTitle.tx);
-				if (AscFormat.isRealNumber(nFontSize)) {
-					oTextBody.content.SetApplyToAll(true);
-					oTextBody.content.AddToParagraph(new ParaTextPr({FontSize: nFontSize, Bold: bIsBold}));
-					oTextBody.content.SetApplyToAll(false);
-				}
-				oTitle.tx.setRich(oTextBody);
+				oTitle.tx.setRich(AscFormat.CreateTextBodyFromString(sTitle, oChartSpace.getDrawingDocument(), oTitle.tx));
 				return oTitle;
 			}
 			return null;
+		}
+
+		function builder_SetTitleTextPr(oTitle, nFontSize, bIsBold) {
+			const hasFontSize = AscFormat.isRealNumber(nFontSize);
+			const hasBold = AscFormat.isRealBool(bIsBold);
+			if (!oTitle || !hasFontSize && !hasBold) {
+				return;
+			}
+			const textPr = {};
+			if (hasFontSize) {
+				textPr.FontSize = nFontSize;
+			}
+			if (hasBold) {
+				textPr.Bold = bIsBold;
+			}
+			const content = oTitle.tx.rich.content;
+			content.SetApplyToAll(true);
+			content.AddToParagraph(new ParaTextPr(textPr));
+			content.SetApplyToAll(false);
+		}
+
+		function builder_ApplyChartStyleToElement(oChartSpace, oElement) {
+			if (!oElement || !oChartSpace || !oChartSpace.chartStyle || !oChartSpace.chartColors) return;
+			if (typeof oElement.applyChartStyle !== "function") return;
+			var oCache = AscFormat.g_oChartStyleCache;
+			var oAdditional = oCache && oCache.getAdditionalData(oChartSpace.getChartType(), oChartSpace.chartStyle.id);
+			oElement.applyChartStyle(oChartSpace.chartStyle, oChartSpace.chartColors, oAdditional, true);
 		}
 
 		function builder_SetChartTitle(oChartSpace, sTitle, nFontSize, bIsBold) {
 			if (oChartSpace) {
-				oChartSpace.chart.setTitle(builder_CreateChartTitle(sTitle, nFontSize, bIsBold, oChartSpace.getDrawingDocument()));
+				oChartSpace.chart.setTitle(builder_CreateChartTitle(sTitle, oChartSpace.getDrawingDocument()));
+				builder_ApplyChartStyleToElement(oChartSpace, oChartSpace.chart.title);
+				builder_SetTitleTextPr(oChartSpace.chart.title, nFontSize, bIsBold);
 			}
 		}
 
@@ -17622,7 +17665,9 @@
 			if (oChartSpace) {
 				var horAxis = oChartSpace.chart.plotArea.getHorizontalAxis();
 				if (horAxis) {
-					horAxis.setTitle(builder_CreateTitle(sTitle, nFontSize, bIsBold, oChartSpace));
+					horAxis.setTitle(builder_CreateTitle(sTitle, oChartSpace));
+					builder_ApplyChartStyleToElement(oChartSpace, horAxis.title);
+					builder_SetTitleTextPr(horAxis.title, nFontSize, bIsBold);
 				}
 			}
 		}
@@ -17632,7 +17677,7 @@
 				var verAxis = oChartSpace.chart.plotArea.getVerticalAxis();
 				if (verAxis) {
 					if (typeof sTitle === "string" && sTitle.length > 0) {
-						verAxis.setTitle(builder_CreateTitle(sTitle, nFontSize, bIsBold, oChartSpace));
+						verAxis.setTitle(builder_CreateTitle(sTitle, oChartSpace));
 						if (verAxis.title) {
 							var _body_pr = new AscFormat.CBodyPr();
 							_body_pr.reset();
@@ -17642,6 +17687,8 @@
 							var _text_body = verAxis.title.txPr;
 							_text_body.setBodyPr(_body_pr);
 							verAxis.title.setOverlay(false);
+							builder_ApplyChartStyleToElement(oChartSpace, verAxis.title);
+							builder_SetTitleTextPr(verAxis.title, nFontSize, bIsBold);
 						}
 					} else {
 						verAxis.setTitle(null);
@@ -17710,13 +17757,18 @@
 						}
 					}
 					if (null !== nLegendPos) {
+						var bNewLegend = false;
 						if (!oChartSpace.chart.legend) {
 							oChartSpace.chart.setLegend(new AscFormat.CLegend());
+							bNewLegend = true;
 						}
 						if (oChartSpace.chart.legend.legendPos !== nLegendPos)
 							oChartSpace.chart.legend.setLegendPos(nLegendPos);
 						if (oChartSpace.chart.legend.overlay !== false) {
 							oChartSpace.chart.legend.setOverlay(false);
+						}
+						if (bNewLegend) {
+							builder_ApplyChartStyleToElement(oChartSpace, oChartSpace.chart.legend);
 						}
 					}
 				}
@@ -17764,6 +17816,7 @@
 				var ser = oChart.series[nSeriesIndex];
 				if (ser) {
 					{
+						var bNewSerDLbls = false;
 						if (!ser.dLbls) {
 							if (oChart.dLbls) {
 								ser.setDLbls(oChart.dLbls.createDuplicate());
@@ -17778,9 +17831,14 @@
 									ser.dLbls.setShowPercent(false);
 								}
 								ser.dLbls.setShowBubbleSize(false);
+								bNewSerDLbls = true;
 							}
 						}
+						if (bNewSerDLbls) {
+							builder_ApplyChartStyleToElement(oChartSpace, ser.dLbls);
+						}
 						var dLbl = ser.dLbls && ser.dLbls.findDLblByIdx(nPointIndex);
+						var bNewDLbl = false;
 						if (!dLbl) {
 							dLbl = new AscFormat.CDLbl();
 							dLbl.setIdx(nPointIndex);
@@ -17788,6 +17846,7 @@
 								dLbl.merge(ser.dLbls);
 							}
 							ser.dLbls.addDLbl(dLbl);
+							bNewDLbl = true;
 						}
 						dLbl.setSeparator(",");
 						dLbl.setShowSerName(true == bShowSerName);
@@ -17798,6 +17857,9 @@
 							dLbl.setShowPercent(true === bShowPerecent);
 						}
 						dLbl.setShowBubbleSize(false);
+						if (bNewDLbl) {
+							builder_ApplyChartStyleToElement(oChartSpace, dLbl);
+						}
 					}
 				}
 			}
@@ -17812,8 +17874,10 @@
 						oChart.setDLbls(null);
 					}
 				}
+				var bNewDLbls = false;
 				if (!oChart.dLbls) {
 					oChart.setDLbls(new AscFormat.CDLbls());
+					bNewDLbls = true;
 				}
 				oChart.dLbls.setSeparator(",");
 				oChart.dLbls.setShowSerName(true == bShowSerName);
@@ -17825,6 +17889,9 @@
 				}
 
 				oChart.dLbls.setShowBubbleSize(false);
+				if (bNewDLbls) {
+					builder_ApplyChartStyleToElement(oChartSpace, oChart.dLbls);
+				}
 			}
 		}
 
@@ -20605,6 +20672,7 @@
 
 		window['AscFormat'].builder_CreateShape = builder_CreateShape;
 		window['AscFormat'].builder_CreateChart = builder_CreateChart;
+		window['AscFormat'].applyChartStyle = applyChartStyle;
 		window['AscFormat'].builder_CreateGroup = builder_CreateGroup;
 		window['AscFormat'].builder_CreateSchemeColor = builder_CreateSchemeColor;
 		window['AscFormat'].builder_CreatePresetColor = builder_CreatePresetColor;
@@ -20655,7 +20723,7 @@
 		window['AscFormat'].LineEndSize = LineEndSize;
 		window['AscFormat'].LineJoinType = LineJoinType;
 
-//типы плейсхолдеров
+// placeholder types
 		window['AscFormat']["phType_body"] = window['AscFormat'].phType_body = 0;
 		window['AscFormat']["phType_chart"] = window['AscFormat'].phType_chart = 1;
 		window['AscFormat']["phType_clipArt"] = window['AscFormat'].phType_clipArt = 2;

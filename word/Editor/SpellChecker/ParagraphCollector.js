@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -72,7 +87,7 @@
 
 	const CHECKED_LIMIT = 2000;
 	
-	// Если значения совпадают - значит апостроф развернут в правильную сторону, если нет, то в значении лежит апостроф в нужном направлении
+	// If the values match, it means the apostrophe is turned the right way; if not, the value holds the apostrophe in the needed direction
 	const APOSTROPHES = {
 		0x0027 : 0x0027,
 		0x02BC : 0x02BC,
@@ -88,7 +103,7 @@
 	
 
 	/**
-	 * Класс для проверки орфографии внутри параграфа
+	 * Class for spell checking inside a paragraph
 	 * @param oSpellChecker
 	 * @param isForceFullCheck
 	 * @constructor
@@ -114,15 +129,15 @@
 		this.apostrophe     = null;
 		this.lastApostrophe = null;
 
-		// Защита от проверки орфографии в большом параграфе
-		// TODO: Возможно стоить заменить проверку с количества пройденных элементов на время выполнения
+		// Protection against spell checking in a large paragraph
+		// TODO: Maybe the check should be changed from the number of elements passed to the execution time
 		this.CheckedCounter = 0;
 		this.CheckedLimit   = CHECKED_LIMIT;
 		this.FindStart      = false;
 		this.ForceFullCheck = !!isForceFullCheck;
 	}
 	/**
-	 * Обновляем текущую позицию на заданной глубине
+	 * Update the current position at the given depth
 	 * @param nPos {number}
 	 * @param nDepth {number}
 	 */
@@ -131,7 +146,7 @@
 		this.ContentPos.Update(nPos, nDepth);
 	};
 	/**
-	 * Получаем текущую позицию на заданном уровне
+	 * Get the current position at the given level
 	 * @param nDepth
 	 * @return {number}
 	 */
@@ -140,7 +155,7 @@
 		return this.ContentPos.Get(nDepth);
 	};
 	/**
-	 * Проверяем превышен ли лимит возможнных проверок в параграфе за один проход таймера
+	 * Check whether the limit of possible checks in a paragraph per one timer pass has been exceeded
 	 * @return {boolean}
 	 */
 	CParagraphSpellCheckerCollector.prototype.IsExceedLimit = function()
@@ -148,21 +163,21 @@
 		return (!this.ForceFullCheck && this.CheckedCounter >= this.CheckedLimit);
 	};
 	/**
-	 * Увеличиваем счетчик проверенных элементов
+	 * Increase the counter of checked elements
 	 */
 	CParagraphSpellCheckerCollector.prototype.IncreaseCheckedCounter = function()
 	{
 		this.CheckedCounter++;
 	};
 	/**
-	 * Перестартовываем счетчик
+	 * Restart the counter
 	 */
 	CParagraphSpellCheckerCollector.prototype.ResetCheckedCounter = function()
 	{
 		this.CheckedCounter = 0;
 	};
 	/**
-	 * Если проверка была приостановлена и сейчас мы ищем начальную позицию
+	 * If the check was paused and we are now looking for the start position
 	 * @return {boolean}
 	 */
 	CParagraphSpellCheckerCollector.prototype.IsFindStart = function()
@@ -170,7 +185,7 @@
 		return this.FindStart;
 	};
 	/**
-	 * Выставляем ищем ли мы место, где закончили проверку прошлый раз
+	 * Set whether we are looking for the place where we finished checking last time
 	 * @param isFind {boolean}
 	 */
 	CParagraphSpellCheckerCollector.prototype.SetFindStart = function(isFind)
@@ -178,7 +193,7 @@
 		this.FindStart = isFind;
 	};
 	/**
-	 * Получиаем возможную приставку до слова (обычно это знак "-")
+	 * Get the possible prefix before a word (usually this is the "-" sign)
 	 * @returns {number}
 	 */
 	CParagraphSpellCheckerCollector.prototype.GetPrefix = function()
@@ -193,7 +208,7 @@
 		this.Prefix = oItem;
 	};
 	/**
-	 * Данная команда останавливает сборку элемента для проверки орфографии
+	 * This command stops assembling the element for spell checking
 	 */
 	CParagraphSpellCheckerCollector.prototype.FlushWord = function()
 	{
@@ -281,7 +296,7 @@
 		if (!oElement.IsPunctuation())
 			return false;
 		
-		// Исключения, полученнные опытным путем
+		// Exceptions obtained empirically
 		let nUnicode = oElement.GetCodePoint();
 		return (!(0x2019 === nUnicode && lcid_frFR === this.CurLcid)
 			&& !(0x2018 === nUnicode && (lcid_uzLatnUZ === this.CurLcid || lcid_uzCyrlUZ === this.CurLcid)));
@@ -315,7 +330,7 @@
 	};
 
 	/**
-	 * Метка начала элемента для проверки
+	 * Mark of the start of the element for checking
 	 * @constructor
 	 */
 	function SpellMarkStart(spellCheckElement)
@@ -355,7 +370,7 @@
 		return false === this.Element.Checked;
 	};
 	/**
-	 * Метка конца элемента для проверки
+	 * Mark of the end of the element for checking
 	 * @constructor
 	 */
 	function SpellMarkEnd(spellCheckElement)

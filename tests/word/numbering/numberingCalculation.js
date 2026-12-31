@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -71,7 +86,7 @@ $(function ()
 			assert.strictEqual(p.GetNumberingText(false), text, "Check numbering text for paragraph " + paraIndex);
 		}
 		
-		// Задаем 3 независимых стиля и свяжем их с тремя уровнями нумерации
+		// Define 3 independent styles and link them to three numbering levels
 		let style0 = CreateStyle();
 		let style1 = CreateStyle();
 		let style2 = CreateStyle();
@@ -91,7 +106,7 @@ $(function ()
 		}
 		
 		//--------------------------------------------------------------------------------------------------------------
-		// Нет нумерации
+		// No numbering
 		//--------------------------------------------------------------------------------------------------------------
 		Recalculate();
 		CheckParagraph(0, "");
@@ -99,7 +114,7 @@ $(function ()
 		CheckParagraph(2, "");
 		
 		//--------------------------------------------------------------------------------------------------------------
-		// Нумерация указана в стиле, и в стиле сразу заданы правильные уровни
+		// The numbering is specified in the style, and the correct levels are set in the style right away
 		//--------------------------------------------------------------------------------------------------------------
 		let num = CreateNum();
 		num.GetLvl(0).SetPStyle(style0.GetId());
@@ -115,10 +130,10 @@ $(function ()
 		CheckParagraph(1, "1.1.");
 		CheckParagraph(2, "1.1.1.");
 		//--------------------------------------------------------------------------------------------------------------
-		// Нумерация указана в стиле, но в стиле уровни не указаны
-		// Не смотря на то, что в спецификации написано, что мы должны определять уровень по pStyle в уровне нумерации,
-		// MSWord так не делает. В MSWord если не задан уровнь, значит уровень = 0. А если стиль не совпадает со стилем
-		// в заданном уровне, значит нумерации нет.
+		// The numbering is specified in the style, but no levels are specified in the style
+		// Despite the specification saying that we must determine the level by pStyle in the numbering level,
+		// MSWord does not do this. In MSWord, if the level is not set, the level = 0. And if the style does not match the style
+		// in the specified level, then there is no numbering.
 		//--------------------------------------------------------------------------------------------------------------
 		style0.SetNumPr(num.GetId(), undefined);
 		style1.SetNumPr(num.GetId(), undefined);
@@ -129,9 +144,9 @@ $(function ()
 		CheckParagraph(1, "");
 		CheckParagraph(2, "");
 		//--------------------------------------------------------------------------------------------------------------
-		// Нумерация указана в стиле, но в стиле уровни не указаны. Сами стили наследуются друг от друга
-		// В добавок к предыдущей ситуации, MSWord проверят иерархию наследования стилей, если один из цепочки подходит
-		// с текущим уровнем, то нумерация добавляется именно для подошедшего стиля.
+		// The numbering is specified in the style, but no levels are specified in the style. The styles themselves inherit from each other
+		// In addition to the previous situation, MSWord checks the style inheritance hierarchy; if one in the chain matches
+		// the current level, then the numbering is added exactly for the matching style.
 		// https://bugzilla.onlyoffice.com/show_bug.cgi?id=51893
 		//--------------------------------------------------------------------------------------------------------------
 		style1.SetNumPr(null);
@@ -145,7 +160,7 @@ $(function ()
 		CheckParagraph(2, "3.");
 	});
 	
-	// TODO: Добавить больше тестов и вынести в отдельный файл
+	// TODO: Add more tests and move them to a separate file
 	QUnit.test("Test numbering collection", function (assert)
 	{
 		function AddParagraph(text)

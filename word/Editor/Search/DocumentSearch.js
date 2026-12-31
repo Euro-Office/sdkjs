@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2024
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 "use strict";
@@ -28,7 +43,7 @@
 (function(window)
 {
 	/**
-	 * Механизм поиска. Хранит параграфы с найденной строкой
+	 * Search mechanism. Stores the paragraphs with the found string
 	 * @constructor
 	 */
 	function CDocumentSearch(oLogicDocument)
@@ -46,8 +61,8 @@
 		this.Elements      = {};
 		this.ReplacedId    = [];
 		this.CurId         = -1;
-		this.Direction     = true; // направление true - вперед, false - назад
-		this.ClearOnRecalc = true; // Флаг, говорящий о том, запустился ли пересчет из-за Replace
+		this.Direction     = true; // direction true - forward, false - backward
+		this.ClearOnRecalc = true; // Flag indicating whether the recalculation was started because of Replace
 		this.Selection     = false;
 		this.Footnotes     = [];
 		this.Endnotes      = [];
@@ -57,7 +72,7 @@
 		this.TextAroundTimer  = null;
 		this.TextAroundUpdate = true;
 		this.ReplaceEvent     = true;
-		this.TextAroundEmpty  = true; // Флаг, что все очищено, чтобы не очищать повторно
+		this.TextAroundEmpty  = true; // Flag that everything is cleared, so as not to clear again
 	}
 
 	CDocumentSearch.prototype.Reset = function()
@@ -79,7 +94,7 @@
 	{
 		this.Reset();
 
-		// Очищаем предыдущие элементы поиска
+		// Clear the previous search elements
 		for (var Id in this.Elements)
 		{
 			this.Elements[Id].ClearSearchResults();
@@ -176,7 +191,7 @@
 				var ContentPos, StartPos, EndPos, bSelection;
 				if (true === bRestorePos)
 				{
-					// Сохраняем позицию состояние параграфа, чтобы курсор остался в том же месте и после замены.
+					// Save the paragraph state position so that the cursor stays in the same place after the replacement as well.
 					bSelection = oPara.IsSelectionUse();
 					ContentPos = oPara.Get_ParaContentPos(false, false);
 					StartPos   = oPara.Get_ParaContentPos(true, true);
@@ -189,7 +204,7 @@
 
 				if (isTrackRevisions)
 				{
-					// Встанем в конечную позицию поиска и добавим новый текст
+					// Stand at the end position of the search and add the new text
 					var oEndContentPos = SearchElement.EndPos;
 					var oEndRun        = SearchElement.ClassesE[SearchElement.ClassesE.length - 1];
 
@@ -214,7 +229,7 @@
 				}
 				else
 				{
-					// Сначала в начальную позицию поиска добавляем новый текст
+					// First add the new text at the start position of the search
 					var StartContentPos = SearchElement.StartPos;
 					var StartRun        = SearchElement.ClassesS[SearchElement.ClassesS.length - 1];
 
@@ -222,16 +237,16 @@
 					this.private_AddReplacedStringToRun(StartRun, RunPos);
 				}
 
-				// Выделяем старый объект поиска и удаляем его
+				// Select the old search object and delete it
 				oPara.Selection.Use = true;
 				oPara.Set_SelectionContentPos(SearchElement.StartPos, SearchElement.EndPos);
 				oPara.Remove();
 
-				// Перемещаем курсор в конец поиска
+				// Move the cursor to the end of the search
 				oPara.RemoveSelection();
 				oPara.Set_ParaContentPos(SearchElement.StartPos, true, -1, -1);
 
-				// Удаляем запись о данном элементе
+				// Delete the record of this element
 				this.Count--;
 
 				oPara.RemoveSearchResult(Id);

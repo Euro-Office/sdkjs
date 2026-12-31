@@ -14,5 +14,9 @@
   },
   "allowScripts": {
     "puppeteer": true
+  },
+  "engines": {
+    "node": ">=20",
+    "npm": ">=10"
   }
 }
