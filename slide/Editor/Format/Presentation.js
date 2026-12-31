@@ -9396,8 +9396,10 @@ CPresentation.prototype.shiftSlides = function (pos, array, bCopy) {
 	else {
 		let deleted = [], i;
 		if (!bCopyOnMove) {
+			const bNoCheck = true;
+			const bMove = true;
 			for (i = array.length - 1; i > -1; --i) {
-				deleted.push(this.removeSlide(array[i], true));
+				deleted.push(this.removeSlide(array[i], bNoCheck, bMove));
 			}
 
 			for (i = 0; i < array.length; ++i) {
@@ -9803,11 +9805,11 @@ CPresentation.prototype.changeColorScheme = function (colorScheme) {
 	this.Document_UpdateInterfaceState();
 };
 
-CPresentation.prototype.removeSlide = function (pos, bNoCheck) {
+CPresentation.prototype.removeSlide = function (pos, bNoCheck, bMove) {
 	let oSlide = this.GetSlide(pos);
-	return this.removeSlideByObject(oSlide, bNoCheck, pos);
+	return this.removeSlideByObject(oSlide, bNoCheck, pos, bMove);
 };
-CPresentation.prototype.removeSlideByObject = function (oSlide, bNoCheck, pos) {
+CPresentation.prototype.removeSlideByObject = function (oSlide, bNoCheck, pos, bMove) {
 	if(!oSlide) return;
 	let nType = oSlide.getObjectType();
 	switch (nType) {
@@ -9816,7 +9818,11 @@ CPresentation.prototype.removeSlideByObject = function (oSlide, bNoCheck, pos) {
 			History.Add(new AscDFH.CChangesDrawingsContentPresentation(this, AscDFH.historyitem_Presentation_RemoveSlide, pos, [oSlide], false));
 			var aSlideComments = oSlide && oSlide.slideComments && oSlide.slideComments.comments;
 			this.Api.sync_HideComment();
-			if (Array.isArray(aSlideComments)) {
+			if (bMove) {
+				// Keep the comments on the slide: insertSlide adds them back to the interface.
+				oSlide.removeAllCommentsToInterface();
+			}
+			else if (Array.isArray(aSlideComments)) {
 				for (var i = aSlideComments.length - 1; i > -1; --i) {
 					var sId = aSlideComments[i].Id;
 					oSlide.removeComment(sId, true);
@@ -10072,8 +10078,10 @@ CPresentation.prototype.moveSlides = function (slidesIndexes, pos) {
 
 	var insert_pos = pos;
 	var removed_slides = [];
+	const bNoCheck = false;
+	const bMove = true;
 	for (var i = slidesIndexes.length - 1; i > -1; --i) {
-		removed_slides.push(this.removeSlide(slidesIndexes[i]));
+		removed_slides.push(this.removeSlide(slidesIndexes[i], bNoCheck, bMove));
 	}
 	removed_slides.reverse();
 	for (i = 0; i < removed_slides.length; ++i) {
