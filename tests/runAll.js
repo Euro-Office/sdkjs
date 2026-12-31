@@ -157,6 +157,7 @@ const allTests = [
 	'word/text-autocorrection/as-you-type.html',
 	'word/plugins/pluginsApi.html',
 	'word/plugins/pasteHtml.html',
+	'word/revisions/changes-list.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
 	'word/revisions/revision-view.html',
