@@ -1174,13 +1174,18 @@ Paragraph.prototype.private_RecalculateLineFillRanges  = function(CurLine, CurPa
 	{
 		let xStart = PRS.XStart + paraPr.Ind.Right;
 		
-		let x0 = RangesCount > 0 ? Ranges[Ranges.length - 1].X1 : xStart;
+		let x0 = xStart;
 		let x1 = (UseFirstLine ? PRS.XLimit - paraPr.Ind.Left - paraPr.Ind.FirstLine : PRS.XLimit - paraPr.Ind.Left);
+		if (RangesCount > 0)
+		{
+			x0 = Ranges[Ranges.length - 1].X1;
+			x1 = Math.max(x0, x1); // No text before an object that is before the indent
+		}
 		this.Lines[CurLine].addRange(x0, x1);
 		for (let rangeIndex = Ranges.length - 1; rangeIndex >= 0; --rangeIndex)
 		{
-			x0 = rangeIndex > 0 ? Ranges[rangeIndex - 1].X1 : xStart;
 			x1 = Ranges[rangeIndex].X0;
+			x0 = rangeIndex > 0 ? Ranges[rangeIndex - 1].X1 : Math.min(xStart, x1); // Nor after an object that is after the right indent
 			this.Lines[CurLine].addRange(x0, x1);
 		}
 
@@ -1190,12 +1195,17 @@ Paragraph.prototype.private_RecalculateLineFillRanges  = function(CurLine, CurPa
 		let xLimit = PRS.XLimit - paraPr.Ind.Right;
 		
 		let x0 = (UseFirstLine ? PRS.XStart + paraPr.Ind.Left + paraPr.Ind.FirstLine : PRS.XStart + paraPr.Ind.Left);
-		let x1 = RangesCount > 0 ? Ranges[0].X0 : xLimit;
+		let x1 = xLimit;
+		if (RangesCount > 0)
+		{
+			x1 = Ranges[0].X0;
+			x0 = Math.min(x0, x1); // No text before an object that is before the indent
+		}
 		this.Lines[CurLine].addRange(x0, x1);
 		for (let rangeIndex = 1, rangeCount = Ranges.length; rangeIndex <= rangeCount; ++rangeIndex)
 		{
 			x0 = Ranges[rangeIndex - 1].X1
-			x1 = rangeIndex === RangesCount ? xLimit : Ranges[rangeIndex].X0;
+			x1 = rangeIndex === RangesCount ? Math.max(x0, xLimit) : Ranges[rangeIndex].X0; // Nor after an object that is after the right indent
 			this.Lines[CurLine].addRange(x0, x1);
 		}
 	}
@@ -1658,6 +1668,33 @@ Paragraph.prototype.private_RecalculateLineBottomBound = function(CurLine, CurPa
     return true;
 };
 
+/**
+ * With w:compat/w:doNotSuppressIndentation a floating object between the margin and the indent moves the text too: next
+ * to the object, the text goes up to its edge and ignores the indent. Word reads this setting up to compatibility mode 14.
+ * Numbered paragraphs follow another rule and are not concerned.
+ * @param {CParagraphRecalculateStateWrap} PRS
+ * @returns {boolean}
+ */
+Paragraph.prototype.private_IsIndentIgnoredNextToObject = function(PRS)
+{
+	let logicDocument = this.GetLogicDocument();
+	return !!(logicDocument
+		&& logicDocument.IsDocumentEditor()
+		&& logicDocument.GetDocumentSettings().DoNotSuppressIndentation
+		&& PRS.getCompatibilityMode() <= AscCommon.document_compatibility_mode_Word14
+		&& !this.HaveNumbering());
+};
+
+/**
+ * Next to an object, does the first line start at its edge when its own indent is negative?
+ * @param {CParagraphRecalculateStateWrap} PRS
+ * @returns {boolean}
+ */
+Paragraph.prototype.private_IsHangingIndentIgnoredNextToObject = function(PRS)
+{
+	return PRS.getCompatibilityMode() >= AscCommon.document_compatibility_mode_Word15 || this.private_IsIndentIgnoredNextToObject(PRS);
+};
+
 Paragraph.prototype.private_RecalculateLineCheckRanges = function(CurLine, CurPage, PRS, ParaPr)
 {
     var Top     = PRS.LineTop;
@@ -1669,15 +1706,24 @@ Paragraph.prototype.private_RecalculateLineCheckRanges = function(CurLine, CurPa
 	var Right = this.Pages[CurPage].XLimit;
 	if (!PRS.MathNotInline)
 	{
+		let startIndent = PRS.UseFirstLine ? ParaPr.Ind.Left + ParaPr.Ind.FirstLine : ParaPr.Ind.Left;
+		let endIndent   = ParaPr.Ind.Right;
+		if (this.private_IsIndentIgnoredNextToObject(PRS))
+		{
+			// Objects between the margins and the indents count too
+			startIndent = Math.min(startIndent, 0);
+			endIndent   = Math.min(endIndent, 0);
+		}
+
 		if (ParaPr.Bidi)
 		{
-			Left += ParaPr.Ind.Right;
-			Right -= PRS.UseFirstLine ? ParaPr.Ind.Left + ParaPr.Ind.FirstLine : ParaPr.Ind.Left;
+			Left += endIndent;
+			Right -= startIndent;
 		}
 		else
 		{
-			Right -= ParaPr.Ind.Right;
-			Left  += PRS.UseFirstLine ? ParaPr.Ind.Left + ParaPr.Ind.FirstLine : ParaPr.Ind.Left;
+			Right -= endIndent;
+			Left  += startIndent;
 		}
 	}
 
@@ -2285,7 +2331,7 @@ Paragraph.prototype.private_RecalculateRange           = function(CurRange, CurL
 	if (PRS.UseFirstLine && 0 !== CurRange && PRS.EmptyLine)
 	{
 		let shift = 0;
-		if (PRS.getCompatibilityMode() >= AscCommon.document_compatibility_mode_Word15)
+		if (this.private_IsHangingIndentIgnoredNextToObject(PRS))
 			shift = Math.max(paraPr.Ind.FirstLine, 0);
 		else
 			shift = paraPr.Ind.FirstLine < -AscWord.EPSILON ? paraPr.Ind.Left + paraPr.Ind.FirstLine : paraPr.Ind.FirstLine;
