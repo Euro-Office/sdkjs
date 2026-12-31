@@ -138,6 +138,17 @@
     {
         return this.nativeFile ? this.nativeFile["getStructure"]() : [];
     };
+    // Files embedded in the document: [{index, size, name}], size is -1 if unknown
+    CFile.prototype.getAttachments = function()
+    {
+        // an older engine does not have this function
+        return this.nativeFile && this.nativeFile["getAttachments"] ? this.nativeFile["getAttachments"]() : [];
+    };
+    // Content of an embedded file, null if it cannot be read
+    CFile.prototype.getAttachment = function(index)
+    {
+        return this.nativeFile && this.nativeFile["getAttachment"] ? this.nativeFile["getAttachment"](index) : null;
+    };
     CFile.prototype.getDocumentInfo = function()
     {
         return this.nativeFile ? this.nativeFile["getDocumentInfo"]() : null;

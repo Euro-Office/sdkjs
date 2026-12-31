@@ -171,6 +171,7 @@ const allTests = [
 	'word/copypaste/copy-paste-tests.html',
 	'word/split-cell/split-cell.html',
 
+	'pdf/viewer/attachments.html',
 	'pdf/viewer/autoScroll.html',
 
 	'pdf/place-image/placeImage.html',
