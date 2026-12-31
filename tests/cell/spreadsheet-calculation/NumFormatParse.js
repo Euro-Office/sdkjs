@@ -33,9 +33,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 $(function () {
     window["AscCommonExcel"] = window["AscCommonExcel"] || {};
     window["AscCommonExcel"].Font = function () {};
+    window["AscCommonExcel"].Font.prototype.isEqual = function () { return true; };
     window["AscCommonExcel"].RgbColor = function () {};
 
     const eps = 1e-15;
@@ -1282,6 +1288,79 @@ $(function () {
         if (result) {
             assert.strictEqual(result.value, 5.5, '"5 1/2" value should be 5.5');
         }
+    });
+
+    // =====================================================================
+    // CellFormat.getType
+    // =====================================================================
+    QUnit.module('CellFormat.getType');
+
+    function getType(format) {
+        return AscCommon.oNumFormatCache.get(format).getType();
+    }
+
+    QUnit.test('escaped and quoted text does not change the type', function (assert) {
+        ['# ?/?', '#\\ ?/?', '#" "?/?', '# ??/??', '#\\ ??/100'].forEach(function (format) {
+            assert.strictEqual(getType(format), formatTypes.Fraction, format);
+        });
+        assert.strictEqual(getType('0.00'), formatTypes.Number, '0.00');
+        assert.strictEqual(getType('0%'), formatTypes.Percent, '0%');
+        assert.strictEqual(getType('0.00E+00'), formatTypes.Scientific, '0.00E+00');
+        assert.strictEqual(getType('@'), formatTypes.Text, '@');
+        assert.strictEqual(getType('# ?/7'), formatTypes.Custom, '# ?/7');
+    });
+
+    QUnit.test('escaped format characters are text', function (assert) {
+        ['0\\%', '0"%"', '0.00"%"', '"0"', '"@"', '\\@', '0".00"', '# ?\\/?', '# ?"/"?'].forEach(function (format) {
+            assert.strictEqual(getType(format), formatTypes.Custom, format);
+        });
+    });
+
+    QUnit.test('a format with escaped characters has the type of a built-in format only when it shows the same', function (assert) {
+        function getText(format, value) {
+            return new AscCommon.CellFormat(format).format(value).map(function (part) { return part.text; }).join('');
+        }
+
+        const values = [0, 0.5, 1.5, -2.75, 1234.56, 'text'];
+        const types = ['Number', 'Scientific', 'Accounting', 'Currency', 'Percent', 'Fraction', 'Text'];
+        types.forEach(function (type) {
+            const info = new Asc.asc_CFormatCellsInfo();
+            info.asc_setType(formatTypes[type]);
+            info.asc_setDecimalPlaces(2);
+            info.asc_setSeparator(true);
+            const wrong = [];
+            AscCommon.getFormatCells(info).forEach(function (format) {
+                for (let i = 0; i < format.length; i++) {
+                    if ('"' === format[i] || '\\' === format[i] || '\\' === format[i - 1]) {
+                        continue;
+                    }
+                    ['\\' + format[i], '"' + format[i] + '"'].forEach(function (escaped) {
+                        const changed = format.slice(0, i) + escaped + format.slice(i + 1);
+                        const isSame = values.every(function (value) { return getText(changed, value) === getText(format, value); });
+                        if (!isSame && formatTypes.Custom !== getType(changed)) {
+                            wrong.push(changed + ' -> ' + getType(changed));
+                        }
+                    });
+                }
+            });
+            assert.deepEqual(wrong, [], type);
+        });
+    });
+
+    QUnit.test('fraction formats show the same text as before', function (assert) {
+        const info = new Asc.asc_CFormatCellsInfo();
+        info.asc_setType(formatTypes.Fraction);
+        const formats = AscCommon.getFormatCells(info);
+        assert.strictEqual(formats.length, 9, 'number of formats');
+        formats.forEach(function (format) {
+            [0, 0.5, 1, 1.25, -2.75, 1234.56].forEach(function (value) {
+                const getText = function (sFormat) {
+                    return new AscCommon.CellFormat(sFormat).format(value)
+                        .map(function (part) { return part.text; }).join('');
+                };
+                assert.strictEqual(getText(format), getText(format.replace('\\', '')), format + ' ' + value);
+            });
+        });
     });
 
 });

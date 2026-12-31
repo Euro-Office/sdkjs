@@ -1368,7 +1368,6 @@
 		"word/Drawing/Rulers.js | this.OnMouseUp = function(left, top, e)": 25,
 		"word/Drawing/Rulers.js | this.OnMouseUpExternal = function()": 25,
 		"word/Drawing/ShapeDrawer.js | df: function (mode) {": 59,
-		"word/Drawing/ShapeDrawer.js | drawArrows: function (bIsSaveToPdfMode) {": 21,
 		"word/Drawing/ShapeDrawer.js | drawFillStroke : function(bIsFill, fill_mode, bIsStroke)": 69,
 		"word/Drawing/ShapeDrawer.js | ds : function()": 22,
 		"word/Drawing/ShapeDrawer.js | fromShape : function(shape, graphics)": 31,

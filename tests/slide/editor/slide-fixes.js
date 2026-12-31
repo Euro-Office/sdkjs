@@ -267,6 +267,132 @@ $(function ()
 		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
 	});
 
+	function AddDrawing(slide, sPreset)
+	{
+		const fill = builderApi.CreateSolidFill(builderApi.CreateRGBColor(200, 200, 200));
+		const stroke = builderApi.CreateStroke(12700, fill);
+		const apiShape = builderApi.CreateShape(sPreset, 100 * 36000, 50 * 36000, fill, stroke);
+		builderApi.GetPresentation().GetSlideByIndex(slide.num).AddObject(apiShape);
+		apiShape.Shape.setTxBody(null);
+		return apiShape;
+	}
+
+	QUnit.test("Paddings of a shape without text", function (assert)
+	{
+		// Set by the presentation editor, not by the test editor
+		Asc.editor.isPresentationEditor = true;
+		const slide = AddSlide();
+		const apiShape = AddDrawing(slide, "rect");
+		assert.strictEqual(apiShape.SetPaddings(36000, 72000, null, undefined), true, "SetPaddings returns true");
+		const shape = apiShape.Shape;
+		const bodyPr = shape.getBodyPr();
+		assert.strictEqual(bodyPr.lIns, 1, "Left padding is set");
+		assert.strictEqual(bodyPr.tIns, 2, "Top padding is set");
+		assert.strictEqual(bodyPr.rIns, 2.54, "Right padding keeps the default");
+		assert.strictEqual(bodyPr.anchor, AscFormat.VERTICAL_ANCHOR_TYPE_CENTER, "Text typed later is centered vertically");
+		assert.strictEqual(shape.getDocContent().Content[0].GetParagraphAlign(), AscCommon.align_Center, "Text typed later is centered horizontally");
+
+		const line = AddDrawing(slide, "line");
+		line.SetPaddings(36000, 36000, 36000, 36000);
+		assert.notOk(line.Shape.txBody, "A line gets no text");
+		Asc.editor.isPresentationEditor = undefined;
+	});
+
+	QUnit.test("Api.Save sets the flag that is read after the macro", function (assert)
+	{
+		Asc.editor.SaveAfterMacros = false;
+		builderApi.Save();
+		assert.strictEqual(Asc.editor.SaveAfterMacros, true);
+		Asc.editor.SaveAfterMacros = false;
+	});
+
+	QUnit.test("Opening progress counts the images it waits for", function (assert)
+	{
+		const prototype = Asc.asc_docs_api.prototype;
+
+		function GetImagesCount(isAsync, isEmbed)
+		{
+			const api = Object.create(prototype);
+			api.OpenDocumentProgress = new AscCommon.COpenProgress();
+			api.FontLoader = {fonts_loading : []};
+			api.ImageLoader = {bIsAsyncLoadDocumentImages : isAsync};
+			api.WordControl = {m_oLogicDocument : {
+				ImageMap : {0 : "a.png", 1 : "b.png", 2 : "c.png"},
+				getFirstSlideImagesMap : function () { return {"a.png" : true}; }
+			}};
+			api.isEmbedVersion = isEmbed;
+			api.isDocumentLoadComplete = false;
+			api.isPasteFonts_Images = false;
+			api.asc_IsStartDemonstrationOnOpen = function () { return false; };
+			api.getLogicDocument = function () { return this.WordControl.m_oLogicDocument; };
+			api.sync_StartAction = function () {};
+			api.DocInfo = {get_OfflineApp : function () { return false; }};
+			api.asyncFontsDocumentStartLoaded();
+			return api.OpenDocumentProgress.ImagesCount;
+		}
+
+		assert.strictEqual(GetImagesCount(true, false), 0, "All images load in the background");
+		assert.strictEqual(GetImagesCount(true, true), 1, "Embedded viewer waits for the first slide");
+		assert.strictEqual(GetImagesCount(false, false), 3 + AscCommon.g_oUserTexturePresets.length, "All images are awaited");
+	});
+
+	QUnit.test("Previews are refreshed when the last new image is loaded", function (assert)
+	{
+		const slide = AddSlide();
+		const loader = new AscCommon.g_image_loader.constructor();
+		let refreshCount = 0;
+
+		const drawingDocument = new AscCommon.CDrawingDocument();
+		const wordControl = {
+			m_oApi            : {ImageLoader : loader},
+			m_oDrawingDocument: drawingDocument,
+			Thumbnails        : {m_lDrawingFirst : 0, m_lDrawingEnd : -1},
+			CheckLayouts      : function () {},
+			m_oLogicDocument  : {
+				GetCurrentSlide      : function () { return slide; },
+				GetSlideIndex        : function () { return slide.num; },
+				SendThemesThumbnails : function () { ++refreshCount; }
+			}
+		};
+		drawingDocument.m_oWordControl = wordControl;
+		drawingDocument.DrawImageTextureFillShape = function () {};
+		drawingDocument.DrawImageTextureFillSlide = function () {};
+		drawingDocument.DrawImageTextureFillTextArt = function () {};
+
+		const api = Object.create(Asc.asc_docs_api.prototype);
+		api.WordControl = wordControl;
+		api.asyncImagesDocumentEndLoaded = function () {};
+		loader.put_Api(api);
+		loader.loadImageByUrl = function () {};
+
+		function AddFinished(src, image)
+		{
+			const finished = new AscFonts.CImage(src);
+			finished.Status = AscFonts.ImageLoadStatus.Complete;
+			finished.Image = image;
+			loader.map_image_index[src] = finished;
+		}
+
+		function Check(name, images, loadOrder)
+		{
+			refreshCount = 0;
+			loader.LoadDocumentImages(images);
+			loadOrder.forEach(function (src)
+			{
+				assert.strictEqual(refreshCount, 0, name + ": waits for " + src);
+				loader.map_image_index[src].Image.onload();
+			});
+			assert.strictEqual(refreshCount, 1, name + ": refreshed once");
+		}
+
+		AddFinished("http://loaded/", {});
+		AddFinished("http://failed/", null);
+		Check("New images", ["http://a1/", "http://a2/"], ["http://a2/", "http://a1/"]);
+		Check("Already loaded image", ["http://loaded/", "http://b1/", "http://b2/"], ["http://b1/", "http://b2/"]);
+		Check("Same image twice", ["http://c1/", "http://c1/"], ["http://c1/"]);
+		Check("Failed image is loaded again", ["http://failed/", "http://d1/"], ["http://d1/", "http://failed/"]);
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{

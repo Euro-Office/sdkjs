@@ -164,6 +164,7 @@
                 this.AddLoadFonts("Times New Roman", 0x0F);
             }
 
+			this.BlockOperationType = undefined;
             this.Api.asyncFontsDocumentStartLoaded();
 
             this.bIsLoadDocumentFirst = true;
@@ -212,6 +213,7 @@
 
                 if (null != this.endLoadingCallback)
                 {
+                    this.Api.sync_EndAction(undefined === this.BlockOperationType ? Asc.c_oAscAsyncActionType.BlockInteraction : this.BlockOperationType, Asc.c_oAscAsyncAction.LoadDocumentFonts);
                     this.endLoadingCallback.call(this.Api);
                     this.endLoadingCallback = null;
                 }
@@ -597,6 +599,11 @@
 
         this.LoadImageAsync = function(imgSrc)
         {
+            const image = oThis.map_image_index[imgSrc];
+            // An image that failed to load has no Image, try it again
+            if (image && image.Image)
+                return;
+
             var oImage = new CImage(imgSrc);
 
             oImage.Status = ImageLoadStatus.Loading;

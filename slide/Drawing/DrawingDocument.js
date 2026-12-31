@@ -3435,14 +3435,12 @@ function CDrawingDocument()
 			this.OnEndRecalculate();
 		}
 
-		for(let nImg = 0; nImg < this.LoadingImages.length; ++nImg)
+		// Images that were already loaded, or failed to load, don't come here on their own
+		const oImages = oWordControl.m_oApi.ImageLoader.map_image_index;
+		this.LoadingImages = this.LoadingImages.filter(function(sImage)
 		{
-			if(this.LoadingImages[nImg] === sCheckImage)
-			{
-				this.LoadingImages.splice(nImg, 1);
-				break;
-			}
-		}
+			return sImage !== sCheckImage && !(oImages[sImage] && oImages[sImage].Status === ImageLoadStatus.Complete);
+		});
 
 		if(this.LoadingImages.length === 0)
 		{

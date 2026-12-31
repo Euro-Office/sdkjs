@@ -2036,9 +2036,15 @@
 		};
 
 
+		CShape.prototype.checkTextBodyForPaddings = function () {
+			if (!this.bWordShape && !this.txBody && this.canEditText()) {
+				this.createTextBodyOnEdit();
+			}
+		};
 		CShape.prototype.setPaddings = function (paddings, props) {
 			props = props || {};
 			if (paddings) {
+				this.checkTextBodyForPaddings();
 				var new_body_pr = this.getBodyPr();
 				if (new_body_pr) {
 					new_body_pr = new_body_pr.createDuplicate();
