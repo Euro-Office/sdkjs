@@ -376,15 +376,12 @@
 		if (!logicDocument || !logicDocument.IsSelectionUse())
 			return;
 		
-		this.executeGroupActions(function()
+		if (!logicDocument.IsSelectionLocked(AscCommon.changestype_Remove, null, true, logicDocument.IsFormFieldEditing()))
 		{
-			if (!logicDocument.IsSelectionLocked(AscCommon.changestype_Remove, null, true, logicDocument.IsFormFieldEditing()))
-			{
-				logicDocument.StartAction(AscDFH.historydescription_Document_BackSpaceButton);
-				logicDocument.Remove(-1, true);
-				logicDocument.FinalizeAction();
-			}
-		});
+			logicDocument.StartAction(AscDFH.historydescription_Document_BackSpaceButton);
+			logicDocument.Remove(-1, true);
+			logicDocument.FinalizeAction();
+		}
     };
 
 	/**
@@ -1116,7 +1113,7 @@
 		if (!logicDocument)
 			return null;
 		
-		let fields = logicDocument.GetCurrentComplexFields();
+		let fields = logicDocument.GetAllFields(true);
 		let data = null;
 		for (let i = 0; i < fields.length; ++i)
 		{
@@ -1158,7 +1155,11 @@
 	 * @memberof Api
 	 * @typeofeditors ["CDE"]
 	 * @alias AddAddinField
+	 * @param {Object} data - Addin field data.
+	 * @param {string} data.Value - Field value.
+	 * @param {string} data.Content - Field text content.
 	 * @param {AddinFieldData} data - Addin field data.
+	 * @returns {AddinFieldData} - An AddinFieldData object containing the data about the current added field, or null if no addin field was added.
 	 * @since 7.3.3
 	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/AddAddinField.js
 	 */
@@ -1166,9 +1167,10 @@
 	{
 		let logicDocument = this.private_GetLogicDocument();
 		if (!logicDocument)
-			return;
+			return null;
 		
-		logicDocument.AddAddinField(AscWord.CAddinFieldData.FromJson(data));
+		let field = logicDocument.AddAddinField(AscWord.CAddinFieldData.FromJson(data));
+		return field ? AscWord.CAddinFieldData.FromField(field).ToJson() : null;
 	};
 	/**
 	 * Selects the specified add-in field.
@@ -1224,6 +1226,59 @@
 			return;
 		
 		logicDocument.RemoveComplexFieldWrapper(fieldId);
+	};
+	/**
+	 * Moves the cursor to the beginning or end of a field.
+	 * @memberof Api
+	 * @typeofeditors ["CDE"]
+	 * @alias MoveCursorToField
+	 * @param {string} [fieldId=undefined] - Field ID. If it is not specified, the current field is used.
+	 * @param {boolean} [isBegin=false] - Defines whether the cursor is moved to the beginning (<b>true</b>) or end (<b>false</b>) of the field.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/MoveCursorToField.js
+	 */
+	Api.prototype["pluginMethod_MoveCursorToField"] = function(fieldId, isBegin)
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		if (!logicDocument)
+			return;
+		
+		let field = logicDocument.GetComplexFieldById(fieldId);
+		if (!field)
+			return;
+		
+		field.MoveCursorToField(true, !!isBegin);
+		logicDocument.UpdateSelection();
+		logicDocument.UpdateInterface();
+		logicDocument.UpdateRulers();
+		logicDocument.UpdateTracks();
+	};
+	/**
+	 * Moves the cursor outside a field to the position before or after it.
+	 * @memberof Api
+	 * @typeofeditors ["CDE"]
+	 * @alias MoveCursorOutsideField
+	 * @param {string} [fieldId=undefined] - Field ID. If it is not specified, the current field is used.
+	 * @param {boolean} [isBefore=true] - Defines whether the cursor is moved before (<b>true</b>) or after (<b>false</b>) the field.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/MoveCursorOutsideField.js
+	 */
+	Api.prototype["pluginMethod_MoveCursorOutsideField"] = function(fieldId, isBefore)
+	{
+		let logicDocument = this.private_GetLogicDocument();
+		if (!logicDocument)
+			return;
+		
+		let field = logicDocument.GetComplexFieldById(fieldId);
+		if (!field)
+			return;
+		
+		field.MoveCursorOutsideElement(false !== isBefore);
+		logicDocument.UpdateSelection();
+		logicDocument.UpdateInterface();
+		logicDocument.UpdateRulers();
+		logicDocument.UpdateTracks();
+
 	};
 	/**
 	 * Sets the document editing restrictions.
@@ -1504,14 +1559,14 @@
 		if (shd)
 		{
 			if (undefined !== shd["Color"])
-				ccPr.ShdColor = new Asc.asc_CColor(shd["Color"]["R"], shd["Color"]["G"], shd["Color"]["B"], shd["Color"]["A"]);
+				ccPr.ShdColor = new Asc.asc_CColor(shd["Color"]["R"], shd["Color"]["G"], shd["Color"]["B"], undefined === shd["Color"]["A"] ? 255 : shd["Color"]["A"]);
 		}
 		
 		let border = commonPr["Border"];
 		if (border)
 		{
 			if (undefined !== border["Color"])
-				ccPr.BorderColor = new Asc.asc_CColor(border["Color"]["R"], border["Color"]["G"], border["Color"]["B"], border["Color"]["A"]);
+				ccPr.BorderColor = new Asc.asc_CColor(border["Color"]["R"], border["Color"]["G"], border["Color"]["B"],  undefined === border["Color"]["A"] ? 255 : border["Color"]["A"]);
 		}
 
 		return ccPr;
@@ -1553,6 +1608,9 @@
 		if (streamObj["word"] && streamObj["word"]["removeSelection"])
 			logicDocument.RemoveSelection();
 
+		// The next group action goes on with the same stream: do not follow the cursor again if the user scrolled away
+		let isScrolledAway = this.isGroupActions() && true === this.groupActionsPr.userScroll;
+
 		if (streamObj["undo"])
 			this["pluginMethod_EndAction"]("GroupActions", "", "cancel");
 		
@@ -1579,6 +1637,8 @@
 			if (streamObj["tail"] !== "")
 			{
 				_t["pluginMethod_StartAction"]("GroupActions");
+				_t.groupActionsPr.userScroll            = isScrolledAway;
+				logicDocument.UpdateTargetOnRecalculate = !isScrolledAway;
 				_t._pluginMethod_PasteHtml(streamObj["tail"], endSilentMode);
 			}
 			else

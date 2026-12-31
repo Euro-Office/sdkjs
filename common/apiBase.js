@@ -119,8 +119,13 @@
 		this.LongActionCallbacksParams = [];
 		this.IsActionRestrictionCurrent  = 0;
 		this.IsActionRestrictionPrev  = null;
+		
+		this.groupActionsCounter        = 0;
+		this.groupActionsPr             = {};
+		this.groupActionsExecuteCounter = 0;
+		this.pluginGroupActions         = {}; // guid => number of group actions the plugin has open
 
-		this.groupActionsCounter = 0;
+		this.disabledPlugins = [];
 
 		// AutoSave
 		this.autoSaveGap = 0;					// Autosave interval (0 - means there is no autosave) in milliseconds
@@ -539,6 +544,22 @@
 	{
 		return "";
 	};
+	baseEditorsApi.prototype.isLogPluginCommands = function()
+	{
+		// The browser can refuse access to the storage, e.g. for an editor embedded in another site
+		try
+		{
+			return window.localStorage.getItem("asc_plugin_commands_log") === "true";
+		}
+		catch (e)
+		{
+			return false;
+		}
+	};
+	baseEditorsApi.prototype.log = function(msg)
+	{
+		console.log(msg);
+	};
 
 	// modules
 	baseEditorsApi.prototype._loadModules = function()
@@ -778,7 +799,11 @@
 	};
 	baseEditorsApi.prototype.asc_LockScrollToTarget          = function(isLock)
 	{
-		this.isLockScrollToTarget = isLock;
+		// An inner lock that ends must not release the one of the group action around it
+		this.isLockScrollToTarget = isLock || !!this.groupActionsPr.lockScroll;
+	};
+	baseEditorsApi.prototype.scrollToTarget              = function()
+	{
 	};
 	baseEditorsApi.prototype.isLiveViewer                     = function()
 	{
@@ -5569,6 +5594,7 @@
 	{
 		this.onPluginCloseToolbarMenuItem(guid);
 		this.onPluginCloseContextMenuItem(guid);
+		this.endPluginGroupActions(guid);
 	};
 
 	// ---------------------------------------------------- wopi ---------------------------------------------
@@ -5915,8 +5941,18 @@
 		{
 			for (let i = 0, len = arguments.length; i < len; i++)
 			{
-				if (types && types[i] && types[i].prototype && types[i].prototype.fromCValue)
-					arguments[i] = types[i].prototype.fromCValue(arguments[i]);
+				if (types && types[i])
+				{
+					if (Array.isArray(types[i]) && Array.isArray(arguments[i]) && types[i][0].prototype && types[i][0].prototype.fromCValue)
+					{
+						for (let j = 0, lenJ = arguments[i].length; j < lenJ; j++)
+						{
+							arguments[i][j] = types[i][0].prototype.fromCValue(arguments[i][j]);
+						}
+					}
+					else if (types[i].prototype && types[i].prototype.fromCValue)
+						arguments[i] = types[i].prototype.fromCValue(arguments[i]);
+				}
 			}
 			if (!this[name])
 				console.log("Wrap unexisted function: " + name);
@@ -5972,6 +6008,18 @@
 
 		if (window.g_asc_plugins)
 			window.g_asc_plugins.onUpdateOptions();
+	};
+
+	baseEditorsApi.prototype.setPluginsDisabled = function(guids)
+	{
+		if (!Array.isArray(guids))
+			return;
+
+		// Kept for a plugin manager that is created later
+		this.disabledPlugins = this.disabledPlugins.concat(guids);
+
+		if (window.g_asc_plugins)
+			window.g_asc_plugins.setPluginsDisabled(guids);
 	};
 
 	baseEditorsApi.prototype.getCustomProperties = function() {
@@ -6195,7 +6243,7 @@
 	{
 	};
 
-	baseEditorsApi.prototype.startGroupActions = function()
+	baseEditorsApi.prototype.startGroupActions = function(pr)
 	{
 		++this.groupActionsCounter;
 
@@ -6204,6 +6252,19 @@
 		if (this.groupActionsCounter > 1)
 			return;
 		
+		this.groupActionsExecuteCounter = 0;
+		this.groupActionsPr = {};
+		this.groupActionsPr.lockScroll = !!(pr && pr["lockScroll"]);
+		this.groupActionsPr.forceLockScroll = false;
+
+		if (this.groupActionsPr.lockScroll && !this.isLockScrollToTarget)
+			this.asc_LockScrollToTarget(true);
+		else
+			this.groupActionsPr.lockScroll = false;
+
+		if (!!(pr && pr["keepSelection"]))
+			this._saveGroupActionsState();
+
 		this._onStartGroupActions();
 
 		AscCommon.CollaborativeEditing.Set_GlobalLock(true);
@@ -6214,15 +6275,28 @@
 		if (!this.isGroupActions())
 			return f.call();
 
+		let group = this.groupActionsPr;
 		this.executeGroupActionsStart();
-		let res = f.call();
-		this.updateSelection();
-		this.executeGroupActionsEnd();
-		return res;
+		try
+		{
+			let res = f.call();
+			this.updateSelection();
+			return res;
+		}
+		finally
+		{
+			// f can end this group and start a new one, which has its own calls
+			if (group === this.groupActionsPr)
+				this.executeGroupActionsEnd();
+		}
 	};
 	baseEditorsApi.prototype.executeGroupActionsStart = function()
 	{
 		if (!this.isGroupActions())
+			return;
+		
+		++this.groupActionsExecuteCounter;
+		if (this.groupActionsExecuteCounter > 1)
 			return;
 		
 		AscCommon.CollaborativeEditing.Set_GlobalLock(false);
@@ -6230,13 +6304,23 @@
 	};
 	baseEditorsApi.prototype.executeGroupActionsEnd = function()
 	{
-		if (!this.isGroupActions())
+		if (!this.isGroupActions() || this.groupActionsExecuteCounter <= 0)
+			return;
+		
+		--this.groupActionsExecuteCounter;
+		if (this.groupActionsExecuteCounter > 0)
 			return;
 		
 		AscCommon.CollaborativeEditing.Set_GlobalLock(true);
 		AscCommon.CollaborativeEditing.Set_GlobalLockSelection(true);
 	};
-	baseEditorsApi.prototype.cancelGroupActions = function()
+	baseEditorsApi.prototype.abortExecuteGroupActions = function()
+	{
+		// A method that throws does not get to the ends of all its starts
+		this.groupActionsExecuteCounter = Math.min(1, this.groupActionsExecuteCounter);
+		this.executeGroupActionsEnd();
+	};
+	baseEditorsApi.prototype.cancelGroupActions = function(pr)
 	{
 		if (!this.isGroupActions())
 			return;
@@ -6245,38 +6329,66 @@
 
 		AscCommon.History.cancelGroupPoints();
 		
-		if (this.groupActionsCounter > 0)
-			return;
-		
-		AscCommon.CollaborativeEditing.Set_GlobalLock(false);
-		AscCommon.CollaborativeEditing.Set_GlobalLockSelection(false);
-		
-		this._onEndGroupActions(false);
+		if (0 === this.groupActionsCounter)
+			this._releaseGroupActions(pr, false);
 	};
-	baseEditorsApi.prototype.endGroupActions = function()
+	baseEditorsApi.prototype.endGroupActions = function(pr)
 	{
 		if (!this.isGroupActions())
 			return;
 
+		if (pr && pr["cancel"])
+			return this.cancelGroupActions(pr);
+
 		--this.groupActionsCounter;
 		AscCommon.History.endGroupPoints();
 
-		if (this.groupActionsCounter > 0)
-			return;
-		
+		if (0 === this.groupActionsCounter)
+			this._releaseGroupActions(pr, true);
+	};
+	baseEditorsApi.prototype._releaseGroupActions = function(pr, isFullEnd)
+	{
 		AscCommon.CollaborativeEditing.Set_GlobalLock(false);
 		AscCommon.CollaborativeEditing.Set_GlobalLockSelection(false);
-		
-		this._onEndGroupActions(true);
+
+		this._onEndGroupActions(isFullEnd);
+
+		if (this.groupActionsPr.selectionState)
+			this._restoreGroupActionsState();
+
+		if (this.groupActionsPr.lockScroll)
+		{
+			this.groupActionsPr.lockScroll = false;
+			this.asc_LockScrollToTarget(false);
+		}
+
+		if (!pr || (false !== pr["scrollToTarget"] && true !== this.groupActionsPr.userScroll))
+			this.scrollToTarget();
 	};
 	baseEditorsApi.prototype.isGroupActions = function()
 	{
 		return this.groupActionsCounter > 0;
 	};
+	baseEditorsApi.prototype.countPluginGroupActions = function(change)
+	{
+		let guid = window.g_asc_plugins ? window.g_asc_plugins.getCurrentPluginGuid() : "";
+		this.pluginGroupActions[guid] = Math.max(0, (this.pluginGroupActions[guid] || 0) + change);
+	};
+	baseEditorsApi.prototype.endPluginGroupActions = function(guid)
+	{
+		for (; this.pluginGroupActions[guid] > 0; --this.pluginGroupActions[guid])
+			this.endGroupActions({});
+	};
 	baseEditorsApi.prototype._onStartGroupActions = function()
 	{
 	};
 	baseEditorsApi.prototype._onEndGroupActions = function(isFullEnd)
+	{
+	};
+	baseEditorsApi.prototype._saveGroupActionsState = function()
+	{
+	};
+	baseEditorsApi.prototype._restoreGroupActionsState = function()
 	{
 	};
 	
@@ -6397,6 +6509,7 @@
 	prot['asc_applyAscShortcuts'] = prot.asc_applyAscShortcuts;
 
 	prot['setPluginsOptions'] = prot.setPluginsOptions;
+	prot['setPluginsDisabled'] = prot.setPluginsDisabled;
 	prot['asc_pluginButtonDockChanged'] = prot.asc_pluginButtonDockChanged;
 
 	// passwords

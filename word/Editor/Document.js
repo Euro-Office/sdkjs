@@ -1567,6 +1567,7 @@ function CDocument(DrawingDocument, isMainLogicDocument)
 	this.PreventPreDelete          = false; // Stub for the case when objects being deleted are not deleted but moved
 	this.ClearNotesOnPreDelete     = true;  // Whether to clear footnotes on deletion (turned off when splitting a paragraph) // TODO: Merge with PreventPreDelete
 	this.ForceScrollToSelectionEnd = false; // For some actions (arrow navigation), we need to move to the end of the select, even if part of the select is visible
+	this.UpdateTargetOnRecalculate = true;
 
 	this.DrawTableMode = {
 		Start  : false,
@@ -14863,6 +14864,23 @@ CDocument.prototype.Viewer_OnChangePosition = function()
 	this.TrackRevisionsManager.UpdateSelectedChangesPosition(this.Api);
 	this.MathTrackHandler.OnChangePosition();
 };
+CDocument.prototype.OnUserScroll = function()
+{
+	if (this.Api.isGroupActions())
+	{
+		if (this.DrawingDocument.IsTargetOnScreen())
+		{
+			this.UpdateTargetOnRecalculate     = true;
+			this.Api.groupActionsPr.userScroll = false;
+		}
+		else
+		{
+			this.NeedUpdateTarget              = false;
+			this.UpdateTargetOnRecalculate     = false;
+			this.Api.groupActionsPr.userScroll = true;
+		}
+	}
+};
 //----------------------------------------------------------------------------------------------------------------------
 // Functions for working with sections
 //----------------------------------------------------------------------------------------------------------------------
@@ -15438,7 +15456,7 @@ CDocument.prototype._isSelectionVisible = function()
 };
 CDocument.prototype.UpdateCursorOnRecalculate = function()
 {
-	let isLockScroll = false;
+	let isLockScroll = !this.UpdateTargetOnRecalculate;
 	if ((this.FullRecalc.Id && !this.FullRecalc.ScrollToTarget) || this.ViewPosition)
 		isLockScroll = true;
 	
@@ -24599,11 +24617,8 @@ CDocument.prototype.UpdateComplexField = function(oField)
 };
 CDocument.prototype.GetCurrentComplexFields = function()
 {
-	var oParagraph = this.GetCurrentParagraph();
-	if (!oParagraph)
-		return [];
-
-	return oParagraph.GetCurrentComplexFields();
+	let paragraph = this.GetCurrentParagraph();
+	return paragraph ? paragraph.GetCurrentComplexFields() : [];
 };
 CDocument.prototype.ToggleComplexFieldCodes = function()
 {
@@ -24621,6 +24636,18 @@ CDocument.prototype.ToggleComplexFieldCodes = function()
 	}
 	
 	fields[fields.length - 1].ToggleFieldCodes();
+};
+CDocument.prototype.GetComplexFieldById = function(fieldId)
+{
+	let field = !fieldId ? this.GetCurrentComplexField() : this.GetAllFields().find(function(item)
+	{
+		return item instanceof AscWord.CComplexField && item.GetFieldId() === fieldId;
+	});
+	
+	if (!field || !(field instanceof AscWord.CComplexField) || !field.IsValid())
+		return null;
+	
+	return field;
 };
 CDocument.prototype.IsFastCollaborationBeforeViewModeInReview = function()
 {
@@ -24813,18 +24840,18 @@ CDocument.prototype.GetAllAddinFields = function(bySelection)
 CDocument.prototype.AddAddinField = function(data)
 {
 	if (!data)
-		return;
+		return null;
 	
 	let instruction = data.GetValue();
 	if (!instruction)
-		return;
+		return null;
 	
 	let innerText = data.GetContent();
 	if (!innerText)
 		innerText = "    ";
 	
 	if (this.IsSelectionLocked(AscCommon.changestype_Paragraph_Content))
-		return;
+		return null;
 	
 	this.StartAction(AscDFH.historydescription_Document_AddAddinField);
 	
@@ -24846,6 +24873,8 @@ CDocument.prototype.AddAddinField = function(data)
 	this.UpdateInterface();
 	this.UpdateSelection();
 	this.FinalizeAction();
+	
+	return field;
 };
 /**
  * Update addin fields
@@ -24945,6 +24974,7 @@ CDocument.prototype.SelectAddinField = function(fieldId)
 		return false;
 	
 	field.SelectField();
+	this.UpdateSelection();
 	return true;
 };
 /**

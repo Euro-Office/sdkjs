@@ -160,6 +160,7 @@ const allTests = [
 	'word/styles/tableStylesWrite.html',
 	'word/text-autocorrection/as-you-type.html',
 	'word/plugins/pluginsApi.html',
+	'word/plugins/pluginsManager.html',
 	'word/plugins/pasteHtml.html',
 	'word/revisions/document-content.html',
 	'word/revisions/paragraph.html',
@@ -180,6 +181,7 @@ const allTests = [
 	'pdf/viewer/autoScroll.html',
 
 	'pdf/place-image/placeImage.html',
+	'pdf/plugins/pluginsApi.html',
 
 	'pdf/pages/extractPages.html',
 

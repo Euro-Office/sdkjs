@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window, undefined)
@@ -273,7 +278,15 @@
 	 */
 	Api.prototype["pluginMethod_GoToSlideInSlideShow"] = function(nSlideIndex)
 	{
-		this.DemonstrationGoToSlide(nSlideIndex - 1);
+		if (!AscFormat.isRealNumber(nSlideIndex) || nSlideIndex <= 0) {
+			return;
+		}
+		let nTargetIdx = nSlideIndex - 1;
+		let oDemo = this.getDemoManager();
+		if (oDemo && oDemo.SlideNum === nTargetIdx) {
+			return;
+		}
+		this.DemonstrationGoToSlide(nTargetIdx);
 	};
 
 	/**
@@ -286,8 +299,60 @@
 	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/GoToSlide.js
 	 */
 	Api.prototype["pluginMethod_GoToSlide"] = function (slideNumber) {
-		if (AscFormat.isRealNumber(slideNumber) || slideNumber > 0) {
-			this.goToPage(slideNumber - 1);
+		if (!AscFormat.isRealNumber(slideNumber) || slideNumber <= 0) {
+			return;
+		}
+		let nTargetIdx = slideNumber - 1;
+		if (this.getCurrentPage() === nTargetIdx) {
+			return;
+		}
+		this.goToPage(nTargetIdx);
+	};
+
+	/**
+	 * Returns the list of available editor themes.
+	 * @memberof Api
+	 * @typeofeditors ["CPE"]
+	 * @alias GetEditorThemes
+	 * @returns {object[]} Array of theme objects with "index" and "name" properties.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/GetEditorThemes.js
+	 */
+	Api.prototype["pluginMethod_GetEditorThemes"] = function() {
+		let themes = this.ThemeLoader.Themes.EditorThemes;
+		let result = [];
+		for (let i = 0; i < themes.length; i++) {
+			result.push({"index": themes[i].Index, "name": themes[i].get_Name()});
+		}
+		return result;
+	};
+
+	/**
+	 * Applies a theme to the presentation by index or name.
+	 * @memberof Api
+	 * @typeofeditors ["CPE"]
+	 * @alias ApplyTheme
+	 * @param {number | string} themeIndex - The theme index (number) or theme name (string, case-insensitive).
+	 * @returns {boolean} Returns false if the theme was not found or the presentation cannot be edited now. Returns asynchronously when the theme is fully applied.
+	 * @since 9.4.0
+	 * @see office-js-api/Examples/Plugins/{Editor}/Api/Methods/ApplyTheme.js
+	 */
+	Api.prototype["pluginMethod_ApplyTheme"] = function(themeIndex) {
+		let name = typeof themeIndex === "string" ? themeIndex.toLowerCase() : null;
+		let theme = this.ThemeLoader.Themes.EditorThemes.find(function(item) {
+			return null === name ? item.Index === themeIndex : item.get_Name().toLowerCase() === name;
+		});
+		if (!theme) {
+			return false;
+		}
+
+		this._pluginApplyThemeCallback = function() {
+			window.g_asc_plugins.onPluginMethodReturn(true);
+		};
+		window.g_asc_plugins.setPluginMethodReturnAsync();
+		if (!this.ChangeTheme(theme.Index)) {
+			this._pluginApplyThemeCallback = null;
+			window.g_asc_plugins.onPluginMethodReturn(false);
 		}
 	};
 

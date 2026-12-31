@@ -267,6 +267,81 @@ $(function ()
 		assert.deepEqual(docContent.Content.map(AscTest.GetParagraphText), ["second"], "Text after the deletion");
 	});
 
+	QUnit.test("ApplyTheme always returns a result", function (assert)
+	{
+		const api = Object.create(editor);
+		["ChangeTheme", "EndLoadTheme", "pluginMethod_ApplyTheme", "pluginMethod_GetEditorThemes"].forEach(function (name)
+		{
+			api[name] = AscCommon.SlideEditorApi.prototype[name];
+		});
+		let isLocked = false;
+		let isAsync = true;
+		const applied = [];
+		const results = [];
+		api.asc_registerCallback = function () {};
+		api.sync_EndAction = function () {};
+		api.inkDrawer = {startSilentMode : function () {}, endSilentMode : function () {}};
+		api.WordControl = {
+			ThemeGenerateThumbnails : function () {},
+			CheckLayouts : function () {},
+			m_oLogicDocument : {
+				Document_Is_SelectionLocked : function () {return isLocked;},
+				StartAction : function () {},
+				FinalizeAction : function () {},
+				GetSelectedSlides : function () {return [];},
+				changeTheme : function (theme) {applied.push(theme.Index);}
+			}
+		};
+		const themes = ["Blank", "Office"].map(function (name, index)
+		{
+			return {Index : index, get_Name : function () {return name;}};
+		});
+		api.ThemeLoader = {
+			Themes : {EditorThemes : themes},
+			StartLoadTheme : function (index)
+			{
+				if (isAsync)
+					this.loading = themes[index];
+				else
+					api.EndLoadTheme(themes[index]);
+			}
+		};
+
+		const oldManager = window.g_asc_plugins;
+		window.g_asc_plugins = undefined;
+		const manager = Asc.createPluginsManager(api);
+		function applyTheme(theme)
+		{
+			manager.internalCallbacks.push(function (result) {results.push(result);});
+			manager.callMethod(manager.internalGuid, "ApplyTheme", [theme]);
+		}
+
+		assert.deepEqual(api["pluginMethod_GetEditorThemes"](), [{"index" : 0, "name" : "Blank"}, {"index" : 1, "name" : "Office"}]);
+
+		[2, -1, 0.5, NaN, null, undefined, "", "unknown", {}].forEach(applyTheme);
+		assert.deepEqual(results.splice(0), new Array(9).fill(false), "false for unknown themes");
+
+		isLocked = true;
+		applyTheme(1);
+		isLocked = false;
+		assert.deepEqual(results.splice(0), [false], "false when another user holds the lock");
+
+		applyTheme("OFFICE");
+		applyTheme(0);
+		assert.deepEqual(results, [], "waits for the theme");
+		api.EndLoadTheme(api.ThemeLoader.loading);
+		assert.deepEqual(results, [true], "then returns true");
+		api.EndLoadTheme(api.ThemeLoader.loading);
+		assert.deepEqual(results.splice(0), [true, true], "so does the one that waited in the queue");
+		assert.deepEqual(applied, [1, 0], "both themes are applied");
+
+		isAsync = false;
+		applyTheme(1);
+		applyTheme(1);
+		assert.deepEqual(results, [true, true], "a theme that is loaded already returns once");
+		window.g_asc_plugins = oldManager;
+	});
+
 	// Keep last:the layout added here can't be recalculated by the test editor
 	QUnit.test("Placeholders on a new slide follow the layout", function (assert)
 	{

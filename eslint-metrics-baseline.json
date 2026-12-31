@@ -1070,7 +1070,7 @@
 		"common/macro-recorder.js | function private_ChartInternalTypeToBuilder(sType) {": 33,
 		"common/macro-recorder.js | setCellBorder\t\t\t: function(borderArray){": 38,
 		"common/plugins.js | function onMessage(event, channel, isObj)": 44,
-		"common/plugins.js | run : function(guid, variation, data, isOnlyResize)": 36,
+		"common/plugins.js | run : function(guid, variation, data, isOnlyResize)": 37,
 		"common/plugins.js | show : function(guid)": 24,
 		"common/plugins/plugin_base.js | window.onkeydown = function(e) {": 35,
 		"common/plugins/plugin_base.js | window.plugin_onMessage = function(event)": 56,
