@@ -102,6 +102,7 @@ const allTests = [
 	'common/paste-queue/paste-queue-word.html',
 	'common/libfont/like-fonts.html',
 	'common/fonts/font-like-names.html',
+	'common/fonts/specialized-fonts.html',
 	'common/glyph-bitmap/glyph-bitmap.html',
 	'common/dark-mode/dark-mode.html',
 
