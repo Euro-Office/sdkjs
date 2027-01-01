@@ -398,6 +398,9 @@
 			this.nextRun       = null;
 		}
 		
+		if (this.prev.element && this.prev.element.IsSpace())
+			this.posInfo.x = this.paragraph.Lines[this.line].Ranges[this.range].CorrectX(this.posInfo.x);
+
 		return !!this.posInfo.run;
 	};
 	//--------------------------------------------------------export----------------------------------------------------
