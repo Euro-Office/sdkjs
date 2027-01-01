@@ -88,7 +88,14 @@
 	{
 		memory.Seek(0);
 		data.WriteToBinary(memory);
-		return memory.sha256();
+
+		// V8 hashes strings over 16383 characters by their length only, so long keys (huge font names) are hashed here.
+		// A raw key starting with "h" has a 0 or 1 at position 4, a hashed one has a hex digit there.
+		if (memory.pos > 1024)
+			return "h" + memory.sha256();
+
+		// The serialized bytes are already an exact key, hashing them for every run only added time.
+		return String.fromCharCode.apply(null, memory.data.subarray(0, memory.pos));
 	};
 	
 	//--------------------------------------------------------export----------------------------------------------------
