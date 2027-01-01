@@ -9805,7 +9805,7 @@
 					this.addImage(sImageUrl, nWidth, nHeight, null, null);
 					this.startRecalculate();
 				},
-				getSelectionImageData: function () {
+				getSelectionImageData: function (sImageFormat = "image/png") {
 					let sImageUrl;
 					let aSelectedObjects = this.getSelectedArray();
 					if (this.selectedObjects.length > 0) {
@@ -9857,7 +9857,7 @@
 								AscCommon.IsShapeToImageConverter = false;
 
 								try {
-									sImageUrl = _canvas.toDataURL("image/png");
+									sImageUrl = _canvas.toDataURL(sImageFormat);
 								} catch (err) {
 									sImageUrl = "";
 								}
@@ -9879,7 +9879,7 @@
 					if (aSelectedObjects.length === 1) {
 						return this.getImageDataFromSelection(bForceAsDraw, sImageFormat);
 					} else {
-						let oImageData = this.getSelectionImageData();
+						let oImageData = this.getSelectionImageData(sImageFormat);
 						if (oImageData) {
 							return {
 								"src": oImageData.src,
