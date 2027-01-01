@@ -1377,6 +1377,10 @@ function (window, undefined) {
 		}
 		
 		let fPos = asc_lastidx(s, this.reNotFormula, cursorPos) + 1;
+		const colon = s[fPos - 1] === "$" ? fPos - 2 : fPos - 1;
+		if (s[colon] === ":" && AscCommon.parserHelp.isArea(s, asc_lastidx(s, this.reNotFormula, colon) + 1)) {
+			return {fPos: undefined, fName: undefined};
+		}
 		let match;
 		if (fPos > 0) {
 			match = s.slice(fPos, cursorPos).match(this.reFormula);
