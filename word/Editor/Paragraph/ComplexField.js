@@ -589,6 +589,8 @@ function CComplexField(logicDocument)
 	this.InstructionItems   = [];
 
 	this.StartUpdate = false;
+
+	this.PreviewState = null; // the result that ShowPreviewText replaced
 }
 CComplexField.prototype.GetFieldId = function()
 {
@@ -1989,6 +1991,193 @@ CComplexField.prototype.RemoveField = function()
 
 	this.SelectField();
 	oDocument.Remove();
+};
+/**
+ * Replaces the whole field, code and result, with a run that holds the text and has the formatting of the result.
+ * A field in the result goes with it, as the merged value takes the place of the whole result.
+ * It works without a selection, so also in a document that is not shown, such as the letters of a mail merge.
+ * Only a field that begins and ends in the same paragraph element is replaced.
+ * @param {string} text
+ * @param {boolean} [isCode] the field is in the code of another field, so the text becomes part of that code
+ * @returns {boolean} whether the field was replaced
+ */
+CComplexField.prototype.ReplaceWithText = function(text, isCode)
+{
+	let beginRun = this.BeginChar ? this.BeginChar.GetRun() : null;
+	let endRun   = this.EndChar ? this.EndChar.GetRun() : null;
+	let parent   = beginRun ? beginRun.GetParent() : null;
+	if (!endRun || !parent || parent !== endRun.GetParent())
+		return false;
+
+	let beginPos   = beginRun.GetPosInParent(parent);
+	let endPos     = endRun.GetPosInParent(parent);
+	let beginIndex = beginRun.GetElementPosition(this.BeginChar);
+	let endIndex   = endRun.GetElementPosition(this.EndChar);
+	if (-1 === beginPos || -1 === endPos || -1 === beginIndex || -1 === endIndex
+		|| beginPos > endPos || (beginPos === endPos && beginIndex > endIndex))
+		return false;
+
+	let run = new AscWord.ParaRun(beginRun.GetParagraph(), false);
+	run.Set_Pr(this.private_GetResultRun(parent).Pr.Copy());
+	if (isCode)
+		run.AddInstrText(text);
+	else
+		run.AddText(text);
+
+	// Split off what comes before and after the field, so that it fills whole runs
+	if (endIndex + 1 < endRun.Content.length)
+		endRun.Split2(endIndex + 1, parent, endPos);
+
+	if (beginIndex > 0)
+	{
+		beginRun.Split2(beginIndex, parent, beginPos);
+		++beginPos;
+		++endPos;
+	}
+
+	parent.Remove_FromContent(beginPos, endPos - beginPos + 1);
+	parent.Add_ToContent(beginPos, run);
+	return true;
+};
+/**
+ * Shows the text as the field's result, as in the preview of a mail merge, and keeps the result for RestorePreview.
+ * The field itself stays. The caller turns off the history and the clean-up of deleted content: the result is
+ * only moved out. Only a result that lies in one paragraph element and holds no other field is shown.
+ * @param {string} text
+ * @returns {boolean} whether the text is shown
+ */
+CComplexField.prototype.ShowPreviewText = function(text)
+{
+	let separateRun = this.SeparateChar ? this.SeparateChar.GetRun() : null;
+	let endRun      = this.EndChar ? this.EndChar.GetRun() : null;
+	let parent      = separateRun ? separateRun.GetParent() : null;
+	if (this.PreviewState || !endRun || !parent || parent !== endRun.GetParent())
+		return false;
+
+	let separatePos   = separateRun.GetPosInParent(parent);
+	let endPos        = endRun.GetPosInParent(parent);
+	let separateIndex = separateRun.GetElementPosition(this.SeparateChar);
+	let endIndex      = endRun.GetElementPosition(this.EndChar);
+	if (-1 === separatePos || -1 === separateIndex || -1 === endIndex || separatePos > endPos
+		|| (separateRun === endRun && separateIndex > endIndex))
+		return false;
+
+	if (separateRun === endRun)
+	{
+		let items = separateRun.Content.slice(separateIndex + 1, endIndex);
+		if (!this.private_IsPlainResult(items))
+			return false;
+
+		separateRun.RemoveFromContent(separateIndex + 1, items.length);
+		separateRun.AddText(text, separateIndex + 1);
+		this.PreviewState = {run : separateRun, items : items};
+		return true;
+	}
+
+	let tail   = separateRun.Content.slice(separateIndex + 1);
+	let middle = parent.Content.slice(separatePos + 1, endPos);
+	let head   = endRun.Content.slice(0, endIndex);
+	let isPlain = this.private_IsPlainResult(tail) && this.private_IsPlainResult(head) && middle.every(function(element)
+	{
+		return element instanceof AscWord.ParaRun && this.private_IsPlainResult(element.Content);
+	}, this);
+	if (!isPlain)
+		return false;
+
+	let run = new AscWord.ParaRun(separateRun.GetParagraph(), false);
+	run.Set_Pr(this.private_GetResultRun(parent).Pr.Copy());
+	run.AddText(text);
+
+	separateRun.RemoveFromContent(separateIndex + 1, tail.length);
+	endRun.RemoveFromContent(0, head.length);
+	parent.Remove_FromContent(separatePos + 1, middle.length);
+	parent.Add_ToContent(separatePos + 1, run);
+	this.PreviewState = {run : run, tail : tail, middle : middle, head : head};
+	return true;
+};
+/**
+ * Puts back the result that ShowPreviewText replaced. The caller turns off the history and the clean-up of
+ * deleted content, as for ShowPreviewText.
+ */
+CComplexField.prototype.RestorePreview = function()
+{
+	let state = this.PreviewState;
+	this.PreviewState = null;
+	if (!state)
+		return;
+
+	let run = state.run;
+	if (state.items)
+	{
+		let separateIndex = run.GetElementPosition(this.SeparateChar);
+		run.RemoveFromContent(separateIndex + 1, run.GetElementPosition(this.EndChar) - separateIndex - 1);
+		state.items.forEach(function(item, index)
+		{
+			run.AddToContent(separateIndex + 1 + index, item);
+		});
+		return;
+	}
+
+	let parent = run.GetParent();
+	let pos    = run.GetPosInParent(parent);
+	parent.Remove_FromContent(pos, 1);
+	state.middle.forEach(function(element, index)
+	{
+		parent.Add_ToContent(pos + index, element);
+	});
+
+	let separateRun = this.SeparateChar.GetRun();
+	state.tail.forEach(function(item)
+	{
+		separateRun.AddToContent(separateRun.Content.length, item);
+	});
+
+	let endRun = this.EndChar.GetRun();
+	state.head.forEach(function(item, index)
+	{
+		endRun.AddToContent(index, item);
+	});
+};
+/**
+ * Whether the items of a field result hold no other field
+ * @param {Array} items
+ * @returns {boolean}
+ */
+CComplexField.prototype.private_IsPlainResult = function(items)
+{
+	return items.every(function(item)
+	{
+		return para_FieldChar !== item.Type;
+	});
+};
+/**
+ * The language of the field's result, for dates and numbers
+ * @returns {number|undefined}
+ */
+CComplexField.prototype.GetResultLang = function()
+{
+	let beginRun = this.BeginChar ? this.BeginChar.GetRun() : null;
+	let parent   = beginRun ? beginRun.GetParent() : null;
+	let run      = parent ? this.private_GetResultRun(parent) : beginRun;
+	return run && run.GetParagraph() ? run.Get_CompiledPr(false).Lang.Val : undefined;
+};
+/**
+ * The run where the result starts: after the separator, often in the next run
+ * @param parent the element that holds the field
+ * @returns {AscWord.ParaRun}
+ */
+CComplexField.prototype.private_GetResultRun = function(parent)
+{
+	let separateRun = this.SeparateChar ? this.SeparateChar.GetRun() : null;
+	if (!separateRun || separateRun.GetParent() !== parent)
+		return this.BeginChar.GetRun();
+
+	let nextRun = parent.Content[separateRun.GetPosInParent(parent) + 1];
+	if (separateRun.GetElementPosition(this.SeparateChar) === separateRun.Content.length - 1
+		&& nextRun instanceof AscWord.ParaRun)
+		return nextRun;
+
+	return separateRun;
 };
 CComplexField.prototype.RemoveFieldChars = function()
 {

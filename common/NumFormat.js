@@ -666,6 +666,7 @@ function NumFormat(bAddMinusIfNes)
     this.bScientific = false;
     this.bThousandSep = false;
     this.nThousandScale = 0;
+    this.isWordNumeric = false; // a number picture of a field (\#), where # is a digit or a space
     this.bTextFormat = false;
     this.bTimePeriod = false;
     this.bMillisec = false;
@@ -1714,6 +1715,15 @@ NumFormat.prototype =
 		}
         return {d: day, month: month, year: year, dayWeek: dayWeek, hour: h.val, min: min.val, sec: s.val, ms: ms.val, countDay: d.val };
 	},
+	/**
+	 * Whether an empty digit place in front of the number gets a group separator. Not for # in a sheet format,
+	 * which shows nothing, and not for # in a field picture, which shows a space: the separator only goes between
+	 * digits there.
+	 */
+	_canHoldGroupSeparator: function (item)
+	{
+		return numFormat_DigitNoDisp !== item.type && !(this.isWordNumeric && numFormat_DigitSpace === item.type);
+	},
 	_FormatNumber: function (number, exponent, format, nReadState, cultureInfo, opt_forceNull)
 	{
         var aRes = [];
@@ -1819,7 +1829,7 @@ NumFormat.prototype =
                                 aNewText.reverse();
                             item.val = aNewText.join("");
                         }
-                        else if(numFormat_DigitNoDisp != item.type)
+                        else if(this._canHoldGroupSeparator(item))
                         {
                             // we do not add a space only before numFormat_DigitNoDisp
                             if (nCurGroupSize == nIndex)
@@ -1973,6 +1983,7 @@ NumFormat.prototype =
 		} else if (NumFormatType.PDFFormDate === formatType) {
 			this.valid = this._parseFormatPDFDateTime();
 		} else if (NumFormatType.WordFieldNumeric === formatType) {
+			this.isWordNumeric = true;
 			this.valid = this._parseFormatWordNumeric("#");
 		} else {
 			this.valid = this._parseFormat("?", useLocaleFormat);

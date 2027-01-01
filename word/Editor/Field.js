@@ -366,9 +366,7 @@ ParaField.prototype.GetFieldType = function()
 ParaField.prototype.Map_MailMerge = function(_Value)
 {
     // For now Value can only contain text; in the future images are planned to be supported.
-    var Value = _Value;
-    if (undefined === Value || null === Value)
-        Value = "";
+    var Value = this.private_GetMergedText(_Value);
 
     History.TurnOff();
 
@@ -427,9 +425,7 @@ ParaField.prototype.Is_NeedRestoreTemplate = function()
 ParaField.prototype.Replace_MailMerge = function(_Value)
 {
     // For now Value can only contain text; in the future images are planned to be supported.
-    var Value = _Value;
-    if (undefined === Value || null === Value)
-        Value = "";
+    var Value = this.private_GetMergedText(_Value);
 
     var Paragraph = this.Paragraph;
 
@@ -460,6 +456,28 @@ ParaField.prototype.Replace_MailMerge = function(_Value)
     FieldContainer.Add_ToContent(FieldPos, oRun);
 
     return true;
+};
+/**
+ * The text of a merge field for a value: with the switches for text before and after it and for its case
+ * @param {string} value
+ * @returns {string}
+ */
+ParaField.prototype.private_GetMergedText = function(value)
+{
+	let instruction = AscWord.fieldtype_MERGEFIELD === this.FieldType ? this.GetInstruction() : null;
+	if (instruction && instruction.GetMergedText)
+		return instruction.GetMergedText(value, this.private_GetLang());
+
+	return (undefined === value || null === value) ? "" : value;
+};
+/**
+ * The language of the field's text, for dates and numbers
+ * @returns {number|undefined}
+ */
+ParaField.prototype.private_GetLang = function()
+{
+	let run = this.Content[0];
+	return run instanceof AscWord.ParaRun && run.GetParagraph() ? run.Get_CompiledPr(false).Lang.Val : undefined;
 };
 ParaField.prototype.private_GetMappedRun = function(sValue)
 {
@@ -641,21 +659,24 @@ ParaField.prototype.GetInstructionLine = function()
 			name = "NOTEREF";
 			break;
 		}
+		default:
+		{
+			// IF, NEXT, SKIPIF and the other mail merge fields that are kept as they are
+			name = CFieldInstructionParser.GetOtherMailMergeFieldName(this.FieldType);
+			break;
+		}
 	}
 	if (name)
 	{
 		Instr += name;
+		// Quoted as the parser reads it back: an empty argument stays, and a backslash is not doubled on each save
 		for (let i = 0; i < this.Arguments.length; ++i)
-		{
-			let argument = this.Arguments[i];
-			argument     = argument.replace(/(\\|")/g, "\\$1");
-			if (-1 != argument.indexOf(' '))
-			{
-				argument = "\"" + argument + "\"";
-			}
-			Instr += " " + argument;
-		}
-		Instr += this.Switches.join(" ")
+			Instr += " " + AscWord.quoteFieldArgument(this.Arguments[i]);
+		// A switch can follow a quoted argument directly ("Cost"\* Upper), and the argument may now be written unquoted
+		let switches = this.Switches.join(" ");
+		if (switches && !/^[ \t]/.test(switches))
+			Instr += " ";
+		Instr += switches;
 	}
 	return Instr;
 };

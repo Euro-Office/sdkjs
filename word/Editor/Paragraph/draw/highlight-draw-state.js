@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 "use strict";
 
 (function(window)
@@ -44,6 +49,7 @@
 	const FLAG_COLLABORATION = 0x0020;
 	const FLAG_SHD           = 0x0040;
 	const FLAG_PERM_RANGE    = 0x0080;
+	const FLAG_MERGE_FIELD   = 0x0100;
 	
 	const DEFAULT_COMMENT_COLOR = new AscCommon.CColor(248, 231, 195, 255);
 	
@@ -276,7 +282,7 @@
 		if (para_Drawing === element.Type && !element.IsInline())
 			return;
 		
-		let flags = this.getFlags(element, !!collaborationColor);
+		let flags = this.getFlags(element, !!collaborationColor) | this.getMergeFieldFlag(element);
 		let hyperlink = this.getHyperlinkObject();
 		this.bidiFlow.add([element, run, flags, hyperlink, collaborationColor, this.comments.slice(), this.haveCurrentComment], element.getBidiType());
 	};
@@ -492,6 +498,9 @@
 		
 		if (flags & FLAG_COMPLEX_FIELD)
 			this.CFields.Add(startY, endY, startX, endX, 0, 0, 0, 0);
+
+		if (flags & FLAG_MERGE_FIELD)
+			this.MMFields.Add(startY, endY, startX, endX, 0, 0, 0, 0);
 		
 		if (flags & FLAG_COMMENT && comments.length)
 		{
@@ -542,6 +551,18 @@
 			&& !this.complexFields.isHiddenComplexFieldPart()
 			&& this.complexFields.isCurrentComplexField()
 			&& !this.complexFields.isHyperlinkField());
+	};
+	/**
+	 * Marks the result of a complex merge field, when the merge fields are highlighted. Simple merge fields mark
+	 * themselves.
+	 * @returns {number}
+	 */
+	ParagraphHighlightDrawState.prototype.getMergeFieldFlag = function(element)
+	{
+		if (this.DrawMMFields && para_End !== element.Type && this.complexFields.isMergeFieldResult())
+			return FLAG_MERGE_FIELD;
+
+		return 0;
 	};
 	ParagraphHighlightDrawState.prototype.getFlags = function(element, isCollaboration)
 	{
